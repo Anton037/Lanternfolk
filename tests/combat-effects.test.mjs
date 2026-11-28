@@ -8,18 +8,17 @@ const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.ur
 globalThis.__RL_VERSION__ = pkg.version;
 globalThis.__RL_BUILD__ = pkg.riftline.build;
 const { World } = await import("../src/core/world.js"),
-  { updateBoss, updateEnemy, bossPatterns, OVERDRIVE } = await import("../src/core/ai.js"),
+  { updateBoss, updateEnemy, bossPatterns, OVERDRIVE } = await import("../src/core/boss-ai.js"),
   { bossDefs, enemyDefs, bossByBiome } = await import("../src/data/enemies.js"),
   { weaponDefs } = await import("../src/data/weapons.js"),
   { BOSS_CARD } = await import("../src/core/boss-cards.js"),
-  { TRAP_SKINS } = await import("../src/core/traps.js"),
   { biomeList, biomesById, planBiomeRoute } = await import("../src/data/biomes.js"),
   { buildLayout } = await import("../src/core/arena.js"),
   { makeRng, hashString } = await import("../src/core/util.js"),
-  { BOSS_EFFECTS, ENEMY_EFFECTS, WEAPON_EFFECTS, BEAM_EFFECTS, BIOME_TRAP_EFFECTS, shotVoiceFor, attackSurface } =
+  { BOSS_EFFECTS, ENEMY_EFFECTS, WEAPON_EFFECTS, BEAM_EFFECTS, shotVoiceFor, attackSurface } =
     await import("../src/data/combat-effects.js"),
   { physicalProfile } = await import("../src/audio/physical-voices.js"),
-  { attackVoice, RL_TRAP_SOUND, SoundEngine } = await import("../src/audio/sound.js"),
+  { attackVoice, SoundEngine } = await import("../src/audio/sound.js"),
   { WeaponEffectsView } = await import("../src/render/weapon-effects-view.js"),
   { ActorEffectsView } = await import("../src/render/actor-effects-view.js");
 const world = (weapon = "lanternGun") => new World({ seed: 731, weapon, threat: 0, ws: {} });
@@ -31,10 +30,6 @@ test("every current actor, weapon and biome has a complete effects identity", ()
   for (const registry of [bossPatterns, OVERDRIVE, BOSS_CARD]) assert.deepEqual(keys(registry), keys(bossDefs));
   assert.deepEqual(keys(ENEMY_EFFECTS), keys(enemyDefs));
   assert.deepEqual(keys(WEAPON_EFFECTS), keys(weaponDefs));
-  assert.deepEqual(keys(BIOME_TRAP_EFFECTS), biomeList.map((b) => b.id).sort());
-  const trapIds = [...new Set(Object.values(BIOME_TRAP_EFFECTS).flatMap(Object.values))].sort();
-  assert.deepEqual(keys(TRAP_SKINS), trapIds, "every defined trap belongs to a current biome");
-  assert.deepEqual(keys(RL_TRAP_SOUND), trapIds, "no orphan trap sound mappings");
   assert.equal(new Set(Object.values(BOSS_EFFECTS).map((e) => e.projectile)).size, 6);
   assert.equal(new Set(Object.values(BOSS_EFFECTS).map((e) => e.shot)).size, 6);
   assert.equal(new Set(Object.values(WEAPON_EFFECTS).map((e) => e.projectile)).size, 7);
@@ -42,8 +37,6 @@ test("every current actor, weapon and biome has a complete effects identity", ()
     const p = physicalProfile(shotVoiceFor({ type: "boss", boss: id }));
     assert.equal(p.family, fx.shot, `${id}: must not fall back to another weapon family`);
   }
-  for (const styles of Object.values(BIOME_TRAP_EFFECTS))
-    for (const skin of Object.values(styles)) assert.ok(RL_TRAP_SOUND[skin]?.warn, skin);
 });
 
 test("all boss patterns and Overdrives retain their source through shots, zones, beams and events", (t) => {
@@ -365,7 +358,7 @@ test("current area names preserve pre-update seeded routes and map geometry", as
     w.endless = true;
     w.startWave(row.wave);
     const a = w.arena,
-      features = { obs: a.obs, vents: a.vents, ice: a.ice, acid: a.acid, portals: a.portals, devils: a.devils };
+      features = { obs: a.obs, ice: a.ice, acid: a.acid, portals: a.portals };
     assert.equal(w.event, currentEventId(row.event));
     assert.equal(
       createHash("sha256").update(JSON.stringify(features)).digest("hex"),

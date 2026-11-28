@@ -10,30 +10,24 @@ const timeout = process.env.TEST_DRAW === "1" ? 180000 : 30000;
 // The final coach card stays up for five in-game seconds. Software WebGL can take longer in wall time.
 const tutorialTimeout = { timeout: process.env.TEST_DRAW === "1" ? 45000 : 12000 };
 
-test("a short phone can opt into Impossible traps and continue the challenge offline", { timeout }, async (t) => {
+test("a short phone can continue a legacy checkpoint offline", { timeout }, async (t) => {
   const { page, press, errors } = await openGame(t, "phone", { viewport: { width: 667, height: 375 } });
-  const off = page.getByRole("button", { name: "Off", exact: true });
-  const impossible = page.getByRole("button", { name: "Impossible", exact: true });
-  assert.equal(await off.getAttribute("aria-pressed"), "true");
-  const target = await impossible.boundingBox();
-  assert.ok(target.width >= 44 && target.height >= 44);
-  await impossible.tap();
-  assert.equal(await impossible.getAttribute("aria-pressed"), "true");
   await press("#playBtn");
-  await page.waitForFunction(() => {
-    const run = JSON.parse(localStorage.getItem("riftline.save.v1")).run;
-    const { world } = window.__riftTest.game;
-    return run?.trapMode === "impossible" && world.trapMode === "impossible" && world.traps.length > 0;
+  await page.evaluate(() => {
+    const key = "riftline.save.v1";
+    const save = JSON.parse(localStorage.getItem(key));
+    save.trapMode = save.run.trapMode = "impossible";
+    save.workshop.trapPower = 1;
+    localStorage.setItem(key, JSON.stringify(save));
   });
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await page.context().setOffline(true);
   assert.equal((await page.reload()).fromServiceWorker(), true);
-  assert.equal(await impossible.getAttribute("aria-pressed"), "true");
-  await off.tap();
+  assert.equal(await page.getByRole("button", { name: "Impossible", exact: true }).count(), 0);
+  assert.equal(await page.evaluate(() => window.__riftTest.store.data.shards), 350);
   await press("#continueBtn");
-  await page.waitForFunction(() => window.__riftTest.game.world?.trapMode === "impossible");
   await press("#pauseBtn");
-  assert.match(await page.locator("#pauseStats").textContent(), /Impossible Traps/);
+  assert.ok(await page.locator("#pause").isVisible());
   assert.deepEqual(errors, []);
 });
 

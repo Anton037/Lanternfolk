@@ -174,22 +174,6 @@ export class Vec3 {
   }
 }
 
-export class Vec4 {
-  constructor(x = 0, y = 0, z = 0, w = 0) {
-    this.x = x;
-    this.y = y;
-    this.z = z;
-    this.w = w;
-  }
-  set(x, y, z, w) {
-    this.x = x;
-    this.y = y;
-    this.z = z;
-    this.w = w;
-    return this;
-  }
-}
-
 export class Euler {
   constructor(x = 0, y = 0, z = 0, order = "XYZ") {
     this.x = x;

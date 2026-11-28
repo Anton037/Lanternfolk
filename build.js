@@ -1,12 +1,13 @@
 // Build: turns the readable sources into the deployable game in dist/.
 //   src/main.js + the modules it imports (src/engine, core, data, render, audio, ui)
 //                   -> dist/game-v<version>-<content hash>.js  (one file, bundled and minified by esbuild)
+//   src/styles/main.css -> dist/styles-v<version>-<content hash>.css
 //   src/index.html, src/sw.js, src/build-info.json -> dist/ (placeholders filled in)
 //   public/*          -> dist/ (icons, fonts, textures, audio, manifest; copied as they are)
 // Version and build id live only in package.json ("version", "riftline.build"). The sources use
 // the placeholders __RL_VERSION__, __RL_BUILD__, __RL_VERSION_DASHED__, __RL_ASSETS__ and
-// __RL_GAME_FILE__.
-// Usage: node build.js [--watch]   (watch also serves dist/ on http://localhost:8124)
+// __RL_GAME_FILE__ and __RL_STYLE_FILE__.
+// Usage: node build.js [--watch] [--test]   (watch also serves the output on http://localhost:8124)
 
 import { createHash } from "node:crypto";
 import * as esbuild from "esbuild";
@@ -17,7 +18,8 @@ import { serve } from "./tools/serve.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const r = (...p) => path.join(ROOT, ...p);
-const DIST = r("dist");
+const test = process.argv.includes("--test");
+const DIST = test ? r("work", "test-dist") : r("dist");
 const watch = process.argv.includes("--watch");
 
 function meta() {
@@ -28,7 +30,7 @@ function meta() {
   // 3.10.0: the version digits may be four (r3100 for 3.10.0)
   if (!/^r\d{3,4}a\d{4}[a-z]-r\d+$/.test(build || ""))
     throw new Error(`package.json riftline.build "${build}" does not look like r233a0926g-r1`);
-  return { version, build, dashed: version.replace(/\./g, "-"), gameFile: "game-pending.js" };
+  return { version, build, dashed: version.replace(/\./g, "-") };
 }
 
 // Replaces every placeholder; fails if one is left (typo) so a broken contract never ships.
@@ -38,6 +40,7 @@ function fill(text, m, name) {
     .replaceAll("__RL_VERSION__", m.version)
     .replaceAll("__RL_BUILD__", m.build)
     .replaceAll("__RL_GAME_FILE__", m.gameFile)
+    .replaceAll("__RL_STYLE_FILE__", m.styleFile)
     .replaceAll("__RL_ASSETS__", m.assets);
   const left = out.match(/__RL_[A-Z_]+__/);
   if (left) throw new Error(`${name}: unknown placeholder ${left[0]}`);
@@ -80,9 +83,14 @@ async function build() {
   // zero-dependency, so nothing from node_modules ships. The version constants are plain identifiers
   // in the source; esbuild swaps them for string literals. The bundled fonts' licenses are in
   // public/THIRD-PARTY-NOTICES.txt, so the bundle carries no license comments.
-  await esbuild.build({
-    entryPoints: [r("src/main.js")],
-    outfile: path.join(DIST, m.gameFile),
+  const { outputFiles } = await esbuild.build({
+    entryPoints: {
+      game: test ? r("tests/support/browser-entry.mjs") : r("src/main.js"),
+      styles: r("src/styles/main.css"),
+    },
+    outdir: DIST,
+    write: false,
+    external: ["./fonts/*"],
     bundle: true,
     format: "iife",
     minify: !watch && !process.env.RL_NO_MINIFY,
@@ -93,13 +101,16 @@ async function build() {
     define: { __RL_VERSION__: JSON.stringify(m.version), __RL_BUILD__: JSON.stringify(m.build) },
   });
 
-  // The bundle URL changes with its bytes, even when a developer forgets a version bump.
+  // Both entry points get their own content-hashed URL and are included in the offline snapshot.
   const digest = (data) => createHash("sha256").update(data).digest("hex").slice(0, 16);
-  const bundle = fs.readFileSync(path.join(DIST, m.gameFile));
-  const pending = m.gameFile;
-  m.gameFile = `game-v${m.version}-${digest(bundle)}.js`;
-  fs.renameSync(path.join(DIST, pending), path.join(DIST, m.gameFile));
-  files.add(m.gameFile);
+  for (const output of outputFiles) {
+    const { name, ext } = path.parse(output.path);
+    const file = `${name}-v${m.version}-${digest(output.contents)}${ext}`;
+    fs.writeFileSync(path.join(DIST, file), output.contents);
+    files.add(file);
+    if (name === "game") m.gameFile = file;
+    else m.styleFile = file;
+  }
   // Include HTML, worker logic and public assets so non-JS changes also install a new snapshot.
   const hash = createHash("sha256");
   for (const file of [...files].sort())
@@ -133,7 +144,7 @@ async function build() {
 
   const kb = (f) => `${(fs.statSync(path.join(DIST, f)).size / 1024).toFixed(0)} KB`;
   console.log(
-    `built Riftline ${m.version} (${m.build}) in ${Date.now() - t0}ms  ${m.gameFile} ${kb(m.gameFile)}, index.html ${kb("index.html")}`,
+    `built Riftline ${m.version} (${m.build}) in ${Date.now() - t0}ms  ${m.gameFile} ${kb(m.gameFile)}, ${m.styleFile} ${kb(m.styleFile)}, index.html ${kb("index.html")}`,
   );
 }
 
@@ -164,7 +175,8 @@ if (watch) {
     clearTimeout(timer);
     timer = setTimeout(rebuild, 80);
   };
-  for (const dir of ["src", "public"]) fs.watch(r(dir), { recursive: true }, changed);
+  for (const dir of test ? ["src", "public", "tests/support"] : ["src", "public"])
+    fs.watch(r(dir), { recursive: true }, changed);
   fs.watch(ROOT, (_event, file) => {
     if (file === "package.json") changed();
   });

@@ -8,8 +8,7 @@
 import { clamp } from "../core/util.js";
 import { defaultSettings } from "../core/save.js";
 import { HUD_CONTROL_IDS, HUD_LIMITS } from "../data/hud.js";
-import { safeAreaInsets } from "../main.js";
-import { getById } from "./ui.js";
+import { getById, safeAreaInsets } from "./dom.js";
 
 /* the movable controls: element, name in the editor, smallest size on screen (px) */
 const CONTROL_INFO = {
@@ -193,7 +192,7 @@ function fitHudLayout(settings, radius) {
    takes the touches. Drag a control to move it, tap it to pick it for the size slider; the panel holds the sliders and
    can be dragged out of the way by its title or folded. A control can not leave the safe area, and a place where it
    covers another control or the hull, wave, shard or boss readouts is refused (it jumps back). The
-   fixed move stick stays on the move side. Rotating the phone switches to the layout of the other orientation. */
+   fixed move stick stays on the move side. The draft can be edited in landscape. */
 class HudEditor {
   constructor({ store, ui, input, onSave }) {
     this.store = store;
@@ -215,6 +214,7 @@ class HudEditor {
     zone.addEventListener("pointermove", (ev) => this.moveEv(ev));
     zone.addEventListener("pointerup", (ev) => this.up(ev, false));
     zone.addEventListener("pointercancel", (ev) => this.up(ev, true));
+    zone.addEventListener("lostpointercapture", (ev) => this.up(ev, true));
     zone.addEventListener("contextmenu", (ev) => ev.preventDefault());
     // the panel follows its title bar
     const grab = getById("heGrab"),
@@ -234,9 +234,12 @@ class HudEditor {
       this.panelAt = { x: ev.clientX - pan.dx, y: ev.clientY - pan.dy };
       this.placePanel();
     });
-    const endPan = () => (pan = null);
+    const endPan = (ev) => {
+      if (ev.pointerId === pan?.id) pan = null;
+    };
     grab.addEventListener("pointerup", endPan);
     grab.addEventListener("pointercancel", endPan);
+    grab.addEventListener("lostpointercapture", endPan);
     for (const [id, [lo, hi]] of [
       ["heAlpha", HUD_LIMITS.alpha],
       ["heStickSize", HUD_LIMITS.stick],
@@ -412,7 +415,7 @@ class HudEditor {
   }
   down(ev) {
     ev.preventDefault();
-    if (this.drag) return;
+    if (this.drag || hudOrientation() !== "landscape") return;
     const hit = this.pick(ev.clientX, ev.clientY);
     if (!hit) return;
     // a tap only picks the control; the layout becomes one of its own when something moves (see moveEv)
@@ -521,8 +524,19 @@ class HudEditor {
   }
   render() {
     if (!this.isOpen) return;
-    const orient = hudOrientation(),
-      layout = this.draft.layouts[orient],
+    const orient = hudOrientation();
+    const portrait = orient !== "landscape";
+    for (const id of ["heFold", "heSize", "heAlpha", "heStickSize", "heFixed", "heReset"])
+      getById(id).disabled = portrait;
+    if (portrait) {
+      this.fold(false);
+      getById("heSave").disabled = true;
+      const note = getById("heNote");
+      note.textContent = "Rotate to landscape to edit your controls.";
+      note.classList.remove("bad");
+      return;
+    }
+    const layout = this.draft.layouts.landscape,
       view = this.view();
     applyHudLayout(view, layout);
     if (this.sel === "stick" && !this.draft.stickFixed) this.sel = "dash";

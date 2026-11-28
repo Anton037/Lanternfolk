@@ -86,7 +86,6 @@ try {
       w.planTotal = 0;
       w.markers = [];
       w.bossPending = null;
-      w.traps = [];
       w.enemies = [];
       w.fx = [];
       w.player.x = -3;

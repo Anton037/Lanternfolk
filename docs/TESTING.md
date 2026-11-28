@@ -11,12 +11,12 @@ The routine gate runs focused Node contracts and sequential browser checks.
 | `npm run test:render` | Same browser checks with actual drawing | Game flows 180 s each; process 600 s |
 | `npm run audit:visual` | Six biomes and bosses on tablet and landscape phone, High | 240 s per layout |
 | `node tools/verify.js equipment <tag>` | Seven weapons, all 25 enemies, smoke/rockets and FPS controls | 240 s |
-| `npm run verify:combat` | Every current boss pattern/Overdrive, seven weapons and biome beam/trap skins | 300 s |
+| `npm run verify:combat` | Every current boss pattern/Overdrive, seven weapons and biome beam skins | 300 s |
 | `npm run verify:abilities` | Power phases across all biomes, shield, portals and nine Snow Ridge views on tablet/phone | 300 s per layout |
 | `npm run verify:audio` | Optional synthesized sound, mix and voice checks | 420 s |
 | `npm run verify:audio-budget` | Optional audio scheduler/real-node parity | 180 s |
 | `npm run probe:audio` | Audio fault recovery | 120 s |
-| `npm run probe:mix` / `probe:music` / `probe:place` | Optional sound measurements | 300 / 420 / 180 s |
+| `npm run probe:mix` / `probe:music` | Optional sound measurements | 300 / 420 s |
 
 The map geometry suite is part of the normal gate. `node --test tests/map-geometry.test.mjs` runs its
 252-layout scene audit on its own. It checks transformed triangle faces, collision footprints, exterior
@@ -28,7 +28,7 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
 
 ## Standard contracts
 
-- Node checks cover seeded finite combat for each weapon, deterministic hazard and trap placement across all six biomes,
+- Node checks cover seeded finite combat for each weapon, deterministic hazard and cache placement across all six biomes,
   snapshot restoration, biome/boss/hazard references, upgrade data, release notes, atmosphere budgeting, static mesh
   bounds, `freezeStatic()` zero-matrix-update invariants, O(1) GPU particle ring expiration, 3D variant/elite gear
   bounds, and the 1,800-triangle enemy / 6,500-triangle hero & boss kit budgets (`aPartMeta` GPU sub-part channels
@@ -54,11 +54,13 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
   windows and phase gates, Master Craft rolls, wave cleanup rewards, and the Endless burst cap.
 - The worker fixture uses the real worker source with small pages. It installs A, rejects incomplete and mixed
   releases, preserves unrelated URLs and caches, installs B with the same product version/build but different content identity, activates B
-  while the A page stays open, stops the server, fetches A's bundle offline, then reloads offline into B.
+  while the A page stays open, stops the server, fetches A's JavaScript and stylesheet offline, then reloads offline into B.
   Lifecycle events and an awaited fixture-only message identify the activated B before cutting the network; a transient waiting worker or an
   unrelated controller change cannot be mistaken for completion of the update.
   A second deployment's cache must remain untouched. This is a worker integration test, not a full
   two-release game migration or real-device acceptance test.
+
+Browser checks build a test bundle in `work/test-dist`. The production build in `dist` excludes test tools.
 
 Default game flows suppress WebGL draw calls. Simulation, renderer setup, DOM and inputs still run,
 but a passing test says nothing about pixel quality or FPS. `test:render` enables real drawing.
@@ -74,9 +76,9 @@ node tools/verify.js visual review land starHall 30
 node tools/verify.js visual review tablet all 60
 # Seven weapons, eight player turn/lean/recoil views, all 25 enemies, smoke/rockets and FPS controls
 node tools/verify.js equipment review
-# Every current boss attack, seven weapons and elemental traps
+# Every current boss attack, seven weapons and elemental beams
 node tools/verify.js combat review
-# Smaller phone capture: weapons, Overdrives and beam/trap skins
+# Smaller phone capture: weapons, Overdrives and beam skins
 node tools/verify.js combat review land phone-review
 # Recapture just the six biome boss portraits after model changes
 node tools/verify.js visual review tablet all 60 boss
@@ -110,7 +112,7 @@ These physical-device, full published-release, long-session and balance checks r
 
 ## Measured duration
 
-The suite includes focused audit regressions for saves, enemy buffs, traps, projectile collision and summons. It runs without GPU drawing by default; the optional drawing suite
+The suite includes focused audit regressions for saves, enemy buffs, projectile collision and summons. It runs without GPU drawing by default; the optional drawing suite
 has a separate deadline because software rasterisation is much slower. Timing depends on hardware
 and CI load; these deadlines are not a mobile FPS target.
 

@@ -6,7 +6,7 @@ globalThis.__RL_VERSION__ ??= "test";
 globalThis.__RL_BUILD__ ??= "test";
 import { PhysicalVoices, physicalProfile } from "../src/audio/physical-voices.js";
 import { PLACE_IDS, SCAPE } from "../src/audio/place.js";
-import { rlSoundCatalog } from "../src/audio/sound-data.js";
+import { rlSoundCatalog } from "./support/offline-audio.mjs";
 import { SOURCE_CLIPS } from "../src/audio/source-bank.js";
 const ctx = {
   sampleRate: 22050,
@@ -20,21 +20,6 @@ test("the audio verification catalog gives each sound a unique name", () => {
   const names = rlSoundCatalog().map(({ name }) => name);
   assert.ok(names.length > 0);
   assert.equal(new Set(names).size, names.length);
-});
-
-test("friendly mine fuses use a different spatial cue from hostile fuses", async () => {
-  const { SoundEngine } = await import("../src/audio/sound.js");
-  const played = [];
-  const engine = {
-    live: () => true,
-    play(id) {
-      played.push({ id, pan: this.curPan });
-    },
-  };
-  const fuse = { k: "trapWarn", fam: "mine", skin: "riftmine", delay: 0.56, x: 8, y: 0 };
-  SoundEngine.prototype.consume.call(engine, [fuse, { ...fuse, friendly: true }], { x: 0, y: 0 });
-  assert.notEqual(played[0].id, played[1].id);
-  assert.deepEqual(played[1], { id: "tArm", pan: 0.5 });
 });
 
 test("recorded source regions fit the shipped PCM bank and contain real signal", () => {
@@ -89,12 +74,10 @@ test("ambient weather, wildlife and machinery stay independent of weapon and imp
     "gutter",
     "wind",
     "bird",
-    "owl",
     "cricket",
     "frogChorus",
     "galleryChime",
     "kilnResonance",
-    "inlayCharge",
     "stoneEcho",
     "lampBuzz",
   ]) {
@@ -159,8 +142,6 @@ test("prefix and place rules map movement, desert/volcanic cues and place accent
   assert.equal(physicalProfile("deny").family, "ui");
   assert.equal(physicalProfile("bcLock").family, "bcLock");
   assert.equal(physicalProfile("bcShatter").family, "bcShatter");
-  assert.equal(physicalProfile("tsPyro").family, "tsPyro");
-  assert.equal(physicalProfile("tsSun").family, "tsSun");
   assert.equal(physicalProfile("step", { ground: "frost" }).sample, "snow");
   assert.equal(physicalProfile("step", { ground: "acid" }).sample, "grass");
   for (const id of PLACE_IDS) {
@@ -176,37 +157,12 @@ test("Lantern Yard ambience uses resonators and leaves illumination to the arena
   assert.ok(lanternYard.far.every((cue) => !("light" in cue)));
 });
 
-test("all 18 biome trap sounds and 6 mine arming voices synthesize finite non-silent buffers", async () => {
-  const { RL_TRAP_SOUND } = await import("../src/audio/sound.js");
-  const { TRAP_SKINS } = await import("../src/core/traps.js");
-  const bank = new PhysicalVoices(ctx, { decode: false });
-  assert.equal(Object.keys(RL_TRAP_SOUND).length, 18, "all 18 biome traps must have sound entries");
-  for (const [skin, cues] of Object.entries(RL_TRAP_SOUND)) {
-    for (const cueId of [cues.warn, cues.fire].filter(Boolean)) {
-      const p = physicalProfile(cueId, { delay: 0.4 });
-      const data = bank.buffer(p, 0).getChannelData(0);
-      assert.ok(data.every(Number.isFinite), `${skin}/${cueId}: non-finite samples`);
-      assert.ok(
-        data.some((v) => Math.abs(v) > 0.005),
-        `${skin}/${cueId}: silent buffer`,
-      );
-    }
-    if (TRAP_SKINS[skin]?.fam === "mine") {
-      const arm = physicalProfile("tArm", skin);
-      assert.equal(arm.family, `arm:${skin}`, `${skin}: missing dedicated mine arm voice`);
-      const data = bank.buffer(arm, 0).getChannelData(0);
-      assert.ok(data.every(Number.isFinite) && data.some((v) => Math.abs(v) > 0.005), `${skin}: silent tArm`);
-    }
-  }
-});
-
-test("regression: physical audio voice lookup maps bOverdrive, bRing, shieldPop, tsRiftMine and hover cleanly", () => {
+test("regression: physical audio voice lookup maps bOverdrive, bRing, shieldPop and hover cleanly", () => {
   const overdrive = physicalProfile("bOverdrive");
   assert.equal(overdrive.warn, true, "bOverdrive must trigger boss warning profile");
   const ring = physicalProfile("bRing");
   assert.notEqual(ring.family, "ui", "bRing must map to a dedicated combat cue, not UI fallback");
   assert.equal(physicalProfile("shieldPop").family, "armor", "shieldPop must map to armor, not organic pop");
-  assert.equal(physicalProfile("tsRiftMine").family, "tsRiftMine", "tsRiftMine must match its dedicated riftmine rule");
   const hover = physicalProfile("hover");
   assert.equal(hover.family, "ui", "hover must be a gentle wooden UI click, not a wind gust");
   assert.ok(hover.dur <= 0.05 && hover.gain <= 0.08, "hover click must stay subtle and brief");
@@ -214,7 +170,7 @@ test("regression: physical audio voice lookup maps bOverdrive, bRing, shieldPop,
 
 test("overhauled SFX profiles separate impacts, warnings, shields, and weapons with material modal voices", () => {
   const bank = new PhysicalVoices(ctx, { decode: false });
-  const impactSet = ["smallboom", "boom", "bigkill", "erupt", "bSlam", "bNova", "die"];
+  const impactSet = ["smallboom", "boom", "bigkill", "bSlam", "bNova", "die"];
   const impactFamilies = new Set(impactSet.map((id) => physicalProfile(id).family));
   assert.ok(impactFamilies.size >= 6, `impacts should have distinct profiles, got ${impactFamilies.size}`);
 
@@ -247,4 +203,53 @@ test("overhauled SFX profiles separate impacts, warnings, shields, and weapons w
     "fireBellows",
     "flame should use smooth cross-faded grain synthesis",
   );
+});
+
+test("offline physical sound voices start at the simulated scheduling time", () => {
+  const bank = new PhysicalVoices(ctx, { decode: false });
+  const engine = {
+    ctx,
+    nowT: () => 2.5,
+    curPri: 2,
+    budgetOnly: true,
+    claim(pri, start, end) {
+      assert.equal(pri, 2);
+      assert.equal(start, 2.625);
+      assert.ok(end > start);
+      return {};
+    },
+  };
+  bank.source(engine, "hurt", physicalProfile("hurt"), { at: 0.125 });
+  assert.ok(physicalProfile("bossDown", "iceCrystal").body <= 80);
+});
+
+test("a user gesture can resume audio after a background resume request stalls", async (t) => {
+  const { SoundEngine } = await import("../src/audio/sound.js");
+  const original = globalThis.document;
+  globalThis.document = { hidden: false };
+  t.after(() => {
+    if (original) globalThis.document = original;
+    else delete globalThis.document;
+  });
+  const sound = new SoundEngine();
+  sound.ok = true;
+  sound.master = { gain: { cancelAndHoldAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {} } };
+  let calls = 0,
+    started = 0;
+  sound.startScheduler = () => started++;
+  sound.ctx = {
+    state: "suspended",
+    currentTime: 0,
+    resume() {
+      calls++;
+      if (calls === 1) return new Promise(() => {});
+      this.state = "running";
+      return Promise.resolve();
+    },
+  };
+  sound.resume();
+  await sound.unlock();
+  assert.equal(calls, 2);
+  assert.equal(started, 1);
+  assert.equal(sound.resumePending, null);
 });

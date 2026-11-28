@@ -116,7 +116,6 @@ function computeStats(weaponId, run, workshop) {
   stats.acidCoat = level("acidCoat");
   stats.glazeMul = stats.acidCoat >= 2 ? 0.35 : stats.acidCoat ? 0.2 : 0;
   stats.glazeBossMul = stats.acidCoat >= 2 ? 0.2 : stats.acidCoat ? 0.12 : 0;
-  stats.heatSink = level("hotBellows");
   stats.slip = level("dashBoost");
   stats.surge = level("bellWave");
   stats.shieldPulse = level("shieldPulse");
@@ -131,8 +130,6 @@ function computeStats(weaponId, run, workshop) {
   stats.fireWell = has("fireWell");
   // Home Workshop modules
   stats.cacheValue = 1 + 0.5 * moduleLevel("supplyChest");
-  stats.attuneDmg = 0.1 * moduleLevel("trapPower");
-  stats.attuneRegen = 0.5 * moduleLevel("trapPower");
   stats.barrierT = 1 * moduleLevel("emergencyShield");
   stats.barrierHeal = 0.08 * moduleLevel("emergencyShield");
   // Gravity Bell gadget

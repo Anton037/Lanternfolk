@@ -4,7 +4,7 @@ A **Tactile Cozy Diorama** 3D arena roguelite for desktop (mouse and keyboard) a
 
 [Play Riftline](https://anton037.github.io/Riftline/)
 
-Journey across six miniature areas as a cloaked **Lantern Keeper** with seven weapons, Master Crafts, Home progression, and Journal bounties. Each area has its own landmarks, boss, traps, wave events, and music. Complete the 20-wave expedition or venture into Endless Mode. Saves and installed game assets work offline after the first load.
+Journey across six miniature areas as a cloaked **Lantern Keeper** with seven weapons, Master Crafts, Home progression, and Journal bounties. Each area has its own landmarks, boss, wave events, and music. Complete the 20-wave expedition or venture into Endless Mode. Saves and installed game assets work offline after the first load.
 
 ## Controls
 
@@ -20,9 +20,6 @@ Journey across six miniature areas as a cloaked **Lantern Keeper** with seven we
 
 Mobile runs play in landscape. Move or resize the touch controls in Settings. The FPS limit defaults to 60, with
 30 and 120 also available. Press `M` to mute on desktop.
-
-On Home, choose **Off** or **Impossible** under **Arena Traps** before starting a run. Impossible brings in
-floor hunters from Wave 1 and adds earlier, faster, and harder-hitting traps through the expedition and Endless.
 
 ## Development
 

@@ -17,7 +17,7 @@ rendering (with a 5-tap edge-smoothing fallback), smooth adaptive `renderScale`,
 2-step Kawase selective bloom, ACES filmic tone mapping and context-loss recovery.
 
 Keep gameplay randomness in the seeded simulation. Geometry and placement checks live in
-`src/core/arena.js`, with trap and enemy placement in `src/core/traps.js` and `src/core/world.js`.
+`src/core/layout-gen.js`, with enemy placement in `src/core/spawning.js`.
 Cosmetic randomness belongs in rendering and audio.
 Save compatibility and stable seeded layouts have active regression fixtures in `tests/fixtures/`.
 These fixtures protect existing progress and world generation.

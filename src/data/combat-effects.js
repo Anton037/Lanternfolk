@@ -126,14 +126,6 @@ export const SENTINEL_BEAMS = {
   emberHill: "fireBellows",
   sunDunes: "sun",
 };
-export const BIOME_TRAP_EFFECTS = {
-  lanternYard: { floor: "plate", beam: "laser", mine: "mine" },
-  snowRidge: { floor: "icespike", beam: "iceShot", mine: "frost" },
-  mossBog: { floor: "geyser", beam: "acid", mine: "spore" },
-  starHall: { floor: "riftburst", beam: "rift", mine: "riftmine" },
-  emberHill: { floor: "pyro", beam: "magma", mine: "embermine" },
-  sunDunes: { floor: "sunspike", beam: "sun", mine: "glassmine" },
-};
 export const WEAPON_EFFECTS = {
   lanternGun: { projectile: "pulse-bolt", muzzle: "lanternGun", shot: "lanternGun" },
   brassShotgun: { projectile: "shot-tracer", muzzle: "combustion", shot: "brassShotgun" },

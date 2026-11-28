@@ -1,6 +1,6 @@
 // Unified, modular enemy behavior dispatch. Every enemy role has a self-contained state machine handler.
 
-import { clamp, TAU, turnToward } from "./util.js";
+import { clamp, TAU, turnToward, dampVelocity } from "./util.js";
 import { enemyMuzzlePoint, SENTINEL_BEAMS as SENTINEL_SKIN } from "../data/combat-effects.js";
 
 const RL_KITERS = new Set([
@@ -117,8 +117,7 @@ function updateBomber(game, enemy, dt, ctx) {
       game.emit("fuse", { x: enemy.x, y: enemy.y });
     }
   } else if (enemy.st === 1) {
-    enemy.vx *= 0.85;
-    enemy.vy *= 0.85;
+    dampVelocity(enemy, 0.85, dt);
     enemy.t2 -= dt;
     if (enemy.t2 <= 0) {
       enemy.st = 3;
@@ -229,8 +228,7 @@ function updateHive(game, enemy, dt, ctx) {
     enemy.vx = cdx * speed;
     enemy.vy = cdy * speed;
   } else {
-    enemy.vx *= 0.9;
-    enemy.vy *= 0.9;
+    dampVelocity(enemy, 0.9, dt);
   }
   enemy.t -= dt;
   const maxKids = enemy.elite ? 7 : 5,
@@ -262,8 +260,7 @@ function updateBulwark(game, enemy, dt, ctx) {
   if (enemy.guardFlash > 0) enemy.guardFlash -= dt * 5;
   if (enemy.guardDown > 0) {
     enemy.guardDown -= dt;
-    enemy.vx *= 0.9;
-    enemy.vy *= 0.9;
+    dampVelocity(enemy, 0.9, dt);
     if (enemy.guardDown <= 0) {
       enemy.guard = enemy.guardMax;
       game.emit("guardUp", { x: enemy.x, y: enemy.y });
@@ -364,8 +361,7 @@ function updateLeaper(game, enemy, dt, ctx) {
       enemy.vx = cdx * speed;
       enemy.vy = cdy * speed;
     } else {
-      enemy.vx *= 0.85;
-      enemy.vy *= 0.85;
+      dampVelocity(enemy, 0.85, dt);
       enemy.t -= dt;
       if (enemy.t <= 0 && alive) {
         enemy.st = 1;
@@ -394,8 +390,7 @@ function updateLeaper(game, enemy, dt, ctx) {
     const prog = clamp(1 - enemy.t2 / HOP_DUR, 0, 1);
     enemy.jumpZ = Math.sin(prog * Math.PI) * 1.55;
     enemy.leaping = enemy.jumpZ > 0.25;
-    enemy.vx *= 0.985;
-    enemy.vy *= 0.985;
+    dampVelocity(enemy, 0.985, dt);
     if (enemy.t2 <= 0) {
       enemy.jumpZ = 0;
       enemy.leaping = false;
@@ -541,8 +536,7 @@ function updateMortar(game, enemy, dt, ctx) {
     enemy.vx = (-dx / dist) * speed;
     enemy.vy = (-dy / dist) * speed;
   } else {
-    enemy.vx *= 0.85;
-    enemy.vy *= 0.85;
+    dampVelocity(enemy, 0.85, dt);
   }
   enemy.t -= dt;
   if (enemy.st === 1) {
@@ -599,8 +593,7 @@ function updateCharger(game, enemy, dt, ctx) {
     }
   } else if (enemy.st === 1) {
     enemy.charging = false;
-    enemy.vx *= 0.65;
-    enemy.vy *= 0.65;
+    dampVelocity(enemy, 0.65, dt);
     enemy.t2 -= dt;
     enemy.face = turnToward(enemy.face, enemy.ta, 16 * dt);
     if (enemy.t2 <= 0) {
@@ -629,8 +622,7 @@ function updateCharger(game, enemy, dt, ctx) {
       enemy.t2 = Math.max(enemy.t2, 0.36);
       game.emit("thud", { x: enemy.x, y: enemy.y, src: "wildBoar" });
     } else {
-      enemy.vx *= 0.988;
-      enemy.vy *= 0.988;
+      dampVelocity(enemy, 0.988, dt);
     }
     if (enemy.t2 <= 0 || (enemy.hitWall && enemy.bounced)) {
       enemy.charging = false;
@@ -774,8 +766,7 @@ function updatePhantom(game, enemy, dt, ctx) {
   } else {
     enemy.ghost = false;
     enemy.t2 -= dt;
-    enemy.vx *= 0.985;
-    enemy.vy *= 0.985;
+    dampVelocity(enemy, 0.985, dt);
     if (enemy.t2 <= 0) enemy.st = 0;
   }
   return true;
@@ -795,8 +786,7 @@ function updateSentinel(game, enemy, dt, ctx) {
       enemy.vx = cdx * speed * 0.6;
       enemy.vy = cdy * speed * 0.6;
     } else {
-      enemy.vx *= 0.65;
-      enemy.vy *= 0.65;
+      dampVelocity(enemy, 0.65, dt);
     }
     enemy.face = turnToward(enemy.face, ang, 6 * dt);
     enemy.t -= dt;
@@ -810,8 +800,7 @@ function updateSentinel(game, enemy, dt, ctx) {
     }
   } else if (enemy.st === 1) {
     enemy.t2 -= dt;
-    enemy.vx *= 0.72;
-    enemy.vy *= 0.72;
+    dampVelocity(enemy, 0.72, dt);
     enemy.face = turnToward(enemy.face, enemy.ta, 8 * dt);
     if (enemy.t2 <= 0) {
       const dir = enemy.sweepDir || 1;
@@ -1065,8 +1054,7 @@ function updateWeaver(game, enemy, dt, ctx) {
   enemy.face = turnToward(enemy.face, ang, 8 * dt);
   if (enemy.st === 1) {
     enemy.t2 -= dt;
-    enemy.vx *= 0.3;
-    enemy.vy *= 0.3;
+    dampVelocity(enemy, 0.3, dt);
     if (enemy.t2 <= 0) {
       enemy.st = 0;
       if (alive) {

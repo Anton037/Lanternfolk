@@ -1,15 +1,15 @@
-// Custom zero-dependency GPU-First WebGL2 Engine v2 for Riftline.
-// Features:
-// - Shared std140 FrameUniforms UBO (1 upload/frame across all scene & shadow shaders)
-// - Stateless GPU Ring-Buffer Particle & Ballistic Debris rendering (0.0 ms CPU stepping)
-// - Compact 48-byte Actor Instancing + Zero-Draw-Call GPU Sub-Part Vertex Animation
-// - 256x256 GPU Arena Wake Field FBO (footprints, snow-plows, puddle/bog/astral ripples, parting flora)
-// - Texel-snapped camera shadow cascade + 4-tap rotated Poisson sampler2DShadow PCF
-// - Frozen static scene subtrees + world bounding-sphere frustum culling + smooth adaptive offscreen scaling
-
-import { Color, Mat4, Vec3 } from "./math.js";
-import { plane } from "./geometry.js";
-import { Node } from "./scene.js";
+// WebGL2 context, shared render state and draw orchestration.
+import { Color, Vec3, Mat4 } from "./math.js";
+import { _initWakeTargets, stampWake, clearWake, _updateWakeField } from "./wake-field.js";
+import { _makeShadowFallbackTex, _initShadowTarget, _computeLightSpace } from "./shadow-pass.js";
+import {
+  _createMsaaTarget,
+  _createColorTarget,
+  _deleteTarget,
+  _initPostTargets,
+  resetAdaptivePacing,
+  updateAdaptiveScale,
+} from "./post-pipeline.js";
 import {
   shadowProgram,
   stylizedProgram,
@@ -21,7 +21,6 @@ import {
   abilityWaveProgram,
   abilityFieldProgram,
   abilityCoreProgram,
-  hazardSurfaceProgram,
   zoneTelegraphProgram,
   floorMarkProgram,
   smokeProgram,
@@ -32,10 +31,19 @@ import {
   bloomPrefilterProgram,
   bloomKawaseProgram,
   postCompositeProgram,
+  hazardSurfaceProgram,
   directOutputShader,
 } from "./shaders.js";
+import {
+  _syncTexture,
+  _bindBaseAttribs,
+  _ensureGeometry,
+  _ensureInstanced,
+  _ensureCompactInstanced,
+  _ensureGpuRing,
+} from "./gpu-meshes.js";
+import { Node } from "./scene.js";
 
-// Surface atlas tile (col, row), rim strength, specular exponent, delicate dark-ink contour strength
 const SURFACE_SPEC = {
   metal: [0, 0, 0.36, 56, 0.56],
   armor: [1, 0, 0.38, 44, 0.62],
@@ -196,8 +204,7 @@ function _isMobileDevice() {
   return (
     typeof window !== "undefined" &&
     (window.matchMedia?.("(pointer: coarse)")?.matches ||
-      (window.matchMedia?.("(any-pointer: coarse)")?.matches && !window.matchMedia?.("(pointer: fine)")?.matches) ||
-      window.innerWidth < 820)
+      (window.matchMedia?.("(any-pointer: coarse)")?.matches && !window.matchMedia?.("(pointer: fine)")?.matches))
   );
 }
 
@@ -206,7 +213,7 @@ function _defaultShadowSize(requested, isMobile) {
   return isMobile ? 1024 : 2048;
 }
 
-export class WebGL2Engine {
+const WebGL2Engine = class {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.isMobile = opts.isMobile ?? _isMobileDevice();
@@ -342,70 +349,16 @@ export class WebGL2Engine {
     gl.bufferData(gl.UNIFORM_BUFFER, this._uboData.byteLength, gl.DYNAMIC_DRAW);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.frameUbo);
   }
-
   _initWakeTargets() {
-    const gl = this.gl;
-    this._deleteTarget(this.wakeA);
-    this._deleteTarget(this.wakeB);
-    const ws = this.wakeSize || 256;
-    this.wakeA = this._createColorTarget(ws, ws, false, false);
-    this.wakeB = this._createColorTarget(ws, ws, false, false);
-    this.wakeFlip = 0;
-    this.wakeReset = true;
-
-    if (this._wakeVao) gl.deleteVertexArray(this._wakeVao);
-    if (this._wakePosBuf) gl.deleteBuffer(this._wakePosBuf);
-    if (this._wakeIdxBuf) gl.deleteBuffer(this._wakeIdxBuf);
-    if (this._wakeStampBuf) gl.deleteBuffer(this._wakeStampBuf);
-
-    const q = plane(1, 1, 1, 1);
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    const posBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, q.positions, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-
-    const idxBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, q.indices, gl.STATIC_DRAW);
-
-    const stampBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, stampBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, this._wakeStamps.byteLength, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(4);
-    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, 0);
-    gl.vertexAttribDivisor(4, 1);
-    gl.enableVertexAttribArray(5);
-    gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 32, 16);
-    gl.vertexAttribDivisor(5, 1);
-
-    gl.bindVertexArray(null);
-    this._curVao = null;
-    this._wakeVao = vao;
-    this._wakePosBuf = posBuf;
-    this._wakeIdxBuf = idxBuf;
-    this._wakeStampBuf = stampBuf;
+    return _initWakeTargets(this);
   }
 
   stampWake(x, z, radius = 0.8, strength = 1, track = 0.5, ripple = 0.6, impulse = 0.6, glow = 0.25) {
-    if (this._wakeCount >= 128) return;
-    const o = this._wakeCount++ * 8;
-    const s = this._wakeStamps;
-    s[o] = x;
-    s[o + 1] = z;
-    s[o + 2] = radius;
-    s[o + 3] = strength;
-    s[o + 4] = track;
-    s[o + 5] = ripple;
-    s[o + 6] = impulse;
-    s[o + 7] = glow;
+    return stampWake(this, x, z, radius, strength, track, ripple, impulse, glow);
   }
 
   clearWake() {
-    this.wakeReset = true;
-    this._wakeCount = 0;
+    return clearWake(this);
   }
 
   _initContextHandlers() {
@@ -544,216 +497,36 @@ export class WebGL2Engine {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return tex;
   }
-
   _makeShadowFallbackTex() {
-    const gl = this.gl;
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
-    return tex;
+    return _makeShadowFallbackTex(this);
   }
 
   _initShadowTarget(requestedSize) {
-    const gl = this.gl;
-    if (this.shadowTarget) {
-      gl.deleteFramebuffer(this.shadowTarget.fbo);
-      gl.deleteTexture(this.shadowTarget.depthTex);
-      this.shadowTarget = null;
-    }
-    const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
-    const size = Math.min(requestedSize || this.shadowMap.size || 2048, maxTex >= 2048 ? 2048 : 1024);
-    const depthTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, depthTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, size, size, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
-    const fbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTex, 0);
-    gl.drawBuffers([gl.NONE]);
-    gl.readBuffer(gl.NONE);
-    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    if (!ok && size > 1024) {
-      gl.deleteFramebuffer(fbo);
-      gl.deleteTexture(depthTex);
-      this.shadowMap.size = 1024;
-      return this._initShadowTarget(1024);
-    }
-    this.shadowMap.size = size;
-    this.shadowTarget = ok ? { fbo, depthTex, size } : null;
+    return _initShadowTarget(this, requestedSize);
   }
 
   _createMsaaTarget(w, h, useHalf) {
-    const gl = this.gl;
-    const maxSamples = gl.getParameter(gl.MAX_SAMPLES) || 0;
-    const wantSamples = this.isMobile ? 2 : this.dpr >= 1.5 ? 2 : 4;
-    const samples = Math.min(wantSamples, maxSamples);
-    if (samples < 2) return null;
-    const internalFmt = useHalf ? gl.RGBA16F : gl.RGBA8;
-    const fbo = gl.createFramebuffer();
-    const colorRb = gl.createRenderbuffer();
-    const depthRb = gl.createRenderbuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.bindRenderbuffer(gl.RENDERBUFFER, colorRb);
-    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, internalFmt, w, h);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colorRb);
-    gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
-    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, w, h);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
-    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    if (!ok) {
-      gl.deleteFramebuffer(fbo);
-      gl.deleteRenderbuffer(colorRb);
-      gl.deleteRenderbuffer(depthRb);
-      return null;
-    }
-    return { fbo, colorRb, depthRb, width: w, height: h, samples, isHalf: useHalf };
+    return _createMsaaTarget(this, w, h, useHalf);
   }
 
   _createColorTarget(w, h, withDepth, forceHalf = null) {
-    const gl = this.gl;
-    const useHalf = forceHalf !== null ? forceHalf : !!this.hdrExt;
-    const internalFmt = useHalf ? gl.RGBA16F : gl.RGBA8;
-    const type = useHalf ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, gl.RGBA, type, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const fbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    let depthRb = null;
-    if (withDepth) {
-      depthRb = gl.createRenderbuffer();
-      gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
-      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
-    }
-    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    if (!ok) {
-      this._deleteTarget({ fbo, tex, depthRb });
-      if (useHalf) {
-        this.hdrExt = null;
-        return this._createColorTarget(w, h, withDepth, false);
-      }
-      return null;
-    }
-    return { fbo, tex, depthRb, width: w, height: h, isHalf: useHalf };
+    return _createColorTarget(this, w, h, withDepth, forceHalf);
   }
 
   _deleteTarget(t) {
-    if (!t) return;
-    const gl = this.gl;
-    if (t.fbo) gl.deleteFramebuffer(t.fbo);
-    if (t.tex) gl.deleteTexture(t.tex);
-    if (t.depthTex) gl.deleteTexture(t.depthTex);
-    if (t.colorRb) gl.deleteRenderbuffer(t.colorRb);
-    if (t.depthRb) gl.deleteRenderbuffer(t.depthRb);
+    return _deleteTarget(this, t);
   }
 
   _initPostTargets() {
-    this._deleteTarget(this.msaaTarget);
-    this._deleteTarget(this.hdrTarget);
-    this._deleteTarget(this.bloomA);
-    this._deleteTarget(this.bloomB);
-    this._deleteTarget(this.bloomC);
-    this.msaaTarget = null;
-    this.hdrTarget = this.bloomA = this.bloomB = this.bloomC = null;
-    if (!this.postEnabled) return;
-    const rw = Math.max(2, Math.round(this.pixelWidth * this.renderScale));
-    const rh = Math.max(2, Math.round(this.pixelHeight * this.renderScale));
-    this.rtWidth = rw;
-    this.rtHeight = rh;
-    let msaa = this.hdrExt ? this._createMsaaTarget(rw, rh, true) : null;
-    if (!msaa) msaa = this._createMsaaTarget(rw, rh, false);
-    let hdr = this._createColorTarget(rw, rh, !msaa, msaa ? msaa.isHalf : !!this.hdrExt);
-    if (!hdr) {
-      this._deleteTarget(msaa);
-      return;
-    }
-    if (msaa && hdr.isHalf !== msaa.isHalf) {
-      this._deleteTarget(msaa);
-      msaa = this._createMsaaTarget(rw, rh, hdr.isHalf);
-      if (!msaa) {
-        this._deleteTarget(hdr);
-        hdr = this._createColorTarget(rw, rh, true, hdr.isHalf);
-      }
-    }
-    this.msaaTarget = msaa;
-    this.hdrTarget = hdr;
-    if (!hdr) return;
-    if (this.isMobile) {
-      // Mobile TBDR GPUs pay heavily for every FBO switch and half-res float pass.
-      // Prefiltering directly to quarter-res RGBA8 + 1 Kawase octave cuts bloom bandwidth by ~87%.
-      const qw = Math.max(2, rw >> 2);
-      const qh = Math.max(2, rh >> 2);
-      this.bloomA = this._createColorTarget(qw, qh, false, false);
-      this.bloomB = this._createColorTarget(Math.max(2, qw >> 1), Math.max(2, qh >> 1), false, false);
-      this.bloomC = null;
-    } else {
-      const bw = Math.max(2, rw >> 1);
-      const bh = Math.max(2, rh >> 1);
-      const qw = Math.max(2, bw >> 1);
-      const qh = Math.max(2, bh >> 1);
-      this.bloomA = this._createColorTarget(bw, bh, false);
-      this.bloomB = this._createColorTarget(qw, qh, false);
-      this.bloomC = this._createColorTarget(Math.max(2, qw >> 1), Math.max(2, qh >> 1), false);
-    }
+    return _initPostTargets(this);
   }
 
   resetAdaptivePacing() {
-    this._lastFrameTs = null;
+    return resetAdaptivePacing(this);
   }
 
   updateAdaptiveScale(now, targetMs) {
-    if (!this.adaptiveScale || !Number.isFinite(targetMs) || this.gl.isContextLost()) return;
-    const dtMs = now - (this._lastFrameTs ?? now);
-    this._lastFrameTs = now;
-    if (dtMs <= 0 || dtMs >= 1500 || Math.abs(targetMs - this._targetFrameMs) > targetMs * 0.05) {
-      this._targetFrameMs = targetMs;
-      this._emaMs = targetMs;
-      this._overBudgetStreak = this._underBudgetStreak = 0;
-      return;
-    }
-
-    // Several long frames in a row still indicate load. Limit the effect of a single stall on the average.
-    this._emaMs += (Math.min(dtMs, targetMs * 6) - this._emaMs) * 0.14;
-    this._overBudgetStreak = this._emaMs > targetMs * 1.24 ? this._overBudgetStreak + 1 : 0;
-    this._underBudgetStreak = this._emaMs < targetMs * 1.1 ? this._underBudgetStreak + 1 : 0;
-    const cooldown = this.isMobile ? 2500 : 1800;
-    if (now - this._lastScaleChangeTs < cooldown) return;
-    const minScale = this.isMobile ? 0.65 : 0.75;
-    const severeLoad = this._emaMs > targetMs * 2.2 && dtMs > targetMs * 2;
-    if (this._overBudgetStreak > (severeLoad ? 7 : 18) && this.renderScale > minScale) {
-      const next = this.renderScale > 0.92 ? 0.85 : this.renderScale > 0.78 ? 0.74 : minScale;
-      this.renderScale = Math.max(minScale, next);
-      // If the extra pixels quickly cost frames again, wait longer before retrying.
-      this._scaleRetryAt = now + (now - this._lastUpscaleTs < 5000 ? 30000 : 5000);
-    } else if (this._underBudgetStreak > 90 && this.renderScale < 1 && now >= this._scaleRetryAt) {
-      this.renderScale = this.renderScale < 0.7 ? 0.74 : this.renderScale < 0.8 ? 0.85 : 1;
-      this._lastUpscaleTs = now;
-    } else return;
-
-    this._lastScaleChangeTs = now;
-    this._overBudgetStreak = this._underBudgetStreak = 0;
-    this._initPostTargets();
+    return updateAdaptiveScale(this, now, targetMs);
   }
 
   _getProgram(key) {
@@ -884,332 +657,28 @@ export class WebGL2Engine {
       this._curVao = vao;
     }
   }
-
   _syncTexture(texObj) {
-    if (!texObj || !texObj.ready) return this.whiteTex;
-    const gl = this.gl;
-    const ctxGen = this._ctxGen;
-    if (
-      texObj._gpu &&
-      texObj._gpu.gl === gl &&
-      texObj._gpu.ctxGen === ctxGen &&
-      texObj._gpu.version === texObj.version
-    ) {
-      return texObj._gpu.tex;
-    }
-    if (texObj._gpu && (texObj._gpu.gl !== gl || texObj._gpu.ctxGen !== ctxGen)) texObj.dispose();
-    const tex = texObj._gpu?.tex || gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, texObj.flipY ? 1 : 0);
-    if (texObj.image) {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texObj.image);
-      if (texObj.maxMipLevel != null) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, texObj.maxMipLevel);
-      gl.generateMipmap(gl.TEXTURE_2D);
-    } else if (texObj.data) {
-      if (texObj.format === "r8") {
-        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, texObj.width, texObj.height, 0, gl.RED, gl.UNSIGNED_BYTE, texObj.data);
-      } else {
-        gl.texImage2D(
-          gl.TEXTURE_2D,
-          0,
-          gl.RGBA,
-          texObj.width,
-          texObj.height,
-          0,
-          gl.RGBA,
-          gl.UNSIGNED_BYTE,
-          texObj.data,
-        );
-      }
-    }
-    const wrap = texObj.wrap === "clamp" ? gl.CLAMP_TO_EDGE : gl.REPEAT;
-    const minF = texObj.image ? gl.LINEAR_MIPMAP_LINEAR : texObj.filter === "nearest" ? gl.NEAREST : gl.LINEAR;
-    const magF = texObj.filter === "nearest" ? gl.NEAREST : gl.LINEAR;
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, minF);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, magF);
-    texObj._gpu = { engine: this, gl, ctxGen, tex, version: texObj.version };
-    this._textureUploads.add(texObj);
-    return tex;
+    return _syncTexture(this, texObj);
   }
 
   _bindBaseAttribs(gl, base) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, base.vboPos);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, base.vboNorm);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, base.vboUv);
-    gl.enableVertexAttribArray(2);
-    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
-
-    if (base.vboCol) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, base.vboCol);
-      gl.enableVertexAttribArray(3);
-      gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0);
-    } else {
-      gl.disableVertexAttribArray(3);
-      gl.vertexAttrib3f(3, 1, 1, 1);
-    }
-
-    if (base.vboPart) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, base.vboPart);
-      gl.enableVertexAttribArray(10);
-      gl.vertexAttribPointer(10, 4, gl.FLOAT, false, 0, 0);
-    } else {
-      gl.disableVertexAttribArray(10);
-      gl.vertexAttrib4f(10, 0, 0, 0, 0);
-    }
-
-    if (base.ibo) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, base.ibo);
+    return _bindBaseAttribs(this, gl, base);
   }
 
   _ensureGeometry(geo) {
-    const gl = this.gl;
-    const ctxGen = this._ctxGen;
-    if (geo._gpu && geo._gpu.gl === gl && geo._gpu.ctxGen === ctxGen && geo._gpu.version === geo.version)
-      return geo._gpu;
-    if (geo._gpu) geo.releaseGpu();
-
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-
-    const vboPos = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vboPos);
-    gl.bufferData(gl.ARRAY_BUFFER, geo.positions, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-
-    const vboNorm = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm);
-    gl.bufferData(gl.ARRAY_BUFFER, geo.normals, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-
-    const vboUv = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vboUv);
-    gl.bufferData(gl.ARRAY_BUFFER, geo.uvs, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(2);
-    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
-
-    let vboCol = null;
-    if (geo.colors) {
-      vboCol = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, vboCol);
-      gl.bufferData(gl.ARRAY_BUFFER, geo.colors, gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(3);
-      gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0);
-    } else {
-      gl.disableVertexAttribArray(3);
-      gl.vertexAttrib3f(3, 1, 1, 1);
-    }
-
-    let vboPart = null;
-    if (geo.partMeta) {
-      vboPart = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, vboPart);
-      gl.bufferData(gl.ARRAY_BUFFER, geo.partMeta, gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(10);
-      gl.vertexAttribPointer(10, 4, gl.FLOAT, false, 0, 0);
-    } else {
-      gl.disableVertexAttribArray(10);
-      gl.vertexAttrib4f(10, 0, 0, 0, 0);
-    }
-
-    let ibo = null;
-    let indexType = gl.UNSIGNED_SHORT;
-    let count = geo.vertexCount;
-    if (geo.indices) {
-      ibo = gl.createBuffer();
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geo.indices, gl.STATIC_DRAW);
-      indexType = geo.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
-      count = geo.indices.length;
-    }
-
-    gl.bindVertexArray(null);
-    this._curVao = null;
-    geo._gpu = {
-      engine: this,
-      gl,
-      ctxGen,
-      vao,
-      vboPos,
-      vboNorm,
-      vboUv,
-      vboCol,
-      vboPart,
-      ibo,
-      indexType,
-      count,
-      version: geo.version,
-    };
-    this._geometryUploads.add(geo);
-    return geo._gpu;
+    return _ensureGeometry(this, geo);
   }
 
   _ensureInstanced(node) {
-    if (node.isCompactInstanced) return this._ensureCompactInstanced(node);
-    if (node.isGpuRingMesh) return this._ensureGpuRing(node);
-
-    const gl = this.gl;
-    const ctxGen = this._ctxGen;
-    const base = this._ensureGeometry(node.geometry);
-    if (!node._gpuInst || node._gpuInst.gl !== gl || node._gpuInst.ctxGen !== ctxGen || node._gpuInst.base !== base) {
-      if (node._gpuInst) node.dispose();
-      const vao = gl.createVertexArray();
-      gl.bindVertexArray(vao);
-      this._bindBaseAttribs(gl, base);
-
-      const matBuf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, matBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, node.instanceMatrix.byteLength, gl.DYNAMIC_DRAW);
-      for (let c = 0; c < 4; c++) {
-        gl.enableVertexAttribArray(4 + c);
-        gl.vertexAttribPointer(4 + c, 4, gl.FLOAT, false, 64, c * 16);
-        gl.vertexAttribDivisor(4 + c, 1);
-      }
-
-      let colBuf = null;
-      if (node.hasColor !== false) {
-        colBuf = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
-        gl.bufferData(gl.ARRAY_BUFFER, node.instanceColor, gl.DYNAMIC_DRAW);
-        gl.enableVertexAttribArray(8);
-        gl.vertexAttribPointer(8, 3, gl.FLOAT, false, 0, 0);
-        gl.vertexAttribDivisor(8, 1);
-      } else {
-        gl.disableVertexAttribArray(8);
-        gl.vertexAttrib3f(8, 1, 1, 1);
-      }
-
-      let flashBuf = null;
-      if (node.hasFlash !== false) {
-        flashBuf = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, flashBuf);
-        gl.bufferData(gl.ARRAY_BUFFER, node.instanceFlash, gl.DYNAMIC_DRAW);
-        gl.enableVertexAttribArray(9);
-        gl.vertexAttribPointer(9, 1, gl.FLOAT, false, 0, 0);
-        gl.vertexAttribDivisor(9, 1);
-      } else {
-        gl.disableVertexAttribArray(9);
-        gl.vertexAttrib1f(9, 0);
-      }
-
-      gl.bindVertexArray(null);
-      this._curVao = null;
-      node._gpuInst = { engine: this, gl, ctxGen, vao, matBuf, colBuf, flashBuf, base };
-      this._instanceUploads.add(node);
-      node.dirtyCount = Math.max(node.dirtyCount, node.count);
-    }
-
-    if (node.dirtyCount > 0) {
-      const n = Math.min(node.dirtyCount, node.max);
-      const gpu = node._gpuInst;
-      gl.bindBuffer(gl.ARRAY_BUFFER, gpu.matBuf);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, node.instanceMatrix, 0, n * 16);
-      if (node.hasColor && gpu.colBuf) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, gpu.colBuf);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, node.instanceColor, 0, n * 3);
-      }
-      if (node.hasFlash && gpu.flashBuf) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, gpu.flashBuf);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, node.instanceFlash, 0, n);
-      }
-      node.dirtyCount = 0;
-    }
-    return node._gpuInst;
+    return _ensureInstanced(this, node);
   }
 
   _ensureCompactInstanced(node) {
-    const gl = this.gl;
-    const ctxGen = this._ctxGen;
-    const base = this._ensureGeometry(node.geometry);
-    if (!node._gpuInst || node._gpuInst.gl !== gl || node._gpuInst.ctxGen !== ctxGen || node._gpuInst.base !== base) {
-      if (node._gpuInst) node.dispose();
-      const vao = gl.createVertexArray();
-      gl.bindVertexArray(vao);
-      this._bindBaseAttribs(gl, base);
-
-      const dataBuf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, dataBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, node.instanceData.byteLength, gl.DYNAMIC_DRAW);
-      for (let c = 0; c < 3; c++) {
-        gl.enableVertexAttribArray(4 + c);
-        gl.vertexAttribPointer(4 + c, 4, gl.FLOAT, false, 48, c * 16);
-        gl.vertexAttribDivisor(4 + c, 1);
-      }
-
-      gl.bindVertexArray(null);
-      this._curVao = null;
-      node._gpuInst = { engine: this, gl, ctxGen, vao, dataBuf, base };
-      this._instanceUploads.add(node);
-      node.dirtyCount = Math.max(node.dirtyCount, node.count);
-    }
-
-    if (node.dirtyCount > 0) {
-      const n = Math.min(node.dirtyCount, node.max);
-      gl.bindBuffer(gl.ARRAY_BUFFER, node._gpuInst.dataBuf);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, node.instanceData, 0, n * 12);
-      node.dirtyCount = 0;
-    }
-    return node._gpuInst;
+    return _ensureCompactInstanced(this, node);
   }
 
   _ensureGpuRing(node) {
-    const gl = this.gl;
-    const ctxGen = this._ctxGen;
-    const ring = node.ring;
-    const base = this._ensureGeometry(node.geometry);
-    if (!node._gpuInst || node._gpuInst.gl !== gl || node._gpuInst.ctxGen !== ctxGen || node._gpuInst.base !== base) {
-      if (node._gpuInst) ring.dispose();
-      const vao = gl.createVertexArray();
-      gl.bindVertexArray(vao);
-      this._bindBaseAttribs(gl, base);
-
-      const dataBuf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, dataBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, ring.data, gl.DYNAMIC_DRAW);
-      for (let c = 0; c < 4; c++) {
-        gl.enableVertexAttribArray(4 + c);
-        gl.vertexAttribPointer(4 + c, 4, gl.FLOAT, false, 64, c * 16);
-        gl.vertexAttribDivisor(4 + c, 1);
-      }
-
-      gl.bindVertexArray(null);
-      this._curVao = null;
-      node._gpuInst = { engine: this, gl, ctxGen, vao, dataBuf, base };
-      this._instanceUploads.add(node);
-      ring.d0Start = -1;
-      ring.d0End = -1;
-      ring.d1Start = -1;
-      ring.d1End = -1;
-      return node._gpuInst;
-    }
-
-    if (ring.d0Start >= 0) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, node._gpuInst.dataBuf);
-      const count0 = ring.d0End - ring.d0Start;
-      if (count0 > 0) {
-        gl.bufferSubData(gl.ARRAY_BUFFER, ring.d0Start * 64, ring.data, ring.d0Start * 16, count0 * 16);
-      }
-      if (ring.d1Start >= 0) {
-        const count1 = ring.d1End - ring.d1Start;
-        if (count1 > 0) {
-          gl.bufferSubData(gl.ARRAY_BUFFER, ring.d1Start * 64, ring.data, ring.d1Start * 16, count1 * 16);
-        }
-      }
-      ring.d0Start = -1;
-      ring.d0End = -1;
-      ring.d1Start = -1;
-      ring.d1End = -1;
-    }
-    return node._gpuInst;
+    return _ensureGpuRing(this, node);
   }
 
   _setState(mat) {
@@ -1385,85 +854,8 @@ export class WebGL2Engine {
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.frameUbo);
     this.info.render.uboUploads = 1;
   }
-
   _updateWakeField(scene) {
-    if (!this.wakeA || !this.wakeB) {
-      this._wakeCount = 0;
-      return this.zeroTex;
-    }
-    const gl = this.gl;
-    const ws = this.wakeSize || 256;
-    if (this.wakeReset) {
-      gl.disable(gl.BLEND);
-      gl.clearColor(0, 0, 0, 0);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.wakeA.fbo);
-      gl.viewport(0, 0, ws, ws);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.wakeB.fbo);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      this.wakeReset = false;
-      this._wakeHoldT = 0;
-      this._lastWakeTime = scene.time;
-    }
-
-    const dt = Math.min(0.1, Math.max(0, scene.time - this._lastWakeTime));
-    this._lastWakeTime = scene.time;
-
-    if (this._wakeCount > 0) {
-      this._wakeHoldT = this.isMobile ? 6 : 12;
-    } else if (this._wakeHoldT <= 0) {
-      return this.zeroTex;
-    } else {
-      this._wakeHoldT = Math.max(0, this._wakeHoldT - dt);
-    }
-
-    const src = this.wakeFlip === 0 ? this.wakeA : this.wakeB;
-    if (!dt && !this._wakeCount) return src.tex;
-    const dst = this.wakeFlip === 0 ? this.wakeB : this.wakeA;
-    this.wakeFlip ^= 1;
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo);
-    if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, this._colorAttach);
-    gl.viewport(0, 0, ws, ws);
-    gl.disable(gl.DEPTH_TEST);
-    gl.depthMask(false);
-    gl.disable(gl.CULL_FACE);
-    gl.disable(gl.BLEND);
-
-    const dec = this._getProgram("wakeDecay");
-    this._useProgram(dec);
-    this._bindVao(this.dummyVao);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, src.tex);
-    gl.uniform4f(
-      dec.uniforms.uDecay,
-      Math.exp(-dt * 0.52),
-      Math.exp(-dt * 2.15),
-      Math.exp(-dt * 3.6),
-      Math.exp(-dt * 1.35),
-    );
-    gl.uniform1f(dec.uniforms.uStep, dt * 60);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-    if (this._wakeCount > 0) {
-      const st = this._getProgram("wakeStamp");
-      this._useProgram(st);
-      this._bindVao(this._wakeVao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this._wakeStampBuf);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this._wakeStamps, 0, this._wakeCount * 8);
-      gl.uniform2f(st.uniforms.uWakeHalfSpan, scene.wakeHalf?.x || 22, scene.wakeHalf?.y || 18);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.drawElementsInstanced(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0, this._wakeCount);
-      gl.disable(gl.BLEND);
-      this._wakeCount = 0;
-    }
-
-    this._curBlend = "none";
-    this._curDepthTest = false;
-    this._curDepthWrite = false;
-    this._curCull = false;
-    return dst.tex;
+    return _updateWakeField(this, scene);
   }
 
   _u1f(prog, name, val) {
@@ -1635,26 +1027,8 @@ export class WebGL2Engine {
     const ch = node.children;
     for (let i = 0; i < ch.length; i++) this._collect(ch[i], checkShadow);
   }
-
   _computeLightSpace(scene, camera) {
-    const sz = this.shadowTarget ? this.shadowTarget.size : 2048;
-    const extent = 23.5;
-    this._lightEye.set(scene.sunDir.x * 44, scene.sunDir.y * 44, scene.sunDir.z * 44);
-    this._lightCam.lookAtCamera(this._lightEye, this._lightOrigin, this._lightUp);
-    this._lightView.copy(this._lightCam).invert();
-
-    // Center ortho shadow cascade around camera target & snap to exact shadow-texel increments in light space
-    const cx = Math.max(-13, Math.min(13, camera.target.x));
-    const cz = Math.max(-11, Math.min(11, camera.target.z));
-    const lv = this._lightView.elements;
-    let lx = lv[0] * cx + lv[8] * cz + lv[12];
-    let ly = lv[1] * cx + lv[9] * cz + lv[13];
-    const texelWorld = (2 * extent) / sz;
-    lx = Math.round(lx / texelWorld) * texelWorld;
-    ly = Math.round(ly / texelWorld) * texelWorld;
-
-    this._lightProj.makeOrthographic(lx - extent, lx + extent, ly + extent, ly - extent, 4, 96);
-    this._lightSpace.multiplyMatrices(this._lightProj, this._lightView);
+    return _computeLightSpace(this, scene, camera);
   }
 
   render(scene, camera) {
@@ -1920,4 +1294,6 @@ export class WebGL2Engine {
 
     this._bindVao(null);
   }
-}
+};
+
+export { WebGL2Engine };

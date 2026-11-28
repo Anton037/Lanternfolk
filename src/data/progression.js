@@ -154,14 +154,6 @@ const workshopModules = [
     costs: [700, 1600, 3200],
   },
   {
-    id: "trapPower",
-    group: "stride",
-    name: "Trap Power",
-    icon: "fireBellows",
-    desc: "Near an active hazard (2.2 m): +10% damage and +0.5 HP/s regen per level",
-    costs: [350, 750, 1400],
-  },
-  {
     id: "emergencyShield",
     group: "ward",
     name: "Emergency Shield",

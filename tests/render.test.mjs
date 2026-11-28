@@ -236,33 +236,6 @@ test("Engine v2 freezeStatic skips matrix recomputation, GpuParticleRing expires
   assert.ok(dRing.data.subarray(0, 16).every(Number.isFinite), "debris ring attributes must all be finite");
 });
 
-test("all 18 biome trap 3D models build finite bounded geometry within budget", async () => {
-  const { TrapView } = await import("../src/render/traps-view.js");
-  const { TRAP_SKINS } = await import("../src/core/traps.js");
-  class StubPool {
-    constructor(geometry, material, max) {
-      this.mesh = new MeshNode(geometry, material);
-      this.max = max;
-      this.n = 0;
-    }
-  }
-  const view = new TrapView({ scene: new Node() }, StubPool);
-  for (const skin of Object.keys(TRAP_SKINS)) {
-    const set = view.get(skin);
-    let tris = 0;
-    for (const part of [set.body, set.glow, set.mover, set.moverGlow]) {
-      if (!part) continue;
-      const g = part.mesh.geometry;
-      assert.ok(g.positions.every(Number.isFinite), `${skin}: non-finite positions`);
-      const sz = g.computeBounds().getSize(new Vec3());
-      assert.ok(sz.length() > 0 && sz.length() < 12, `${skin}: unreasonable trap bounds (${sz.length()})`);
-      tris += g.triangleCount;
-    }
-    assert.ok(tris > 0 && tris <= 1500, `${skin}: trap triangle count ${tris} out of budget`);
-  }
-  for (const p of view.list) p.mesh.geometry.dispose();
-});
-
 test("player model includes right weapon-holding arm and animates death and pose reset cleanly", async () => {
   const { buildPlayerModel } = await import("../src/render/models.js");
   const hero = buildPlayerModel("lanternGun", 0xffc864);
@@ -345,4 +318,53 @@ test("a projectile keeps its launch pose when the weapon turns or moves during t
   shot.age = 0.08;
   view.draw(0, world);
   assert.equal(center.y, shot.launch.height);
+});
+
+test("specialized beam effects still draw for all six biomes", async () => {
+  const { AttackView } = await import("../src/render/attacks-view.js");
+  const { SENTINEL_BEAMS } = await import("../src/data/combat-effects.js");
+  let segments = 0;
+  const view = new AttackView({
+    maxParticles: 0,
+    beams: { seg: () => segments++, colC() {} },
+    sprites: { bb() {}, colC() {} },
+    weaponView: { flameBeam() {} },
+  });
+  for (const skin of [...Object.values(SENTINEL_BEAMS), "magma"]) {
+    const beam = { x: 0, y: 0, a: 0, w: 1, live: true, skin };
+    const before = segments;
+    assert.equal(view.drawBeam(beam, 8, 0, 8, 1, 1 / 60), true, skin);
+    assert.ok(segments > before, skin);
+  }
+});
+
+test("wheel and pendulum pivots stay distinct from radial stride after geometry transforms", async () => {
+  const { box, radialStrideMode } = await import("../src/engine/geometry.js");
+  const wheel = box(1, 1, 1).setPartMeta(6, 0.4, 0.3).scale(2).translate(1, 0, 0);
+  const bell = box(1, 1, 1)
+    .setPartMeta(7, 0.7, 0.1)
+    .scale(2)
+    .rotateZ(Math.PI / 2);
+  assert.equal(wheel.partMeta[0], 6);
+  assert.ok(Math.abs(wheel.partMeta[2] - 1.6) < 1e-5);
+  assert.equal(bell.partMeta[0], 7);
+  assert.ok(Math.abs(bell.partMeta[2] + 1.4) < 1e-5);
+  assert.equal(Math.floor(radialStrideMode(Math.PI)), 8);
+});
+
+test("GPU particles spawned in the same frame as a clear remain drawable", async () => {
+  const { GpuParticleRing } = await import("../src/engine/scene.js");
+  const { plane } = await import("../src/engine/geometry.js");
+  let clearTime;
+  const now = 11;
+  const ring = new GpuParticleRing(
+    plane(),
+    8,
+    () => now,
+    (t) => (clearTime = t),
+  );
+  ring.n = 0;
+  ring.spawn(0, 1, 0, 0, 0, 0, now, 1, 1, 1, 1, 1, 0, 0, 0, false, 0.5);
+  assert.equal(ring.mesh.count, 1);
+  assert.ok(ring.data[3] >= clearTime);
 });

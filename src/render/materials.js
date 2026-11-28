@@ -31,7 +31,6 @@ export function worldMaterial({
   rimStrength = null,
   inkStrength = null,
   fog = true,
-  batchKey = null,
 } = {}) {
   return new Material({
     shader: "stylized",
@@ -50,7 +49,6 @@ export function worldMaterial({
     rimStrength,
     inkStrength,
     fog,
-    batchKey,
     userData: { paintedSurface: surface },
   });
 }

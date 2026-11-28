@@ -4,7 +4,7 @@ const SCOPE = self.registration.scope;
 const HOME = new URL('index.html', SCOPE).href;
 const PREFIX = `riftline:${encodeURIComponent(SCOPE)}:`;
 const CACHE = PREFIX + 'v__RL_VERSION_DASHED__-__RL_BUILD__-__RL_ASSETS__';
-const FILES = ["index.html","__RL_GAME_FILE__","manifest.webmanifest","audio/physical-bank.wav","textures/terrain-atlas.webp","textures/surface-atlas.webp","textures/vfx-atlas.webp","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/instrument-sans-latin-500-normal.woff2","fonts/instrument-sans-latin-600-normal.woff2","fonts/instrument-sans-latin-700-normal.woff2"];
+const FILES = ["index.html","__RL_GAME_FILE__","__RL_STYLE_FILE__","manifest.webmanifest","audio/physical-bank.wav","textures/terrain-atlas.webp","textures/surface-atlas.webp","textures/vfx-atlas.webp","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/instrument-sans-latin-500-normal.woff2","fonts/instrument-sans-latin-600-normal.woff2","fonts/instrument-sans-latin-700-normal.woff2"];
 const INFO = new URL('build-info.json', SCOPE).href;
 const INSTALLED = new URL('.riftline-installed', SCOPE).href;
 const pageUrl = (url) => url.split(/[?#]/, 1)[0];
@@ -30,7 +30,7 @@ self.addEventListener('install', (e) => {
       const info = await (await c.match(INFO)).json();
       const html = await (await c.match(HOME)).text();
       if (info.version !== '__RL_VERSION__' || info.build !== '__RL_BUILD__' || info.assets !== '__RL_ASSETS__' ||
-          !html.includes('src="__RL_GAME_FILE__"')) {
+          !html.includes('src="__RL_GAME_FILE__"') || !html.includes('href="__RL_STYLE_FILE__"')) {
         throw new Error('The deployment returned a mix of releases');
       }
       await c.put(INSTALLED, new Response('complete'));
@@ -56,7 +56,7 @@ self.addEventListener('activate', (e) => {
     await self.clients.claim();
   })());
 });
-async function previousBundle(req) {
+async function previousAsset(req) {
   const keys = await caches.keys();
   for (const key of keys.reverse()) {
     // Legacy releases used an origin-wide prefix; match the complete request URL, never just a filename.
@@ -96,8 +96,8 @@ self.addEventListener('fetch', (e) => {
       const c = await caches.open(CACHE);
       const hit = await c.match(req, { ignoreSearch: true });
       if (hit) return hit;
-      if (/\/game-v[^/]+\.js$/.test(url.pathname)) {
-        const previous = await previousBundle(req);
+      if (/\/(?:game-v[^/]+\.js|styles-v[^/]+\.css)$/.test(url.pathname)) {
+        const previous = await previousAsset(req);
         if (previous) return previous;
       }
       const res = await fetch(req);

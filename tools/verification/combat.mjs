@@ -1,4 +1,4 @@
-// Real attack frames: every boss pattern, each weapon, all beam families and the new natural traps.
+// Real attack frames: every boss pattern, each weapon and all beam families.
 // Simulation advances normally; intermediate draws are skipped and the final pixels are rendered once.
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -9,7 +9,7 @@ import { bossByBiome } from "../../src/data/enemies.js";
 const pkg = JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url)));
 globalThis.__RL_VERSION__ = pkg.version;
 globalThis.__RL_BUILD__ = pkg.riftline.build;
-const { bossPatterns, OVERDRIVE } = await import("../../src/core/ai.js");
+const { bossPatterns, OVERDRIVE } = await import("../../src/core/boss-ai.js");
 const url = process.argv[2] || "http://localhost:8124/",
   tag = process.argv[3] || "current",
   mobile = process.argv[4] === "land",
@@ -64,14 +64,6 @@ for (const [boss, attacks] of Object.entries(bossPatterns)) {
     });
 }
 for (const [biome, skin] of Object.entries(SENTINEL_BEAMS)) specs.push({ kind: "beam", biome, skin, time: 1.3 });
-for (const [biome, skin, fam] of [
-  ["emberHill", "magma", "beam"],
-  ["emberHill", "embermine", "mine"],
-  ["emberHill", "pyro", "floor"],
-  ["sunDunes", "glassmine", "mine"],
-  ["sunDunes", "sunspike", "floor"],
-])
-  for (const phase of ["warn", "fire"]) specs.push({ kind: "trap", biome, skin, fam, phase, time: 0.1 });
 // Close views check material detail and silhouette on every boss, plus the Tyrant's magma lob.
 specs.push(
   { kind: "boss", boss: "bellKeeper", biome: "lanternYard", attack: "ring", time: 1.45, close: true },
@@ -209,25 +201,6 @@ try {
         }
       } else if (spec.kind === "beam") {
         w.beam({ x: -5, y: 0, a: 0.12, len: 16, w: 1.1, warn: 0.8, dur: 3, skin: spec.skin, src: "crystalTower" });
-      } else if (spec.kind === "trap") {
-        w.traps = [
-          {
-            id: 700,
-            skin: spec.skin,
-            fam: spec.fam,
-            x: 0,
-            y: 0,
-            a: 0,
-            r: 2.2,
-            st: spec.fam === "mine" ? "fuse" : "warn",
-            t: 0.23,
-            unarm: 1.5,
-            delay: 0.45,
-            done: false,
-          },
-        ];
-        if (spec.fam === "beam")
-          w.beam({ x: 0, y: 0, a: 0, len: 14, w: 0.8, warn: 0.8, dur: 3, skin: spec.skin, src: "trap" });
       }
       const realRender = r.renderer.render;
       let seenShots = new Set(),
@@ -242,18 +215,6 @@ try {
           w.fire(w.player.aim);
         }
         for (let frame = 0; frame < frames; frame++) {
-          if (spec.kind === "trap") {
-            const t = w.traps[0];
-            if (spec.fam === "beam") {
-              w.beams[0].t = spec.phase === "fire" ? 1.1 : 0.4;
-              w.updateBeams(0);
-            }
-            if (spec.phase === "fire" && frame === 0)
-              w.emit("trapFire", { id: t.id, x: 0, y: 0, r: 2.2, skin: spec.skin, fam: spec.fam });
-          } else {
-            if (spec.extra === "stream" && frame % 4 === 0) w.fire(w.player.aim);
-            w.step(1 / 60, input);
-          }
           for (const shot of w.eb) if (shot.src === spec.boss) seenShots.add(shot.kind);
           for (const e of w.fx) seenEvents.add(e.k);
           r.consume(w.fx, w, T.store.data.settings);

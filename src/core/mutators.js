@@ -29,11 +29,6 @@ const MUTATORS = {
       desc: "Wandering sunglass whirlwinds roam the arena and bend nearby shots",
       color: "#e5b878",
     },
-    extraTraps: {
-      name: "Extra Traps",
-      desc: "More realm traps awaken and trigger faster",
-      color: "#98c9a3",
-    },
   },
   MUTATOR_IDS = Object.keys(MUTATORS),
   MUTATOR_FROM = 21,
@@ -41,16 +36,17 @@ const MUTATORS = {
   MUTATOR_MAX_LEVEL = 3;
 
 /* The omens in play at `wave` ({ id: level }) and the one gained or raised at this wave (or null) */
-function rlMutatorsFor(seed, wave, traps = true) {
+function rlMutatorsFor(seed, wave) {
   const mods = {};
   if (wave < MUTATOR_FROM) return { mods, gained: null };
-  const order = MUTATOR_IDS.slice(),
+  // The empty slot preserves the seeded order used by existing runs with default settings.
+  const order = [...MUTATOR_IDS, null],
     rng = makeRng(hashString(seed + ":mutators"));
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rng.next() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  if (!traps) order.splice(order.indexOf("extraTraps"), 1);
+  order.splice(order.indexOf(null), 1);
   const steps = Math.floor((wave - MUTATOR_FROM) / MUTATOR_EVERY) + 1;
   let gained = null;
   for (let n = 0; n < steps; n++) {

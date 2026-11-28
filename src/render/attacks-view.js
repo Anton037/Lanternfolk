@@ -1,12 +1,23 @@
 // High-contrast enemy/boss danger telegraphs, persistent battle floor marks, spikes, pillars and enemy projectiles.
 
 import { Color } from "../engine/math.js";
-import { cylinder, ringBlade, octahedron, torus, meshPart, mergeGeometries } from "../engine/geometry.js";
+import { cylinder, discXZ, octahedron, torus, meshPart, mergeGeometries } from "../engine/geometry.js";
 import { Material } from "../engine/scene.js";
-import { worldMaterial, emissiveMaterial } from "./materials.js";
+import { worldMaterial, emissiveMaterial, hexColor } from "./materials.js";
 import { attackSurface, BOSS_EFFECTS, ENEMY_EFFECTS } from "../data/combat-effects.js";
 import { clamp, TAU } from "../core/util.js";
 import { FINISH } from "./palette.js";
+
+const BEAM_CORE = hexColor(FINISH.ivory);
+const BEAM_SIDES = [-1, 1];
+const BEAM_LOOK = {
+  acid: { main: hexColor(FINISH.jade), alt: hexColor(0xd6f5e2) },
+  laser: { main: hexColor(0xf6be58), alt: hexColor(0xfff1c4) },
+  magma: { main: hexColor(0xff7a1f), alt: hexColor(0xffd27a) },
+  rift: { main: hexColor(0xae7cff), alt: hexColor(0xf4d29a) },
+  iceShot: { main: hexColor(FINISH.glacier), alt: hexColor(0xe8fbff) },
+  sun: { main: hexColor(0xff9a2e), alt: hexColor(0xffd27a) },
+};
 
 const WHITE = new Color(0xffffff);
 const IMPACT_KINDS = new Set([
@@ -225,7 +236,7 @@ export class AttackView {
         fog: false,
         uniforms: { uWarn: { value: new Color(FINISH.vermilion) } },
       });
-      this.zonePool = new this.Pool(ringBlade(1, 36), this.zoneMat, MAX.zone);
+      this.zonePool = new this.Pool(discXZ(1, 36), this.zoneMat, MAX.zone);
       this.zonePool.mesh.renderOrder = 2;
       this.r.scene.add(this.zonePool.mesh);
       this.list.push(this.zonePool);
@@ -241,7 +252,7 @@ export class AttackView {
         doubleSide: false,
         fog: true,
       });
-      this._markPool = new this.Pool(ringBlade(1, 24), this.markMat, MAX.mark);
+      this._markPool = new this.Pool(discXZ(1, 24), this.markMat, MAX.mark);
       this._markPool.mesh.renderOrder = 0;
       this.r.scene.add(this._markPool.mesh);
       this.list.push(this._markPool);
@@ -282,6 +293,121 @@ export class AttackView {
     this.drawZones(dt, world);
     this.drawSpikes(dt);
     this.drawPillars(dt);
+  }
+  drawBeam(beam, ex, ez, len, time, dt) {
+    const r = this.r;
+    const look = BEAM_LOOK[beam.skin === "fireBellows" ? "magma" : beam.skin];
+    if (!beam.live || !look) return false;
+    const particleDt = dt * Math.min(1, r.maxParticles / 1400);
+    const ca = Math.cos(beam.a),
+      sa = Math.sin(beam.a);
+    const b = r.beams;
+    const sheen = 0.95 + Math.sin(time * 5) * 0.04;
+    if (beam.skin === "fireBellows" || beam.skin === "magma") {
+      r.weaponView.flameBeam(beam, len);
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.08, beam.w * 0.9, 0.03), look.main, 0.24);
+      if (Math.random() < particleDt * 14) {
+        const d = Math.random() * len;
+        r.emit(beam.x + ca * d, 0.8, beam.y + sa * d, ca, 1.5, sa, 0.4, 0.14, look.main, { drag: 2, grav: -1 });
+      }
+    } else if (beam.skin === "rift") {
+      let px = beam.x,
+        pz = beam.y;
+      for (let i = 1; i <= 8; i++) {
+        const along = (len * i) / 8;
+        const off = Math.sin(time * 9 + i * 1.3) * beam.w * 0.45 * (i < 8 ? 1 : 0);
+        const qx = beam.x + ca * along - sa * off;
+        const qz = beam.y + sa * along + ca * off;
+        b.colC(b.seg(px, pz, qx, qz, 1, beam.w * 0.92 * sheen, beam.w * 0.56), look.main, 0.64);
+        px = qx;
+        pz = qz;
+      }
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * 0.26, beam.w * 0.26), BEAM_CORE, 0.82);
+    } else if (beam.skin === "iceShot") {
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * (0.9 + sheen * 0.06), beam.w * 0.6), look.main, 0.56);
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * 0.38, beam.w * 0.32), look.alt, 0.66);
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * 0.16, beam.w * 0.16), BEAM_CORE, 0.82);
+      const n = Math.max(4, Math.round(len / 1.4));
+      const reach = Math.max(0.22, beam.w * 0.75);
+      const thin = Math.max(0.05, beam.w * 0.09);
+      for (let i = 1; i < n; i++) {
+        const along = (len * (i + 0.3 * Math.sin(i * 2.7 + time * 0.6))) / n;
+        for (const side of BEAM_SIDES) {
+          const out = side * (beam.w * 0.45);
+          const tip = side * (beam.w * 0.45 + reach * (0.55 + 0.45 * Math.abs(Math.sin(i * 1.9 + side))));
+          const back = -reach * 0.55;
+          b.colC(
+            b.seg(
+              beam.x + ca * along - sa * out,
+              beam.y + sa * along + ca * out,
+              beam.x + ca * (along + back) - sa * tip,
+              beam.y + sa * (along + back) + ca * tip,
+              1,
+              thin,
+              thin * 0.5,
+            ),
+            look.main,
+            0.68,
+          );
+        }
+      }
+    } else if (beam.skin === "acid") {
+      let px = beam.x,
+        pz = beam.y;
+      for (let i = 1; i <= 6; i++) {
+        const along = (len * i) / 6;
+        const qx = beam.x + ca * along;
+        const qz = beam.y + sa * along;
+        const swell = 0.8 + 0.3 * Math.sin(time * 14 - i * 1.6);
+        b.colC(b.seg(px, pz, qx, qz, 1, beam.w * swell * sheen, beam.w * 0.54), look.main, 0.64);
+        px = qx;
+        pz = qz;
+      }
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * 0.28, beam.w * 0.28), look.alt, 0.8);
+    } else if (beam.skin === "sun") {
+      let px = beam.x,
+        pz = beam.y;
+      for (let i = 1; i <= 7; i++) {
+        const along = (len * i) / 7;
+        const off = Math.sin(time * 5 + i * 1.1) * beam.w * 0.3 * (i < 7 ? 1 : 0);
+        const qx = beam.x + ca * along - sa * off;
+        const qz = beam.y + sa * along + ca * off;
+        b.colC(
+          b.seg(px, pz, qx, qz, 1, beam.w * (1.14 + 0.12 * Math.sin(time * 8 - i)) * sheen, beam.w * 0.58),
+          look.main,
+          0.64,
+        );
+        px = qx;
+        pz = qz;
+      }
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * 0.32, beam.w * 0.32), look.alt, 0.72);
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * 0.14, beam.w * 0.14), BEAM_CORE, 0.82);
+    } else {
+      // Warm golden-amber lighthouse lantern ribbon
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.85, beam.w * 0.96 * sheen, beam.w * 0.44), look.main, 0.58);
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.88, beam.w * 0.4, beam.w * 0.26), look.alt, 0.72);
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.9, beam.w * 0.15, beam.w * 0.15), BEAM_CORE, 0.82);
+      if (Math.random() < particleDt * 16) {
+        const d = Math.random() * len;
+        r.emit(beam.x + ca * d, 0.75, beam.y + sa * d, 0, 1.3, 0, 0.45, 0.15, look.alt, { spark: true, drag: 1.5 });
+      }
+    }
+    r.sprites.colC(r.sprites.bb(ex, 1, ez, 1.05, r.B), look.main, 0.36);
+    if (Math.random() < particleDt * 28) {
+      r.emit(
+        ex,
+        0.8,
+        ez,
+        (Math.random() - 0.5) * 6,
+        2 + Math.random() * 3,
+        (Math.random() - 0.5) * 6,
+        0.35,
+        0.2,
+        look.alt,
+        { spark: true, drag: 2, grav: 8 },
+      );
+    }
+    return true;
   }
   drawMarks(dt) {
     if (!this.marks.length) return;
@@ -335,12 +461,12 @@ export class AttackView {
     if (hazard.kind === "tether") {
       const tx = hazard.tx ?? hazard.sx ?? x;
       const tz = hazard.ty ?? hazard.sy ?? z;
-      const lanternGun = 0.75 + Math.sin(time * 14 + seed * TAU) * 0.25;
+      const pulse = 0.75 + Math.sin(time * 14 + seed * TAU) * 0.25;
       const w = 0.09 + 0.05 * k;
       r.beams.colC(r.beams.seg(x, z, tx, tz, 0.72, w * 1.6, w * 0.7), RIFT, 0.55 + k * 0.35);
-      r.beams.colC(r.beams.seg(x, z, tx, tz, 0.74, w * 0.65, w * 0.45), WHITE, 0.75 * lanternGun);
-      r.ringPool.colC(r.ringPool.y(x, 0.08, z, time * 2.5, 0.65 + 0.15 * lanternGun), RIFT, 0.62);
-      r.ringPool.colC(r.ringPool.y(tx, 0.08, tz, -time * 2.5, 0.65 + 0.15 * lanternGun), RIFT_PINK, 0.62);
+      r.beams.colC(r.beams.seg(x, z, tx, tz, 0.74, w * 0.65, w * 0.45), WHITE, 0.75 * pulse);
+      r.ringPool.colC(r.ringPool.y(x, 0.08, z, time * 2.5, 0.65 + 0.15 * pulse), RIFT, 0.62);
+      r.ringPool.colC(r.ringPool.y(tx, 0.08, tz, -time * 2.5, 0.65 + 0.15 * pulse), RIFT_PINK, 0.62);
       if (Math.random() < dt * q * (10 + 14 * k)) {
         const f = Math.random();
         r.emit(
@@ -408,16 +534,16 @@ export class AttackView {
       P.glow.colC(wick, k > 0.72 ? r.warnColor : FIRE_HOT, 0.9 + 0.65 * Math.abs(Math.sin(time * (6 + 18 * k))));
       if (hazard.shootable) {
         // Clear turquoise-gold rotating ring showing players they can shoot this bomb early!
-        const lanternGun = 0.72 + 0.28 * Math.sin(time * 12);
+        const pulse = 0.72 + 0.28 * Math.sin(time * 12);
         r.ringPool.colC(
           r.ringPool.y(x, 0.12, z, time * 3.6, hazard.crucibleBomb ? 1.15 : 0.78),
           ACID_LITE,
-          0.72 * lanternGun,
+          0.72 * pulse,
         );
         r.ringPool.colC(
           r.ringPool.y(x, 0.14, z, -time * 2.4, hazard.crucibleBomb ? 0.85 : 0.54),
           FIRE_HOT,
-          0.62 * lanternGun,
+          0.62 * pulse,
         );
       }
       if (Math.random() < dt * q * (8 + k * 20))

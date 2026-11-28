@@ -166,7 +166,7 @@ function updateBurnPools(world, dt) {
         enemy.chimeVulnT = Math.max(enemy.chimeVulnT || 0, 1.0);
       }
     });
-    // Hostile trap burnPools also singe the player
+    // Hostile burn pools also singe the player
     if (
       pool.hostile &&
       world.state === "fight" &&
@@ -176,9 +176,8 @@ function updateBurnPools(world, dt) {
       Math.hypot(player.x - pool.x, player.y - pool.y) <= pool.r + player.r * 0.4
     ) {
       const src = pool.src || "lava";
-      const severity = src === "trap" && world.trapMode === "impossible" ? 1.75 : 1;
       const resist = Math.max(0, 1 - (world.stats.hazardResist || 0));
-      const damage = (pool.playerDps ?? 14) * world.dmgMul * severity * resist * dt;
+      const damage = (pool.playerDps ?? 14) * world.dmgMul * resist * dt;
       if (damage > 0 && world.barrierT <= 0 && !world.god) {
         world.hurtPlayer(damage, null, null, src, true);
         if (player.singeT <= 0.45) {
