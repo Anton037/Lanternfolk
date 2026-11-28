@@ -13,15 +13,14 @@ const suites = {
   "probe-audio": ["scripts/rl-audio-check.mjs", 120000],
   mix: ["scripts/rl-mix-probe.mjs", 300000],
   music: ["scripts/rl-music-probe.mjs", 420000],
-  place: ["scripts/rl-place-peaks.mjs", 180000],
 };
 if (!suites[kind]) {
   console.error(`Use ${Object.keys(suites).join(", ")}`);
   process.exit(2);
 }
-const built = await runNode(["build.js"]);
+const built = await runNode(["build.js", "--test"]);
 if (built !== 0) process.exit(built);
-const { server, url } = await serve(path.resolve("dist"), 0);
+const { server, url } = await serve(path.resolve("work/test-dist"), 0);
 try {
   const [script, timeout] = suites[kind];
   process.exitCode = await runNode([script, url, ...extra], { timeout });

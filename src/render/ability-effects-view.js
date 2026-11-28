@@ -1,7 +1,7 @@
 // Player powers (Nova, Singularity, Aegis, Combo Surge) on custom WebGL2 instanced shaders.
 // Private pools never borrow hostile warning telegraphs or wash out the screen.
 
-import { Geometry, ringBlade, sphere } from "../engine/geometry.js";
+import { Geometry, discXZ, sphere } from "../engine/geometry.js";
 import { Material } from "../engine/scene.js";
 import { clamp, TAU } from "../core/util.js";
 import { COLLAPSE_TIME } from "../core/boss-cards.js";
@@ -88,7 +88,7 @@ export class AbilityEffectsView {
       this.fieldPool ||
       this.add(
         "fieldPool",
-        ringBlade(1, 48),
+        discXZ(1, 48),
         new Material({
           shader: "abilityField",
           transparent: true,

@@ -1,0 +1,544 @@
+import { scoreScaleMidi } from "./score.js";
+import {
+  rlShotSfx,
+  RL_DEATH_FAMILY,
+  attackVoice,
+  RL_DASH_VOICE,
+  BEAM_VOICE,
+  RL_CHARGE_VOICE,
+  RL_BIOME_SPARK,
+  RL_BOSS_ATK,
+  RL_OVERDRIVE,
+} from "./sound-data.js";
+import { shotVoiceFor } from "../data/combat-effects.js";
+import { upgradesById } from "../data/upgrades.js";
+
+/* Restrained, differentiated musical chimes quantized to the active biome's modal scale via scoreScaleMidi.
+     Ordinary UI clicks and rerolls stay clean physical foley with no redundant chime overlay. */
+export function _cozyChime(engine, id, arg) {
+  const note = (midi) => 440 * 2 ** ((midi - 69) / 12);
+  const m = (deg, oct = 24) => scoreScaleMidi(engine.biome, deg, oct);
+  const bell = (midi, dur, wave, vol, delay = 0, pan = null, lp = 3800) =>
+    engine.tone(note(midi), dur, wave, vol, {
+      at: delay,
+      attack: 0.008,
+      lp,
+      pan: pan != null ? pan : engine.curPan || 0,
+      rev: 0.16,
+    });
+  switch (id) {
+    case "superCrit":
+      if (engine.gate("chime:superCrit", 0.06)) {
+        bell(m(4, 24), 0.16, "celesta", 0.036, 0, null, 5200);
+        bell(m(6, 24), 0.22, "celesta", 0.032, 0.038, null, 5600);
+      }
+      break;
+    case "deny":
+    case "gadgetNo":
+      if (engine.gate("chime:deny", 0.08)) {
+        bell(m(1, 12), 0.1, "marimba", 0.042, 0, -0.1, 2200);
+        bell(m(0, 12), 0.13, "marimba", 0.038, 0.06, 0.1, 1900);
+      }
+      break;
+    case "offer":
+      if (engine.gate("chime:offer", 0.12)) {
+        bell(m(0, 12), 0.22, "harp", 0.044, 0, -0.18);
+        bell(m(4, 24), 0.28, "celesta", 0.04, 0.075, 0.18);
+      }
+      break;
+    case "pick": {
+      if (!engine.gate("chime:pick", 0.08)) break;
+      const r = Math.max(1, Math.min(6, Number(arg) || 1));
+      const chord =
+        r >= 6
+          ? [m(0, 12), m(4, 12), m(0, 24), m(2, 24), m(4, 24), m(6, 24)]
+          : r === 5
+            ? [m(0, 12), m(2, 12), m(4, 24), m(6, 24)]
+            : r === 4
+              ? [m(0, 12), m(2, 24), m(4, 24)]
+              : r === 3
+                ? [m(0, 24), m(3, 24), m(5, 24)]
+                : r === 2
+                  ? [m(0, 24), m(4, 24)]
+                  : [m(2, 24), m(4, 24)];
+      const wave = r >= 4 ? "celesta" : r >= 2 ? "harp" : "kalimba";
+      for (let i = 0; i < chord.length; i++) {
+        bell(chord[i], 0.24 + i * 0.04, wave, 0.044, i * 0.05, (i - (chord.length - 1) / 2) * 0.18);
+      }
+      break;
+    }
+    case "shard":
+      // Soft pentatonic grace-note tracking the score's active chord root and inheriting world pan
+      if (engine.gate("chime:shard", 0.055)) {
+        const pent = [0, 2, 4, 7, 9];
+        const step = (engine.shardStep = ((engine.shardStep || 0) + 1) % pent.length);
+        const rootBase = Number.isFinite(engine.activeRoot) ? engine.activeRoot + 24 : m(0, 24);
+        const worldPan = engine.curPan || (step - 2) * 0.08;
+        bell(rootBase + pent[step], 0.12, "celesta", 0.024, 0, worldPan, 4200);
+      }
+      break;
+    case "heal":
+    case "heart":
+      if (engine.gate("chime:heal", 0.1)) {
+        const basePan = engine.curPan || 0;
+        bell(m(2, 12), 0.22, "harp", 0.046, 0, Math.max(-0.8, basePan - 0.12));
+        bell(m(4, 24), 0.28, "celesta", 0.042, 0.065, Math.min(0.8, basePan + 0.12));
+      }
+      break;
+    case "buy":
+    case "supply":
+      // Tactile 4 -> 0 marimba fourth + bright brass anvil clink
+      if (engine.gate("chime:buy", 0.1)) {
+        bell(m(4, 24), 0.15, "marimba", 0.048, 0, -0.14, 2400);
+        bell(m(0, 24), 0.22, "marimba", 0.05, 0.068, 0.06, 2200);
+        bell(m(4, 36), 0.14, "celesta", 0.032, 0.105, 0.22, 5200);
+      }
+      break;
+    case "anvil":
+      // Warm Roadside Forge welcome: hearth marimba interval + clear ringing brass anvil overtone
+      if (engine.gate("chime:anvil", 0.25)) {
+        bell(m(0, 12), 0.24, "marimba", 0.046, 0, -0.14, 2100);
+        bell(m(4, 24), 0.34, "celesta", 0.044, 0.075, 0.08, 4800);
+        bell(m(7, 24), 0.28, "celesta", 0.032, 0.14, 0.2, 5400);
+      }
+      break;
+    case "mutator":
+      // Dramatic Endless mutator escalation: resonant low brass fifth + crystalline shimmer
+      if (engine.gate("chime:mutator", 0.3)) {
+        bell(m(0, 0), 0.55, "brass", 0.046, 0, -0.16, 1700);
+        bell(m(4, 12), 0.48, "brass", 0.038, 0.09, 0.16, 2200);
+        bell(m(6, 24), 0.36, "celesta", 0.03, 0.18, 0, 4200);
+      }
+      break;
+    case "bounty":
+    case "forgeGift":
+      // Descending gilded coin cascade panning across the stereo field
+      if (engine.gate("chime:bounty", 0.12)) {
+        const coins = [m(6, 24), m(4, 24), m(2, 24), m(0, 24)];
+        for (let i = 0; i < coins.length; i++) {
+          bell(coins[i], 0.16 + i * 0.03, i % 2 === 0 ? "celesta" : "kalimba", 0.038, i * 0.042, -0.24 + i * 0.16);
+        }
+      }
+      break;
+    case "ready":
+    case "novaReady":
+    case "gadgetReady":
+      if (engine.gate("chime:ready", 0.12)) {
+        const deg = id === "novaReady" ? 2 : id === "gadgetReady" ? 1 : 0;
+        bell(m(deg, 24), 0.15, "celesta", 0.038, 0, -0.12);
+        bell(m(deg + 4, 24), 0.2, "celesta", 0.042, 0.05, 0.12);
+      }
+      break;
+    case "combo":
+      if (engine.gate("chime:combo", 0.08)) {
+        const lift = Math.max(0, Math.min(12, Number(arg) || 0));
+        bell(m(lift % 7, 24), 0.16, "kalimba", 0.04, 0, null);
+      }
+      break;
+    case "wave":
+      if (engine.gate("chime:wave", 0.2)) {
+        bell(m(0, 12), 0.34, "brass", 0.044, 0, -0.15, 2400);
+        bell(m(4, 12), 0.38, "harp", 0.042, 0.065, 0.15);
+      }
+      break;
+    case "cleared":
+      // Warm resolving cadence (5 -> 3 -> 1, or extended flawless cadence)
+      if (engine.gate("chime:cleared", 0.2)) {
+        const notes = arg ? [m(4, 12), m(2, 24), m(0, 24), m(4, 24)] : [m(4, 12), m(2, 24), m(0, 24)];
+        for (let i = 0; i < notes.length; i++) {
+          bell(
+            notes[i],
+            0.32 + i * 0.05,
+            i === notes.length - 1 ? "celesta" : "harp",
+            0.048,
+            i * 0.075,
+            (i - (notes.length - 1) / 2) * 0.18,
+          );
+        }
+      }
+      break;
+    case "evolve":
+      // Radiant Lydian #4 shimmer (Masterwork ascension)
+      if (engine.gate("chime:evolve", 0.25)) {
+        const rootBase = scoreScaleMidi(engine.biome, 0, 12);
+        const lydian = [0, 4, 6, 7, 11, 14];
+        for (let i = 0; i < lydian.length; i++) {
+          bell(
+            rootBase + lydian[i],
+            0.32 + i * 0.05,
+            i < 2 ? "harp" : "celesta",
+            0.046,
+            i * 0.055,
+            (i - 2.5) * 0.16,
+            4600,
+          );
+        }
+      }
+      break;
+    case "die":
+      // Melancholic descending lantern-extinguish cadence (minor/Dorian sigh)
+      if (engine.gate("chime:die", 0.35)) {
+        const rootBase = scoreScaleMidi(engine.biome, 0, 12);
+        bell(rootBase + 7, 0.42, "harp", 0.044, 0.06, -0.18, 2200);
+        bell(rootBase + 3, 0.48, "harp", 0.042, 0.26, 0.14, 1900);
+        bell(rootBase, 0.78, "bow", 0.048, 0.48, 0, 1500);
+      }
+      break;
+    case "bossCleared":
+    case "victory":
+      // Consonant major-triad stereo call-and-response carillon (harmonizes cleanly with musicResolve's major 3rd)
+      if (engine.gate("chime:fanfare", 0.25)) {
+        const rootBase = scoreScaleMidi(engine.biome, 0, 12);
+        bell(rootBase, 0.42, "brass", 0.054, 0, -0.34, 2600);
+        bell(rootBase + 7, 0.38, "harp", 0.048, 0.08, -0.24);
+        bell(rootBase + 12, 0.36, "celesta", 0.048, 0.2, 0.28);
+        bell(rootBase + 16, 0.44, "celesta", 0.052, 0.29, 0.34);
+        bell(rootBase + 19, 0.56, "harp", 0.052, 0.38, -0.14);
+        bell(rootBase + 24, 0.68, "celesta", 0.044, 0.44, 0.14);
+      }
+      break;
+  }
+}
+
+export function consume(engine, events, listener) {
+  if (!engine.live()) return;
+  const lx = listener?.x ?? listener?.player?.x;
+  const ly = listener?.y ?? listener?.player?.y;
+  const hp = listener?.hp ?? listener?.player?.hp;
+  const maxHp = listener?.maxHp ?? listener?.stats?.maxHp;
+  if (hp != null && maxHp > 0) {
+    engine.lowWard = hp > 0 && hp / maxHp < 0.25;
+    if (engine.muffleState) engine.muffleState.lowWard = engine.lowWard;
+    engine._syncMuffle?.();
+  }
+  const hasBossDown = events.some((e) => e.k === "bossDown");
+  let kills = 0;
+  for (let ev of events) {
+    const hasPos = listener && ev.x != null && ev.y != null && lx != null && ly != null;
+    const dist = hasPos ? Math.hypot(ev.x - lx, ev.y - ly) : 0;
+    engine.curPan = listener && ev.x != null && lx != null ? Math.max(-0.82, Math.min(0.82, (ev.x - lx) / 16)) : 0;
+    engine.curAtten = hasPos ? Math.max(0.28, Math.min(1, 1.15 - dist / 28)) : 1;
+    engine.curDistFrac = hasPos ? Math.max(0, Math.min(1, dist / 28)) : 0;
+    switch (ev.k) {
+      case "shot":
+        engine.play(rlShotSfx(ev.w), ev.heavy ? { heavy: true } : undefined);
+        break;
+      case "dmg":
+        if (!ev.burn) {
+          engine.play(ev.superCrit ? "superCrit" : ev.crit ? "crit" : "hit", {
+            type: ev.type,
+            shield: !!ev.shield,
+            w: ev.w,
+          });
+        }
+        break;
+      case "kill":
+        if (ev.boss) {
+          if (!hasBossDown) engine.play("bigkill", ev.type);
+        } else {
+          if (kills++ < 3) {
+            engine.play(RL_DEATH_FAMILY[ev.type] || "kill", ev.elite ? 1.8 : Math.max(1, ev.r * 1.6));
+          }
+        }
+        break;
+      case "boom":
+        if (ev.kind === "surge" || ev.kind === "fireBurst") break;
+        if (attackVoice(ev.kind, ev.src, engine.biome, ev.chill)) {
+          engine.play(attackVoice(ev.kind, ev.src, engine.biome, ev.chill), ev.r);
+          break;
+        }
+        if (ev.kind === "mossHelpers") {
+          engine.play("bcBurst");
+          break;
+        }
+        engine.play(
+          ev.kind === "gravityBell"
+            ? "singCollapse"
+            : ev.kind === "blastShot" || ev.kind === "pop"
+              ? "smallboom"
+              : "boom",
+        );
+        break;
+      case "fireBurst":
+        engine.play("fireBurst");
+        break;
+      case "novaReady":
+        engine.play("novaReady");
+        break;
+      case "hurt":
+        engine.play("hurt");
+        break;
+      case "shieldBreak":
+        engine.play("shield");
+        break;
+      case "shieldUp":
+      case "barrier":
+        engine.play("shieldUp");
+        break;
+      case "dash":
+        engine.play("dash");
+        break;
+      case "step":
+        engine.play("step", { ground: ev.ground, foot: ev.foot, v: ev.v });
+        break;
+      case "land":
+        engine.play("land", { ground: ev.ground });
+        break;
+      case "edash":
+        engine.play(RL_DASH_VOICE[ev.type] || "blink");
+        break;
+      case "mine":
+        engine.play("plant");
+        break;
+      case "shard":
+        engine.play("shard");
+        break;
+      case "heal":
+        engine.play("heal");
+        break;
+      case "eshot":
+        engine.play(shotVoiceFor(ev));
+        // 3.33.0: a Frost enemy's shot rings with a glassy chime on top (its shot slows the artificer it hits)
+        if (ev.frost) engine.play("eshotFrost");
+        break;
+      case "beamWarn":
+        engine.play(BEAM_VOICE[ev.skin] || (ev.small ? "beamSmall" : "beam"), ev.small ? 0.6 : 1, ev.boss === true);
+        break;
+      case "aim":
+        engine.play(ev.type === "watchTower" ? "servo" : "lock");
+        break;
+      case "charge":
+        engine.play(RL_CHARGE_VOICE[ev.type] || "windHeavy", ev.type);
+        break;
+      case "fuse":
+        engine.play("fuse");
+        break;
+      case "portal":
+        engine.play("spawn");
+        break;
+      case "wave":
+        if (engine.muffleState) {
+          engine.muffleState.choosing = false;
+          engine._syncMuffle?.();
+        }
+        engine.play(ev.boss ? "boss" : "wave");
+        break;
+      case "cleared":
+        engine.play(ev.boss ? "bossCleared" : "cleared", ev.flawless);
+        break;
+      case "die":
+        engine.lowWard = false;
+        if (engine.muffleState) {
+          engine.muffleState.lowWard = false;
+          engine.muffleState.choosing = false;
+          engine._syncMuffle?.();
+        }
+        engine.play("die");
+        break;
+      case "victory":
+        engine.lowWard = false;
+        if (engine.muffleState) {
+          engine.muffleState.lowWard = false;
+          engine.muffleState.choosing = false;
+          engine._syncMuffle?.();
+        }
+        engine.play("victory");
+        break;
+      case "thud":
+        engine.play("thud", ev.src);
+        break;
+      case "revive":
+        engine.play("fireBurst");
+        break;
+      case "pick":
+        if (engine.muffleState) {
+          engine.muffleState.choosing = false;
+          engine._syncMuffle?.();
+        }
+        if (ev.evo) engine.play("evolve");
+        else engine.play("pick", (upgradesById[ev.id] && upgradesById[ev.id].rarity) || 1);
+        break;
+      case "seal":
+        engine.play("seal");
+        break;
+      case "bellCage":
+        engine.play("bcCage");
+        break;
+      case "lockOn":
+        engine.play("bcLock");
+        break;
+      case "shatter":
+        engine.play(ev.thermal ? "heatShatter" : "bcShatter");
+        break;
+      case "graze":
+        engine.play("graze");
+        break;
+      case "splinterHit":
+        if (!engine.gate || engine.gate("sfx:splinter", 0.04)) engine.play("hit", { type: "iceCrystal" });
+        break;
+      case "broodHatch":
+        engine.play("bcHatch");
+        break;
+      case "implode":
+        engine.play("bcImplode");
+        break;
+      case "kit":
+        engine.play("pick", 2);
+        break;
+      case "reroll":
+        engine.play("reroll");
+        break;
+      case "offer":
+        if (engine.muffleState) {
+          engine.muffleState.choosing = true;
+          engine._syncMuffle?.();
+        }
+        engine.play("offer");
+        break;
+      case "anvil":
+        if (engine.muffleState) {
+          engine.muffleState.choosing = true;
+          engine._syncMuffle?.();
+        }
+        engine.play("anvil");
+        break;
+      case "maxed":
+        engine.play("heal");
+        break;
+      case "gravityBell":
+        engine.play("singThrow");
+        break;
+      case "singOpen":
+        engine.play("singPull");
+        break;
+      case "gadgetReady":
+        engine.play("gadgetReady");
+        break;
+      case "gadgetDeny":
+        engine.play("gadgetNo");
+        break;
+      case "ping":
+        if (ev.resist) engine.play("resist");
+        break;
+      case "block":
+        engine.play("block");
+        break;
+      case "guardBreak":
+        engine.play("guardBreak");
+        break;
+      case "guardUp":
+        engine.play("guardUp");
+        break;
+      case "shieldPop":
+        engine.play("shieldPop");
+        break;
+      case "lob":
+        engine.play("lob", { src: ev.src, frost: !!ev.frost });
+        break;
+      case "blinkWarn":
+        engine.play("blinkWarn", ev.src);
+        break;
+      case "blink":
+        engine.play(ev.leap ? "leap" : "blink", ev.src);
+        break;
+      case "devilNear":
+        engine.play("devilNear");
+        break;
+      case "warp":
+        engine.play("warp");
+        break;
+      case "mend":
+        engine.play("mend", ev.type || ev.src);
+        break;
+      case "chill":
+      case "champion":
+        engine.play(ev.k, ev.src);
+        break;
+      case "corrode":
+      case "singe":
+      case "glare":
+        engine.play(ev.k);
+        break;
+      case "zap":
+        if (!engine.gate || engine.gate("sfx:zap", 0.05)) engine.play("chain");
+        break;
+      case "pop":
+        if (!engine.gate || engine.gate("sfx:pop", 0.04)) engine.play("shieldPop");
+        break;
+      case "plant":
+        engine.play("plant");
+        break;
+      case "spawn":
+        if (!engine.gate || engine.gate("sfx:spawn", 0.07)) engine.play("spawn");
+        break;
+      case "forgeGift":
+        engine.play("forgeGift");
+        break;
+      case "stun":
+        engine.play("stun", ev.skin);
+        break;
+      case "shortArm":
+        engine.play("shortFizz");
+        break;
+      case "championDown":
+        engine.play("bigkill", ev.type);
+        break;
+      case "combo":
+        engine.play("combo", Math.round(Math.log2(ev.n / 10) * 3));
+        break;
+      case "surge":
+        engine.play("surge", ev.i);
+        break;
+      case "comboEnd":
+        engine.play("comboEnd");
+        break;
+      case "bountyPulse":
+        engine.play("bounty");
+        break;
+      case "hatch":
+        engine.play("hatch", { src: ev.src, big: !!ev.big });
+        break;
+      case "freeze":
+        engine.play("freeze");
+        break;
+      case "chain":
+        engine.play("chain");
+        break;
+      case "wingShot":
+        engine.play("wing");
+        break;
+      case "bounce":
+        engine.play("bounce");
+        break;
+      case "spark":
+        if (!engine.gate || engine.gate("sfx:spark", 0.055)) {
+          engine.play(RL_BIOME_SPARK[engine.biome] || "sparkCourtyard");
+        }
+        break;
+      case "boss":
+        engine.play("bossIntro", ev.id);
+        break;
+      case "bossAtk": {
+        let voice = RL_BOSS_ATK[ev.atk];
+        if (RL_OVERDRIVE.has(ev.atk)) engine.play("bOverdrive", ev.id, true);
+        if (voice) engine.play(voice, ev.id, true);
+        break;
+      }
+      case "enrage":
+        engine.play("enrage", ev.id, true);
+        engine.bossPush(2);
+        break;
+      case "phase":
+        engine.play("phase", ev.src);
+        engine.bossPush(ev.n >= 3 ? 2 : 1);
+        break;
+      case "bossDown":
+        engine.bossEnd();
+        engine.play("bossDown", ev.id);
+        break;
+    }
+  }
+  engine.curPan = 0;
+  engine.curAtten = 1;
+  engine.curDistFrac = 0;
+}

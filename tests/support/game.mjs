@@ -37,7 +37,7 @@ export async function openGame(
         ? { width: 1024, height: 768 }
         : { width: 844, height: 390 };
   const draw = process.env.TEST_DRAW === "1";
-  const { server, url } = await serve(fileURLToPath(new URL("../../dist/", import.meta.url)), 0);
+  const { server, url } = await serve(fileURLToPath(new URL("../../work/test-dist/", import.meta.url)), 0);
   const stopServer = () => {
     if (!server.listening) return;
     server.closeAllConnections();

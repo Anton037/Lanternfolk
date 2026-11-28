@@ -7,9 +7,8 @@ globalThis.__RL_VERSION__ = pkg.version;
 globalThis.__RL_BUILD__ = pkg.riftline.build;
 const { World } = await import("../src/core/world.js");
 const { cleanRun } = await import("../src/core/save.js");
-const { updateEnemy, updateBoss } = await import("../src/core/ai.js");
+const { updateEnemy, updateBoss } = await import("../src/core/boss-ai.js");
 const { computeStats, buildStatRows } = await import("../src/core/stats.js");
-const { rlUpdateTraps, TRAP_SKINS } = await import("../src/core/traps.js");
 const world = () => new World({ seed: 42, weapon: "lanternGun", threat: 0, ws: {} });
 
 test("burst openers fire once, and portal volleys stay at their launch mouth", () => {
@@ -166,38 +165,6 @@ test("Scattergun DPS includes both extra pellets per Extra Shots level", () => {
   const s = computeStats("brassShotgun", up, {});
   const row = buildStatRows("brassShotgun", up, {}, 100).find((r) => r.label === "Damage per second");
   assert.equal(row.now, 10 * 2 * 8 * (1 + s.crit * (s.critMul - 1)));
-});
-
-test("map resistance applies to floor, mine and beam traps without enemy armour stacking", () => {
-  for (const skin of ["plate", "mine", "laser"]) {
-    const loss = (resistance, armor) => {
-      const w = world();
-      w.arena.obs = [];
-      w.stats.hazardResist = resistance;
-      w.stats.armor = armor;
-      w.player.iT = 0;
-      const def = TRAP_SKINS[skin];
-      w.traps = [
-        {
-          id: 1,
-          skin,
-          fam: def.fam,
-          x: 0,
-          y: 2,
-          a: 0,
-          dir: 1,
-          t: 1,
-          wait: 0,
-          st: def.fam === "floor" ? "warn" : def.fam === "mine" ? "fuse" : "idle",
-          delay: 0,
-        },
-      ];
-      rlUpdateTraps(w, 1 / 60);
-      if (def.fam === "beam") w.updateBeams(def.warn + 0.01);
-      return w.stats.maxHp - w.player.hp;
-    };
-    assert.equal(loss(0.5, 0.5), Math.round(loss(0, 0) * 0.5), skin);
-  }
 });
 
 test("late-wave enemy shots collide along their path and stop at intervening walls", () => {

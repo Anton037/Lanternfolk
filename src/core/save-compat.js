@@ -17,6 +17,7 @@ export const LEGACY_WEAPONS = {
 };
 
 export const LEGACY_MODULES = {
+  trapPower: { costs: [350, 750, 1400] },
   riftBattery: { costs: [260, 540, 980], to: "fireBurst" },
   reactorCore: { costs: [1600, 3400, 6200], to: "fireBurst" },
   routeScanner: { costs: [1800, 3800, 6800], to: "supplyChest" },

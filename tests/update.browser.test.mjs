@@ -9,14 +9,16 @@ import { launchOptions } from "../tools/browser.js";
 const template = fs.readFileSync(new URL("../src/sw.js", import.meta.url), "utf8");
 const release = (name) => {
   const bundle = `game-v3.61.0-${name.repeat(16)}.js`;
-  const html = `<script src="${bundle}"></script><script>navigator.serviceWorker.register('./sw.js')</script>`;
+  const style = `styles-v3.61.0-${name.repeat(16)}.css`;
+  const html = `<link rel="stylesheet" href="${style}"><script src="${bundle}"></script><script>navigator.serviceWorker.register('./sw.js')</script>`;
   const worker =
     template
       .replace(
         /const FILES = \[[^\]]*\];/,
-        `const FILES = ${JSON.stringify(["index.html", bundle, "build-info.json"])};`,
+        `const FILES = ${JSON.stringify(["index.html", bundle, style, "build-info.json"])};`,
       )
       .replaceAll("__RL_GAME_FILE__", bundle)
+      .replaceAll("__RL_STYLE_FILE__", style)
       .replaceAll("__RL_VERSION_DASHED__", "3-61-0")
       .replaceAll("__RL_VERSION__", "3.61.0")
       .replaceAll("__RL_BUILD__", "same-build")
@@ -26,11 +28,13 @@ const release = (name) => {
   const info = JSON.stringify({ version: "3.61.0", build: "same-build", assets: name.repeat(16) });
   return {
     bundle,
+    style,
     files: {
       "": html,
       "index.html": html,
       "sw.js": worker,
       "build-info.json": info,
+      [style]: `:root { --release: ${name} }`,
       [bundle]: `window.release = '${name}'`,
     },
   };
@@ -44,7 +48,7 @@ test("updates keep installed snapshots intact and old bundles available offline"
   delete broken.files[broken.bundle];
   mixed.files["index.html"] = a.files["index.html"];
   let current = a;
-  const { server, url } = await serve("dist", 0, {
+  const { server, url } = await serve("work/test-dist", 0, {
     base: "/Riftline/",
     intercept(req, res) {
       const name = new URL(req.url, "http://x").pathname.slice("/Riftline/".length);
@@ -55,7 +59,11 @@ test("updates keep installed snapshots intact and old bundles available offline"
       }
       const body = current.files[name];
       res.writeHead(body === undefined ? 404 : 200, {
-        "content-type": name.endsWith(".js") ? "application/javascript" : "text/html",
+        "content-type": name.endsWith(".js")
+          ? "application/javascript"
+          : name.endsWith(".css")
+            ? "text/css"
+            : "text/html",
         "cache-control": "no-store",
       });
       res.end(body ?? "missing");
@@ -201,6 +209,8 @@ test("updates keep installed snapshots intact and old bundles available offline"
   }, a.bundle);
   assert.equal(old.status, 200);
   assert.equal(old.body, a.files[a.bundle]);
+  const oldStyle = await page.evaluate(async (file) => (await fetch(file)).text(), a.style);
+  assert.equal(oldStyle, a.files[a.style]);
   await page.reload();
   try {
     await page.waitForFunction(() => window.release === "b");

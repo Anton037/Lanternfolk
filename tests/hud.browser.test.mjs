@@ -5,12 +5,16 @@ import { openGame } from "./support/game.mjs";
 const timeout = process.env.TEST_DRAW === "1" ? 180000 : 30000;
 const metric = /^\d+ FPS · \d+\.\d ms CPU$/;
 
-test("portrait leaves the HUD editor and Game Over usable on a phone", { timeout }, async (t) => {
+test("HUD editing waits for landscape while Game Over works in portrait", { timeout }, async (t) => {
   const { page, press, errors } = await openGame(t, "phone", { viewport: { width: 390, height: 844 } });
   await press('[data-go="settings"]');
   await press("#hudEditBtn");
   await page.locator("#hudEdit").waitFor();
   assert.equal(await page.locator("#rotate").isVisible(), false);
+  assert.equal(await page.locator("#heSave").isDisabled(), true);
+  assert.match(await page.locator("#heNote").textContent(), /Rotate to landscape/);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForFunction(() => !document.getElementById("heSave").disabled);
   await page.locator("#heFixed").tap();
   assert.equal(await page.locator("#heSize").isVisible(), false);
   await press("#heReset");
@@ -213,5 +217,27 @@ test("desktop combat readouts and messages clear each other even in a short wind
   assert.equal(audit.ok, true, JSON.stringify(audit.findings));
   assert.equal(await page.locator("#banner .bn").isVisible(), true);
   assert.equal(await page.locator("#hudNotices .toast").isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
+test("a tablet hardware keyboard can drive the game and close the HUD editor cleanly", { timeout }, async (t) => {
+  const { page, press, errors } = await openGame(t, "tablet");
+  await press('[data-go="settings"]');
+  await press("#hudEditBtn");
+  await page.locator("#hudEdit").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#hudEdit").isVisible(), false);
+  assert.equal(await page.locator("#settings").isVisible(), true);
+  await press("#settings [data-back]");
+  await press("#playBtn");
+  await page.waitForFunction(() => window.__riftTest.game.world?.time > 0.15);
+  await page.keyboard.down("KeyD");
+  try {
+    await page.waitForFunction(() => window.__riftTest.game.world.player.x > 0.3);
+  } finally {
+    await page.keyboard.up("KeyD");
+  }
+  await page.keyboard.press("KeyP");
+  await page.locator("#pause").waitFor();
   assert.deepEqual(errors, []);
 });

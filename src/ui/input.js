@@ -1,10 +1,8 @@
 // Touch input on mobile and keyboard/mouse input on desktop.
 
-import { RL_RT } from "../core/diagnostics.js";
 import { clamp } from "../core/util.js";
 import { muzzleHeight } from "../data/weapons.js";
-import { game } from "../main.js";
-import { getById } from "./ui.js";
+import { getById } from "./dom.js";
 
 const touchInput = document.documentElement.classList.contains("device-touch");
 const finePointer = window.matchMedia("(any-pointer: fine)");
@@ -20,9 +18,10 @@ function acceptsPointer(ev) {
 }
 
 const Input = class {
-  constructor(layer, renderer) {
+  constructor(layer, renderer, getGame) {
     this.layer = layer;
     this.r = renderer;
+    this.getGame = getGame;
     this.move = newStick();
     this.aim = newStick();
     this.keys = new Set();
@@ -92,7 +91,6 @@ const Input = class {
     return x < middle;
   }
   down(ev) {
-    RL_RT.pointerdown++;
     if (!this.enabled || !acceptsPointer(ev) || (this.isPlaying && !this.isPlaying())) return;
     if (ev.pointerType === "mouse") {
       if (ev.button === 0) {
@@ -151,7 +149,6 @@ const Input = class {
       this._rawX = x;
       this._rawY = y;
     }
-    RL_RT.pointermove++;
     if (ev.pointerType === "mouse") {
       if (Number.isFinite(x)) {
         this.mouse.x = x;
@@ -184,7 +181,6 @@ const Input = class {
   }
   up(ev) {
     if (!acceptsPointer(ev)) return;
-    RL_RT.pointerup++;
     if (ev.pointerType === "mouse") {
       if (ev.button === 0 || (ev.buttons & 1) === 0) this.releaseMouse();
       return;
@@ -198,7 +194,6 @@ const Input = class {
   }
   cancel(ev) {
     if (!acceptsPointer(ev)) return;
-    RL_RT.pointercancel++;
     if (ev.pointerType === "mouse") {
       this.releaseMouse();
       return;
@@ -218,20 +213,28 @@ const Input = class {
     if (id >= 0 && this.layer.hasPointerCapture(id)) this.layer.releasePointerCapture(id);
   }
   key(ev, down) {
-    if (touchInput && !finePointer.matches) return;
     if (down && (ev.ctrlKey || ev.metaKey || ev.altKey)) return;
     // Letters are read by their physical position (ev.code), so WASD, E, Q, F and G stay consistent across layouts.
     const code = String(ev.code || ""),
       key = /^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : String(ev.key || ""),
       name = key.toLowerCase();
     this._rlKey = name;
+    if (!down) this.keys.delete(name);
+    if (!getById("hudEdit").hidden) {
+      if (down && !ev.repeat && (name === "escape" || name === "p")) {
+        ev.preventDefault();
+        this.onPause?.();
+      }
+      return;
+    }
+    const game = this.getGame();
     const tag = ev.target && ev.target.tagName;
     if (
       down &&
       !ev.repeat &&
       tag !== "INPUT" &&
       tag !== "TEXTAREA" &&
-      (chooseKey(code, name) || anvilKey(code, name) || overKey(code, name))
+      (chooseKey(game, code, name) || anvilKey(game, code, name) || overKey(game, name))
     ) {
       ev.preventDefault();
       return;
@@ -250,16 +253,7 @@ const Input = class {
       }
       return;
     }
-    if (down) {
-      RL_RT.keydown++;
-    } else {
-      RL_RT.keyup++;
-    }
     if (!name) return;
-    // Released keys always clear, even when a text field holds focus.
-    if (!down) {
-      this.keys.delete(name);
-    }
     if (!(tag === "INPUT" || tag === "TEXTAREA")) {
       if (down && (name === "escape" || name === "p")) {
         if (name === "p" && dialogOpen) return;
@@ -274,7 +268,6 @@ const Input = class {
         this.onMute();
         return;
       }
-      if (!getById("hudEdit").hidden) return;
       if (down && !dialogOpen) {
         const homeEl = typeof document !== "undefined" && document.getElementById("home");
         if (homeEl && !homeEl.hidden && (name === "arrowleft" || name === "arrowright")) {
@@ -346,7 +339,6 @@ const Input = class {
   }
   // Held keyboard movement survives soft resets (pause, upgrade choice, resize); pass `all` when focus/visibility drops.
   reset(all) {
-    RL_RT.reset++;
     for (let stick of [this.move, this.aim])
       if (stick.active && stick.id >= 0)
         try {
@@ -493,7 +485,7 @@ const Input = class {
     };
   }
 };
-function chooseKey(code, key) {
+function chooseKey(game, code, key) {
   if (!game.chooseShown || game.overShown || !getById("dialog").hidden || getById("choose").hidden) return false;
   const match = /^(?:Digit|Numpad)([1-5])$/.exec(code) || /^([1-5])$/.exec(key);
   if (match) {
@@ -513,7 +505,7 @@ function chooseKey(code, key) {
   }
   return false;
 }
-function anvilKey(code, key) {
+function anvilKey(game, code, key) {
   if (!game.anvilShown || game.overShown || !getById("dialog").hidden || getById("anvil").hidden) return false;
   const match = /^(?:Digit|Numpad)([1-3])$/.exec(code) || /^([1-3])$/.exec(key);
   if (match) {
@@ -529,7 +521,7 @@ function anvilKey(code, key) {
   }
   return false;
 }
-function overKey(code, key) {
+function overKey(game, key) {
   if (key !== "r") return false;
   if (!game.overShown || getById("over").hidden || !getById("dialog").hidden) return false;
   const endless = getById("endlessBtn"),

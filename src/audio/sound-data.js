@@ -1,8 +1,7 @@
-// Voice lookup tables, trap sound mappings, room/noise DSP generators and catalog builders for SoundEngine.
+// Voice lookup tables, room/noise DSP generators and catalog builders for SoundEngine.
 
-import { BOSS_EFFECTS, WEAPON_EFFECTS, BEAM_EFFECTS, attackSurface } from "../data/combat-effects.js";
-import { PLACE_IDS } from "./place.js";
-import { musicTrack, scoreBiomes } from "./score.js";
+import { WEAPON_EFFECTS, BEAM_EFFECTS, attackSurface } from "../data/combat-effects.js";
+import { musicTrack } from "./score.js";
 
 // Every supported weapon has an explicit sound identity.
 export const RL_SFX_VOICES = Object.keys(WEAPON_EFFECTS);
@@ -64,7 +63,7 @@ export const RL_CHARGE_VOICE = {
 export const RL_DASH_VOICE = { wildBoar: "ram", blinkBlade: "ram", burrowMole: "ramDrill", starGhost: "blink" };
 
 /* boss attack telegraphs (event "bossAtk"); null: another event of the same attack already sounds
-   (charge, beamWarn, blinkWarn, lob, erupt, thud) */
+   (charge, beamWarn, blinkWarn, lob, thud) */
 export const RL_BOSS_ATK = {
   charge: null,
   ring: "bRing",
@@ -128,7 +127,6 @@ export function attackVoice(kind, src, biome, chill) {
 /* 2.9.0: how far the music dips for the big hits (gain factor 1 - x, about 100 ms; the music goes on) */
 export const MUSIC_DUCK = {
   fireBurst: 0.29,
-  inlayRelease: 0.29,
   bossIntro: 0.29,
   bOverdrive: 0.29,
   enrage: 0.29,
@@ -147,15 +145,11 @@ export const MUSIC_DUCK = {
   aLava: 0.08,
   aIce: 0.08,
   aGlass: 0.08,
-  tsPyro: 0.08,
-  tsSun: 0.08,
-  tsGlass: 0.08,
   bcShatter: 0.06,
   guardBreak: 0.08,
   thud: 0.08,
   singCollapse: 0.11,
   bcImplode: 0.11,
-  tsRift: 0.08,
   bSlam: 0.12,
   starSpear: 0.06,
   brassShotgun: 0.05,
@@ -163,8 +157,7 @@ export const MUSIC_DUCK = {
   forgeGift: 0.08,
 };
 
-/* 3.2.0: the room of the big sounds (send level to the sound reverb); its size follows the biome (SFX_ROOM_BIOME).
-   The trap strikes stay dry: they have to be told apart from the blasts at once. */
+/* 3.2.0: the room of the big sounds (send level to the sound reverb); its size follows the biome (SFX_ROOM_BIOME). */
 export const SFX_ROOM = {
   boom: 0.3,
   surge: 0.3,
@@ -281,30 +274,6 @@ export const KEY_SOUNDS = new Set([
   "pick",
 ]);
 
-/* 3.0.0: the sound of each trap skin: charge (floor), hum (beam), fuse (mine) when it warns, and the strike */
-export const RL_TRAP_SOUND = {
-  plate: { warn: "tcPlate", fire: "tsPlate" },
-  icespike: { warn: "tcIce", fire: "tsIce" },
-  geyser: { warn: "tcGeyser", fire: "tsGeyser" },
-  riftburst: { warn: "tcRift", fire: "tsRift" },
-  laser: { warn: "tbLaser" },
-  iceShot: { warn: "tbCryo" },
-  acid: { warn: "tbAcid" },
-  rift: { warn: "tbRift" },
-  magma: { warn: "tbFlame" },
-  sun: { warn: "tbSun" },
-  mine: { warn: "tmMine", fire: "tsMine" },
-  frost: { warn: "tmFrost", fire: "tsFrost" },
-  spore: { warn: "tmSpore", fire: "tsSpore" },
-  riftmine: { warn: "tmRift", fire: "tsRiftMine" },
-  embermine: { warn: "tmEmber", fire: "tsEmber" },
-  glassmine: { warn: "tmGlass", fire: "tsGlass" },
-  // 3.47.0: the fumarole: pressure hisses through basalt before molten rock erupts
-  pyro: { warn: "tcPyro", fire: "tsPyro" },
-  // 3.53.0: the Flats' sunspike: glass creaks as the pressure builds, then the sheet bursts
-  sunspike: { warn: "tcSun", fire: "tsSun" },
-};
-
 // Threat cues keep their existing timbres and a voice when routine combat is busy.
 export const THREAT_WARNING_VOICES = new Set([
   "lock",
@@ -314,7 +283,6 @@ export const THREAT_WARNING_VOICES = new Set([
   "beam",
   "beamSmall",
   ...Object.values(BEAM_VOICE),
-  ...Object.values(RL_TRAP_SOUND).map((voice) => voice.warn),
 ]);
 
 export const AMB_PREVIEW = {
@@ -325,23 +293,6 @@ export const AMB_PREVIEW = {
   emberHill: "rockFall",
   sunDunes: "glassPing",
 };
-
-/* 2.9.0: what the music flood test throws at the engine (sound id, argument): every weapon, deaths, blasts */
-export const RL_FLOOD = [
-  ...RL_SFX_VOICES.map((id) => [id]),
-  ["boom"],
-  ["hurt"],
-  ["fireBurst"],
-  ["hit"],
-  ["crit"],
-  ["kill", 1.8],
-  ["dSquelch", 1.6],
-  ["dClang", 1.6],
-  ["dConstruct", 1.6],
-  ["bigkill"],
-  ["bSlam", "bellKeeper"],
-  ["eshotBoss"],
-];
 
 /* a small seeded random generator (0..1) for the offline test renders */
 export function makeSeeded(seed) {
@@ -439,185 +390,4 @@ export function trackInfo(kind, biome) {
     return { bpm: track.bpm, steps: track.bars * 16, gain: track.gain, jumpStep: track.jumpStep ?? 16 };
   }
   return { bpm: 84, steps: 256 };
-}
-
-export function rlSoundCatalog() {
-  const list = [],
-    add = (name, spec) => list.push({ name, spec }),
-    ids = (names, arg) => names.forEach((id) => add(id + (arg !== undefined ? ":" + arg : ""), { id, arg }));
-  ids(RL_SFX_VOICES);
-  for (const type of ["kettleGuard", "smallBug", "starHeart", "iceCrystal", "starGhost"])
-    for (const id of ["hit", "crit"]) add(`${id}:${type}`, { id, arg: { type } });
-  add("hit:shield", { id: "hit", arg: { type: "kettleGuard", shield: true } });
-  ids([
-    "block",
-    "guardBreak",
-    "shieldPop",
-    "lob",
-    "blinkWarn",
-    "blink",
-    "heart",
-    "evolve",
-    "hit",
-    "crit",
-    "bigkill",
-    "boom",
-    "smallboom",
-    "hurt",
-    "shield",
-    "shieldUp",
-    "dash",
-    "fireBurst",
-    "novaReady",
-    "shard",
-    "heal",
-    "eshot",
-    "snipe",
-    "eshotDrone",
-    "eshotTurret",
-    "eshotBoss",
-    "eshotKeeper",
-    "eshotQueen",
-    "eshotCore",
-    "eshotPrism",
-    "eshotTyrant",
-    "eshotWyrm",
-    "eshotGunner",
-    "bwLaser",
-    "bwRift",
-    "aGlass",
-    "leap",
-    "eshotWeaver",
-    "eshotCarrier",
-    "eshotFrost",
-    "tcPyro",
-    "tsPyro",
-    "forgeGift",
-    "bwCryo",
-    "bwAcid",
-    "bwFlame",
-    "bwFlare",
-    "warn",
-    "fuse",
-    "spawn",
-    "wave",
-    "boss",
-    "click",
-    "erupt",
-    "devilNear",
-    "warp",
-    "mend",
-    "chill",
-    "stun",
-    "champion",
-    "rumble",
-    "ready",
-    "buy",
-    "deny",
-    "die",
-    "victory",
-    "thud",
-    "beam",
-    "hover",
-    "reroll",
-    "offer",
-    "pick",
-    "cleared",
-    "bossCleared",
-  ]);
-  ids(["kill"], 1.8);
-  ids(["inlayRelease"]);
-  for (const placeId of PLACE_IDS) add("place:" + placeId, { id: "place", arg: { id: placeId } });
-  ids(["stun"], "riftburst");
-  ids(["combo"], 6);
-  ids(["surge"], 1);
-  ids(["cleared"], true);
-  for (const id of new Set(Object.values(RL_DEATH_FAMILY))) ids([id], 1.6);
-  ids([
-    "windHeavy",
-    "windWhine",
-    "windSlash",
-    "windDrill",
-    "windLeap",
-    "lock",
-    "servo",
-    "plant",
-    "guardUp",
-    "ram",
-    "ramDrill",
-    "beamSmall",
-    "freeze",
-    "chain",
-    "wing",
-    "bounce",
-    "supply",
-    "bounty",
-    "comboEnd",
-    "enrage",
-    "phase",
-    "bossDown",
-    "anvil",
-    "seal",
-    "equip",
-    "milestone",
-    "superCrit",
-  ]);
-  ids(["hatch"], 0);
-  ids(["hatch"], 1);
-  ids(["singThrow", "singPull", "singCollapse", "gadgetReady", "gadgetNo", "resist"]);
-  ids(["mutator"], "volatile");
-  ids(["tcPlate", "tcIce", "tcGeyser", "tcRift", "tcSun"], 1);
-  for (const id of ["tbLaser", "tbFlame", "tbRift", "tbCryo", "tbAcid", "tbSun"])
-    add(id, { id, arg: { delay: 0.7, dur: 1.2 } });
-  ids(["tmMine", "tmFrost", "tmSpore", "tmRift"], 0.45);
-  for (const skin of ["mine", "frost", "spore", "riftmine"]) ids(["tArm"], skin);
-  ids(["tsPlate", "tsIce", "tsGeyser", "tsRift", "tsMine", "tsFrost", "tsSpore", "tsRiftMine", "tsSun"]);
-  ids(["aQuake", "aLava", "aIce", "aAcid", "aRift"], 2);
-  ids(["aFire"], 1);
-  ids(["aShort"], 1.6);
-  ids(["shortFizz", "graze", "heatShatter", "corrode", "singe", "glare"]);
-  for (const boss of Object.keys(BOSS_EFFECTS)) {
-    ids(["bossIntro"], boss);
-    for (const id of [
-      "bWind",
-      "bRing",
-      "bSlam",
-      "bSummon",
-      "bNova",
-      "bLance",
-      "bRain",
-      "bOverdrive",
-      "enrage",
-      "bossDown",
-    ])
-      ids([id], boss);
-  }
-  for (const source of [
-    ...Object.keys(BOSS_EFFECTS),
-    "blinkBlade",
-    "starGhost",
-    "bogHopper",
-    "starSpider",
-    "mushroomNest",
-  ])
-    for (const id of ["blink", "blinkWarn", "thud", "lob", "hatch"])
-      add(`${id}:${source}`, { id, arg: { src: source } });
-  for (const [skin, voices] of Object.entries(RL_TRAP_SOUND))
-    for (const [phase, id] of Object.entries(voices))
-      add(`${id}:${skin}`, { id, arg: phase === "warn" ? { delay: 0.8 } : 1 });
-  for (const skin of ["embermine", "glassmine"]) add(`tArm:${skin}`, { id: "tArm", arg: skin });
-  for (const source of ["healingStone", "mossHealer"]) add(`mend:${source}`, { id: "mend", arg: source });
-  for (const rarity of [1, 2, 3, 4, 5, 6]) ids(["pick"], rarity);
-  for (const ground of ["flagstone", "frost", "ice", "mud", "glass", "acid", "crust", "sandglass"])
-    add("step:" + ground, { id: "step", arg: { ground } });
-  add("land:crust", { id: "land", arg: { ground: "crust" } });
-  ids(["sparkCourtyard", "sparkShelf", "sparkMarsh", "sparkCore", "sparkCaldera", "sparkFlats"]);
-  ids(["bcCage", "bcLock", "bcShatter", "bcHatch", "bcBurst", "bcImplode"]);
-  for (const id of ["goldCart", "starfall", "festival", "aurora", "nectar", "starPaths", "hotWind", "sandstorm"])
-    ids(["event"], id);
-  for (const bed of ["hum", ...Object.keys(AMBIENCE_LEVEL)]) add("bed:" + bed, { bed, stopAt: 1.1, stopRel: 0.1 });
-  for (const biome of Object.keys(ROOM_TONE_LEVEL)) add("tone:" + biome, { tone: biome, stopAt: 1.0, fade: 0.25 });
-  for (const biome of scoreBiomes)
-    for (const music of ["fight", "boss"]) add(`music:${biome}:${music}`, { music, biome });
-  return list;
 }

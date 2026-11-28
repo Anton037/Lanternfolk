@@ -248,7 +248,6 @@ test("shared progress is refreshed before a local purchase even before the stora
   const shop = new SaveStore();
   const run = new SaveStore();
   run.data.shards = 121;
-  run.data.trapMode = "impossible";
   run.save("run-end");
   assert.equal(shop.syncForeign(), true);
   shop.data.shards -= 21;
@@ -257,7 +256,6 @@ test("shared progress is refreshed before a local purchase even before the stora
   const settled = new SaveStore().data;
   assert.equal(settled.shards, 100);
   assert.equal(settled.workshop.healthCoat, 1);
-  assert.equal(settled.trapMode, "impossible");
 });
 
 test("a stale pagehide preserves shared progress and a cleared checkpoint", () => {
@@ -477,4 +475,26 @@ test("save parser strips reserved prototype keys and bounds seen and future-vers
   assert.ok(Object.keys(parsed.kept.weapons).length <= 64);
   assert.equal(Object.prototype.hasOwnProperty.call(parsed.kept.weapons, "prototype"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(parsed.kept.weapons, "constructor"), false);
+});
+
+test("retired arena options are removed and purchased Trap Power is refunded once", () => {
+  const run = { v: 1, seed: 731, weapon: "lanternGun", wave: 8, hp: 80, up: { hotBellows: 2, dmg: 1 } };
+  reset(JSON.stringify({ ...newSave(), trapMode: "impossible", shards: 10, workshop: { trapPower: 2 }, run }));
+  const store = new SaveStore();
+  assert.equal(store.data.shards, 1110);
+  assert.deepEqual(store.data.workshop, {});
+  assert.equal(store.data.trapMode, undefined);
+  assert.deepEqual(store.data.run.up, { dmg: 1 });
+  assert.equal(store.data.run.wave, 8);
+  assert.equal(store.save("test"), true);
+  assert.equal(new SaveStore().data.shards, 1110);
+});
+
+test("future save fields survive while retired workshop aliases refund exactly once", () => {
+  reset(JSON.stringify({ ...newSave(), ver: "99.0.0", shards: 5, workshop: { hazardAttune: 1, futureCraft: 2 } }));
+  const store = new SaveStore();
+  assert.equal(store.data.shards, 355);
+  assert.ok(store.save("test"));
+  assert.deepEqual(JSON.parse(store.text()).workshop, { futureCraft: 2 });
+  assert.equal(new SaveStore().data.shards, 355);
 });

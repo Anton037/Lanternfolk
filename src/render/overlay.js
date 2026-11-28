@@ -366,7 +366,7 @@ const healthBarTypes = {
         )
           continue;
         let width = (enemy.caravan ? 32 : 24) + enemy.r * 16,
-          hpFrac = clamp(enemy.hp / enemy.maxHp, 0, 1),
+          hpFrac = clamp(enemy.maxHp > 0 ? enemy.hp / enemy.maxHp : 0, 0, 1),
           x0 = pos.x - width / 2;
         // Smooth hit-drain catchup bar (kept in WeakMap so simulation entities remain pure)
         let prev = this.hpTrails.get(enemy);
@@ -415,10 +415,10 @@ const healthBarTypes = {
         for (const h of world.hazards) {
           if (h.done || !h.shootable || !pointInView(renderer, h.x, 0.45, h.y, pos, this.w, this.h)) continue;
           const bSize = h.crucibleBomb ? 17 : 13;
-          const lanternGun = 0.72 + 0.28 * Math.sin(this.time * 10);
+          const pulse = 0.72 + 0.28 * Math.sin(this.time * 10);
           ctx.save();
           ctx.translate(pos.x, pos.y);
-          ctx.globalAlpha = 0.85 * lanternGun;
+          ctx.globalAlpha = 0.85 * pulse;
           ctx.strokeStyle = "#a8ffdf";
           ctx.lineWidth = 2;
           ctx.lineCap = "round";

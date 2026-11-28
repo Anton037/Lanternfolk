@@ -6,8 +6,6 @@ const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
 const PLACE = Object.fromEntries(
   [
-    "lavaBlub",
-    "lavaWarn",
     "hum",
     "charge",
     "iceCrack",
@@ -18,19 +16,13 @@ const PLACE = Object.fromEntries(
     "portalHum",
     "portalWhisper",
     "sparks",
-    "clunk",
-    "bigCrack",
     "icicles",
     "gust",
     "groan",
     "frogs",
     "bird",
-    "owl",
-    "mud",
     "drip",
     "glassPing",
-    "heatHiss",
-    "devilMoan",
     "dustRush",
     "devilHiss",
     "swell",
@@ -42,12 +34,9 @@ const PLACE = Object.fromEntries(
     "fumarole",
     "rockFall",
     "farBoom",
-    "steamBlast",
     "cinderGust",
-    "fumaroleRush",
     "galleryChime",
     "kilnResonance",
-    "inlayCharge",
     "stoneEcho",
     "lampBuzz",
     "gravityHum",
@@ -55,17 +44,11 @@ const PLACE = Object.fromEntries(
     "gutter",
     "wind",
     "cricket",
-    "heartbeat",
-    "howl",
     "avalanche",
     "crystals",
     "frogChorus",
-    "cicada",
-    "insect",
     "splash",
-    "heron",
     "reversed",
-    "metal",
     "chirp",
   ].map((id) => [id, (engine, a) => engine.physical.place(engine, id, a)]),
 );
@@ -204,7 +187,7 @@ function placeTick(e, world, dt) {
   const arena = world.arena,
     player = world.player;
   let st = e.placeSt;
-  if (!st || st.arena !== arena) st = e.placeSt = { arena, timers: new Map(), vents: new Map(), far: null };
+  if (!st || st.arena !== arena) st = e.placeSt = { arena, timers: new Map(), far: null };
   const fight = world.state === "fight",
     budget = { n: 3 },
     play = (id, a) => {
@@ -225,21 +208,6 @@ function placeTick(e, world, dt) {
       st.timers.set(key, out ? rand(lo, hi) : t);
       return out;
     };
-  // vents announce their warning once when the charge or heat begins to build
-  const isCourtyard = arena.biome.id === "lanternYard";
-  for (const vent of arena.vents) {
-    const state = fight ? arena.ventState(vent, world.waveT) : "idle",
-      last = st.vents.get(vent);
-    st.vents.set(vent, state);
-    const a = at(vent.x, vent.y);
-    if (state === "warn" && last !== "warn") play(isCourtyard ? "inlayCharge" : "lavaWarn", a);
-    else if (
-      state === "idle" &&
-      (isCourtyard ? a.d < 6 : true) &&
-      due(vent, isCourtyard ? 4.2 : 3.2, isCourtyard ? 8.0 : 6.5)
-    )
-      play(isCourtyard ? "hum" : "lavaBlub", { ...a, g: a.g * (isCourtyard ? 0.4 : 0.55) });
-  }
   // ice: cracks and creaks under the moving artificer, a sheet tinkles now and then
   if (arena.ice.length) {
     const speed = Math.hypot(player.vx, player.vy);

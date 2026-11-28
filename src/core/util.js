@@ -28,6 +28,11 @@ function turnToward(angle, target, maxStep) {
   return Math.abs(diff) <= maxStep ? target : angle + Math.sign(diff) * maxStep;
 }
 const dampFactor = (rate, dt) => 1 - Math.exp(-rate * dt);
+function dampVelocity(actor, retention, dt) {
+  const factor = retention ** (dt * 60);
+  actor.vx *= factor;
+  actor.vy *= factor;
+}
 function makeRng(seed) {
   let state = seed >>> 0,
     next = () => {
@@ -107,5 +112,6 @@ export {
   rlAgo,
   formatTime,
   dampFactor,
+  dampVelocity,
   own,
 };

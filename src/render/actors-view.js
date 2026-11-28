@@ -1,0 +1,1196 @@
+import { hexColor } from "./materials.js";
+import { biomeVariants, enemyDefs, eliteAffixes } from "../data/enemies.js";
+import { FINISH } from "./palette.js";
+import { weaponDefs } from "../data/weapons.js";
+import { TAU, clamp, angleDiff, dampFactor, easeOutBack } from "../core/util.js";
+import { DASH_TIME, STEP_LEN } from "../core/walk.js";
+import { whiteColor, BIOME_WAKE_VFX, goldColor, warnColor, healColor, BIOME_PORTAL_ACCENT } from "./scene-colors.js";
+import { Vec3 } from "../engine/math.js";
+import { RL_BIOME_TINT } from "./arena-view.js";
+import { enemyMuzzlePoint } from "../data/combat-effects.js";
+import { logError } from "../core/error-log.js";
+
+const beamColor = hexColor(0xff5268);
+
+const shardColors = { 1: hexColor(0x62f2d8), 5: hexColor(0xf6c25e), 25: hexColor(0xc884ff) };
+
+const variantColors = Object.fromEntries(Object.values(biomeVariants).map((v) => [v.id, hexColor(v.color)]));
+
+const RECOIL_BARREL_TYPES = new Set(["brassGuard", "longshot", "bellCannon", "watchTower"]);
+
+const WINDUP_GLOW_TYPES = new Set(["brassGuard", "longshot", "wildBoar", "burrowMole", "starSpider", "crystalTower"]);
+
+const CHIME_VULN_COLOR = hexColor(0x88f4d4);
+
+const GLAZE_COLOR = hexColor(0xff9a38);
+
+const BOSS_PORTAL = {
+  bellKeeper: [hexColor(FINISH.brass), hexColor(FINISH.ivory)],
+  iceCrystal: [hexColor(FINISH.glacier), hexColor(FINISH.ivory)],
+  mossQueen: [hexColor(FINISH.jade), hexColor(0xd6ffe8)],
+  starHeart: [hexColor(FINISH.lavender), hexColor(0xff84cc)],
+  emberKing: [hexColor(0xff8c36), hexColor(0xffe094)],
+  sandDragon: [hexColor(0xffd27a), hexColor(0x76e8d4)],
+};
+
+const BIOME_ENEMY_DRESS = {
+  lanternYard: [0.99, 0.99, 1.02],
+  snowRidge: [0.97, 1.0, 1.04],
+  mossBog: [0.97, 1.02, 0.99],
+  starHall: [1.02, 0.98, 1.04],
+  emberHill: [1.04, 0.99, 0.96],
+  sunDunes: [1.03, 1.01, 0.97],
+};
+
+const RL_MOTION = {
+  smallBug: { ref: 7, f: 2.2, roll: 0.18, lean: 0.14, bounce: 0.12, hover: 0.08, hf: 7, breath: 0.03, bf: 6 },
+  littlePod: { ref: 7, f: 2.8, roll: 0.22, lean: 0.12, bounce: 0.14, hover: 0, hf: 0, breath: 0.04, bf: 8 },
+  kettleGuard: { ref: 5, f: 1.6, roll: 0.1, lean: 0.12, bounce: 0.1, hover: 0, hf: 0, breath: 0.025, bf: 3 },
+  brassGuard: { ref: 4, f: 1.3, roll: 0.08, lean: 0.08, bounce: 0.07, hover: 0, hf: 0, breath: 0.02, bf: 2.6 },
+  firePot: { ref: 5, f: 1.8, roll: 0.14, lean: 0.14, bounce: 0.12, hover: 0, hf: 0, breath: 0.05, bf: 6 },
+  sporePod: { ref: 4, f: 1.4, roll: 0.1, lean: 0.08, bounce: 0.08, hover: 0.05, hf: 4, breath: 0.04, bf: 4 },
+  ironGolem: { ref: 4, f: 1.1, roll: 0.09, lean: 0.14, bounce: 0.09, hover: 0, hf: 0, breath: 0.02, bf: 2 },
+  longshot: { ref: 4, f: 1.2, roll: 0.06, lean: 0.06, bounce: 0.05, hover: 0, hf: 0, breath: 0.02, bf: 2.2 },
+  mushroomNest: { ref: 3, f: 0.8, roll: 0.04, lean: 0.04, bounce: 0.02, hover: 0, hf: 0, breath: 0.05, bf: 2.4 },
+  shieldGuard: { ref: 3, f: 1.0, roll: 0.07, lean: 0.06, bounce: 0.06, hover: 0, hf: 0, breath: 0.02, bf: 1.8 },
+  blinkBlade: { ref: 7, f: 1.5, roll: 0.16, lean: 0.18, bounce: 0.04, hover: 0.12, hf: 5.5, breath: 0.03, bf: 4 },
+  bellCannon: { ref: 3, f: 1.1, roll: 0.06, lean: 0.06, bounce: 0.05, hover: 0, hf: 0, breath: 0.025, bf: 2 },
+  mossHealer: { ref: 4, f: 1.0, roll: 0.08, lean: 0.08, bounce: 0, hover: 0.16, hf: 3.4, breath: 0.03, bf: 3.2 },
+  bogHopper: { ref: 6, f: 2.0, roll: 0.12, lean: 0.16, bounce: 0.16, hover: 0, hf: 0, breath: 0.03, bf: 4 },
+  watchTower: { ref: 4, f: 0, roll: 0, lean: 0, bounce: 0, hover: 0, hf: 0, breath: 0.015, bf: 2 },
+  wildBoar: { ref: 6, f: 1.4, roll: 0.08, lean: 0.18, bounce: 0.06, hover: 0, hf: 0, breath: 0.02, bf: 3 },
+  mineCart: { ref: 5, f: 1.6, roll: 0.1, lean: 0.08, bounce: 0.06, hover: 0, hf: 0, breath: 0.03, bf: 4 },
+  bombMaker: { ref: 5, f: 1.7, roll: 0.12, lean: 0.12, bounce: 0.1, hover: 0, hf: 0, breath: 0.03, bf: 3.5 },
+  starGhost: { ref: 6, f: 1.2, roll: 0.1, lean: 0.12, bounce: 0, hover: 0.18, hf: 3.6, breath: 0.035, bf: 3 },
+  crystalTower: { ref: 4, f: 1.0, roll: 0.05, lean: 0.06, bounce: 0, hover: 0.16, hf: 2.8, breath: 0.025, bf: 2.6 },
+  supplyKite: { ref: 3.5, f: 0.9, roll: 0.06, lean: 0.08, bounce: 0, hover: 0.14, hf: 2.2, breath: 0.025, bf: 2.2 },
+  dartSprite: { ref: 7, f: 1.6, roll: 0.16, lean: 0.14, bounce: 0, hover: 0.14, hf: 6.2, breath: 0.02, bf: 5 },
+  burrowMole: { ref: 5, f: 1.5, roll: 0.1, lean: 0.14, bounce: 0.08, hover: 0, hf: 0, breath: 0.02, bf: 3 },
+  healingStone: { ref: 3, f: 0.8, roll: 0.04, lean: 0.04, bounce: 0, hover: 0.12, hf: 2.6, breath: 0.03, bf: 2.8 },
+  starSpider: { ref: 4.5, f: 1.1, roll: 0.08, lean: 0.1, bounce: 0, hover: 0.16, hf: 3.8, breath: 0.03, bf: 3.4 },
+};
+
+const RL_MOTION_NONE = { ref: 5, f: 1, roll: 0.06, lean: 0.06, bounce: 0.06, hover: 0, hf: 0, breath: 0.02, bf: 2 };
+
+export function drawMenuPlayer(renderer, dt) {
+  renderer._poseWorld = null;
+  const hero = renderer.player;
+  hero.group.visible = true;
+  const inspect = hero.inspectT;
+  hero.resetPose?.();
+  hero.inspectT = inspect;
+  hero.group.position.set(0, 0.085 + hero.setWalk(0, 0, 0, renderer.time), 0);
+  hero.shield.visible = false;
+  const menuWorldAngle = -renderer.time * 0.32;
+  hero.base.rotation.set(0, -menuWorldAngle, 0);
+  hero.aimAt(menuWorldAngle, dt, true);
+  hero.updateExpression?.(renderer.time, dt, false, false, 0, false);
+  renderer.corpses.length = 0;
+  for (const mat of hero.mats) mat.emissive.setScalar(0);
+  renderer.shadows.y(0, 0.025, 0, 0, 2.2);
+  renderer.ringPool.colC(
+    renderer.ringPool.y(0, 0.04, 0, renderer.time * 0.5, 1.45),
+    hexColor(weaponDefs[renderer.playerWeapon].color),
+    0.55,
+  );
+  renderer.sprites.colC(
+    renderer.sprites.bb(0, 0.25, 0, 2.4, renderer.B),
+    hexColor(weaponDefs[renderer.playerWeapon].color),
+    0.42,
+  );
+  if (Math.random() < dt * 26) {
+    const angle = Math.random() * TAU,
+      dist = 3 + Math.random() * 14;
+    renderer.emit(
+      Math.cos(angle) * dist,
+      0.1,
+      Math.sin(angle) * dist,
+      0,
+      0.6 + Math.random(),
+      0,
+      2.5,
+      0.25,
+      hexColor(renderer.biome.grid),
+      { drag: 0 },
+    );
+  }
+  if (renderer.heroLocator) renderer.heroLocator.root.visible = false;
+  if (renderer.bossView) renderer.bossView.group.visible = false;
+}
+
+export function drawWorld(renderer, dt, world) {
+  const basis = renderer.B;
+  const time = renderer.time;
+  const player = world.player;
+  const hero = renderer.player;
+  const dying = !player.alive && world.state === "dead";
+  renderer._poseWorld = player.alive ? world : null;
+  hero.group.visible = player.alive || dying;
+  if (renderer.heroLocator) {
+    renderer.heroLocator.root.visible = player.alive;
+    if (player.alive) {
+      renderer.heroLocator.root.position.set(player.x, 0.044, player.y);
+      renderer.heroLocator.accentMat.color.setHex(weaponDefs[world.weapon].color);
+    }
+  }
+  if (player.alive) {
+    if (renderer._heroWasDead) {
+      hero.resetPose?.();
+      renderer._heroWasDead = false;
+    }
+    // Smoothly update weapon/aim yaw FIRST, then orient the character's entire body to face the exact aim direction
+    // so the head, torso, right arm and weapon ALWAYS align cleanly (zero gun-inside-back clipping!)
+    hero.aimAt(player.aim, dt, player.firing || player.manual);
+    const faceYaw = hero.aimYaw;
+    const aimWorld = -faceYaw;
+    const ca = Math.cos(aimWorld),
+      sa = Math.sin(aimWorld);
+    const speed = Math.hypot(player.vx, player.vy);
+    const moving = world.state === "fight" || world.state === "cleared";
+    const amount = moving ? clamp(speed / Math.max(2, world.stats.speed * 0.55), 0, 1) : 0;
+    const maxSpd = Math.max(2, world.stats.speed);
+    const localFwd = moving ? clamp((player.vx * ca + player.vy * sa) / maxSpd, -1, 1) : 0;
+    const localSide = moving ? clamp((-player.vx * sa + player.vy * ca) / maxSpd, -1, 1) : 0;
+    const jump = player.dashT > 0 ? Math.sin(Math.PI * clamp(1 - player.dashT / DASH_TIME, 0, 1)) : 0;
+    const turn = angleDiff(hero.faceLast === undefined ? aimWorld : hero.faceLast, aimWorld);
+    const k = dampFactor(11, dt);
+    hero.faceLast = aimWorld;
+    const targetLean = player.dashT > 0 ? 0.2 * (localFwd < -0.2 ? -1 : 1) : localFwd * 0.12;
+    const targetBank = clamp(localSide * 0.16 + (turn * 0.04) / Math.max(dt, 0.008), -0.34, 0.34);
+    hero.lean += (targetLean - hero.lean) * k;
+    hero.bank += (targetBank - hero.bank) * k;
+    hero.base.rotation.y = faceYaw;
+    hero.base.rotation.z = -hero.lean;
+    hero.base.rotation.x = hero.bank;
+    if (renderer.heroLocator) renderer.heroLocator.compass.rotation.y = faceYaw;
+    if (renderer._backpedal == null) renderer._backpedal = false;
+    if (localFwd < -0.35) renderer._backpedal = true;
+    else if (localFwd > -0.15) renderer._backpedal = false;
+    const strideDir = renderer._backpedal ? -1 : 1;
+    if (moving && speed > 0.6) {
+      let moveAng = Math.atan2(player.vy, player.vx);
+      if (strideDir < 0) moveAng += Math.PI;
+      hero.setStrafeYaw?.(-angleDiff(aimWorld, moveAng), dt);
+    } else {
+      hero.setStrafeYaw?.(0, dt);
+    }
+    const dStride = renderer._prevStride == null ? 0 : player.stride - renderer._prevStride;
+    renderer._prevStride = player.stride;
+    if (Math.abs(dStride) < STEP_LEN * 4) {
+      renderer._walkPhase = (renderer._walkPhase || 0) + (dStride / STEP_LEN) * Math.PI * strideDir;
+    } else {
+      renderer._walkPhase = (player.stride / STEP_LEN) * Math.PI * strideDir;
+    }
+    const body = hero.setWalk(renderer._walkPhase, amount, jump, time);
+    hero.group.position.set(player.x, body + jump * 0.6, player.y);
+    if (player.dashT > 0) {
+      if (renderer._dashPrevX != null) {
+        const ddx = player.x - renderer._dashPrevX,
+          ddz = player.y - renderer._dashPrevZ;
+        if (ddx * ddx + ddz * ddz > 0.04 && ddx * ddx + ddz * ddz < 16) {
+          const wCol = hexColor(weaponDefs[world.weapon].color);
+          renderer.line(
+            renderer._dashPrevX,
+            renderer._dashPrevZ,
+            player.x,
+            player.y,
+            wCol,
+            0.22,
+            0.22,
+            0.72 + jump * 0.4,
+          );
+          renderer.line(
+            renderer._dashPrevX,
+            renderer._dashPrevZ,
+            player.x,
+            player.y,
+            whiteColor,
+            0.16,
+            0.08,
+            0.76 + jump * 0.4,
+          );
+        }
+      }
+      renderer._dashPrevX = player.x;
+      renderer._dashPrevZ = player.y;
+    } else {
+      renderer._dashPrevX = null;
+      renderer._dashPrevZ = null;
+    }
+    // Re-sync turret attachment point after lean/bank update (preserving smooth aimYaw damping)
+    hero.aimAt(aimWorld, 0);
+    hero.updateExpression?.(
+      time,
+      dt,
+      !!player.firing,
+      player.dashT > 0,
+      clamp(player.hurtT / 0.3, 0, 1),
+      player.fireBurst >= 100,
+    );
+
+    const shieldHit = Math.max(0, 1 - (time - renderer.abilityView.shieldHitAt) / 0.28);
+    const barrierUp = world.barrierT > 0;
+    hero.shield.visible = player.shield || barrierUp || shieldHit > 0;
+    const su = hero.shield.material.uniforms;
+    su.uHit.value = shieldHit;
+    su.uFade.value = player.shield || barrierUp ? 1 : shieldHit;
+    su.uColor.value.setHex(barrierUp ? 0xffc84a : weaponDefs[world.weapon].color);
+
+    const protectedHull =
+      player.iT > 0 && player.hurtT <= 0 && player.dashT <= 0 && world.waveT > 1.05 && world.state === "fight";
+    const hurt = clamp(player.hurtT / 0.3, 0, 1);
+    for (const mat of hero.mats) {
+      mat.emissive.setRGB(
+        hurt * 0.55 + (protectedHull ? 0.1 : 0),
+        hurt * 0.12 + (protectedHull ? 0.08 : 0),
+        hurt * 0.05,
+      );
+    }
+    if (protectedHull) {
+      renderer.ringPool.colC(
+        renderer.ringPool.y(player.x, 0.052, player.y, aimWorld, 1.04),
+        hexColor(FINISH.brass),
+        0.55,
+      );
+    }
+    renderer.shadows.y(player.x, 0.025, player.y, 0, 1.9);
+    if (player.manual) {
+      const mouth = world.shotOrigin(player.aim);
+      const barrel = hero.muzzle.getWorldPosition(renderer._aimMuzzle || (renderer._aimMuzzle = new Vec3()));
+      const range = Math.min(world.stats.range, 16);
+      const reach = mouth.blocked
+        ? 0
+        : world.arena.rayLen(mouth.x, mouth.y, player.aim, range, world.shotsCrossWalls());
+      const dx = Math.cos(player.aim),
+        dz = Math.sin(player.aim);
+      const offsetX = barrel.x - mouth.x,
+        offsetY = barrel.y - mouth.height,
+        offsetZ = barrel.z - mouth.y;
+      for (let along = 0.25; along < reach; along += 1.2) {
+        const end = Math.min(reach, along + 0.48);
+        const blend = Math.max(0, 1 - along / 2.5);
+        renderer.beams.colC(
+          renderer.beams.seg(
+            mouth.x + offsetX * blend + dx * along,
+            mouth.y + offsetZ * blend + dz * along,
+            mouth.x + offsetX * blend + dx * end,
+            mouth.y + offsetZ * blend + dz * end,
+            mouth.height + offsetY * blend,
+            0.055,
+            0.022,
+          ),
+          hexColor(FINISH.ivory),
+          0.4,
+        );
+      }
+    }
+    renderer.sprites.colC(
+      renderer.sprites.bb(player.x, 0.22, player.y, 1.9, basis),
+      hexColor(weaponDefs[world.weapon].color),
+      0.2,
+    );
+    if (player.dashT > 0 && dt > 0) {
+      const wake = BIOME_WAKE_VFX[world.arena?.biome?.id] || BIOME_WAKE_VFX.lanternYard;
+      renderer.engine.stampWake(player.x, player.y, 1.05, Math.min(1, dt * 18), 0.72, 0.65, 0.95, 0.42);
+      if (Math.random() < dt * 65) {
+        renderer.emit(
+          player.x + (Math.random() - 0.5) * 0.25,
+          0.24,
+          player.y + (Math.random() - 0.5) * 0.25,
+          -player.vx * 0.18 + (Math.random() - 0.5) * 0.9,
+          wake.up * 0.45,
+          -player.vy * 0.18 + (Math.random() - 0.5) * 0.9,
+          wake.life,
+          wake.size,
+          wake.color,
+          { spark: wake.spark, drag: 2.8, grav: wake.grav },
+        );
+      }
+    }
+    const count = world.stats.orbit;
+    for (let i = 0; i < count; i++) {
+      const angle = world.time * 3.3 + (i * TAU) / count;
+      const bx = player.x + Math.cos(angle) * world.stats.orbitR;
+      const bz = player.y + Math.sin(angle) * world.stats.orbitR;
+      renderer.blades.colHex(
+        renderer.blades.y(bx, 0, bz, angle + Math.PI / 2, 1.2 * world.stats.bladeScale),
+        FINISH.brass,
+      );
+      renderer.sprites.colHex(renderer.sprites.bb(bx, 0.62, bz, 0.78, basis), FINISH.copper, 0.28);
+    }
+    for (const wing of player.wings) {
+      renderer.wing.y(wing.x, Math.sin(time * 4 + wing.x) * 0.1, wing.y, wing.a ?? player.aim, 1.3);
+      renderer.sprites.colHex(
+        renderer.sprites.bb(wing.x, 0.9, wing.y, 1.05, basis),
+        weaponDefs[world.weapon].color,
+        0.55,
+      );
+      renderer.shadows.y(wing.x, 0.025, wing.y, 0, 0.9);
+    }
+  } else if (dying) {
+    // Handcrafted player death fall sequence (stays visible instead of vanishing!)
+    renderer._heroWasDead = true;
+    const deathT = Math.max(0, world.stateT || 0);
+    hero.shield.visible = false;
+    hero.group.position.set(player.x, 0, player.y);
+    hero.base.rotation.y = hero.aimYaw;
+    hero.setDeath?.(deathT, time);
+    const hurtGlow = Math.max(0, 1 - deathT / 0.55);
+    for (const mat of hero.mats) {
+      mat.emissive.setRGB(hurtGlow * 0.55, hurtGlow * 0.18, hurtGlow * 0.06);
+    }
+    renderer.shadows.y(player.x, 0.025, player.y, 0, 2.2);
+    if (deathT < 1.35 && dt > 0 && Math.random() < dt * 22 * (1 - deathT / 1.5)) {
+      renderer.emit(
+        player.x + (Math.random() - 0.5) * 0.7,
+        0.35,
+        player.y + (Math.random() - 0.5) * 0.7,
+        (Math.random() - 0.5) * 0.8,
+        1.4 + Math.random() * 1.2,
+        (Math.random() - 0.5) * 0.8,
+        0.65,
+        0.16,
+        goldColor,
+        { spark: true, drag: 1.5 },
+      );
+    }
+  }
+
+  if (world.arena?.devils && dt > 0) {
+    for (const dv of world.arena.devils) {
+      if (dv.calmT > 0) continue;
+      renderer.engine.stampWake(dv.x, dv.y, (dv.r || 1.8) * 0.85, Math.min(1, dt * 10), 0.55, 0.45, 0.85, 0.18);
+    }
+  }
+
+  // Render temporary brittle sunglass spires spawned by Glasswyrm's `rise`
+  if (world.arena?.obs) {
+    const spireGlow = hexColor(0x68f0de);
+    const spireSpark = hexColor(0xffe092);
+    for (let oi = 0; oi < world.arena.obs.length; oi++) {
+      const ob = world.arena.obs[oi];
+      if (!ob.glassSpire) continue;
+      const lifeK = ob.life != null ? clamp(Math.min((6.0 - ob.life) / 0.25, ob.life / 0.35), 0.1, 1) : 1;
+      const sc = (ob.r || 0.72) * 1.12 * lifeK;
+      renderer.glassSpirePool.y(ob.x, 0, ob.y, ob.x * 1.7 + ob.y, sc, sc * 1.15, sc);
+      renderer.ringPool.colC(
+        renderer.ringPool.y(ob.x, 0.05, ob.y, time * 1.2 + oi, (ob.r || 0.72) * 1.25),
+        spireGlow,
+        0.42 * lifeK,
+      );
+      renderer.sprites.colC(
+        renderer.sprites.bb(ob.x, 1.35 * lifeK, ob.y, 1.45 * lifeK, basis),
+        spireSpark,
+        0.28 * lifeK,
+      );
+    }
+  }
+
+  let boss = null;
+  for (const enemy of world.enemies) {
+    if (enemy.boss) {
+      boss = enemy;
+      continue;
+    }
+    const pools = renderer.enemyPools[enemy.type];
+    if (!pools) continue;
+    const grow = enemy.spawnT > 0 ? 1 - enemy.spawnT / (enemy.spawnDur || 0.35) : 1;
+    let scale = (enemy.r / enemyDefs[enemy.type].r) * easeOutBack(clamp(grow, 0, 1));
+    let scaleY = scale;
+    let lift = 0;
+    let angle = enemy.face;
+    let pitch = 0;
+    let roll = 0;
+    if (enemy.type === "firePot" && enemy.st === 1) {
+      const lanternGun = 1.05 + Math.sin(time * 7) * 0.04;
+      scale *= lanternGun;
+      scaleY *= lanternGun;
+    }
+    if (enemy.type === "ironGolem" && enemy.st === 1) scaleY *= 0.9;
+    if (enemy.type === "bellCannon" && enemy.st === 1) scaleY *= 0.88;
+    if (enemy.type === "blinkBlade" && enemy.st === 1) {
+      scale *= 0.96;
+      scaleY *= 0.89;
+    }
+    const motion = RL_MOTION[enemy.type] || RL_MOTION_NONE;
+    const speed = Math.hypot(enemy.vx || 0, enemy.vy || 0);
+    const move = speed > 0.4 ? Math.min(1, speed / motion.ref) : 0;
+    const gait = time * (4 + speed * motion.f) + enemy.phase;
+    const breath = Math.sin(time * motion.bf + enemy.phase) * motion.breath;
+    roll = Math.sin(gait) * motion.roll * move;
+    pitch = -motion.lean * move;
+    const jumpZ = enemy.jumpZ || 0;
+    const burrowY = enemy.burrowY || 0;
+    lift =
+      Math.abs(Math.sin(gait)) * motion.bounce * move +
+      Math.sin(time * motion.hf + enemy.phase) * motion.hover +
+      jumpZ +
+      burrowY;
+    scaleY *= 1 + breath;
+    scale *= 1 - breath * 0.5;
+    if (grow < 1) {
+      lift += Math.sin(clamp(grow, 0, 1) * Math.PI) * 0.35 * scale;
+      angle += (1 - clamp(grow, 0, 1)) * 2.4;
+    }
+    if (enemy.flash > 0) {
+      scale *= 1 + enemy.flash * 0.16;
+      scaleY *= 1 - enemy.flash * 0.2;
+    }
+    if (enemy.type === "brassGuard" && enemy.st === 1) {
+      scaleY *= 1 - 0.11 * clamp((0.45 - enemy.t2) / 0.18, 0, 1);
+      pitch = 0;
+    }
+    const mendPulse = enemy.mendT > 0 ? Math.sin(Math.PI * clamp(enemy.mendT / 0.4, 0, 1)) : 0;
+    if (mendPulse > 0) {
+      lift += mendPulse * 0.32;
+      scaleY *= 1 + mendPulse * 0.12;
+    }
+    if (enemy.type === "starGhost" && enemy.ghost) {
+      scale *= 0.86;
+      scaleY *= 1.12;
+    }
+
+    // Dirt-wake motes while `driller` burrows underground
+    if (burrowY < -0.15 && dt > 0 && Math.random() < dt * 28) {
+      renderer.emit(
+        enemy.x + (Math.random() - 0.5) * enemy.r * 1.1,
+        0.08,
+        enemy.y + (Math.random() - 0.5) * enemy.r * 1.1,
+        (Math.random() - 0.5) * 2.4,
+        1.4 + Math.random() * 1.2,
+        (Math.random() - 0.5) * 2.4,
+        0.38,
+        0.2,
+        RL_BIOME_TINT[world.arena?.biome?.id] || hexColor(0x9a8268),
+        { grav: 5.5, drag: 1.8 },
+      );
+    }
+
+    if (
+      dt > 0 &&
+      motion.hover === 0 &&
+      jumpZ <= 0.1 &&
+      (speed > 3.2 || ((enemy.type === "wildBoar" || enemy.type === "burrowMole") && enemy.st >= 1))
+    ) {
+      const heavy = enemy.type === "wildBoar" || enemy.type === "burrowMole" || enemy.type === "ironGolem";
+      if (heavy || Math.random() < dt * 7) {
+        renderer.engine.stampWake(
+          enemy.x,
+          enemy.y,
+          enemy.r * (heavy ? 1.15 : 0.78),
+          heavy ? Math.min(0.85, dt * 14) : 0.42,
+          heavy ? 0.72 : 0.45,
+          0.4,
+          heavy ? 0.75 : 0.35,
+          0.2,
+        );
+      }
+    }
+
+    const gaitWrap = ((gait % TAU) + TAU) % TAU;
+    const packedAnim = Math.round(gaitWrap * 1000) + Math.min(0.99, move * 0.99);
+    // Drive Mode 4 barrel recoil cleanly from decaying enemy.recoilT (0.25s) instead of holding actionK=1 during windup
+    const recoilK = enemy.recoilT > 0 ? clamp(enemy.recoilT / 0.25, 0, 1) : 0;
+    const actionK = RECOIL_BARREL_TYPES.has(enemy.type)
+      ? recoilK
+      : recoilK > 0
+        ? recoilK
+        : enemy.st >= 1
+          ? 1
+          : enemy.flash > 0
+            ? enemy.flash * 0.6
+            : 0;
+    const flashK = enemy.flash > 0 ? enemy.flash : enemy.slowT > 0 ? 0.25 : 0;
+
+    const tint = enemy.variant ? variantColors[enemy.variant] : null;
+    if (enemy.variant === "shorted" && Math.random() < dt * 5) {
+      renderer.emit(
+        enemy.x + (Math.random() - 0.5) * enemy.r * 1.6,
+        0.4 + Math.random() * 0.8,
+        enemy.y + (Math.random() - 0.5) * enemy.r * 1.6,
+        (Math.random() - 0.5) * 3,
+        2,
+        (Math.random() - 0.5) * 3,
+        0.18,
+        0.13,
+        Math.random() < 0.5 ? whiteColor : tint,
+        { spark: true, drag: 2 },
+      );
+    }
+
+    let br = 1,
+      bg = 1,
+      bb = 1;
+    if (enemy.type === "starGhost" && enemy.ghost) {
+      br = 0.48;
+      bg = 0.38;
+      bb = 0.95;
+    } else if (enemy.healFlash > 0) {
+      br = 0.75;
+      bg = 1.35;
+      bb = 0.95;
+    } else if (enemy.slowT > 0) {
+      br = 0.7;
+      bg = 0.92;
+      bb = 1.32;
+    } else if (enemy.corrode) {
+      br = 0.85;
+      bg = 1.3;
+      bb = 0.62;
+    } else if (tint) {
+      br = 0.55 + tint.r * 0.7;
+      bg = 0.55 + tint.g * 0.7;
+      bb = 0.55 + tint.b * 0.7;
+    } else if (enemy.elite) {
+      br = 1.25;
+      bg = 1.06;
+      bb = 0.72;
+    } else {
+      const dress = BIOME_ENEMY_DRESS[world.arena?.biome?.id];
+      if (dress) {
+        br = dress[0];
+        bg = dress[1];
+        bb = dress[2];
+      }
+    }
+    pools.body.push(enemy.x, lift, enemy.y, scale, scaleY, angle, pitch, roll, packedAnim, br, bg, bb, flashK, actionK);
+
+    let glowK = 1.05 + mendPulse * 0.72;
+    if ((WINDUP_GLOW_TYPES.has(enemy.type) && enemy.st === 1) || enemy.sunT > 0) {
+      glowK = 1.4 + Math.sin(time * 6) * 0.2;
+    }
+    if (enemy.type === "firePot" && enemy.st === 1) glowK = 2.1;
+    if (enemy.type === "starGhost" && enemy.ghost) {
+      glowK = 0.3 + Math.sin(time * 3) * 0.08;
+      if (Math.random() < dt * 18)
+        renderer.emit(enemy.x, 0.65, enemy.y, 0, 0.6, 0, 0.28, 0.24, pools.color, { drag: 2 });
+    }
+    if (enemy.sunT > 0 && Math.random() < dt * 24) {
+      renderer.emit(
+        enemy.x,
+        0.55,
+        enemy.y,
+        -enemy.vx * 0.15,
+        0.5,
+        -enemy.vy * 0.15,
+        0.25,
+        0.26,
+        variantColors.sunstruck,
+        { spark: true, drag: 2 },
+      );
+    }
+    const gCol = enemy.sunT > 0 ? variantColors.sunstruck : tint || (enemy.elite ? goldColor : pools.color);
+    pools.glow.push(
+      enemy.x,
+      lift,
+      enemy.y,
+      scale,
+      scaleY,
+      angle,
+      pitch,
+      roll,
+      packedAnim,
+      gCol.r * glowK,
+      gCol.g * glowK,
+      gCol.b * glowK,
+      0,
+      actionK,
+    );
+
+    // Visible 3D Biome-Variant & Elite Affix sculpted gear flush to per-enemy `gearY` crown height!
+    const gearScale = Math.max(0.55, enemy.r * 1.15) * scale;
+    const gearScaleY = gearScale * (scaleY / Math.max(1e-4, scale));
+    const gearTop = (enemy.def?.gearY ?? pools.gearY ?? 1.1) * scaleY;
+    const crownY = lift + (gearTop - 1.1 * gearScaleY);
+    if (enemy.variant && renderer.variantPools[enemy.variant]) {
+      const vp = renderer.variantPools[enemy.variant];
+      vp.body.push(
+        enemy.x,
+        crownY,
+        enemy.y,
+        gearScale,
+        gearScaleY,
+        angle,
+        pitch,
+        roll,
+        packedAnim,
+        1,
+        1,
+        1,
+        flashK,
+        actionK,
+      );
+      vp.glow.push(
+        enemy.x,
+        crownY,
+        enemy.y,
+        gearScale,
+        gearScaleY,
+        angle,
+        pitch,
+        roll,
+        packedAnim,
+        glowK,
+        glowK,
+        glowK,
+        0,
+        actionK,
+      );
+    }
+    if (enemy.affix && renderer.affixPools[enemy.affix] && (enemy.affix !== "shielded" || enemy.shield > 0)) {
+      const ap = renderer.affixPools[enemy.affix];
+      const affixY = enemy.affix === "volatile" ? crownY : lift + (gearTop * 0.62 - 0.82 * gearScaleY);
+      ap.body.push(
+        enemy.x,
+        affixY,
+        enemy.y,
+        gearScale,
+        gearScaleY,
+        angle,
+        pitch,
+        roll,
+        packedAnim,
+        1,
+        1,
+        1,
+        flashK,
+        actionK,
+      );
+      ap.glow.push(
+        enemy.x,
+        affixY,
+        enemy.y,
+        gearScale,
+        gearScaleY,
+        angle,
+        pitch,
+        roll,
+        packedAnim,
+        glowK,
+        glowK,
+        glowK,
+        0,
+        actionK,
+      );
+    }
+
+    // Render Beacon's golden warding tethers to shielded/mended allies
+    if (enemy.tethers && enemy.tethers.length) {
+      const pulseA = 0.65 + 0.2 * Math.sin(time * 7 + enemy.phase);
+      for (let ti = 0; ti < enemy.tethers.length; ti++) {
+        const t = enemy.tethers[ti];
+        if (t.x == null || t.y == null) continue;
+        renderer.beams.colC(renderer.beams.seg(enemy.x, enemy.y, t.x, t.y, 0.94, 0.085, 0.045), goldColor, pulseA);
+        renderer.beams.colC(renderer.beams.seg(enemy.x, enemy.y, t.x, t.y, 0.96, 0.032, 0.02), whiteColor, pulseA);
+        renderer.sprites.colC(renderer.sprites.bb(t.x, 0.9, t.y, 0.72, basis), goldColor, 0.36);
+      }
+    }
+
+    if (enemy.champion) {
+      renderer.ringPool.colC(
+        renderer.ringPool.y(enemy.x, 0.06, enemy.y, time * 1.5, 7),
+        goldColor,
+        0.2 + Math.sin(time * 4) * 0.06,
+      );
+      renderer.ringPool.colC(
+        renderer.ringPool.y(enemy.x, 1.6 + enemy.r, enemy.y, -time * 3, enemy.r * 0.8),
+        goldColor,
+        1,
+      );
+    }
+    if (enemy.caravan) {
+      // Gold Cart treasure automaton: shimmering gold ground halo + rotating crown ring + gold sparkles
+      const glint = 0.72 + 0.28 * Math.sin(time * 7);
+      renderer.ringPool.colC(
+        renderer.ringPool.y(enemy.x, 0.07, enemy.y, time * 2.2, enemy.r * 2.1),
+        goldColor,
+        0.85 * glint,
+      );
+      renderer.ringPool.colC(
+        renderer.ringPool.y(enemy.x, 1.55 + enemy.r * 0.6, enemy.y, -time * 3.5, enemy.r * 0.88),
+        whiteColor,
+        0.72 * glint,
+      );
+      if (Math.random() < dt * 16) {
+        renderer.emit(
+          enemy.x + (Math.random() - 0.5) * enemy.r * 1.2,
+          0.5 + Math.random() * 0.6,
+          enemy.y + (Math.random() - 0.5) * enemy.r * 1.2,
+          0,
+          1.4,
+          0,
+          0.48,
+          0.2,
+          goldColor,
+          { spark: true, drag: 1.5 },
+        );
+      }
+    }
+    if (enemy.wardedT > 0) {
+      renderer.ringPool.colC(renderer.ringPool.y(enemy.x, 0.72, enemy.y, time * 2.8, enemy.r * 1.35), goldColor, 0.55);
+    }
+    if (enemy.chimeVulnT > 0) {
+      renderer.ringPool.colC(
+        renderer.ringPool.y(enemy.x, 0.14, enemy.y, -time * 4.0, enemy.r * 1.48),
+        CHIME_VULN_COLOR,
+        0.62,
+      );
+    }
+    if (enemy.glazeT > 0) {
+      renderer.ringPool.colC(renderer.ringPool.y(enemy.x, 0.1, enemy.y, time * 3.2, enemy.r * 1.38), GLAZE_COLOR, 0.54);
+    }
+    if (enemy.rallyT > 0 && !enemy.champion && Math.random() < dt * 6)
+      renderer.emit(enemy.x, 0.3, enemy.y, 0, 1.5, 0, 0.35, 0.3, goldColor, { drag: 1 });
+    if (tint && Math.random() < dt * 8)
+      renderer.emit(
+        enemy.x + (Math.random() - 0.5) * enemy.r * 1.15,
+        0.42 + Math.random() * 0.4,
+        enemy.y + (Math.random() - 0.5) * enemy.r * 1.15,
+        (Math.random() - 0.5) * 0.6,
+        1.15,
+        (Math.random() - 0.5) * 0.6,
+        0.42,
+        0.22,
+        tint,
+        { spark: enemy.variant !== "bloomed", drag: 1.4 },
+      );
+
+    const shadowScale = clamp(1 - jumpZ * 0.25 + burrowY * 0.75, 0.35, 1.05);
+    renderer.shadows.y(enemy.x, 0.022, enemy.y, 0, enemy.r * 2.8 * scale * shadowScale);
+    renderer.sprites.colC(
+      renderer.sprites.bb(enemy.x, 0.35 + jumpZ * 0.6, enemy.y, enemy.r * (enemy.elite ? 3.8 : 2.8) * scale, basis),
+      enemy.elite ? goldColor : pools.color,
+      enemy.elite ? 0.15 : 0.055,
+    );
+    if (enemy.burnT > 0 && Math.random() < dt * 14)
+      renderer.emit(
+        enemy.x + (Math.random() - 0.5) * enemy.r,
+        0.6,
+        enemy.y + (Math.random() - 0.5) * enemy.r,
+        0,
+        1.8,
+        0,
+        0.35,
+        0.35,
+        hexColor(0xff7232),
+        { drag: 1 },
+      );
+
+    if (enemy.type === "longshot" && enemy.st === 1) {
+      const muzzle = enemyMuzzlePoint(enemy, enemy.ta, 0);
+      renderer.aimLine(world, muzzle.x, muzzle.y, enemy.ta, enemy.t2 < 0.35, 1 - enemy.t2 / 1.25);
+    }
+    if (enemy.type === "ironGolem" && enemy.st === 1)
+      renderer.chargeLine(enemy.x, enemy.y, enemy.ta, 9.5, 1.7, 1 - enemy.t2 / 0.8);
+    if (enemy.type === "bogHopper" && enemy.st === 1)
+      renderer.chargeLine(enemy.x, enemy.y, enemy.ta, 7.5, 1.35, 1 - enemy.t2 / 0.55);
+    if (enemy.type === "firePot" && enemy.st === 1) {
+      const k = 1 - enemy.t2 / 0.55;
+      renderer.ringPool.colC(renderer.ringPool.y(enemy.x, 0.05, enemy.y, 0, 2.6), warnColor, 0.9);
+      renderer.discs.colC(renderer.discs.y(enemy.x, 0.04, enemy.y, 0, 2.6 * k), warnColor, 0.28);
+    }
+    if (enemy.type === "brassGuard" && enemy.st === 1) {
+      const barrels = enemy.elite ? [-1, 1] : [enemy.barrel ?? -1];
+      for (const side of barrels) {
+        const muzzle = enemyMuzzlePoint(enemy, angle, side);
+        renderer.sprites.colC(
+          renderer.sprites.bb(
+            muzzle.x,
+            lift + (muzzle.height * scaleY) / (enemy.r > 0 && enemy.def.r > 0 ? enemy.r / enemy.def.r : 1),
+            muzzle.y,
+            0.5 + (1 - enemy.t2 / 0.45) * 0.8,
+            basis,
+          ),
+          pools.color,
+          0.86,
+        );
+      }
+    }
+    if (enemy.type === "watchTower" && enemy.st === 1) {
+      const muzzle = enemyMuzzlePoint(enemy, enemy.ta, 0);
+      renderer.aimLine(world, muzzle.x, muzzle.y, enemy.ta, enemy.t2 < 0.22, 1 - enemy.t2 / 0.58);
+    }
+    if (enemy.type === "wildBoar" && enemy.st === 1)
+      renderer.chargeLine(enemy.x, enemy.y, enemy.ta, 9.5, 1.35, 1 - enemy.t2 / 0.48);
+    if (enemy.type === "burrowMole" && enemy.st === 1)
+      renderer.chargeLine(enemy.x, enemy.y, enemy.ta, 9.5, 1.6, 1 - enemy.t2 / 0.58);
+    if (enemy.type === "starSpider" && enemy.st === 1) {
+      renderer.aimLine(
+        world,
+        enemy.x,
+        enemy.y,
+        Math.atan2(world.player.y - enemy.y, world.player.x - enemy.x),
+        enemy.t2 < 0.16,
+        1 - enemy.t2 / 0.45,
+      );
+    }
+    if (enemy.type === "shieldGuard") {
+      const brassWard = hexColor(0xf4c46a);
+      if (enemy.guardDown <= 0) {
+        const alpha =
+          0.42 +
+          0.36 * clamp(enemy.guardMax > 0 ? enemy.guard / enemy.guardMax : 0, 0, 1) +
+          (enemy.guardFlash > 0 ? enemy.guardFlash * 0.6 : 0);
+        const sc = ((enemy.r + 0.5) / 1.35) * scale;
+        renderer.shieldPool.colC(
+          renderer.shieldPool.y(enemy.x, 0, enemy.y, enemy.face, sc, scale, sc),
+          brassWard,
+          alpha,
+        );
+      } else if (Math.random() < dt * 20) {
+        renderer.emit(
+          enemy.x,
+          1.2,
+          enemy.y,
+          (Math.random() - 0.5) * 3,
+          1,
+          (Math.random() - 0.5) * 3,
+          0.3,
+          0.25,
+          brassWard,
+          { spark: true },
+        );
+      }
+    }
+    if (enemy.type === "blinkBlade" && enemy.st === 1) {
+      const k = 1 - enemy.t2 / 0.7;
+      renderer.ringPool.colC(
+        renderer.ringPool.y(enemy.tx, 0.05, enemy.ty, time * 4, 1.4 - k * 0.6),
+        pools.color,
+        0.65 + k * 0.6,
+      );
+      renderer.discs.colC(renderer.discs.y(enemy.tx, 0.04, enemy.ty, 0, 0.9 * k), pools.color, 0.28);
+    }
+    if (enemy.type === "blinkBlade" && enemy.st === 2)
+      renderer.chargeLine(enemy.x, enemy.y, enemy.ta, 4.2, 1, 1 - enemy.t2 / 0.32);
+    if (enemy.affix) {
+      const color = hexColor(eliteAffixes[enemy.affix].color);
+      if (enemy.affix === "shielded" && enemy.shield > 0) {
+        renderer.ringPool.colC(
+          renderer.ringPool.y(enemy.x, 0.9, enemy.y, time, enemy.r * 1.7 * scale),
+          color,
+          0.4 + 0.4 * (enemy.shield / enemy.shieldMax),
+        );
+        renderer.sprites.colC(renderer.sprites.bb(enemy.x, 0.8, enemy.y, enemy.r * 4.2 * scale, basis), color, 0.22);
+      } else if (enemy.affix === "hasted" && Math.random() < dt * 25) {
+        renderer.emit(enemy.x, 0.5, enemy.y, -enemy.vx * 0.2, 0.2, -enemy.vy * 0.2, 0.3, enemy.r * 1.4, color, {
+          drag: 2,
+        });
+      } else if (enemy.affix === "volatile") {
+        renderer.ringPool.colC(
+          renderer.ringPool.y(enemy.x, 0.06, enemy.y, 0, enemy.r * 1.9),
+          color,
+          0.38 + Math.sin(time * 9 + enemy.phase) * 0.25,
+        );
+      }
+    }
+  }
+
+  // Dying corpses pop/spin/dissolve cleanly
+  if (renderer.corpses.length) {
+    const list = renderer.corpses;
+    let keep = 0;
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      c.t += dt;
+      const k = c.t / 0.3;
+      if (k >= 1) continue;
+      list[keep++] = c;
+      if (c.vx || c.vz) {
+        c.x += c.vx * dt;
+        c.z += c.vz * dt;
+        const damp = Math.exp(-5.5 * dt);
+        c.vx *= damp;
+        c.vz *= damp;
+      }
+      const pools = renderer.enemyPools[c.type];
+      const shrink = (1 - k) * (1 - k);
+      const size = c.r * (1 + k * 0.25) * shrink + 0.001;
+      const hop = Math.sin(k * Math.PI) * 0.5;
+      const yaw = c.a + c.spin * c.t;
+      pools.body.push(
+        c.x,
+        hop,
+        c.z,
+        size,
+        size * (1 - k * 0.3),
+        yaw,
+        k * 0.9,
+        0,
+        0,
+        c.elite ? 1.25 : 1,
+        c.elite ? 1.05 : 1,
+        c.elite ? 0.7 : 1,
+        1 - k * 0.6,
+        0,
+      );
+      const gCol = c.elite ? goldColor : pools.color;
+      const gm = 1 + (1 - k) * 1.5;
+      pools.glow.push(
+        c.x,
+        hop,
+        c.z,
+        size,
+        size * (1 - k * 0.3),
+        yaw,
+        k * 0.9,
+        0,
+        0,
+        gCol.r * gm,
+        gCol.g * gm,
+        gCol.b * gm,
+        0,
+        0,
+      );
+    }
+    list.length = keep;
+  }
+
+  renderer.drawBoss(dt, world, boss);
+  renderer.weaponView.draw(dt, world);
+  for (const trail of world.trails) {
+    renderer.sprites.colHex(
+      renderer.sprites.bb(trail.x, 0.3, trail.y, 1.3 * Math.min(1, trail.life), basis),
+      0x7ef2ff,
+      0.38 * Math.min(1, trail.life),
+    );
+  }
+  renderer.attackView.shots(world, dt);
+
+  for (const pickup of world.pickups) {
+    let lift = 0.45 + Math.sin(time * 4 + pickup.id) * 0.12;
+    if (pickup.rain && pickup.t < 0.6) {
+      lift += (0.6 - pickup.t) * 16;
+      if (Math.random() < dt * 30)
+        renderer.emit(pickup.x, lift + 0.4, pickup.y, 0, 2, 0, 0.25, 0.3, shardColors[1], { drag: 1 });
+    }
+    if (pickup.rain && pickup.t >= 0.6 && !pickup.landed) {
+      pickup.landed = true;
+      renderer.ring(pickup.x, pickup.y, 0.2, 1.1, shardColors[1], 0.3);
+    }
+    if (pickup.kind === "shard") {
+      const color = shardColors[pickup.v] || shardColors[1];
+      const scale = pickup.v >= 25 ? 1.8 : pickup.v >= 5 ? 1.35 : 1;
+      renderer.shardPool.colC(renderer.shardPool.y(pickup.x, lift, pickup.y, time * 3 + pickup.id, scale), color, 1);
+      renderer.sprites.colC(renderer.sprites.bb(pickup.x, lift, pickup.y, 1.05 * scale, basis), color, 0.58);
+      if (pickup.v >= 5) {
+        renderer.ringPool.colC(
+          renderer.ringPool.y(pickup.x, 0.045, pickup.y, -time * 1.6 + pickup.id, 0.42 * scale),
+          color,
+          0.34,
+        );
+        if (Math.random() < dt * 5)
+          renderer.emit(pickup.x, lift + 0.15, pickup.y, 0, 0.9, 0, 0.34, 0.14 * scale, color, {
+            spark: true,
+            drag: 2,
+          });
+      }
+    } else {
+      if (pickup.t > 11 && !pickup.pull && Math.floor(time * (pickup.t > 13 ? 12 : 6)) % 2) continue;
+      renderer.healPool.colC(renderer.healPool.y(pickup.x, lift + 0.2, pickup.y, time * 2, 1), healColor, 1);
+      renderer.ringPool.colC(
+        renderer.ringPool.y(pickup.x, 0.045, pickup.y, time * 1.5, 0.62 + Math.sin(time * 4) * 0.06),
+        healColor,
+        0.38,
+      );
+      renderer.sprites.colC(
+        renderer.sprites.bb(pickup.x, lift + 0.2, pickup.y, 1.75, basis),
+        healColor,
+        0.6 + Math.sin(time * 6) * 0.15,
+      );
+      if (Math.random() < dt * 6)
+        renderer.emit(
+          pickup.x + (Math.random() - 0.5) * 0.35,
+          lift + 0.25,
+          pickup.y + (Math.random() - 0.5) * 0.35,
+          0,
+          1.1,
+          0,
+          0.38,
+          0.16,
+          healColor,
+          { spark: true, drag: 2 },
+        );
+    }
+  }
+
+  try {
+    renderer.bossCardView.update(dt, world);
+  } catch (err) {
+    if (!renderer.rlBossCardErr) {
+      logError("boss cards", err);
+      renderer.rlBossCardErr = true;
+    }
+  }
+  try {
+    renderer.hazardView.update(dt, world);
+  } catch (err) {
+    if (!renderer.rlHazardErr) {
+      logError("hazards", err);
+      renderer.rlHazardErr = true;
+    }
+  }
+  for (const marker of world.markers) {
+    const k = clamp(marker.t / marker.dur, 0, 1);
+    const color = marker.fake
+      ? hexColor(0x8fe8ff)
+      : marker.elite
+        ? goldColor
+        : hexColor(enemyDefs[marker.type] ? enemyDefs[marker.type].color : 0xffffff);
+    const size = marker.fake ? 2.2 : 1.2 - k * 0.5;
+    const biomePortal = BIOME_PORTAL_ACCENT[world.arena?.biome?.id] || color;
+    renderer.ringPool.colC(renderer.ringPool.y(marker.x, 0.05, marker.y, time * 2, size), color, 0.55 + k * 0.6);
+    if (!marker.fake && !marker.boss) {
+      renderer.ringPool.colC(
+        renderer.ringPool.y(marker.x, 0.046, marker.y, -time * 1.5, size * 1.18),
+        biomePortal,
+        0.26 + k * 0.28,
+      );
+    }
+    const call = marker.boss && BOSS_PORTAL[marker.boss];
+    const rim = call?.[0] ?? color;
+    const inlay = call?.[1] ?? whiteColor;
+    if (call) {
+      renderer.ringPool.colC(
+        renderer.ringPool.y(marker.x, 0.058, marker.y, -time * 1.4, size * 1.37),
+        rim,
+        0.6 + k * 0.25,
+      );
+      for (let j = 0; j < 4; j++) {
+        const a = (j * TAU) / 4 + time * 1.2;
+        const span = size * (0.95 + k * 0.25);
+        renderer.shardPool.colC(
+          renderer.shardPool.yr(
+            marker.x + Math.cos(a) * span,
+            0.14 + k * 0.7,
+            marker.y + Math.sin(a) * span,
+            a,
+            0.54,
+            0.69,
+            0.54,
+            0,
+            0.24,
+          ),
+          inlay,
+          0.68 + k * 0.35,
+        );
+      }
+    }
+    renderer.discs.colC(renderer.discs.y(marker.x, 0.041, marker.y, 0, size * 0.92), rim, 0.14 + k * 0.24);
+    if (!marker.fake) {
+      renderer.shardPool.colC(
+        renderer.shardPool.yr(marker.x, 0.27 + k * 0.64, marker.y, time * 0.9, 0.86, 0.55 + k * 0.75, 0.86, 0, 0.26),
+        inlay,
+        0.68 + k * 0.35,
+      );
+    }
+  }
+
+  try {
+    renderer.attackView.update(dt, world);
+  } catch (err) {
+    if (!renderer.rlAttackErr) {
+      logError("attacks", err);
+      renderer.rlAttackErr = true;
+    }
+  }
+
+  for (const beam of world.beams) {
+    const len = beam.cur;
+    if (len <= 0) continue;
+    const ex = beam.x + Math.cos(beam.a) * len;
+    const ez = beam.y + Math.sin(beam.a) * len;
+    if (beam.live && beam.skin && renderer.attackView.drawBeam(beam, ex, ez, len, time, dt)) continue;
+    if (beam.live) {
+      const beamCol = beam.color ? hexColor(beam.color) : beamColor;
+      renderer.beams.colC(renderer.beams.seg(beam.x, beam.y, ex, ez, 0.72, beam.w * 0.92, beam.w * 0.2), beamCol, 0.68);
+      renderer.beams.colC(
+        renderer.beams.seg(beam.x, beam.y, ex, ez, 0.75, beam.w * 0.22, beam.w * 0.12),
+        whiteColor,
+        0.82,
+      );
+      if (Math.random() < dt * 14) {
+        const along = Math.random() * len;
+        renderer.emit(
+          beam.x + Math.cos(beam.a) * along,
+          1,
+          beam.y + Math.sin(beam.a) * along,
+          (Math.random() - 0.5) * 4,
+          2,
+          (Math.random() - 0.5) * 4,
+          0.3,
+          0.32,
+          beam.color ? beamCol : hexColor(0xff5268),
+        );
+      }
+    } else {
+      const progress = clamp(beam.t / beam.warn, 0, 1);
+      const halfWidth = beam.w * 0.5;
+      const dx = -Math.sin(beam.a) * halfWidth;
+      const dz = Math.cos(beam.a) * halfWidth;
+      for (let side = -1; side <= 1; side += 2) {
+        const x = side * dx,
+          z = side * dz;
+        renderer.beams.colC(
+          renderer.beams.seg(beam.x + x, beam.y + z, ex + x, ez + z, 0.125, 0.11, 0.045),
+          warnColor,
+          0.84 + progress * 0.24,
+        );
+      }
+      renderer.beams.colC(
+        renderer.beams.seg(beam.x, beam.y, ex, ez, 0.08, beam.w, 0.02),
+        warnColor,
+        0.16 + progress * 0.22,
+      );
+    }
+  }
+}
+
+export function aimLine(renderer, world, x, z, angle, locked, k) {
+  const dist = world.arena.rayLen(x, z, angle, 32);
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  const from = Math.min(0.6, dist);
+  const ex = x + cos * dist,
+    ez = z + sin * dist;
+  if (dist <= from) return;
+  renderer.beams.colC(
+    renderer.beams.seg(x + cos * from, z + sin * from, ex, ez, 0.98, locked ? 0.11 : 0.065, 0.045),
+    warnColor,
+    locked ? 1.15 : 0.58 + clamp(k, 0, 1) * 0.42,
+  );
+  renderer.beams.colC(
+    renderer.beams.seg(x + cos * from, z + sin * from, ex, ez, 0.07, locked ? 0.16 : 0.09, 0.02),
+    warnColor,
+    locked ? 0.68 : 0.3,
+  );
+}
+
+export function chargeLine(renderer, x, z, angle, len, width, k) {
+  k = clamp(k, 0, 1);
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  const ex = x + cos * len,
+    ez = z + sin * len;
+  const dx = -sin * width * 0.5,
+    dz = cos * width * 0.5;
+  renderer.beams.colC(renderer.beams.seg(x, z, ex, ez, 0.06, width, 0.02), warnColor, 0.14 + k * 0.16);
+  for (let side = -1; side <= 1; side += 2) {
+    renderer.beams.colC(
+      renderer.beams.seg(x + side * dx, z + side * dz, ex + side * dx, ez + side * dz, 0.11, 0.095, 0.028),
+      warnColor,
+      0.82 + k * 0.26,
+    );
+    renderer.beams.colC(
+      renderer.beams.seg(ex + side * dx - cos * 0.55, ez + side * dz - sin * 0.55, ex, ez, 0.12, 0.105, 0.028),
+      warnColor,
+      0.92,
+    );
+  }
+  if (k > 0)
+    renderer.beams.colC(
+      renderer.beams.seg(x, z, x + cos * len * k, z + sin * len * k, 0.07, width, 0.02),
+      warnColor,
+      0.24,
+    );
+}

@@ -26,7 +26,7 @@ const run = (argv, timeout) =>
   });
 const start = performance.now();
 if (files.some((f) => isBrowser(path.basename(f))) && !args.includes("--no-build")) {
-  const code = await run(["build.js"], 30000);
+  const code = await run(["build.js", "--test"], 30000);
   if (code) process.exit(code);
 }
 const timeoutMs = args.includes("--draw")

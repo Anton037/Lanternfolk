@@ -47,7 +47,7 @@ const waveEvents = {
   festival: {
     id: "festival",
     name: "Lantern Festival",
-    desc: "Bell-Censers ring in sequence · shards +25%",
+    desc: "Shards +25%",
     shardMul: 1.25,
     biome: "lanternYard",
     plan: {},
@@ -63,7 +63,7 @@ const waveEvents = {
   hotWind: {
     id: "hotWind",
     name: "Hot Wind",
-    desc: "Lava vents burn enemies and charge Fire Burst faster · shards +25%",
+    desc: "Fire Burst charges faster · shards +25%",
     shardMul: 1.25,
     biome: "emberHill",
     plan: {},

@@ -2,14 +2,9 @@
 
 // Each biome owns a consistent hazard family.
 const RL_BIOME_HAZARD = {
-  // Courtyard vent positions hold charged inlays.
-  lanternYard: "vents",
   snowRidge: "ice",
   starHall: "portals",
   mossBog: "acid",
-  // 3.49.0: the Ember Hill: fumaroles - vents with a molten skin (they jet white-hot rock
-  // between the spires). The id stays "caldera" for saves and records, like the Courtyard.
-  emberHill: "vents",
   // 3.53.0: the Sun Dunes: dust devils - the first hazard that moves (they wander the glass)
   sunDunes: "devils",
 };
@@ -157,7 +152,7 @@ function planBiomeRoute(rng) {
 
 // Enemy mixes and the mechanics that distinguish each biome.
 const RL_BIOME_INFO = {
-  lanternYard: { tag: "Bell-censers", mix: { brassGuard: 2.2, firePot: 1.8, kettleGuard: 1.5, smallBug: 0.6 } },
+  lanternYard: { tag: "Brass courtyard", mix: { brassGuard: 2.2, firePot: 1.8, kettleGuard: 1.5, smallBug: 0.6 } },
   snowRidge: {
     tag: "Glacier drift",
     grip: 6.5,
@@ -196,7 +191,7 @@ const RL_BIOME_INFO = {
     mix: { brassGuard: 2, wildBoar: 2, burrowMole: 1.6, bellCannon: 1.4, longshot: 1.4, ironGolem: 1.2, smallBug: 0.6 },
   },
   emberHill: {
-    tag: "Forge vents",
+    tag: "Basalt forge",
     mix: {
       brassGuard: 2.2,
       ironGolem: 2,

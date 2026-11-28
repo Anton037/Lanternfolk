@@ -1,13 +1,11 @@
-// Stylized biome environmental hazards (Courtyard charged inlays, Caldera magma fumaroles, Shelf ice sheets,
-// Moss Bog bio-acid pools, Core portals, Sun Dunes swirling dust devils) on custom WebGL2 engine.
+// Render ice sheets, acid pools, portals and dust devils.
 
 import { Color } from "../engine/math.js";
 import {
   cylinder,
-  ringBlade,
+  discXZ,
   icosahedron,
   octahedron,
-  torus,
   dustRibbon,
   meshPart,
   mergeGeometries,
@@ -20,12 +18,6 @@ import { FINISH } from "./palette.js";
 const WHITE = new Color(0xffffff);
 const SAND = new Color(0xbfa48b);
 const SAND_DEEP = new Color(0x816a67);
-const PYRO = new Color(0xff9a38);
-const PYRO_HOT = new Color(0xffe9b0);
-const ASH_PUFF = new Color(0x4e463e);
-const ASH_HOT = new Color(0x746254);
-const AMBER = new Color(FINISH.brass);
-const HEAT = new Color(FINISH.vermilion);
 const ICE_SHARD = new Color(0xe4f8ff);
 const ACID = new Color(0x58f09c);
 const ACID_LITE = new Color(0xc8ffe0);
@@ -33,83 +25,10 @@ const COAT = new Color(0x52ecff);
 const PORTAL_A = new Color(FINISH.lavender);
 const PORTAL_B = new Color(FINISH.jade);
 
-const tube = () => cylinder(0.62, 1, 1, 20, true).translate(0, 0.5, 0);
 const fac = (color, r, p) => meshPart(octahedron(r), color, p);
-const inscribed = (color, r, w, y, segs = 24) => meshPart(torus(r, w, 5, segs), color, { y, rx: Math.PI / 2 });
 const baseDisk = (color, r, h, y, segs = 12) => meshPart(cylinder(r * 0.91, r, h, segs), color, { y });
 
 const MODELS = {
-  // Caldera: chunky dark volcanic basalt crater rim with organically varied boulders & ember crevices
-  nozzle: () => ({
-    body: [
-      inscribed(0x28191a, 0.93, 0.12, 0.06, 16),
-      ...Array.from({ length: 11 }, (_, i) => {
-        const jitter = Math.sin(i * 2.39996);
-        const a = (i * TAU) / 11 + jitter * 0.16;
-        const rad = 0.91 + Math.cos(i * 3.1) * 0.07;
-        const sz = 0.85 + Math.abs(jitter) * 0.55;
-        return meshPart(icosahedron(0.18, 0), i % 3 === 0 ? 0x4b2a24 : i % 3 === 1 ? 0x321e1f : 0x261718, {
-          x: Math.cos(a) * rad,
-          z: Math.sin(a) * rad,
-          y: 0.06 + (i % 3) * 0.025,
-          ry: -a + jitter * 0.5,
-          rx: jitter * 0.18,
-          sx: 0.82 + (i % 2) * 0.28,
-          sy: 0.48 + (i % 3) * 0.16,
-          sz: 1.05 * sz,
-        });
-      }),
-    ],
-    glow: [inscribed(0xff7e30, 0.84, 0.028, 0.082, 18)],
-  }),
-  dome: () => ({
-    glow: [
-      meshPart(icosahedron(0.91, 1), 0xff6e3a, { y: 0.26, sy: 0.36 }),
-      meshPart(icosahedron(0.62, 1), 0xffcf88, { y: 0.44, sy: 0.58 }),
-    ],
-  }),
-  // Courtyard: octagonal stone bell-shrine basin with mossy corners & gilded rim
-  collar: () => ({
-    body: [
-      baseDisk(0x28363e, 1.02, 0.11, 0.055, 8),
-      baseDisk(0x18232b, 0.84, 0.06, 0.11, 8),
-      inscribed(0xcfa056, 0.9, 0.036, 0.13, 16),
-      ...Array.from({ length: 4 }, (_, i) => {
-        const a = (i * TAU) / 4 + Math.PI / 4;
-        return meshPart(icosahedron(0.16, 0), i % 2 ? 0x3b5848 : 0x344a56, {
-          x: Math.cos(a) * 0.94,
-          z: Math.sin(a) * 0.94,
-          y: 0.11,
-          ry: -a,
-          sx: 1.1,
-          sy: 0.56,
-          sz: 1.1,
-        });
-      }),
-    ],
-    glow: [inscribed(0xe8b862, 0.76, 0.032, 0.115, 16)],
-  }),
-  // Courtyard: suspended bronze temple bell & pagoda crown that lifts and swings to toll
-  cover: () => ({
-    body: [
-      meshPart(cylinder(0.18, 0.44, 0.48, 10), 0xcf9446, { y: 0.34 }),
-      inscribed(0xe8be6e, 0.43, 0.036, 0.13, 14),
-      inscribed(0x8e5c26, 0.28, 0.028, 0.42, 12),
-      meshPart(cylinder(0.05, 0.24, 0.14, 8), 0x2c4652, { y: 0.64 }),
-      meshPart(icosahedron(0.1, 0), 0xf0c874, { y: 0.74 }),
-      meshPart(icosahedron(0.11, 0), 0x7c4c1c, { y: 0.12 }),
-    ],
-    glow: [inscribed(0xffd67c, 0.44, 0.022, 0.14, 16), fac(0xfff0c4, 0.1, { y: 0.78, sy: 1.15 })],
-  }),
-  // Courtyard: miniature arched brass lantern-pillars standing at the 4 corners of the shrine basin
-  inlayProng: () => ({
-    body: [
-      meshPart(cylinder(0.06, 0.09, 0.52, 6), 0x344c58, { y: 0.26 }),
-      meshPart(cylinder(0.03, 0.18, 0.12, 6), 0x263c48, { y: 0.68 }),
-      inscribed(0xd49e52, 0.14, 0.02, 0.53, 10),
-    ],
-    glow: [meshPart(cylinder(0.09, 0.09, 0.16, 6), 0xffcf74, { y: 0.56 })],
-  }),
   // Shelf: beveled glacier crystals & slate-ice rim stones
   shard: () => ({
     body: [
@@ -188,7 +107,7 @@ const seedOf = (x, y) => {
   const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
   return s - Math.floor(s);
 };
-const MAX = { surf: 24, part: 24, prong: 120, bubble: 64, stone: 64 };
+const MAX = { surf: 24, part: 24, bubble: 64, stone: 64 };
 
 export class HazardView {
   constructor(r, Pool) {
@@ -232,17 +151,9 @@ export class HazardView {
   surf(kind, max = MAX.surf) {
     let pool = this.pl["s:" + kind];
     if (pool) return pool;
-    const fire = kind === "pyro";
-    const mat = new Material({
-      shader: `hazard_${kind}`,
-      transparent: true,
-      additive: fire,
-      depthWrite: false,
-      doubleSide: fire,
-      fog: !fire,
-    });
-    pool = this.pl["s:" + kind] = new this.Pool(fire ? tube() : ringBlade(1, 36), mat, max);
-    pool.mesh.renderOrder = fire ? 4 : 1;
+    const mat = new Material({ shader: `hazard_${kind}`, transparent: true, depthWrite: false });
+    pool = this.pl["s:" + kind] = new this.Pool(discXZ(1, 36), mat, max);
+    pool.mesh.renderOrder = 1;
     this.add(pool);
     return pool;
   }
@@ -259,10 +170,6 @@ export class HazardView {
     const r = this.r;
     const arena = world.arena;
     const quality = Math.min(1, r.maxParticles / 1400);
-    if (arena.vents.length) {
-      if (arena.biome.id === "lanternYard") this.chargedInlays(dt, world, quality);
-      else this.vents(dt, world, quality);
-    }
     if (arena.ice.length) this.ice(dt, world, quality);
     if (arena.acid.length) this.acid(dt, world, quality);
     if (arena.portals.length) this.portals(dt, world, quality);
@@ -294,176 +201,6 @@ export class HazardView {
           0.25,
           Math.random() < 0.5 ? SAND : SAND_DEEP,
           { drag: 1.4, grow: 0.8 },
-        );
-      }
-    }
-  }
-  ventState(world, vent) {
-    const state = world.state === "fight" ? world.arena.ventState(vent, world.waveT) : "idle";
-    const cycle = (world.waveT + vent.phase) % vent.period;
-    const out = this._ventState || (this._ventState = { state: "idle", k: 0 });
-    out.state = state;
-    out.k = state === "warn" ? clamp((cycle - (vent.period - 2.7)) / 1.2, 0, 1) : 0;
-    return out;
-  }
-  ring(x, z, radius, col, alpha) {
-    const idx = this.r.ringPool.y(x, 0.08, z, 0, radius);
-    this.r.ringPool.colC(idx, col, alpha);
-  }
-  vents(dt, world, quality) {
-    const r = this.r;
-    const time = r.time;
-    const crater = this.get("nozzle");
-    const lava = this.surf("molten");
-    const fire = this.surf("pyro", 32);
-    for (const vent of world.arena.vents) {
-      const vs = this.ventState(world, vent);
-      const state = vs.state,
-        k = vs.k;
-      const x = vent.x,
-        z = vent.y,
-        rr = vent.r;
-      const seed = seedOf(x, z);
-      const rot = seed * TAU;
-      const erupt = state === "erupt";
-      const heat = erupt ? 1.45 : 0.3 + 0.08 * Math.sin(time * 1.3 + seed * 9) + k * 0.95;
-      crater.body.y(x, 0, z, rot, rr, 1, rr);
-      crater.glow.colC(crater.glow.y(x, 0, z, rot, rr, 1, rr), WHITE, 0.22 + heat * 0.48);
-      this.put(lava, x, 0.045, z, rot, rr, heat, seed);
-      if (state === "warn") {
-        const dome = this.get("dome");
-        const s = rr * (0.08 + 0.12 * k);
-        dome.glow.colC(dome.glow.y(x, 0.03, z, 0, s, 0.08 + 0.14 * k, s), WHITE, 0.65 + 0.45 * k);
-        this.ring(x, z, rr, PYRO, 0.4 + k * 0.6);
-        if (Math.random() < dt * (4 + 18 * k) * quality) {
-          r.emit(
-            x + (Math.random() - 0.5) * rr,
-            0.15,
-            z + (Math.random() - 0.5) * rr,
-            0,
-            1.5 + k * 2.5,
-            0,
-            0.45,
-            0.22,
-            Math.random() < 0.5 ? ASH_PUFF : ASH_HOT,
-            {
-              drag: 1,
-              grav: 3,
-            },
-          );
-        }
-      } else if (erupt) {
-        const lick = 1 + Math.sin(time * 17 + seed * 7) * 0.06;
-        this.put(fire, x, 0.02, z, time * 0.8, rr * 0.82, 0.6, seed, 0, 3.5 * lick);
-        this.put(fire, x, 0.02, z, -time * 1.1, rr * 0.45, 0.68, seed, 0, 4.4 / lick);
-        r.sprites.colC(r.sprites.bb(x, 0.6, z, rr * 2.6, r.B), PYRO, 0.35);
-        this.ring(x, z, rr, PYRO_HOT, 0.65);
-        if (Math.random() < dt * 40 * quality) {
-          r.emit(
-            x + (Math.random() - 0.5) * rr * 1.2,
-            0.4,
-            z + (Math.random() - 0.5) * rr * 1.2,
-            (Math.random() - 0.5) * 3,
-            5 + Math.random() * 5,
-            (Math.random() - 0.5) * 3,
-            0.7,
-            0.35,
-            Math.random() < 0.4 ? PYRO_HOT : PYRO,
-            { drag: 1.2, grav: 7, grow: 0.5 },
-          );
-        }
-      } else if (Math.random() < dt * 1.2 * rr * quality) {
-        r.emit(x + (Math.random() - 0.5) * rr, 0.1, z + (Math.random() - 0.5) * rr, 0, 0.8, 0, 0.6, 0.16, ASH_PUFF, {
-          drag: 1,
-        });
-      }
-    }
-  }
-  chargedInlays(dt, world, quality) {
-    const r = this.r;
-    const time = r.time;
-    const collar = this.get("collar");
-    const cover = this.get("cover");
-    const pillar = this.get("inlayProng", MAX.prong);
-    for (const vent of world.arena.vents) {
-      const vs = this.ventState(world, vent);
-      const bossCharge = world.state === "fight" && vent.bossTollT > 0;
-      const state = bossCharge ? "warn" : vs.state,
-        k = bossCharge ? clamp((1.15 - vent.bossTollT) / 0.95, 0, 1) : vs.k;
-      const { x, y: z, r: radius } = vent;
-      const rot = seedOf(x, z) * TAU;
-      const sc = Math.min(radius * 0.96, 1.05);
-      const friendly = !bossCharge && (vent.rungT || 0) > 0;
-      const live = state === "erupt" && !friendly;
-      const warn = state === "warn" && !friendly;
-      const charge = live ? 1 : warn ? k : friendly ? Math.min(1, vent.rungT / 0.7) : 0;
-      const lift = 0.08 + charge * 0.34;
-      const sway = friendly
-        ? Math.sin(time * 22 + rot) * 0.44 * Math.min(1, vent.rungT)
-        : live
-          ? Math.sin(time * 18 + rot) * 0.38
-          : warn
-            ? Math.sin(time * (8 + k * 10) + rot) * (0.1 + 0.24 * k)
-            : Math.sin(time * 1.6 + rot) * 0.04;
-      const glowCol = friendly ? PORTAL_B : live ? HEAT : AMBER;
-
-      // Octagonal shrine basin
-      collar.body.y(x, 0, z, rot, sc, 1, sc);
-      collar.glow.colC(collar.glow.y(x, 0, z, rot, sc, 1, sc), glowCol, 0.12 + charge * 0.78);
-      // Swinging suspended bronze temple bell
-      cover.body.yr(x, lift, z, rot, sc, sc, sc, sway, 0);
-      cover.glow.colC(cover.glow.yr(x, lift, z, rot, sc, sc, sc, sway, 0), glowCol, 0.19 + charge * 0.81);
-      // 4 permanent corner brass lantern-pillars around the shrine rim
-      const postDist = sc * 0.88;
-      for (let i = 0; i < 4; i++) {
-        const angle = rot + (TAU * i) / 4;
-        const px = x + Math.cos(angle) * postDist;
-        const pz = z + Math.sin(angle) * postDist;
-        const pScale = 0.85 + charge * 0.16;
-        const idx = pillar.body.yr(px, 0.02, pz, angle, pScale, pScale, pScale, 0, 0);
-        pillar.body.col(idx, 1, 1, 1);
-        pillar.glow.colC(
-          pillar.glow.yr(px, 0.02, pz, angle, pScale, pScale, pScale, 0, 0),
-          glowCol,
-          0.18 + charge * 0.82,
-        );
-      }
-
-      if (friendly) {
-        const ripple = 1 - clamp(vent.rungT / 1.4, 0, 1);
-        this.ring(x, z, radius * (0.45 + ripple * 0.85), PORTAL_B, (1 - ripple * 0.75) * 0.9);
-        this.ring(x, z, radius * 1.18, AMBER, (1 - ripple) * 0.55);
-        r.discs.colC(r.discs.y(x, 0.055, z, rot, radius * 1.05), PORTAL_B, (1 - ripple) * 0.24);
-      } else if (warn) {
-        this.ring(x, z, radius, AMBER, 0.52 + k * 0.44);
-        // Inward-contracting brass chime ring showing exact toll timing (shoot to ring early!)
-        this.ring(x, z, radius * Math.max(0.24, 1 - k * 0.74), PYRO_HOT, 0.4 + k * 0.45);
-        r.discs.colC(r.discs.y(x, 0.055, z, rot, radius * 0.95), AMBER, 0.09 + k * 0.14);
-      } else if (live) {
-        const lanternGun = (time * 2.2 + seedOf(x, z)) % 1;
-        this.ring(x, z, radius, HEAT, 0.92);
-        this.ring(x, z, radius * (0.28 + lanternGun * 0.74), AMBER, (1 - lanternGun) * 0.85);
-        r.discs.colC(r.discs.y(x, 0.055, z, rot, radius * 0.96), HEAT, 0.28);
-      }
-
-      if ((live || friendly) && Math.random() < dt * 14 * quality) {
-        const a = TAU * Math.random();
-        const spd = 1.6 + Math.random() * 1.2;
-        r.emit(
-          x + Math.cos(a) * radius * 0.52,
-          0.45,
-          z + Math.sin(a) * radius * 0.52,
-          Math.cos(a) * spd,
-          2.0,
-          Math.sin(a) * spd,
-          0.52,
-          0.14,
-          friendly ? PORTAL_B : AMBER,
-          {
-            spark: true,
-            drag: 2.1,
-            grav: 2.6,
-          },
         );
       }
     }
@@ -573,22 +310,10 @@ export class HazardView {
       }
       if (world.event === "starPaths" && world.state === "fight") {
         // Empowering harmonic leyline connecting the portal pair
-        const lanternGun = 0.75 + 0.25 * Math.sin(time * 5.2);
-        r.beams.colC(
-          r.beams.seg(portal.ax, portal.ay, portal.bx, portal.by, 0.14, 0.42, 0.04),
-          PORTAL_A,
-          0.26 * lanternGun,
-        );
-        r.beams.colC(
-          r.beams.seg(portal.ax, portal.ay, portal.bx, portal.by, 0.18, 0.14, 0.04),
-          PORTAL_B,
-          0.56 * lanternGun,
-        );
-        r.beams.colC(
-          r.beams.seg(portal.ax, portal.ay, portal.bx, portal.by, 0.22, 0.045, 0.03),
-          WHITE,
-          0.7 * lanternGun,
-        );
+        const pulse = 0.75 + 0.25 * Math.sin(time * 5.2);
+        r.beams.colC(r.beams.seg(portal.ax, portal.ay, portal.bx, portal.by, 0.14, 0.42, 0.04), PORTAL_A, 0.26 * pulse);
+        r.beams.colC(r.beams.seg(portal.ax, portal.ay, portal.bx, portal.by, 0.18, 0.14, 0.04), PORTAL_B, 0.56 * pulse);
+        r.beams.colC(r.beams.seg(portal.ax, portal.ay, portal.bx, portal.by, 0.22, 0.045, 0.03), WHITE, 0.7 * pulse);
         if (Math.random() < dt * 12 * quality) {
           const f = Math.random();
           r.emit(

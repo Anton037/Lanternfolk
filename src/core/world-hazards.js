@@ -5,11 +5,7 @@ import { clamp, hashString, makeRng, TAU } from "./util.js";
 import { eventSeedId } from "../data/content-ids.js";
 import { rlAddHazard250, rlPortalPair250, rlHazardRoom250 } from "./arena.js";
 
-const RL_HEAT_TIME = 4.5,
-  RL_HEAT_CD = 2.5,
-  RL_ATTUNE_RANGE = 2.2,
-  RL_FORGEWIND_PERIOD = 3.4,
-  RL_NECTAR_GROW = 1.4,
+const RL_NECTAR_GROW = 1.4,
   RL_NECTAR_GROW_T = 35,
   RL_NECTAR_EVERY = 7,
   RL_TIDE_PERIOD = 22,
@@ -60,87 +56,6 @@ function pointToSegDistSq(px, py, ax, ay, bx, by) {
 }
 
 // Hot Bellows ('heatsink'): triggers only on active hazard/prop interaction (2.5s internal CD)
-function triggerHeatSink(world) {
-  const lv = world.stats.heatSink || 0,
-    player = world.player;
-  if (!lv || !player || !player.alive || world.state !== "fight") return false;
-  if ((player.heatSinkCd || 0) > 0) return false;
-  player.heatSinkCd = RL_HEAT_CD;
-  player.heatT = RL_HEAT_TIME;
-  world.addNova(lv > 1 ? 18 : 12, true);
-  return true;
-}
-
-// Leyline Attunement ('hazardAttune'): only triggers near active/charging hazards or within 2.2m of live features during combat
-function rlNearActiveHazard(world) {
-  const arena = world.arena,
-    player = world.player;
-  if (!arena || !player.alive || world.state !== "fight" || world.enemies.length === 0) return false;
-  for (const vent of arena.vents || []) {
-    if (
-      (vent.st === "warn" || vent.st === "erupt") &&
-      Math.hypot(player.x - vent.x, player.y - vent.y) - (vent.r || 0) < RL_ATTUNE_RANGE
-    )
-      return true;
-  }
-  for (const devil of arena.devils || []) {
-    if (!(devil.calmT > 0) && Math.hypot(player.x - devil.x, player.y - devil.y) - (devil.r || 0) < RL_ATTUNE_RANGE)
-      return true;
-  }
-  for (const list of [arena.ice, arena.acid]) {
-    for (const hz of list || []) {
-      if (!hz.mine && Math.hypot(player.x - hz.x, player.y - hz.y) - (hz.r || 0) < RL_ATTUNE_RANGE) return true;
-    }
-  }
-  for (const portal of arena.portals || []) {
-    if (
-      Math.hypot(player.x - portal.ax, player.y - portal.ay) < RL_ATTUNE_RANGE + 0.6 ||
-      Math.hypot(player.x - portal.bx, player.y - portal.by) < RL_ATTUNE_RANGE + 0.6
-    )
-      return true;
-  }
-  for (const trap of world.traps || []) {
-    if (
-      (trap.st === "warn" || trap.st === "live" || trap.st === "fuse") &&
-      Math.hypot(player.x - trap.x, player.y - trap.y) - (trap.r || 1.2) < RL_ATTUNE_RANGE
-    )
-      return true;
-  }
-  return false;
-}
-
-// Check if dashing near an erupting fumarole, active dust devil, or live trap triggers Hot Bellows
-function checkDashHeatSink(world) {
-  if (!world.stats.heatSink || world.player.dashT <= 0 || (world.player.heatSinkCd || 0) > 0) return;
-  const arena = world.arena,
-    player = world.player;
-  for (const vent of arena.vents || []) {
-    if (
-      (vent.st === "warn" || vent.st === "erupt") &&
-      Math.hypot(player.x - vent.x, player.y - vent.y) < (vent.r || 1.5) + 2.2
-    ) {
-      triggerHeatSink(world);
-      return;
-    }
-  }
-  for (const devil of arena.devils || []) {
-    if (!(devil.calmT > 0) && Math.hypot(player.x - devil.x, player.y - devil.y) < (devil.r || 1.5) + 2.2) {
-      triggerHeatSink(world);
-      return;
-    }
-  }
-  for (const trap of world.traps || []) {
-    if (
-      (trap.st === "warn" || trap.st === "live" || trap.st === "fuse") &&
-      Math.hypot(player.x - trap.x, player.y - trap.y) < (trap.r || 1.5) + 2.2
-    ) {
-      triggerHeatSink(world);
-      return;
-    }
-  }
-}
-
-// Starfall Harvest: visible 1.1s falling-star ring telegraphs (r = 2.4m) crushing foes for 65 * dmgMul + 3–5 shards
 function starfallHarvest(world, dt) {
   if (world.planIdx >= world.plan.length && world.enemies.length === 0) return;
   world.rainT -= dt;
@@ -202,84 +117,6 @@ function updateCaravan(world, dt) {
   }
 }
 
-function ringCourtyardBell(world, vent, cycleId, friendly) {
-  vent.rungCycle = cycleId;
-  vent.rungT = 1.4;
-  vent.st = "idle";
-  // Resonant Carillon counterplay: ringing a Bellkeeper-charged censer reflects a stun wave onto Bell Keeper!
-  if (friendly && vent.bossTollT > 0) {
-    vent.bossTollT = 0;
-    const boss = world.boss;
-    if (boss && !boss.dead && boss.type === "bellKeeper") {
-      boss.stunT = Math.max(boss.stunT || 0, 1.6);
-      world.hurtEnemy(boss, 65 * (world.stats.dmgMul || 1), boss.x - vent.x, boss.y - vent.y, 0, false, "shock");
-      world.emit("chain", { pts: [vent.x, vent.y, boss.x, boss.y], arc: true });
-      world.emit("stun", { x: boss.x, y: boss.y, skin: "plate" });
-    }
-  }
-  if (friendly) {
-    triggerHeatSink(world);
-    world.triggerHitstop?.(0.025);
-  }
-  world.emit("erupt", { x: vent.x, y: vent.y, r: vent.r * (friendly ? 1.25 : 1) });
-  courtyardBellPulse(world, vent, friendly);
-}
-
-function courtyardBellPulse(world, vent, friendly) {
-  const pulseR = vent.r * (friendly ? 1.28 : 0.92);
-  // Only clear enemy bullets when player-rung (friendly = true); un-rung wild tolls push & daze without erasing shots
-  if (friendly) {
-    for (const eb of world.eb) {
-      if (eb.life > 0 && Math.hypot(eb.x - vent.x, eb.y - vent.y) <= pulseR + (eb.r || 0.2)) {
-        eb.life = 0;
-        world.emit("pop", { x: eb.x, y: eb.y });
-      }
-    }
-  }
-  const knock = friendly ? 6.8 : 4.2;
-  world.hash.query(vent.x, vent.y, pulseR, (enemy) => {
-    if (enemy.dead || enemy.ghost) return;
-    const dx = enemy.x - vent.x,
-      dy = enemy.y - vent.y,
-      dist = Math.hypot(dx, dy);
-    if (dist > pulseR + enemy.r * 0.5) return;
-    const nx = dist > 0.01 ? dx / dist : 1,
-      ny = dist > 0.01 ? dy / dist : 0;
-    if (!enemy.boss) {
-      enemy.kx = (enemy.kx || 0) + nx * knock;
-      enemy.ky = (enemy.ky || 0) + ny * knock;
-      enemy.slowT = Math.max(enemy.slowT || 0, friendly ? 2.0 : 1.4);
-    }
-    if (friendly) {
-      const dmg = enemy.boss ? 22 * (world.stats.dmgMul || 1) : Math.max(22, enemy.maxHp * 0.18);
-      world.hurtEnemy(enemy, dmg, nx, ny, 0.8, false, "shock");
-    }
-  });
-}
-
-// Caldera Fumarole interactive overpressure: shooting or dashing across a warning fumarole triggers
-// an immediate enemy-searing slag eruption (+25% wider, harmless to the player).
-function overpressureFumarole(world, vent, cycleId) {
-  vent.rungCycle = cycleId;
-  vent.rungT = 1.4;
-  vent.st = "idle";
-  const r = vent.r * 1.25,
-    dmgMul = world.stats.dmgMul || 1;
-  triggerHeatSink(world);
-  world.triggerHitstop?.(0.025);
-  world.emit("erupt", { x: vent.x, y: vent.y, r });
-  world.explode(vent.x, vent.y, r, 48 * dmgMul, {
-    enemies: true,
-    knock: 5.5,
-    kind: "fire",
-    burn: 18 * dmgMul,
-    src: "lava",
-  });
-  if (world.burnPools && world.burnPools.length < 12) {
-    world.burnPools.push({ x: vent.x, y: vent.y, r: r * 0.85, life: 2.5, dps: 16 * dmgMul, hostile: false });
-  }
-}
-
 function updateFeatures(world, dt) {
   // Expire temporary Glasswyrm Glass Pillars cleanly
   if (world.arena?.obs?.length) {
@@ -316,18 +153,6 @@ function updateFeatures(world, dt) {
   try {
     const arena = world.arena,
       player = world.player;
-    // Temporary ice patches (e.g. from frost proximity vessels) expire cleanly
-    if (arena.ice.length) {
-      let iceExp = false;
-      for (const patch of arena.ice) {
-        if (patch.life != null) {
-          patch.life -= dt;
-          if (patch.life <= 0) iceExp = true;
-        }
-      }
-      if (iceExp) arena.ice = arena.ice.filter((p) => p.life == null || p.life > 0);
-    }
-
     if (arena.acid.length) {
       for (const pool of arena.acid) {
         if (pool.life != null) pool.life -= dt;
@@ -356,7 +181,7 @@ function updateFeatures(world, dt) {
       } else {
         player.acidT = 0.35;
       }
-      // A pool refreshes corrosion without shortening ongoing corrosion from traps or crafts.
+      // A pool refreshes corrosion without shortening ongoing corrosion from enemy attacks or crafts.
       for (const enemy of world.enemies) {
         if (!enemy.boss && arena.inAcid(enemy.x, enemy.y)) {
           enemy.corrodeT = Math.max(enemy.corrodeT || 0, 0.25);
@@ -369,6 +194,7 @@ function updateFeatures(world, dt) {
 
     // Sun Dunes Dust Devils (and Sand Winds Endless Omen)
     if (arena.devils && arena.devils.length && world.state === "fight") {
+      let inActiveDevil = false;
       for (const devil of arena.devils) {
         if (devil.calmT > 0) devil.calmT = Math.max(0, devil.calmT - dt);
         devil.a += Math.sin(world.time * 0.37 + devil.ph) * dt * 0.7;
@@ -389,21 +215,11 @@ function updateFeatures(world, dt) {
           dyp = player.y - devil.y,
           d2 = dxp * dxp + dyp * dyp;
         if (player.alive && !(devil.calmT > 0) && d2 < devil.r * devil.r) {
+          inActiveDevil = true;
           const away = Math.atan2(dyp, dxp);
           player.vx += Math.cos(away) * 5.5 * dt;
           player.vy += Math.sin(away) * 5.5 * dt;
-          player.devilT = (player.devilT || 0) - dt;
-          if (player.devilT <= 0) {
-            player.devilT = 0.5;
-            world.hurtPlayer(
-              3 * world.dmgMul * Math.max(0, 1 - (world.stats.hazardResist || 0)),
-              null,
-              null,
-              "devil",
-              true,
-            );
-          }
-        } else if (player.devilT > 0.3) player.devilT = 0.3;
+        }
 
         // Interactive Dust Devils: toss lightweight enemies (swarmer, mite) sideways and curve passing projectiles
         if (!(devil.calmT > 0)) {
@@ -444,6 +260,17 @@ function updateFeatures(world, dt) {
           world.emit("devilNear", { x: devil.x, y: devil.y });
         }
       }
+      player.devilT = Math.max(0, (player.devilT || 0) - dt);
+      if (inActiveDevil && player.devilT <= 0) {
+        player.devilT = 0.5;
+        world.hurtPlayer(
+          3 * world.dmgMul * Math.max(0, 1 - (world.stats.hazardResist || 0)),
+          null,
+          null,
+          "devil",
+          true,
+        );
+      }
       player.inDevil =
         player.alive &&
         arena.devils.some((d) => {
@@ -452,60 +279,6 @@ function updateFeatures(world, dt) {
           return dx * dx + dy * dy < d.r * d.r;
         });
     } else player.inDevil = false;
-
-    // Courtyard Bell-Censers & Caldera Interactive Fumaroles
-    const courtyardBell = arena.biome.id === "lanternYard",
-      calderaFumarole = arena.biome.id === "emberHill";
-    if (arena.vents.length && world.state === "fight") {
-      for (const vent of arena.vents) {
-        if (vent.rungT > 0) vent.rungT = Math.max(0, vent.rungT - dt);
-        if (vent.bossTollT > 0) vent.bossTollT = Math.max(0, vent.bossTollT - dt);
-        const cycleId = Math.floor((world.waveT + vent.phase) / vent.period);
-        const state = arena.ventState(vent, world.waveT);
-        if ((courtyardBell || calderaFumarole) && vent.rungCycle === cycleId && !(vent.bossTollT > 0)) {
-          vent.st = "idle";
-          continue;
-        }
-        // Dashing across a charging Courtyard Bell-Censer or Caldera Fumarole triggers its friendly interaction!
-        if (
-          (courtyardBell || calderaFumarole) &&
-          (state === "warn" || vent.bossTollT > 0) &&
-          player.alive &&
-          player.dashT > 0 &&
-          Math.hypot(player.x - vent.x, player.y - vent.y) < vent.r * 0.9 + player.r
-        ) {
-          if (courtyardBell) ringCourtyardBell(world, vent, cycleId, true);
-          else overpressureFumarole(world, vent, cycleId);
-          continue;
-        }
-        if (state !== vent.st) {
-          if (state === "erupt") {
-            world.emit("erupt", { x: vent.x, y: vent.y, r: vent.r });
-            if (courtyardBell) courtyardBellPulse(world, vent, false);
-          }
-          vent.st = state;
-        }
-        if (state === "erupt") {
-          if (player.alive && Math.hypot(player.x - vent.x, player.y - vent.y) < vent.r + player.r * 0.4) {
-            world.hurtPlayer(
-              9 * world.dmgMul * Math.max(0, 1 - (world.stats.hazardResist || 0)),
-              vent.x,
-              vent.y,
-              courtyardBell ? "shock" : "lava",
-            );
-          }
-          world.hash.query(vent.x, vent.y, vent.r, (enemy) => {
-            if (enemy.dead || enemy.boss || Math.hypot(enemy.x - vent.x, enemy.y - vent.y) > vent.r + enemy.r * 0.5)
-              return;
-            const burn = enemy.burnT > 0 ? enemy.burnDps : 0;
-            enemy.burnT = Math.max(enemy.burnT, 2);
-            enemy.burnDps = Math.max(burn, enemy.maxHp * 0.14);
-            enemy.burnSrc = courtyardBell ? "shock" : "lava";
-            if (courtyardBell) enemy.slowT = Math.max(enemy.slowT, 1.4);
-          });
-        }
-      }
-    }
 
     // Star Hall Portals (player, bullets, AND non-boss enemies warp; shots empowered +20% natively / +35% in harmonic)
     if (arena.portals.length) {
@@ -610,6 +383,26 @@ function updateFeatures(world, dt) {
       }
     }
   }
+}
+
+// Player projectiles can detonate enemy bombs before the fuse expires.
+function shootEnemyBomb(world, bullet, prevX, prevY) {
+  const segDx = bullet.x - prevX,
+    segDy = bullet.y - prevY,
+    segLen2 = segDx * segDx + segDy * segDy;
+  for (const hazard of world.hazards) {
+    if (!hazard.shootable || hazard.t >= hazard.delay) continue;
+    const along = segLen2 > 1e-8 ? clamp(((hazard.x - prevX) * segDx + (hazard.y - prevY) * segDy) / segLen2, 0, 1) : 0;
+    const cx = prevX + segDx * along - hazard.x,
+      cy = prevY + segDy * along - hazard.y,
+      hitR = (hazard.hitR || 0.7) + bullet.r;
+    if (cx * cx + cy * cy <= hitR * hitR) {
+      hazard.t = hazard.delay;
+      hazard.shotByPlayer = true;
+      return true;
+    }
+  }
+  return false;
 }
 
 function updateHazards(world, dt) {
@@ -729,24 +522,7 @@ function startBiomeEvent(world, id, wave) {
   if (id === "sandstorm") {
     add("devils", 3);
     world.bioEv = { id, t: 0 };
-  } else if (id === "festival") {
-    add("vents", 3);
-    const vents = arena.vents.slice().sort((a, b) => Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x)),
-      period = 4.8;
-    vents.forEach((vent, i) => {
-      vent.period = period;
-      vent.phase = ((vents.length - 1 - i) / vents.length) * 1.9;
-      vent.st = "idle";
-    });
-    world.bioEv = { id, t: 0 };
   } else if (id === "hotWind") {
-    add("vents", 3);
-    const period = RL_FORGEWIND_PERIOD;
-    for (const vent of arena.vents) {
-      vent.period = period;
-      vent.phase = 0;
-      vent.st = "idle";
-    }
     world.bioEv = { id, t: 0 };
   } else if (id === "snowWind") {
     add("ice", 3, [1.7, 2.5]);
@@ -775,16 +551,6 @@ function tickBiomeEvent(world, event, dt) {
   event.t += dt;
   if (event.id === "hotWind") {
     world.addNova(2.0 * dt);
-    for (const vent of arena.vents) {
-      if (vent.st === "warn" || vent.st === "erupt") {
-        world.hash.query(vent.x, vent.y, vent.r + 1.4, (enemy) => {
-          if (!enemy.dead && !enemy.boss && Math.hypot(enemy.x - vent.x, enemy.y - vent.y) < vent.r + 1.4) {
-            enemy.burnT = Math.max(enemy.burnT, 1.6);
-            enemy.burnDps = Math.max(enemy.burnDps || 0, 10 * world.stats.dmgMul);
-          }
-        });
-      }
-    }
   } else if (event.id === "sandstorm" && player.dashT > 0 && arena.devils) {
     for (const devil of arena.devils) {
       if ((devil.calmT || 0) <= 0 && Math.hypot(player.x - devil.x, player.y - devil.y) < devil.r + 1.8) {
@@ -890,18 +656,11 @@ function tickBiomeEvent(world, event, dt) {
 }
 
 export {
-  RL_HEAT_TIME,
-  RL_HEAT_CD,
-  triggerHeatSink,
-  rlNearActiveHazard,
-  checkDashHeatSink,
   starfallHarvest,
   updateCaravan,
-  ringCourtyardBell,
-  courtyardBellPulse,
-  overpressureFumarole,
   updateFeatures,
   updateHazards,
+  shootEnemyBomb,
   startBiomeEvent,
   tickBiomeEvent,
 };

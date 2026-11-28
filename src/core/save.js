@@ -1,17 +1,16 @@
 // Save store (localStorage key riftline.save.v1): defaults, loading and sanitizing, migrations,
 // settings, run history and backups. It loads without the DOM and main.js (tests/save-node.mjs runs it in Node).
 
-import { hookLog as logError } from "./run-hooks.js";
+import { logError } from "./error-log.js";
 import { own, GAME_VERSION } from "./util.js";
 import { bossOrder } from "../data/enemies.js";
-import { runContentIds, saveContentIds } from "../data/content-ids.js";
+import { runContentIds, saveContentIds, weaponId, workshopId } from "../data/content-ids.js";
 import { weaponDefs } from "../data/weapons.js";
 import { anvilGoods, milestones, workshopModules } from "../data/progression.js";
 import { LEGACY_WEAPONS, LEGACY_MODULES, legacyWeapon, legacyUpgrade } from "./save-compat.js";
 import { upgradeList, upgradesById } from "../data/upgrades.js";
 import { BOSS_CARD_CHANCE } from "./boss-cards.js";
 import { HUD_CONTROL_IDS, HUD_LIMITS } from "../data/hud.js";
-import { cleanTrapMode } from "./traps.js";
 
 export const SAVE_TEXT_LIMIT = 262_144;
 
@@ -102,7 +101,6 @@ function rlSanitizeHistory(history) {
       t: ni2(entry.t, 0, 9e15),
       weapon: legacyWeapon(entry.weapon)?.to || entry.weapon,
       threat: Math.floor(ni2(entry.threat, 0, 5)),
-      trapMode: cleanTrapMode(entry.trapMode),
       wave: Math.floor(ni2(entry.wave, 1, 999, 1)),
       outcome: ["win", "dead", "quit"].includes(entry.outcome) ? entry.outcome : "dead",
       endless: !!entry.endless,
@@ -115,28 +113,24 @@ function rlSanitizeHistory(history) {
   }
   return out;
 }
-function rlRecordRun(store, world, pre, win, abandoned) {
-  store.syncForeign();
-  const data = store.data,
-    up = Object.entries(world.up || {})
-      .filter(([id]) => own(upgradesById, id) && !upgradesById[id].repeat)
-      .sort((a, b) => upgradesById[b[0]].rarity - upgradesById[a[0]].rarity || b[1] - a[1]);
+function rlRecordRun(data, world, payout, win, abandoned) {
+  const up = Object.entries(world.up || {})
+    .filter(([id]) => own(upgradesById, id) && !upgradesById[id].repeat)
+    .sort((a, b) => upgradesById[b[0]].rarity - upgradesById[a[0]].rarity || b[1] - a[1]);
   const entry = {
     t: Date.now(),
     weapon: world.weapon,
     threat: world.threat,
-    trapMode: world.trapMode,
     wave: win && !world.endless ? 20 : world.wave,
     outcome: win ? "win" : abandoned ? "quit" : "dead",
     endless: !!world.endless,
     time: Math.round(world.time),
     kills: world.kills,
-    shards: Math.max(0, data.shards - pre.bank),
+    shards: payout,
     killer: (!win && !abandoned && world.lastHit) || "",
     build: up.slice(0, 6).map(([id]) => id),
   };
   data.history = rlSanitizeHistory([entry, ...(data.history || [])]);
-  store.save("history");
 }
 // What the last load converted (shown once as a toast after start-up).
 let RL_RETIRE_NOTE = null;
@@ -236,7 +230,6 @@ function newSave() {
     weapons: { lanternGun: true },
     threat: 0,
     threatMax: 0,
-    trapMode: "off",
     workshop: {},
     milestones: {},
     stats: {
@@ -290,7 +283,6 @@ function cleanRun(raw) {
     seed: Number.isFinite(raw.seed) ? raw.seed >>> 0 : 0,
     weapon: raw.weapon,
     threat: Math.floor(cleanNumber(raw.threat, 0, 0, 5)),
-    trapMode: cleanTrapMode(raw.trapMode),
     wave: Math.floor(cleanNumber(raw.wave, 1, 1, 999)),
     endless: !!raw.endless,
     up: {},
@@ -405,7 +397,6 @@ function cleanSave(input, recordNote = true, notesOut = null) {
   save.weapon = own(weaponDefs, raw.weapon) && save.weapons[raw.weapon] ? raw.weapon : "lanternGun";
   save.threatMax = Math.floor(cleanNumber(raw.threatMax, 0, 0, 5));
   save.threat = Math.floor(cleanNumber(raw.threat, 0, 0, save.threatMax));
-  save.trapMode = raw.trapMode === "impossible" ? "impossible" : "off";
   for (let mod of workshopModules) {
     let level = Math.floor(cleanNumber(asObject(raw.workshop)[mod.id], 0, 0, mod.costs.length));
     if (level) {
@@ -542,13 +533,19 @@ function keptOf(raw) {
       return count ? out : null;
     },
     knownIn = {
-      weapons: (id) => own(weaponDefs, id) || own(LEGACY_WEAPONS, id),
-      workshop: (id) => workshopModules.some((mod) => mod.id === id) || own(LEGACY_MODULES, id),
+      weapons: (id) => {
+        const canonical = weaponId(id);
+        return own(weaponDefs, canonical) || own(LEGACY_WEAPONS, canonical);
+      },
+      workshop: (id) => {
+        const canonical = workshopId(id);
+        return workshopModules.some((mod) => mod.id === canonical) || own(LEGACY_MODULES, canonical);
+      },
       milestones: (id) => milestones.some((m) => m.id === id),
       stats: (key) => own(known.stats, key) || key === "daily" || key === "weekly",
       settings: (key) => own(defaultSettings, key),
     };
-  kept.top = extra(raw, (key) => own(known, key) || key === "pacts");
+  kept.top = extra(raw, (key) => own(known, key) || key === "pacts" || key === "trapMode");
   for (const part of KEPT_PARTS) kept[part] = extra(raw[part], knownIn[part]);
   let playable = null;
   try {
@@ -652,7 +649,7 @@ const safeStorage = {
     }
     /* the save as it is written (with what a newer build stored, see keptOf); `indent` for the export */
     text(indent) {
-      return JSON.stringify(saveContentIds(withKept(this.data, this.kept)), null, indent);
+      return JSON.stringify(withKept(this.data, this.kept), null, indent);
     }
     onChange(listener) {
       this.listeners.add(listener);
@@ -845,11 +842,11 @@ function rlMigrateModules(raw, recordNote = true, notesOut = null) {
   for (const id of found) {
     const retired = LEGACY_MODULES[id],
       lv = Math.floor(cleanNumber(ws[id], 0, 0, retired.costs.length)),
-      to = workshopModules.find((mod) => mod.id === retired.to)?.name || retired.to;
+      to = workshopModules.find((mod) => mod.id === retired.to)?.name;
     delete workshop[id];
     if (lv > 0) {
       count++;
-      if (!into.includes(to)) {
+      if (to && !into.includes(to)) {
         into.push(to);
       }
       refund += retired.costs.slice(0, lv).reduce((sum, cost) => sum + cost, 0);

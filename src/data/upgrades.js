@@ -110,15 +110,6 @@ const upgradeList = [
       `Every 120 base weapon damage unleashes a 5.5 m ember cone (${55 + 25 * count} damage + knockback)`,
   },
   {
-    id: "hotBellows",
-    name: "Hot Bellows",
-    rarity: 2,
-    max: 2,
-    icon: "fireBellows",
-    desc: (level, count = level + 1) =>
-      `Set off a charging bell or vent, dash near an active hazard, or take hazard damage for +${count === 1 ? 25 : 45}% fire rate for 4.5 s and +${count === 1 ? 12 : 18}% Fire Burst charge`,
-  },
-  {
     id: "shieldPulse",
     name: "Shield Pulse",
     rarity: 2,
@@ -287,7 +278,7 @@ const upgradeList = [
     max: 2,
     icon: "pierce",
     desc: (level, count = level + 1) =>
-      `Each pierce or ricochet empowers that shot by +${count === 1 ? 22 : 38}% damage and +15% size`,
+      `The first four pierces or ricochets each give that shot +${count === 1 ? 22 : 38}% damage and +15% size`,
   },
   {
     id: "hotShot",

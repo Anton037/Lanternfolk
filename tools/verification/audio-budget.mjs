@@ -43,19 +43,7 @@ for (const biome of ["lanternYard", "snowRidge", "mossBog", "starHall", "emberHi
 
 const warnings = await withAudioPage(url, () => {
   const E = window.__riftTest.game.sound.constructor;
-  return [
-    "lock",
-    "servo",
-    "windHeavy",
-    "windWhine",
-    "windSlash",
-    "windDrill",
-    "windLeap",
-    "beam",
-    "tcPlate",
-    "tcPyro",
-    "tcSun",
-  ].map((id) => {
+  return ["lock", "servo", "windHeavy", "windWhine", "windSlash", "windDrill", "windLeap", "beam"].map((id) => {
     const ctx = new OfflineAudioContext(1, 44100, 44100),
       engine = new E();
     engine.attach(ctx, { room: false });
@@ -75,4 +63,4 @@ const warnings = await withAudioPage(url, () => {
   });
 });
 for (const row of warnings) assert.ok(row.saturated && row.protected && row.ducked && !row.failed, JSON.stringify(row));
-console.log("Aim, charge, beam and trap warnings survive saturated effects and duck the background mix.");
+console.log("Aim, charge, and beam warnings survive saturated effects and duck the background mix.");

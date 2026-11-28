@@ -4,6 +4,18 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.4.5",
+    title: "Cleaner arenas and more reliable controls",
+    items: [
+      "Arena traps and timed floor vents are gone, and enemy bombs can still be shot to detonate them.",
+      "Older saves receive a one-time refund for Trap Power purchases.",
+      "Fixed shielded boss hits, Sand Dragon warnings, and burn damage getting weaker after a Wisp hit.",
+      "Reward screens resume more reliably, and Emergency Shield keeps its remaining time while paused.",
+      "Tablets support hardware keyboards, and touch layouts are edited in landscape.",
+      "Music transitions are smoother, and important attack warnings are easier to hear in busy fights.",
+    ],
+  },
+  {
     version: "5.4.4",
     title: "Smoother waves and a lighter load",
     items: [
@@ -44,17 +56,6 @@ export const WHATS_NEW = [
       "Impossible traps strike harder and reset faster, with staged warnings and steadier sweeper windups.",
       "A friendly mine chain now has a softer cue to match its teal warning ring.",
       "Adaptive resolution responds to sustained stalls on slow graphics hardware.",
-    ],
-  },
-  {
-    version: "5.4.0",
-    title: "Deep mobile polish & full-game fixes",
-    items: [
-      "Major mobile smoothness pass: drift-free vsync lock, fixed 4× MSAA over-allocation, TBDR tile invalidation, and zero-alloc combat loops.",
-      "Fixed Home screen rebuilding the arena every frame, trimmed distant exterior shadows, and eliminated per-frame DOM and CSS repaints.",
-      "Fixed major boss, enemy, and craft bugs across all six areas and removed remaining safe-zone cheese.",
-      "Improved touch button spacing, modal tap grace, landscape phone layouts, Forge button clarity, and debuff HUD accuracy.",
-      "Hardened iOS Safari audio recovery, restored missing biome wave-event soundscapes, and strengthened cross-tab and wave-clear saves.",
     ],
   },
 ];

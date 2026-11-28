@@ -53,16 +53,14 @@ test("same seed and inputs give the same state; run snapshots restore progress",
   assert.equal(resumed.shardFrac, 0.4);
 });
 
-test("every biome has a boss and hazard; the route reaches all six places", () => {
+test("every biome has a boss and the route reaches all six places", () => {
   assert.equal(biomeList.length, 6);
   const w = new World({ seed: 42, weapon: "lanternGun", threat: 0, ws: {} });
   const reached = new Set();
   for (let wave = 1; wave <= 30; wave++) reached.add(w.biomeFor(wave).id);
   assert.deepEqual([...reached].sort(), biomeList.map((b) => b.id).sort());
-  for (const b of biomeList) {
-    assert.ok(bossDefs[bossByBiome[b.id]], `${b.id}: boss`);
-    assert.ok(RL_BIOME_HAZARD[b.id], `${b.id}: hazard`);
-  }
+  for (const b of biomeList) assert.ok(bossDefs[bossByBiome[b.id]], `${b.id}: boss`);
+  assert.deepEqual(RL_BIOME_HAZARD, { snowRidge: "ice", starHall: "portals", mossBog: "acid", sunDunes: "devils" });
 });
 
 test("selectable data references and release identity agree", () => {
@@ -171,7 +169,7 @@ test("damage events retain the target type for material-specific hit feedback", 
   assert.equal(w.fx.find((e) => e.k === "dmg")?.shield, true);
 });
 
-test("reworked cozy wave events and shot-detonated proximity vessels are deterministic and functional", () => {
+test("Gold Cart rewards and Star Paths shot boosts are deterministic and functional", () => {
   const random = Math.random;
   Math.random = () => {
     throw new Error("simulation touched Math.random");
@@ -209,132 +207,9 @@ test("reworked cozy wave events and shot-detonated proximity vessels are determi
     });
     wc.updateFeatures(1 / 60);
     assert.ok(wc.pb[0].dmg >= 25.9, "Astral Convergence boosts portal-warped player shots by 30%");
-
-    // 3. Armed proximity vessels detonate when shot for 1.5x pack damage without friendly fire
-    const wt = new World({ seed: 303, weapon: "lanternGun", threat: 0, ws: {} });
-    wt.arena.obs = [];
-    wt.player.x = 0;
-    wt.player.y = 0;
-    const hpBefore = wt.player.hp;
-    wt.traps = [{ id: 1, fam: "mine", skin: "mine", x: 1.5, y: 0, st: "armed", t: 0 }];
-    const packFoe = wt.spawnEnemy("ironGolem", 2.6, 0.9, {});
-    packFoe.spawnT = 0;
-    const foeHp0 = packFoe.hp;
-    wt.hash.build(wt.enemies);
-    wt.pb.push({
-      id: 100,
-      x: 0.5,
-      y: 0,
-      vx: 90,
-      vy: 0,
-      a: 0,
-      r: 0.17,
-      dmg: 10,
-      life: 1,
-      pierce: 0,
-      bounce: 0,
-      hits: [],
-      w: "lanternGun",
-    });
-    wt.updatePBullets(1 / 60);
-    assert.equal(wt.traps[0].st, "gone", "armed vessel detonates when shot");
-    assert.equal(wt.player.hp, hpBefore, "shot-detonated vessel does not hurt the player");
-    assert.ok(packFoe.hp <= foeHp0 * 0.74, "shot-detonated vessel deals 1.5x hull fraction damage");
   } finally {
     Math.random = random;
   }
-});
-
-test("reimagined biome traps apply distinct mechanics across all six realms", async () => {
-  const { rlUpdateTraps, TRAP_SKINS } = await import("../src/core/traps.js");
-
-  // 1. Star Hall Astrolabe Well pulls enemies inward during warn telegraph
-  const wPull = new World({ seed: 41, weapon: "lanternGun", threat: 0, ws: {} });
-  wPull.arena.obs = [];
-  wPull.enemies.length = 0;
-  const foePull = wPull.spawnEnemy("kettleGuard", 3.5, 0, { noVariant: true });
-  foePull.spawnT = 0;
-  wPull.hash.build(wPull.enemies);
-  wPull.traps = [
-    { id: 1, fam: "floor", skin: "riftburst", x: 0, y: 0, st: "warn", t: 0.5, delay: 1.5, a: 0, dir: 1, wait: 0 },
-  ];
-  rlUpdateTraps(wPull, 0.25);
-  assert.ok(foePull.x < 3.4, "riftburst must pull foes inward during telegraph");
-
-  // 2. Caldera Slag Crater ignites foes and leaves a lingering burn pool
-  const wBurn = new World({ seed: 42, weapon: "lanternGun", threat: 0, ws: {} });
-  wBurn.arena.obs = [];
-  wBurn.enemies.length = 0;
-  wBurn.player.x = 12;
-  const foeBurn = wBurn.spawnEnemy("ironGolem", 0.5, 0, { noVariant: true });
-  foeBurn.spawnT = 0;
-  wBurn.hash.build(wBurn.enemies);
-  wBurn.traps = [
-    { id: 1, fam: "floor", skin: "pyro", x: 0, y: 0, st: "warn", t: 0.01, delay: 0.02, a: 0, dir: 1, wait: 0 },
-  ];
-  rlUpdateTraps(wBurn, 0.05);
-  assert.ok(foeBurn.burnT > 0, "pyro crater must ignite nearby foes");
-  assert.ok(wBurn.burnPools.length > 0, "pyro crater must leave a lingering burn pool");
-
-  // 3. Moss Bog Pitcher Spout corrodes foes and spawns a bog pool
-  const wBog = new World({ seed: 43, weapon: "lanternGun", threat: 0, ws: {} });
-  wBog.arena.obs = [];
-  wBog.arena.acid = [];
-  wBog.enemies.length = 0;
-  wBog.player.x = 12;
-  const foeBog = wBog.spawnEnemy("ironGolem", 0.5, 0, { noVariant: true });
-  foeBog.spawnT = 0;
-  wBog.hash.build(wBog.enemies);
-  wBog.traps = [
-    { id: 1, fam: "floor", skin: "geyser", x: 0, y: 0, st: "warn", t: 0.01, delay: 0.02, a: 0, dir: 1, wait: 0 },
-  ];
-  rlUpdateTraps(wBog, 0.05);
-  assert.equal(foeBog.corrode, true, "geyser spout must corrode foes");
-  assert.ok(wBog.arena.acid.length > 0, "geyser spout must spawn a bog pool");
-
-  // 4. Sun Dunes Sun-Glass Spire calms nearby dust devils and strongly knocks foes back
-  const wSun = new World({ seed: 44, weapon: "lanternGun", threat: 0, ws: {} });
-  wSun.arena.obs = [];
-  wSun.arena.devils = [{ x: 1.5, y: 0, r: 2.2, vx: 1, vy: 0, a: 0, calmT: 0 }];
-  wSun.enemies.length = 0;
-  wSun.player.x = 12;
-  const foeSun = wSun.spawnEnemy("kettleGuard", 1.0, 0, { noVariant: true });
-  foeSun.spawnT = 0;
-  wSun.hash.build(wSun.enemies);
-  wSun.traps = [
-    { id: 1, fam: "floor", skin: "sunspike", x: 0, y: 0, st: "warn", t: 0.01, delay: 0.02, a: 0, dir: 1, wait: 0 },
-  ];
-  rlUpdateTraps(wSun, 0.05);
-  assert.ok(wSun.arena.devils[0].calmT > 0, "sunspike must calm nearby dust devils");
-  assert.ok(Math.hypot(foeSun.kx, foeSun.ky) > 4, "sunspike must knock foes back strongly");
-
-  // 5. Star Hall Armillary Lens swings as a pendulum; Caldera Dragon-Kiln beam burns foes
-  const wBeam = new World({ seed: 45, weapon: "lanternGun", threat: 0, ws: {} });
-  wBeam.arena.obs = [];
-  wBeam.enemies.length = 0;
-  wBeam.player.x = 12;
-  wBeam.traps = [
-    { id: 1, fam: "beam", skin: "rift", x: 0, y: 0, st: "idle", t: 0.01, a: 0, dir: 1, wait: 0 },
-    { id: 2, fam: "beam", skin: "magma", x: 0, y: 5, st: "idle", t: 0.01, a: 0, dir: 1, wait: 0 },
-  ];
-  rlUpdateTraps(wBeam, 0.05);
-  assert.equal(wBeam.beams.length, 2);
-  const riftBeam = wBeam.beams.find((b) => b.skin === "rift");
-  const magmaBeam = wBeam.beams.find((b) => b.skin === "magma");
-  assert.ok(riftBeam.swing > 0, "Star Hall rift beam must use pendulum swing");
-  const startA = riftBeam.a;
-  wBeam.updateBeams(magmaBeam.warn + 0.05);
-  const foeMagma = wBeam.spawnEnemy(
-    "ironGolem",
-    magmaBeam.x + Math.cos(magmaBeam.a) * 4,
-    magmaBeam.y + Math.sin(magmaBeam.a) * 4,
-    { noVariant: true },
-  );
-  foeMagma.spawnT = 0;
-  wBeam.hash.build(wBeam.enemies);
-  wBeam.updateBeams(0.1);
-  assert.notEqual(riftBeam.a, startA, "pendulum beam angle must oscillate");
-  assert.ok(foeMagma.burnT > 0, "Dragon-Kiln trap beam must burn non-boss foes in its path");
 });
 
 test("bountyPulse amounts and Frost Prism splinter damage attribution stay accurate", async () => {
@@ -365,7 +240,7 @@ test("bountyPulse amounts and Frost Prism splinter damage attribution stay accur
 
 test("Masterwork evolutions validate prerequisites and Bomb Maker lobs kegs onto flanks", async () => {
   const { upgradesById } = await import("../src/data/upgrades.js");
-  const { updateEnemy } = await import("../src/core/ai.js");
+  const { updateEnemy } = await import("../src/core/boss-ai.js");
 
   // 1. Every Masterwork evolution references valid prerequisites and becomes offerable when met
   const evos = upgradeList.filter((u) => u.evo);
@@ -411,7 +286,7 @@ test("Masterwork evolutions validate prerequisites and Bomb Maker lobs kegs onto
 });
 
 test("regression: Bellkeeper sealgrid corridor beams span the arena and damage the player", async () => {
-  const { updateBoss } = await import("../src/core/ai.js");
+  const { updateBoss } = await import("../src/core/boss-ai.js");
   const w = new World({ seed: 701, weapon: "lanternGun", threat: 0, ws: {} });
   w.route = ["lanternYard"];
   w.startWave(5);
@@ -448,7 +323,7 @@ test("regression: Bellkeeper sealgrid corridor beams span the arena and damage t
 });
 
 test("regression: Glasswyrm diveT sets ghost=true and mirage/rise resolve inside arena bounds", async () => {
-  const { updateBoss } = await import("../src/core/ai.js");
+  const { updateBoss } = await import("../src/core/boss-ai.js");
   const w = new World({ seed: 702, weapon: "lanternGun", threat: 0, ws: {} });
   w.route = ["sunDunes"];
   w.startWave(5);
@@ -469,26 +344,6 @@ test("regression: Glasswyrm diveT sets ghost=true and mirage/rise resolve inside
   w.player.y = w.arena.H - 2.0;
   for (let i = 0; i < 40; i++) updateBoss(w, boss, 0.05);
   assert.equal(w.arena.outside(boss.x, boss.y, boss.r * 0.5), false, "Glasswyrm mirage must stay inside arena bounds");
-});
-
-test("regression: Moss Bog trap corrosion persists across updateFeatures ticks", async () => {
-  const { rlUpdateTraps } = await import("../src/core/traps.js");
-  const w = new World({ seed: 703, weapon: "lanternGun", threat: 0, ws: {} });
-  w.arena.obs = [];
-  w.arena.acid = [];
-  const foe = w.spawnEnemy("ironGolem", 5.0, 0, { noVariant: true });
-  foe.spawnT = 0;
-  w.hash.build(w.enemies);
-  w.traps = [
-    { id: 2, fam: "floor", skin: "geyser", x: 4.8, y: 0, st: "warn", t: 0.01, delay: 0.02, a: 0, dir: 1, wait: 0 },
-  ];
-  rlUpdateTraps(w, 0.05);
-  w.arena.acid.length = 0;
-  for (let i = 0; i < 60; i++) {
-    w.statusTick(foe, 1 / 60);
-    w.updateFeatures(1 / 60);
-  }
-  assert.equal(foe.corrode, true, "geyser trap corrodeT must persist across updateFeatures");
 });
 
 test("regression: shardfield splinters and fang lances pierce across kills", async () => {
@@ -530,11 +385,7 @@ test("regression: shardfield splinters and fang lances pierce across kills", asy
   assert.ok(b2.hp < 500, "fang lance must pierce across the kill and hit the second foe");
 });
 
-test("regression: Boss Waves offer guaranteed Relic as bonus slot and all 18 biome traps unlock in World 1", async () => {
-  const { TRAP_SKINS, TRAP_FROM } = await import("../src/core/traps.js");
-  assert.equal(Object.keys(TRAP_SKINS).length, 18, "all 6 biomes must have floor, mine, and beam traps (18 total)");
-  assert.deepEqual(TRAP_FROM, { floor: 2, mine: 4, beam: 7 });
-
+test("Boss Waves offer a guaranteed Relic as a bonus slot", () => {
   const w = new World({ seed: 706, weapon: "lanternGun", threat: 0, ws: {} });
   w.route = ["lanternYard"];
   w.startWave(5);
@@ -587,7 +438,7 @@ test("Micro-hitstop coalesces a burst of crits and prioritizes heavier impacts",
 });
 
 test("Guardian recovery openings boost damage for all six fights and cannot skip phases", async () => {
-  const { updateBoss, bossPatterns } = await import("../src/core/ai.js");
+  const { updateBoss, bossPatterns } = await import("../src/core/boss-ai.js");
   for (const [id, patterns] of Object.entries(bossPatterns)) {
     const w = new World({ seed: 923, weapon: "lanternGun", threat: 0 });
     const boss = w.spawnBoss(id);
@@ -820,4 +671,148 @@ test("Ring Blade returns to the weapon instead of disappearing into the player's
   Object.assign(bullet, { back: true, age: 0.8, vx: 0, vy: 0 });
   w.updatePBullets(1 / 60);
   assert.equal(bullet.life, 0);
+});
+
+test("player shots still detonate Ember-Pots and Crucible Bombs", () => {
+  for (const crucibleBomb of [false, true]) {
+    const w = new World({ seed: 731, weapon: "lanternGun", threat: 0 });
+    Object.assign(w.player, { x: 0, y: 0, iT: 0 });
+    w.arena.obs = [];
+    const target = w.spawnEnemy("ironGolem", 3.4, 1.8, { noVariant: true });
+    target.spawnT = 0;
+    const hp = target.hp;
+    w.hash.build(w.enemies);
+    w.hazard({ x: 2, y: 0, r: 2.8, dmg: 25, delay: 2, shootable: true, crucibleBomb });
+    w.fire(0);
+    for (let i = 0; i < 6 && !w.hazards[0].shotByPlayer; i++) w.updatePBullets(1 / 60);
+    assert.equal(w.hazards[0].shotByPlayer, true);
+    w.updateHazards(1 / 60);
+    assert.ok(target.hp < hp);
+    assert.equal(w.player.hp, w.stats.maxHp);
+  }
+});
+
+test("Bell Keeper's carillon warns at four positions and still fires its ring", async () => {
+  const { updateBoss } = await import("../src/core/boss-ai.js");
+  const w = new World({ seed: 731, weapon: "lanternGun", threat: 0 });
+  const boss = w.spawnBoss("bellKeeper");
+  Object.assign(boss, { st: "carillon", n: 0, t: 0, introT: 0, spawnT: 0 });
+  updateBoss(w, boss, 1 / 60);
+  assert.equal(w.hazards.filter(({ src, delay }) => src === "bellKeeper" && delay === 1).length, 4);
+  updateBoss(w, boss, 1);
+  assert.ok(w.eb.length >= 12);
+});
+
+test("zero-damage emergence telegraphs leave the player's health alone", () => {
+  const w = new World({ seed: 42 });
+  const { x, y, hp } = w.player;
+  w.player.iT = 0;
+  w.hazard({ x, y, r: 2.2, delay: 0.55, dmg: 0, kind: "stomp", src: "sandDragon" });
+  assert.equal(w.hazards[0].dmg, 0);
+  w.updateHazards(0.6);
+  assert.equal(w.player.hp, hp);
+});
+
+test("overlapping Dust Devils share one damage interval", () => {
+  const run = (count) => {
+    const w = new World({ seed: 42 });
+    const { x, y } = w.player;
+    w.player.iT = 0;
+    w.arena.devils = Array.from({ length: count }, (_, i) => ({
+      x: i === 2 ? x + 7 : x,
+      y,
+      r: 2,
+      a: 0,
+      ph: i,
+      spd: 0,
+    }));
+    w.updateFeatures(1 / 60);
+    assert.equal(w.player.devilT, 0.5);
+    const first = w.player.hp;
+    for (let i = 0; i < 28; i++) w.updateFeatures(1 / 60);
+    assert.equal(w.player.hp, first);
+    for (let i = 0; i < 4; i++) w.updateFeatures(1 / 60);
+    assert.ok(w.player.hp < first);
+    return w.player.hp;
+  };
+  assert.equal(run(1), run(3));
+});
+
+test("wisp and weak weapon hits preserve an existing stronger burn", () => {
+  const w = new World({ seed: 42 });
+  w.stats.burningShot = 0.5;
+  const target = w.spawnEnemy("ironGolem", 5, 0, { noVariant: true });
+  Object.assign(target, { spawnT: 0, hp: 10000, maxHp: 10000, burnT: 2, burnDps: 240, burnStacks: 5 });
+  w.fire(0);
+  for (const wing of [true, false]) {
+    w.bulletHit({ ...w.pb[0], hits: [], dmg: 1, wing }, target);
+    assert.equal(target.burnDps, 240);
+  }
+});
+
+test("a boss shield stops critical hit procs and leaves nearby enemies unharmed", () => {
+  const w = new World({ seed: 42 });
+  w.arena.obs = [];
+  const boss = w.spawnBoss("bellKeeper");
+  Object.assign(boss, { x: 5, y: 0, shielded: true, spawnT: 0 });
+  const other = w.spawnEnemy("ironGolem", 5, 1, { noVariant: true });
+  other.spawnT = 0;
+  const hp = other.hp;
+  Object.assign(w.stats, { crit: 1, superCrit: 2, chain: 2, arc: 1, arcJumps: 2, payloadR: 3, payloadF: 0.5 });
+  w.hash.build(w.enemies);
+  w.fire(0);
+  const bullet = { ...w.pb[0], solarSplash: 2, hits: [] };
+  w.fx = [];
+  w.bulletHit(bullet, boss);
+  assert.equal(other.hp, hp);
+  assert.equal(w.runStats.critHits, 0);
+  assert.deepEqual(
+    w.fx.map(({ k }) => k),
+    ["ping"],
+  );
+  assert.equal(bullet.life, 0);
+});
+
+test("a shattered glass spire unblocks its flow-field cell", () => {
+  const w = new World({ seed: 42 });
+  w.arena.obs = [{ t: "c", x: 2, y: 0, r: 0.75, glassSpire: true }];
+  const { flow } = w.arena;
+  flow.rebuildObstacles();
+  const cell = flow.idx(2, 0);
+  assert.equal(flow.block[cell], 1);
+  w.beam({ x: 0, y: 0, a: 0, len: 12, w: 1, warn: 0, skin: "sun", src: "sandDragon" });
+  w.updateBeams(1 / 60);
+  assert.equal(w.arena.obs.length, 0);
+  assert.equal(flow.block[cell], 0);
+});
+
+test("a blocked Scattergun volley triggers one payload using its local Slipstream bonus", () => {
+  const w = new World({ seed: 42, weapon: "brassShotgun" });
+  w.stats.payloadR = 2;
+  w.stats.payloadF = 1;
+  w.stats.slip = 1;
+  w.player.slipT = 1;
+  w.arena.obs = [{ t: "b", x: w.player.x + 0.55, y: w.player.y, w: 0.15, h: 1 }];
+  const dmgMul = w.stats.dmgMul;
+  const blasts = [];
+  w.explode = (x, y, r, damage) => blasts.push({ damage, dmgMul: w.stats.dmgMul });
+  w.fire(0);
+  assert.equal(w.pb.length, 0);
+  assert.deepEqual(blasts, [{ damage: weaponDefs.brassShotgun.dmg * dmgMul * 1.2, dmgMul }]);
+});
+
+test("momentum damage and collision radius stop growing on a long piercing shot", () => {
+  const w = new World({ seed: 42, weapon: "ringBlade" });
+  w.stats.momentum = 2;
+  w.fire(0);
+  const bullet = w.pb[0],
+    base = bullet.dmg;
+  bullet.pierce = 999;
+  for (let i = 0; i < 20; i++) {
+    const enemy = w.spawnEnemy("ironGolem", 5, 0, { noVariant: true });
+    enemy.hp = enemy.maxHp = 100000;
+    w.bulletHit(bullet, enemy);
+  }
+  assert.ok(bullet.dmg < base * 4);
+  assert.equal(bullet.pierceCount, 20);
 });

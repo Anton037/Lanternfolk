@@ -1,0 +1,238 @@
+import { enemyDefs, bossDefs, bossByBiome, RL_ENEMY_TIPS } from "../../data/enemies.js";
+import { threatLevels, milestones } from "../../data/progression.js";
+import { formatTime, formatCount, rlAgo, GAME_VERSION } from "../../core/util.js";
+import { upgradesById, upgradeList } from "../../data/upgrades.js";
+import { weaponDefs } from "../../data/weapons.js";
+import { iconSvg, RL_BIOME_CARD } from "../presentation.js";
+import { escapeHtml, getById } from "../dom.js";
+import { logError } from "../../core/error-log.js";
+import { biomeList } from "../../data/biomes.js";
+import { MEDAL_NAMES } from "../../core/medals.js";
+import { WHATS_NEW } from "../../data/whatsnew.js";
+
+function rlRenderHistory(history) {
+  const el = document.getElementById("runHist");
+  if (!el) return;
+  if (!history.length) {
+    el.innerHTML = '<p class="note">No runs yet — your last 12 runs appear here.</p>';
+    return;
+  }
+  const killerName = (id) =>
+    id === "lava"
+      ? "a lava vent"
+      : id === "shock"
+        ? "a shock pad"
+        : id === "acid"
+          ? "an acid pool"
+          : id === "devil"
+            ? "a dust devil"
+            : id === "trap"
+              ? "an arena trap"
+              : id === "starfall"
+                ? "a meteor"
+                : id === "crucible"
+                  ? "a crucible bomb"
+                  : enemyDefs[id]
+                    ? "a " + enemyDefs[id].name
+                    : bossDefs[id]
+                      ? bossDefs[id].name
+                      : "";
+  el.innerHTML = history
+    .map((run) => {
+      const icon = run.outcome === "win" ? "trophy" : run.outcome === "quit" ? "close" : "skull",
+        killer = run.outcome === "dead" ? killerName(run.killer) : "";
+      const meta = [
+        threatLevels[run.threat]?.name || "Normal",
+        formatTime(run.time),
+        formatCount(run.kills) + " kills",
+        "+" + formatCount(run.shards) + " shards",
+        killer && "by " + killer,
+        run.outcome === "quit" && "abandoned",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const build = (run.build || [])
+        .map((id) => upgradesById[id]?.name)
+        .filter(Boolean)
+        .join(" · ");
+      const weaponName = weaponDefs[run.weapon]?.name || String(run.weapon || "Lantern Gun");
+      return `<div class="row panel hist ${run.outcome}"><div class="rico">${iconSvg(icon)}</div><div><b>${run.outcome === "win" ? "Victory" : "Wave " + run.wave}${run.endless ? " · Endless" : ""} · ${escapeHtml(weaponName)}</b><small>${escapeHtml(meta)}</small>${build ? `<small class="hist-build">${escapeHtml(build)}</small>` : ""}</div><span class="chip">${rlAgo(run.t)}</span></div>`;
+    })
+    .join("");
+}
+
+export function renderRecords(ui) {
+  let save = ui.save,
+    stats = save.stats;
+  for (let el of document.querySelectorAll(".bankMirror")) el.textContent = formatCount(save.shards);
+  const tab = ui.recTab || "milestones";
+  for (const btn of document.querySelectorAll("#recTabs [data-rec-tab]")) {
+    const active = btn.dataset.recTab === tab;
+    btn.classList.toggle("on", active);
+    btn.setAttribute("aria-selected", String(active));
+  }
+  getById("recMilestonesPane").hidden = tab !== "milestones";
+  getById("recChroniclePane").hidden = tab !== "chronicle";
+  getById("recCodexPane").hidden = tab !== "codex";
+
+  let bossKills = Object.values(stats.bosses).reduce((sum, count) => sum + count, 0),
+    cells = [
+      ["Runs", stats.runs],
+      ["Best wave", stats.bestWave || "\u2014"],
+      ["Clears", stats.clears],
+      ["Kills", formatCount(stats.kills)],
+      ["Bosses felled", bossKills],
+      ["Highest trial", stats.bestClearThreat >= 0 ? threatLevels[stats.bestClearThreat].name : "\u2014"],
+      ["Time played", formatTime(stats.playTime)],
+      ["Fastest clear", stats.bestTime > 0 ? formatTime(stats.bestTime) : "\u2014"],
+      ["Shards earned", formatCount(stats.shardsEarned)],
+    ];
+  getById("statGrid").innerHTML = cells
+    .map(
+      ([label, value]) =>
+        `<div class="cell"><div class="k">${escapeHtml(label)}</div><div class="v">${escapeHtml(value)}</div></div>`,
+    )
+    .join("");
+
+  const readyIds = ui.g.claimable(),
+    readySet = new Set(readyIds),
+    totalReadyReward = readyIds.reduce((sum, id) => sum + (milestones.find((m) => m.id === id)?.reward || 0), 0),
+    claimAllBtn = getById("claimAllBtn");
+  if (claimAllBtn) {
+    claimAllBtn.hidden = readyIds.length < 1;
+    claimAllBtn.innerHTML = `Claim All (${readyIds.length}) \xB7 <span class="shard-ico"></span>${formatCount(totalReadyReward)}`;
+  }
+  const ordered = [...milestones].sort((a, b) => {
+    const rank = (m) => (readySet.has(m.id) ? 0 : save.milestones[m.id] ? 2 : 1);
+    return rank(a) - rank(b);
+  });
+  let list = getById("msList");
+  list.innerHTML = ordered
+    .map((ms) => {
+      let done = !!save.milestones[ms.id],
+        ready = readySet.has(ms.id),
+        action = done
+          ? `<span class="chip">${iconSvg("check")}DONE</span>`
+          : ready
+            ? `<button class="btn buy" data-claim="${ms.id}"><span class="shard-ico"></span>${ms.reward}</button>`
+            : `<span class="chip"><span class="shard-ico"></span>${ms.reward}</span>`;
+      return `<div class="row panel ${done ? "done" : ready ? "claim" : ""}"><div class="rico">${iconSvg(done ? "check" : "trophy")}</div><div><b>${escapeHtml(ms.name)}</b><small>${escapeHtml(ms.desc)}</small></div>${action}</div>`;
+    })
+    .join("");
+  for (let btn of list.querySelectorAll("[data-claim]")) ui.click(btn, () => ui.claim(btn.dataset.claim));
+  // recent runs list under the lifetime stats
+  try {
+    rlRenderHistory(ui.save.history);
+  } catch (err) {
+    logError("history", err);
+  }
+  if (tab === "codex") {
+    ui.renderCodex();
+  }
+}
+
+export function renderCodex(ui) {
+  const box = getById("codexList");
+  if (!box) return;
+  const save = ui.save,
+    sub = ui.codexTab || "areas";
+  for (const btn of document.querySelectorAll("#codexSubtabs [data-codex-tab]")) {
+    btn.classList.toggle("on", btn.dataset.codexTab === sub);
+  }
+  if (sub === "areas") {
+    box.innerHTML = biomeList
+      .map((biome) => {
+        const bossId = bossByBiome[biome.id],
+          boss = bossDefs[bossId],
+          kills = save.stats.bosses?.[bossId] || 0,
+          medal = save.stats.medals?.[bossId],
+          medalText = medal
+            ? `${MEDAL_NAMES[medal.medal] || "Medal"} (${medal.secs}s)`
+            : kills
+              ? `${kills} felled`
+              : "Unbeaten";
+        return `<div class="codex-card"><div class="codex-head"><b>${escapeHtml(biome.name)}</b><span class="codex-tag">${escapeHtml(biome.tag || "Area")}</span></div><p>${escapeHtml(RL_BIOME_CARD[biome.id] || "")}</p><div class="codex-meta">Boss: ${escapeHtml(boss ? boss.name : "\u2014")} \xB7 ${escapeHtml(medalText)}</div></div>`;
+      })
+      .join("");
+  } else if (sub === "enemies") {
+    const bossCards = Object.entries(bossDefs)
+      .map(([id, b]) => {
+        const kills = save.stats.bosses?.[id] || 0,
+          medal = save.stats.medals?.[id],
+          meta = medal
+            ? `${kills} felled \xB7 Best ${MEDAL_NAMES[medal.medal]} (${medal.secs}s)`
+            : kills
+              ? `${kills} felled`
+              : "Awaiting challenge";
+        return `<div class="codex-card"><div class="codex-head"><b>${escapeHtml(b.name)}</b><span class="codex-tag">Boss</span></div><p>${escapeHtml(b.title)}</p><div class="codex-meta">${escapeHtml(meta)}</div></div>`;
+      })
+      .join("");
+    const foeCards = Object.entries(enemyDefs)
+      .map(([id, e]) => {
+        const seen = !!save.seen["tip_enemy_" + id];
+        const tip = RL_ENEMY_TIPS[id] || "Hostile construct roaming the areas.";
+        return `<div class="codex-card${seen ? "" : " undiscovered"}"><div class="codex-head"><b>${escapeHtml(e.name)}</b><span class="codex-tag">Enemy</span></div><p>${escapeHtml(tip)}</p></div>`;
+      })
+      .join("");
+    box.innerHTML = bossCards + foeCards;
+  } else {
+    const evos = upgradeList.filter((u) => u.evo);
+    box.innerHTML = evos
+      .map((u) => {
+        const recipe = Object.entries(u.evo)
+          .map(([reqId, lv]) => `${upgradesById[reqId]?.name || reqId} Lv ${lv}`)
+          .join(" + ");
+        const wTag = u.weapon && weaponDefs[u.weapon] ? weaponDefs[u.weapon].name : "Any Weapon";
+        return `<div class="codex-card"><div class="codex-head"><b>${escapeHtml(u.name)}</b><span class="codex-tag">${escapeHtml(wTag)}</span></div><p>${escapeHtml(u.desc(0))}</p><div class="codex-meta">Requires: ${escapeHtml(recipe)}</div></div>`;
+      })
+      .join("");
+  }
+}
+
+export function claim(ui, id) {
+  ui.g.store.syncForeign();
+  let save = ui.save,
+    ms = milestones.find((milestone) => milestone.id === id);
+  if (!(!ms || save.milestones[id] || !ms.test(save))) {
+    save.milestones[id] = true;
+    save.shards += ms.reward;
+    ui.g.store.save("claim");
+    ui.g.sound.play("milestone");
+    ui.toast(`${ms.name}: +${ms.reward} shards`, "gold");
+    ui.renderRecords();
+  }
+}
+
+export function claimAll(ui) {
+  ui.g.store.syncForeign();
+  const save = ui.save,
+    ready = ui.g.claimable();
+  if (!ready.length) return;
+  let total = 0;
+  for (const id of ready) {
+    const ms = milestones.find((m) => m.id === id);
+    if (ms && !save.milestones[id]) {
+      save.milestones[id] = true;
+      save.shards += ms.reward;
+      total += ms.reward;
+    }
+  }
+  ui.g.store.save("claim-all");
+  ui.g.sound.play("milestone");
+  ui.toast(`Claimed ${ready.length} milestones: +${formatCount(total)} shards`, "gold");
+  ui.renderRecords();
+}
+
+// the What's new tab: opening it marks this version's notes as read (the badge on the home screen goes away)
+
+export function renderNews(ui) {
+  getById("newsList").innerHTML = WHATS_NEW.map(
+    (entry, i) =>
+      `<article class="news-card"><div class="news-card-head"><span class="news-ver">v${escapeHtml(entry.version)}${i === 0 ? " · Latest" : ""}</span><h3>${escapeHtml(entry.title)}</h3></div><ul class="news-list">${entry.items.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></article>`,
+  ).join("");
+  const key = "news_" + GAME_VERSION;
+  if (!ui.save.seen[key]) {
+    ui.save.seen[key] = true;
+    ui.g.store.save("news");
+  }
+}

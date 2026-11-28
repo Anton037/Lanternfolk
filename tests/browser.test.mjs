@@ -6,7 +6,7 @@ import { openGame } from "./support/game.mjs";
 
 globalThis.__RL_VERSION__ ??= "test";
 globalThis.__RL_BUILD__ ??= "test";
-const { bossPatterns, OVERDRIVE } = await import("../src/core/ai.js");
+const { bossPatterns, OVERDRIVE } = await import("../src/core/boss-ai.js");
 const { upgradeList } = await import("../src/data/upgrades.js");
 
 const visible = (page, id) =>
@@ -255,9 +255,6 @@ for (const tablet of [true, false])
         return { x: w.player.x, y: w.player.y, dashes: w.runStats.dashes };
       });
       const cdp = await page.context().newCDPSession(page);
-      await page.keyboard.press("Space");
-      await page.keyboard.press("KeyD");
-      await page.keyboard.press("KeyP");
       await page.mouse.click(280, 190, { button: "right" });
       await page.mouse.click(340, 200);
       const ignored = await page.evaluate(() => {
