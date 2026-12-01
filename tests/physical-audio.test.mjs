@@ -9,7 +9,19 @@ import { PLACE_IDS, SCAPE } from "../src/audio/place.js";
 import { rlSoundCatalog } from "./support/offline-audio.mjs";
 import { SOURCE_CLIPS } from "../src/audio/source-bank.js";
 import { setState } from "../src/audio/beds.js";
+import { consume } from "../src/audio/event-router.js";
 const { waveEvents } = await import("../src/core/waves.js");
+
+test("chip damage and revivals have distinct voices, with one Fire Burst on a revive", () => {
+  const voices = [];
+  consume({ live: () => true, play: (id) => voices.push(id) }, [
+    { k: "hurt", chip: true },
+    { k: "hurt", chip: false },
+    { k: "fireBurst" },
+    { k: "revive" },
+  ]);
+  assert.deepEqual(voices, ["hurtChip", "hurt", "fireBurst", "revive"]);
+});
 const ctx = {
   sampleRate: 22050,
   createBuffer(ch, n, sr) {

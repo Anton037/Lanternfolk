@@ -24,11 +24,26 @@ const ACID_LITE = new Color(0xc8ffe0);
 const COAT = new Color(0x52ecff);
 const PORTAL_A = new Color(FINISH.lavender);
 const PORTAL_B = new Color(FINISH.jade);
+const LANTERN_LIGHT = new Color(0xffc867);
+const LANTERN_READY = new Color(0xfff0b4);
 
 const fac = (color, r, p) => meshPart(octahedron(r), color, p);
 const baseDisk = (color, r, h, y, segs = 12) => meshPart(cylinder(r * 0.91, r, h, segs), color, { y });
 
 const MODELS = {
+  lantern: () => ({
+    body: [
+      baseDisk(0x33404a, 0.57, 0.16, 0.08, 8),
+      baseDisk(FINISH.brass, 0.43, 0.1, 0.22, 8),
+      baseDisk(FINISH.copper, 0.4, 0.13, 1.04, 8),
+      fac(FINISH.brass, 0.16, { y: 1.16, sy: 0.8 }),
+      ...Array.from({ length: 4 }, (_, i) => {
+        const a = (i * TAU) / 4 + Math.PI / 4;
+        return baseDisk(0x745a42, 0.062, 0.78, 0.62, 6).translate(Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36);
+      }),
+    ],
+    glow: [fac(0xffffff, 0.29, { y: 0.62, sy: 1.3, ry: Math.PI / 4 })],
+  }),
   // Shelf: beveled glacier crystals & slate-ice rim stones
   shard: () => ({
     body: [
@@ -174,6 +189,20 @@ export class HazardView {
     if (arena.acid.length) this.acid(dt, world, quality);
     if (arena.portals.length) this.portals(dt, world, quality);
     if (arena.devils?.length) this.devils(dt, world, quality);
+    if (world.bioEv?.lanterns?.length) this.lanterns(world.bioEv.lanterns, world.state === "fight");
+  }
+  lanterns(lanterns, active) {
+    const r = this.r;
+    const model = this.get("lantern", 3);
+    for (const { x, y, r: radius, lit } of lanterns) {
+      model.body.y(x, 0, y, 0, 1);
+      model.glow.colC(model.glow.y(x, 0, y, 0, 1), LANTERN_LIGHT, lit ? 1 : 0.32);
+      if (lit) r.sprites.colC(r.sprites.bb(x, 0.62, y, 1.85, r.B), LANTERN_LIGHT, 0.48);
+      else if (active) {
+        r.ringPool.colC(r.ringPool.y(x, 0.06, y, 0, radius), LANTERN_READY, 0.88);
+        r.ringPool.colC(r.ringPool.y(x, 0.07, y, 0, radius * 0.76), LANTERN_LIGHT, 0.46);
+      }
+    }
   }
   devils(dt, world, quality) {
     const r = this.r;
@@ -181,15 +210,15 @@ export class HazardView {
     const funnel = this.get("funnel");
     const dust = this.surf("dust", 24);
     for (const devil of world.arena.devils) {
-      const calm = devil.calmT > 0 ? Math.max(0.2, 1 - Math.min(1, devil.calmT * 0.5) * 0.8) : 1;
+      if (devil.dispersed) continue;
       const x = devil.x,
         z = devil.y,
-        rr = devil.r * calm,
+        rr = devil.r,
         seed = devil.ph;
-      funnel.body.y(x, 0, z, time * (3.4 + devil.spd), rr, calm, rr);
-      funnel.glow.colC(funnel.glow.y(x, 0.4 * calm, z, -time * 2.2, rr * 0.62, calm, rr * 0.62), WHITE, 0.5 * calm);
-      this.put(dust, x, 0.045, z, time * 1.3 + seed, rr, 0.9 * calm, seed);
-      if (Math.random() < dt * 24 * quality * calm) {
+      funnel.body.y(x, 0, z, time * (3.4 + devil.spd), rr, 1, rr);
+      funnel.glow.colC(funnel.glow.y(x, 0.4, z, -time * 2.2, rr * 0.62, 1, rr * 0.62), WHITE, 0.5);
+      this.put(dust, x, 0.045, z, time * 1.3 + seed, rr, 0.9, seed);
+      if (Math.random() < dt * 24 * quality) {
         r.emit(
           x + (Math.random() - 0.5) * rr * 1.7,
           0.1 + Math.random() * 1.5,
@@ -219,6 +248,9 @@ export class HazardView {
         rr = patch.r;
       const seed = seedOf(x, z);
       this.put(sheet, x, 0.03, z, seed * TAU, rr * 1.1, 1, seed);
+      if (world.event === "snowWind" && world.state === "fight" && !patch.drained) {
+        r.ringPool.colC(r.ringPool.y(x, 0.065, z, 0, rr), LANTERN_READY, 0.85);
+      }
       let list = this.shards.get(patch);
       if (!list) this.shards.set(patch, (list = shardsOf(rr, seed)));
       for (const s of list) {

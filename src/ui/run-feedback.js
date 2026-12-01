@@ -234,7 +234,8 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
           ui.comboPop(ev.n, ev.bonus);
           break;
         case "bountyPulse":
-          if (ev.amount > 0) ui.toast(`Bonus · +${ev.amount} shards`, "good hint", 1500);
+          if (ev.amount > 0) ui.toast(`${ev.label || "Bonus"} · +${ev.amount} shards`, "good hint", 1800);
+          else if (ev.label) ui.toast(ev.label, "good hint", 1800);
           break;
         case "pick":
           if (ev.evo) {

@@ -710,11 +710,9 @@ export function updateBeams(world, dt) {
       }
     }
     beam.live = beam.t >= beam.warn && beam.t < beam.warn + beam.dur;
-    if (beam.rot || beam.swing || beam.follow) {
+    if (beam.rot || beam.swing || beam.follow || beam.coverRevision !== world.arena.coverRevision) {
       beam.cur = world.arena.rayLen(beam.x, beam.y, beam.a, beam.len);
-    } else if (!beam.curSet) {
-      beam.cur = world.arena.rayLen(beam.x, beam.y, beam.a, beam.len);
-      beam.curSet = true;
+      beam.coverRevision = world.arena.coverRevision;
     }
     if (beam.live && beam.cur > 0) {
       let endX = beam.x + Math.cos(beam.a) * beam.cur,
@@ -787,7 +785,7 @@ export function updateBeams(world, dt) {
         }
         if (shattered) {
           world.arena.obs = world.arena.obs.filter((ob) => !ob.shattered);
-          world.arena.flow.rebuildObstacles();
+          world.arena.rebuildCover();
         }
       }
     }
@@ -807,6 +805,7 @@ export function beam(world, opts) {
     a0: opts.a,
     len,
     cur: world.arena.rayLen(opts.x, opts.y, opts.a, len),
+    coverRevision: world.arena.coverRevision,
     w: opts.w || 0.8,
     warn: opts.warn ?? 0.8,
     dur: opts.dur ?? 0.5,

@@ -358,7 +358,7 @@ export function drawWorld(renderer, dt, world) {
 
   if (world.arena?.devils && dt > 0) {
     for (const dv of world.arena.devils) {
-      if (dv.calmT > 0) continue;
+      if (dv.dispersed) continue;
       renderer.engine.stampWake(dv.x, dv.y, (dv.r || 1.8) * 0.85, Math.min(1, dt * 10), 0.55, 0.45, 0.85, 0.18);
     }
   }
@@ -707,7 +707,7 @@ export function drawWorld(renderer, dt, world) {
         0.85 * glint,
       );
       renderer.ringPool.colC(
-        renderer.ringPool.y(enemy.x, 1.55 + enemy.r * 0.6, enemy.y, -time * 3.5, enemy.r * 0.88),
+        renderer.ringPool.y(enemy.x, lift + 1.55 + enemy.r * 0.6, enemy.y, -time * 3.5, enemy.r * 0.88),
         whiteColor,
         0.72 * glint,
       );
@@ -958,16 +958,7 @@ export function drawWorld(renderer, dt, world) {
   renderer.attackView.shots(world, dt);
 
   for (const pickup of world.pickups) {
-    let lift = 0.45 + Math.sin(time * 4 + pickup.id) * 0.12;
-    if (pickup.rain && pickup.t < 0.6) {
-      lift += (0.6 - pickup.t) * 16;
-      if (Math.random() < dt * 30)
-        renderer.emit(pickup.x, lift + 0.4, pickup.y, 0, 2, 0, 0.25, 0.3, shardColors[1], { drag: 1 });
-    }
-    if (pickup.rain && pickup.t >= 0.6 && !pickup.landed) {
-      pickup.landed = true;
-      renderer.ring(pickup.x, pickup.y, 0.2, 1.1, shardColors[1], 0.3);
-    }
+    const lift = 0.45 + Math.sin(time * 4 + pickup.id) * 0.12;
     if (pickup.kind === "shard") {
       const color = shardColors[pickup.v] || shardColors[1];
       const scale = pickup.v >= 25 ? 1.8 : pickup.v >= 5 ? 1.35 : 1;
@@ -986,16 +977,34 @@ export function drawWorld(renderer, dt, world) {
           });
       }
     } else {
-      if (pickup.t > 11 && !pickup.pull && Math.floor(time * (pickup.t > 13 ? 12 : 6)) % 2) continue;
-      renderer.healPool.colC(renderer.healPool.y(pickup.x, lift + 0.2, pickup.y, time * 2, 1), healColor, 1);
+      if (
+        !pickup.cache &&
+        !pickup.nectar &&
+        pickup.t > 11 &&
+        !pickup.pull &&
+        Math.floor(time * (pickup.t > 13 ? 12 : 6)) % 2
+      )
+        continue;
+      const color = pickup.nectar ? hexColor(0xe4ff86) : healColor;
+      renderer.healPool.colC(
+        renderer.healPool.y(pickup.x, lift + 0.2, pickup.y, time * 2, pickup.nectar ? 1.35 : 1),
+        color,
+        1,
+      );
       renderer.ringPool.colC(
-        renderer.ringPool.y(pickup.x, 0.045, pickup.y, time * 1.5, 0.62 + Math.sin(time * 4) * 0.06),
-        healColor,
-        0.38,
+        renderer.ringPool.y(
+          pickup.x,
+          0.045,
+          pickup.y,
+          time * 1.5,
+          (pickup.nectar ? 0.94 : 0.62) + Math.sin(time * 4) * 0.06,
+        ),
+        color,
+        pickup.nectar ? 0.8 : 0.38,
       );
       renderer.sprites.colC(
         renderer.sprites.bb(pickup.x, lift + 0.2, pickup.y, 1.75, basis),
-        healColor,
+        color,
         0.6 + Math.sin(time * 6) * 0.15,
       );
       if (Math.random() < dt * 6)
@@ -1008,7 +1017,7 @@ export function drawWorld(renderer, dt, world) {
           0,
           0.38,
           0.16,
-          healColor,
+          color,
           { spark: true, drag: 2 },
         );
     }

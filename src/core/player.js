@@ -1,6 +1,6 @@
 // Player movement, aiming, weapons and powers.
 import { dampFactor, turnToward, angleDiff, TAU } from "./util.js";
-import { walkStep } from "./walk.js";
+import { DASH_TIME, walkStep } from "./walk.js";
 import { aimFromMuzzle, muzzlePoint } from "../data/weapons.js";
 import { MAX_PLAYER_BULLETS } from "./world-rules.js";
 import { bossCardNova, novaBlast } from "./boss-cards.js";
@@ -35,7 +35,6 @@ export function idle(world, dt) {
   let player = world.player;
   if (player.slipT > 0) player.slipT = Math.max(0, player.slipT - dt);
   if (player.gildT > 0) player.gildT = Math.max(0, player.gildT - dt);
-  if (player.festT > 0) player.festT = Math.max(0, player.festT - dt);
   if (player.tributeT > 0) player.tributeT = Math.max(0, player.tributeT - dt);
   if (player.leylineT > 0) player.leylineT = Math.max(0, player.leylineT - dt);
   if (player.chronoCd > 0) player.chronoCd = Math.max(0, player.chronoCd - dt);
@@ -73,8 +72,8 @@ export function updatePlayer(world, dt, input) {
     }
   }
   player.hurtT = Math.max(0, player.hurtT - dt);
-  if (player.tractionT > 0) player.tractionT = Math.max(0, player.tractionT - dt);
   if (player.hopT > 0) player.hopT = Math.max(0, player.hopT - dt);
+  if (player.gildT > 0) player.gildT = Math.max(0, player.gildT - dt);
   if (player.corrodeT > 0) player.corrodeT = Math.max(0, player.corrodeT - dt);
   if (player.dazeT > 0) player.dazeT = Math.max(0, player.dazeT - dt);
   if (player.singeT > 0) {
@@ -85,6 +84,7 @@ export function updatePlayer(world, dt, input) {
       const src = player.singeSrc || "lava";
       const singeDmg = 3 * world.dmgMul * Math.max(0, 1 - (stats.hazardResist || 0));
       world.hurtPlayer(singeDmg, player.x, player.y, src, true);
+      if (!player.alive) return;
     }
   } else {
     player._singeTick = 0;
@@ -129,7 +129,7 @@ export function updatePlayer(world, dt, input) {
     let norm = Math.hypot(dx, dy) || 1;
     player.dashX = dx / norm;
     player.dashY = dy / norm;
-    player.dashT = 0.17;
+    player.dashT = DASH_TIME;
     player.dashN--;
     if (player.dashCdT <= 0) player.dashCdT = stats.dashCd;
     player.dashAt = world.time;
@@ -145,7 +145,8 @@ export function updatePlayer(world, dt, input) {
     world.emit("dash", { x: player.x, y: player.y, a: Math.atan2(player.dashY, player.dashX) });
   }
   if (player.dashT > 0) {
-    player.dashT -= dt;
+    player.air = true;
+    player.dashT = Math.max(0, player.dashT - dt);
     player.vx = player.dashX * 28;
     player.vy = player.dashY * 28;
     if (stats.shockDash) {
@@ -171,24 +172,18 @@ export function updatePlayer(world, dt, input) {
       }
     }
   } else {
-    let onIce = world.arena.ice.length && world.arena.onIce(player.x, player.y);
-    player.onIce = !!onIce;
+    const onIce = world.arena.onIce(player.x, player.y);
     if (player.slowT > 0) {
       player.slowT -= dt;
     }
     let baseGrip = onIce ? 2.4 : world.arena.biome.grip || 16;
-    if (onIce && world.event === "snowWind") {
-      player.tractionT = Math.max(player.tractionT || 0, 1.8);
-      if (player.dashCdT > 0) player.dashCdT = Math.max(0, player.dashCdT - 0.45 * dt);
-    }
+    if (onIce && world.event === "snowWind") baseGrip = Math.max(baseGrip, 18);
     if (!onIce && world.arena.biome.id === "snowRidge") {
       const auroraBoost = world.bioEv && world.bioEv.id === "snowWind" ? RL_THAW_AURORA : 1;
       baseGrip *= 1 + RL_THAW_K * auroraBoost * (0.5 - 0.5 * Math.cos((world.time / RL_THAW_PERIOD) * Math.PI * 2));
     }
-    if (player.tractionT > 0) baseGrip = Math.max(baseGrip, 18);
-    if (player.gildT > 0) player.gildT = Math.max(0, player.gildT - dt);
     const mudMul = player.hopT > 0 ? 1 : world.arena.biome.mud || 1;
-    const hopMul = (player.hopT > 0 ? 1.15 : 1) * (player.gildT > 0 ? 1.14 : 1) * (player.leylineT > 0 ? 1.25 : 1);
+    const hopMul = (player.hopT > 0 ? 1.3 : 1) * (player.gildT > 0 ? 1.25 : 1) * (player.leylineT > 0 ? 1.25 : 1);
     let grip = dampFactor(baseGrip, dt),
       speed = stats.speed * (onIce ? 1.14 : 1) * mudMul * hopMul * (player.slowT > 0 ? 0.65 : 1);
     player.vx += (mx * speed - player.vx) * grip;
@@ -199,6 +194,7 @@ export function updatePlayer(world, dt, input) {
   player.x += player.vx * dt;
   player.y += player.vy * dt;
   world.arena.resolve(player, player.r);
+  player.onIce = world.arena.onIce(player.x, player.y);
   // 3.17.0: the walker: footsteps and the landing after a dash
   walkStep(world, x0, y0, dt);
   if (player.moving && player.dashT <= 0) {
@@ -236,8 +232,8 @@ export function updatePlayer(world, dt, input) {
     stats.weapon.rate *
     stats.rateMul *
     (1 + (stats.killStreak ? 0.04 * player.rushN : 0)) *
-    (player.gildT > 0 ? 1.2 : 1) *
-    (player.festT > 0 ? 1.25 : 1);
+    (player.gildT > 0 ? 1.35 : 1) *
+    (player.starBoostT > 0 ? 1.4 : 1);
   player.fireT -= dt;
   if (firing && aim != null) {
     let shots = 0;
@@ -680,8 +676,9 @@ export function fireBurst(world) {
     world.emit("gravityBell", { x: player.x, y: player.y, tx: target.x, ty: target.y, dur: 0.14 });
   }
   // 3.15.0: with Event Collapse the blast comes after the pull (boss-cards.js)
-  if (bossCardNova(world, stats.novaR)) return;
-  novaBlast(world, stats.novaR);
+  const radius = stats.novaR * (world.event === "hotWind" ? 1.35 : 1);
+  if (bossCardNova(world, radius)) return;
+  novaBlast(world, radius);
 }
 
 // 2.8.0: raw charge (Overcharge per-kill bonus) is not scaled by the charge rate, so the card text holds
@@ -813,6 +810,7 @@ export function hurtPlayer(world, dmg, srcX, srcY, src, chip = false, contact = 
       } else {
         player.hp = 0;
         player.alive = false;
+        player.moving = player.firing = player.air = false;
         world.state = "dead";
         world.stateT = 0;
         world.emit("die", { x: player.x, y: player.y });

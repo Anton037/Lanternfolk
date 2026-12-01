@@ -491,10 +491,7 @@ const Renderer = class {
     this.wavePulse = Math.max(0, (this.wavePulse || 0) - dt * 1.5);
     const px = menu ? 0 : world.player.x,
       pz = menu ? 0 : world.player.y;
-    const festivalGlow =
-      !opts.menu && world?.event === "festival" && world.state === "cleared"
-        ? Math.sin(Math.PI * Math.min(1, world.stateT / 1.2)) * this.motion
-        : 0;
+    const festivalGlow = !menu && world.bioEv?.lanterns?.length ? world.bioEv.lit / world.bioEv.lanterns.length : 0;
     this.arena.update(dt, px, pz, this.wavePulse, festivalGlow);
 
     const pools = this.allPools();

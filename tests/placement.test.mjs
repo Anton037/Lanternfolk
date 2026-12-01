@@ -96,3 +96,34 @@ test("Star Heart's arrival clears the portal and keeps the boss facing the arena
   checkPlacement(w.arena, [w.boss], "boss arrival");
   assert.ok(w.boss.y < w.player.y);
 });
+
+test("Lantern Festival rewards three traversable checkpoints once and rebuilds them on a wave resume", () => {
+  for (const seed of [1, 42, 731, 917, 65535]) {
+    const w = world(seed);
+    const wave = w.biomeEventWave(1);
+    w.startWave(wave);
+    const { lanterns } = w.bioEv;
+    assert.equal(lanterns.length, 3);
+    checkPlacement(w.arena, lanterns, "festival lantern");
+    w.player.hp = 5;
+    w.player.fireBurst = 0;
+    for (const { x, y } of lanterns) {
+      Object.assign(w.player, { x, y });
+      w.updateFeatures(1 / 60);
+      w.updateFeatures(1 / 60);
+    }
+    assert.equal(w.bioEv.lit, 3);
+    assert.equal(w.player.fireBurst, 90);
+    assert.equal(w.player.hp, 5 + Math.ceil(w.stats.maxHp * 0.25));
+    assert.deepEqual(
+      w.fx.filter((event) => event.label === "Lantern lit").map((event) => event.amount),
+      [8, 8, 8],
+    );
+    w.startWave(wave, 0, true);
+    assert.equal(w.bioEv.lit, 0);
+    assert.deepEqual(
+      w.bioEv.lanterns,
+      lanterns.map((lantern) => ({ ...lantern, lit: false })),
+    );
+  }
+});

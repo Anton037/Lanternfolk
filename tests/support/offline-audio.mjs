@@ -106,6 +106,8 @@ export function rlSoundCatalog() {
     "buy",
     "deny",
     "die",
+    "hurtChip",
+    "revive",
     "victory",
     "thud",
     "beam",

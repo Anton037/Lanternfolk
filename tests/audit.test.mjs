@@ -262,3 +262,174 @@ test("nearby cover blocks beams and gadget landings", () => {
   assert.equal(blocked.cur, 0);
   assert.equal(w.player.hp, 100, "a fully blocked beam cannot hit at its origin");
 });
+
+test("a lethal singe tick cannot move, heal, fire, or spend an ability", () => {
+  const w = world();
+  const p = w.player;
+  const before = { x: p.x, y: p.y, dashes: p.dashN };
+  Object.assign(p, { hp: 1, singeT: 1, _singeTick: 0.499, fireBurst: 100 });
+  w.stats.regen = 2;
+  w.fx.length = 0;
+  w.step(1 / 60, { mx: 1, ax: 1, aim: true, dash: true, fireBurst: true, gravityBell: true });
+  assert.equal(w.state, "dead");
+  assert.equal(p.hp, 0);
+  assert.deepEqual({ x: p.x, y: p.y, dashes: p.dashN }, before);
+  assert.deepEqual(
+    w.fx.map((event) => event.k),
+    ["hurt", "die"],
+  );
+});
+
+test("stationary beams update their reach when temporary cover changes", () => {
+  const w = world();
+  w.arena.obs = [{ t: "c", x: 0, y: 0, r: 0.72, glassSpire: true, life: 0.08 }];
+  Object.assign(w.player, { x: 3, y: 0, iT: 0 });
+  w.beam({ x: -4, y: 0, a: 0, len: 8, warn: 0.2, dur: 0.5, dmg: 12, src: "crystalTower" });
+  w.updateBeams(0.05);
+  assert.ok(w.beams[0].cur < 4);
+  const hp = w.player.hp;
+  w.updateFeatures(0.1);
+  assert.equal(w.arena.obs.length, 0);
+  w.updateBeams(0.2);
+  assert.equal(w.beams[0].cur, 8);
+  assert.equal(w.player.hp, hp - 12);
+});
+
+test("the dash landing uses the ground under the Keeper and does not count as a footstep", () => {
+  const w = world();
+  w.arena.obs = [];
+  w.arena.ice = [{ x: 0, y: 0, r: 1 }];
+  Object.assign(w.player, { x: 0.8, y: 0, onIce: true, dashX: 1, dashT: 0.01, stride: 0.9, air: true });
+  w.fx.length = 0;
+  w.updatePlayer(1 / 60, {});
+  assert.equal(w.player.onIce, false);
+  assert.equal(w.player.stride, 0.9);
+  assert.deepEqual(
+    w.fx.map(({ k, ground }) => [k, ground]),
+    [["land", "flagstone"]],
+  );
+});
+
+function eventWorld(event, biome, wave = 4) {
+  const w = world();
+  w.route = [biome];
+  w.eventFor = () => event;
+  w.startWave(wave);
+  w.player.fireBurst = 0;
+  return w;
+}
+
+test("Snow Wind recharges dash on fresh ice, and Sandstorm rewards a whirlwind once", () => {
+  const snow = eventWorld("snowWind", "snowRidge");
+  const ice = snow.arena.ice[0];
+  Object.assign(snow.player, { x: ice.x, y: ice.y, dashN: 0, dashCdT: 3 });
+  snow.updateFeatures(1 / 60);
+  assert.equal(ice.drained, true);
+  assert.equal(snow.player.dashN, 1);
+  assert.equal(snow.player.dashCdT, 0);
+  assert.equal(snow.player.fireBurst, 20);
+  snow.updateFeatures(1 / 60);
+  assert.equal(snow.player.fireBurst, 20);
+
+  const sand = eventWorld("sandstorm", "sunDunes");
+  const devil = sand.arena.devils[0];
+  Object.assign(sand.player, { x: devil.x, y: devil.y, dashT: 0.15 });
+  sand.updateFeatures(1 / 60);
+  assert.equal(devil.dispersed, true);
+  assert.equal(sand.player.inDevil, false);
+  assert.equal(sand.player.fireBurst, 20);
+  sand.updateFeatures(1 / 60);
+  assert.deepEqual(
+    sand.fx.filter((event) => event.label === "Whirlwind dispersed").map((event) => event.amount),
+    [8],
+  );
+});
+
+test("Fireflies nectar still appears at the acid cap and repairs the hull with a lasting speed boost", () => {
+  const w = eventWorld("fireflies", "mossBog");
+  w.arena.acid = Array.from({ length: 10 }, () => ({ x: -7, y: -7, r: 0.75 }));
+  w.updateFeatures(1.6);
+  const nectar = w.pickups.find((pickup) => pickup.nectar);
+  assert.ok(nectar);
+  w.updatePickups(15);
+  assert.equal(nectar.dead, false);
+  Object.assign(w.player, { x: nectar.x, y: nectar.y, hp: 5 });
+  w.updatePickups(1 / 60);
+  assert.equal(w.player.hp, 5 + Math.ceil(w.stats.maxHp * 0.2));
+  assert.equal(w.player.hopT, 6);
+});
+
+test("Hot Wind expands the real blast and Star Paths rewards warps without charging every crossing", () => {
+  const hot = eventWorld("hotWind", "emberHill");
+  hot.updateFeatures(4);
+  assert.equal(hot.player.fireBurst, 20);
+  hot.player.fireBurst = 100;
+  const x = hot.player.x + hot.stats.novaR * 1.15;
+  const foe = hot.spawnEnemy("ironGolem", x, hot.player.y, { noVariant: true });
+  const hp = foe.hp;
+  hot.hash.build(hot.enemies);
+  hot.fireBurst();
+  assert.ok(foe.hp < hp);
+
+  const stars = eventWorld("starPaths", "starHall");
+  const { ax, ay } = stars.arena.portals[0];
+  Object.assign(stars.player, { x: ax, y: ay, portalT: 0 });
+  stars.updateFeatures(1 / 60);
+  assert.equal(stars.player.fireBurst, 20);
+  assert.equal(stars.player.starBoostT, 5);
+  Object.assign(stars.player, { x: ax, y: ay, portalT: 0 });
+  stars.updateFeatures(1 / 60);
+  assert.equal(stars.player.fireBurst, 20);
+});
+
+test("the optional Gold Cart clears cover, offers a jackpot, and cannot block a wave clear", () => {
+  const w = eventWorld("goldCart", "lanternYard");
+  w.waveT = 2.2;
+  w.updateSpawns(1 / 60);
+  assert.ok(w.caravan);
+  const { enemy } = w.caravan;
+  assert.ok(w.arena.clearForPlacement(enemy.x, enemy.y, enemy.r));
+  w.arena.obs = [{ t: "b", x: 0, y: enemy.y, w: 1, h: 2 }];
+  for (let i = 0; i < 10 * 60 && !w.caravan.done; i++) {
+    w.hold = true;
+    w.god = true;
+    w.step(1 / 60, {});
+    w.fx.length = 0;
+  }
+  assert.ok(w.caravan.dir * enemy.x > 1, "the cart must cross the blocker");
+
+  w.startWave(4);
+  w.waveT = 2.2;
+  w.updateSpawns(1 / 60);
+  const last = w.caravan.enemy;
+  w.plan = [];
+  w.markers = [];
+  w.enemies = [last];
+  w.step(1 / 60, {});
+  assert.equal(w.state, "cleared");
+  assert.equal(w.enemies.length, 0);
+
+  const caught = eventWorld("goldCart", "lanternYard");
+  caught.waveT = 2.2;
+  caught.updateSpawns(1 / 60);
+  caught.killEnemy(caught.caravan.enemy);
+  assert.ok(caught.fx.some((event) => event.label === "Cart caught" && event.amount === 25));
+  assert.ok(
+    caught.pickups.some((pickup) => pickup.kind === "heal" && pickup.v === Math.ceil(caught.stats.maxHp * 0.3)),
+  );
+});
+
+test("Falling Stars hit a real enemy pack, spare the Keeper, and drop shards", () => {
+  const w = eventWorld("starfall", "lanternYard", 24);
+  const foe = w.spawnEnemy("ironGolem", 0, 0, { noVariant: true });
+  foe.spawnT = 0;
+  Object.assign(w.player, { x: 0, y: 0, iT: 0 });
+  w.hash.build(w.enemies);
+  const hp = [w.player.hp, foe.hp];
+  w.starfallHarvest(2);
+  assert.equal(w.hazards[0].kind, "starfall");
+  w.updateHazards(1.2);
+  assert.equal(w.player.hp, hp[0]);
+  assert.ok(foe.hp < hp[1] - 100);
+  assert.ok(w.pickups.filter((pickup) => pickup.kind === "shard").reduce((sum, pickup) => sum + pickup.v, 0) >= 5);
+});

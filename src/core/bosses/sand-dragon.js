@@ -17,7 +17,7 @@ function spawnSunglassSpires(game, boss) {
       arena.obs.push({ t: "c", x: sx, y: sy, r: 0.72, glassSpire: true, life: 6.0 });
     }
   }
-  arena.flow.rebuildObstacles();
+  arena.rebuildCover();
 }
 
 function updateGlasswyrm(game, boss, dt, aim, dist, shotDmg, rage) {

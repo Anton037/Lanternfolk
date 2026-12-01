@@ -816,7 +816,7 @@ function buildEnemyParts(type, accent) {
       break;
     }
     case "crystalTower":
-      // Tall tri-pillar floating obelisk: towering carved monolith flanked by 3 orbiting obelisk spires & Cyclops prism eye
+      // Three orbiting brass-capped rails feed the obelisk's split emitter.
       body.push(
         part(G_BEV, PLUM_ROBE, { y: 1.18, sx: 0.42, sy: 1.56, sz: 0.42 }),
         part(G_CONE6, BRASS, { y: 2.12, sx: 0.42, sy: 0.46, sz: 0.42 }),
@@ -849,9 +849,11 @@ function buildEnemyParts(type, accent) {
         }),
         part(G_TOR_SM, BRASS, { y: 0.68, rx: Math.PI / 2, sx: 1.04, sy: 1.04, sz: 1.04, anim: [3, 0.68, 0, -1.8] }),
         part(G_TOR_SM, BRASS, { y: 1.62, rx: Math.PI / 2, sx: 0.96, sy: 0.96, sz: 0.96, anim: [3, 1.62, 0, 2.2] }),
+        part(G_BEV, 0x70547f, { x: 0.28, y: 1.26, rz: -0.22, sx: 0.19, sy: 0.82, sz: 0.57 }),
       );
       glow.push(
-        part(G_SPH, 0xffffff, { x: 0.26, y: 1.24, sx: 0.42, sy: 0.42, sz: 0.42 }),
+        part(G_OCT, 0xffffff, { x: 0.41, y: 1.15, rz: -0.22, sx: 0.21, sy: 0.36, sz: 0.28 }),
+        part(G_OCT, 0xffffff, { x: 0.48, y: 1.48, rz: -0.22, sx: 0.22, sy: 0.42, sz: 0.28 }),
         part(G_OCT, 0xffffff, { y: 2.48, sx: 0.22, sy: 0.34, sz: 0.22, anim: [3, 2.48, 0, 2.4] }),
       );
       break;

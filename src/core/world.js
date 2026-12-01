@@ -21,14 +21,7 @@ import { rlMutatorsFor } from "./mutators.js";
 import { endlessHpBoost } from "./difficulty.js";
 import { rlCacheShards } from "./world-rules.js";
 import { enemyDefs, bossByBiome, bossOrder } from "../data/enemies.js";
-import {
-  updateCaravan,
-  starfallHarvest,
-  updateFeatures,
-  updateHazards,
-  startBiomeEvent,
-  tickBiomeEvent,
-} from "./world-hazards.js";
+import { updateCaravan, starfallHarvest, updateFeatures, updateHazards, startBiomeEvent } from "./world-hazards.js";
 import { updateBoss, updateEnemy } from "./boss-ai.js";
 import {
   variantTick,
@@ -117,7 +110,7 @@ let SEP_SELF = null;
 
 function sepOther(other) {
   const enemy = SEP_SELF;
-  if (other === enemy || other.dead || other.id < enemy.id) return;
+  if (other === enemy || other.dead || other.leaping || other.id < enemy.id) return;
   const dx = other.x - enemy.x,
     dy = other.y - enemy.y,
     minDist = enemy.r + other.r,
@@ -239,7 +232,6 @@ const World = class {
       firing: false,
       rushN: 0,
       rushT: 0,
-      regenAcc: 0,
       wings: [],
       target: null,
       hurtT: 0,
@@ -257,10 +249,9 @@ const World = class {
       mossHelpers: [],
       stride: 0,
       air: false,
-      tractionT: 0,
       hopT: 0,
       gildT: 0,
-      festT: 0,
+      starBoostT: 0,
       chronoCd: 0,
       reactiveGrazeCd: 0,
       kilnAcc: 0,
@@ -356,6 +347,8 @@ const World = class {
       player.y = 2;
       player.vx = player.vy = 0;
       player.dashT = 0;
+      player.air = player.onIce = player.inAcid = player.inDevil = false;
+      player.hurtT = player.portalT = player.slipT = player.acidT = 0;
       player.dashCdT = 0;
       player.dashN = this.stats.dashCharges || 1;
       player.iT = 1;
@@ -367,10 +360,9 @@ const World = class {
       player.gadgetT = 0;
       this.singularities = [];
       player.shieldT = 0;
-      player.tractionT = 0;
       player.hopT = 0;
       player.gildT = 0;
-      player.festT = 0;
+      player.starBoostT = 0;
       player.devilT = 0;
       player.chronoCd = 0;
       player.reactiveGrazeCd = 0;
@@ -387,7 +379,6 @@ const World = class {
       player.bossHits = 0;
       this.caravan = null;
       this.caravanTryAt = 2;
-      this.starfallN = 0;
       let novaFloor = 25 * (this.ws.fireBurst || 0);
       player.fireBurst = fireBurst ?? Math.max(player.fireBurst, novaFloor);
       this.waveT = 0;
@@ -451,7 +442,7 @@ const World = class {
         }
       }
       this.planIdx = 0;
-      this.planTotal = this.plan.reduce((sum, group) => sum + group.members.length, 0);
+      this.planTotal = this.plan.reduce((sum, group) => sum + group.members.length, Number(!!this.championPending));
       this.groupT = wave === 1 ? 1.1 : 0.85;
       this.bossPending = boss;
       this.state = "fight";
@@ -900,6 +891,7 @@ const World = class {
         if (player.tributeT > 0) player.tributeT = Math.max(0, player.tributeT - dt);
         if (player.leylineT > 0) player.leylineT = Math.max(0, player.leylineT - dt);
         if (player.slipT > 0) player.slipT = Math.max(0, player.slipT - dt);
+        if (player.starBoostT > 0) player.starBoostT = Math.max(0, player.starBoostT - dt);
         if (this.comboT > 0) {
           this.comboT -= dt;
           if (this.comboT <= 0) {
@@ -1119,7 +1111,7 @@ const World = class {
     let damp = dampFactor(7, dt);
     enemy.kx -= enemy.kx * damp;
     enemy.ky -= enemy.ky * damp;
-    // Airborne Bog Hopper leaps over obstacles & floor hazards (only clamped to outer arena bounds)
+    // Airborne enemies clear obstacles and only stop at the arena bounds.
     if (enemy.leaping) {
       const limX = this.arena.W - enemy.r - 0.15,
         limY = this.arena.H - enemy.r - 0.15;
@@ -1341,9 +1333,6 @@ const World = class {
   }
   startBiomeEvent(id, wave) {
     startBiomeEvent(this, id, wave);
-  }
-  tickBiomeEvent(event, dt) {
-    tickBiomeEvent(this, event, dt);
   }
 };
 

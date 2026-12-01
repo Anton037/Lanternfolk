@@ -85,6 +85,13 @@ export function _cozyChime(engine, id, arg) {
         bell(m(4, 24), 0.28, "celesta", 0.042, 0.065, Math.min(0.8, basePan + 0.12));
       }
       break;
+    case "revive":
+      if (engine.gate("chime:revive", 0.2)) {
+        bell(m(0, 12), 0.32, "harp", 0.06, 0.13);
+        bell(m(4, 24), 0.42, "celesta", 0.056, 0.23);
+        bell(m(0, 36), 0.46, "celesta", 0.045, 0.35);
+      }
+      break;
     case "buy":
     case "supply":
       // Tactile 4 -> 0 marimba fourth + bright brass anvil clink
@@ -267,7 +274,7 @@ export function consume(engine, events, listener) {
         engine.play("novaReady");
         break;
       case "hurt":
-        engine.play("hurt");
+        engine.play(ev.chip ? "hurtChip" : "hurt");
         break;
       case "shieldBreak":
         engine.play("shield");
@@ -349,7 +356,7 @@ export function consume(engine, events, listener) {
         engine.play("thud", ev.src);
         break;
       case "revive":
-        engine.play("fireBurst");
+        engine.play("revive");
         break;
       case "pick":
         if (engine.muffleState) {

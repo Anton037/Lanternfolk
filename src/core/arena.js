@@ -28,9 +28,15 @@ export const Arena = class {
     // 3.53.0: the Sun Dunes' dust devils - the first hazards that move (World steps them)
     this.devils = (features.devils || []).map((devil) => ({ ...devil }));
     this.flow = new FlowField(this);
+    this.coverRevision = 0;
+  }
+  rebuildCover() {
+    this.coverRevision++;
+    this.flow.rebuildObstacles();
   }
   inAcid(x, y) {
     for (let puddle of this.acid) {
+      if (puddle.mine) continue;
       let dx = x - puddle.x,
         dy = y - puddle.y;
       if (dx * dx + dy * dy < puddle.r * puddle.r) return true;
@@ -38,12 +44,15 @@ export const Arena = class {
     return false;
   }
   onIce(x, y) {
+    return !!this.iceAt(x, y);
+  }
+  iceAt(x, y) {
     for (let patch of this.ice) {
       let dx = x - patch.x,
         dy = y - patch.y;
-      if (dx * dx + dy * dy < patch.r * patch.r) return true;
+      if (dx * dx + dy * dy < patch.r * patch.r) return patch;
     }
-    return false;
+    return null;
   }
   blocked(x, y, pad = 0) {
     for (let ob of this.obs)
@@ -177,7 +186,7 @@ export const Arena = class {
     };
     for (let patch of this.ice) if (near(patch.x, patch.y, patch.r, 0.45)) return true;
     for (const puddle of this.acid) if (near(puddle.x, puddle.y, featureRadius(puddle), 0.55)) return true;
-    for (let devil of this.devils || []) if (near(devil.x, devil.y, devil.r, 0.55)) return true;
+    for (const devil of this.devils) if (!devil.dispersed && near(devil.x, devil.y, devil.r, 0.55)) return true;
     for (const portal of this.portals) {
       if (near(portal.ax, portal.ay, 1, 0.45) || near(portal.bx, portal.by, 1, 0.45)) return true;
       if (

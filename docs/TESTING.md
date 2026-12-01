@@ -51,7 +51,10 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
   and safe resume. The menu flow verifies workshop upgrades and milestone rewards, then purchases a repair
   at Roadside Forge and resumes that checkpoint before entering the next area at a narrow viewport.
 - Combat regressions cover native arm traits, Heat Shatter, Perfect Dash, micro-hitstop, Boss recovery
-  windows and phase gates, Master Craft rolls, wave cleanup rewards, and the Endless burst cap.
+  windows and phase gates, Master Craft rolls, wave cleanup rewards, changing cover, lethal burn ticks,
+  dash landings, and the Endless burst cap.
+- Wave event tests exercise all eight rewards, including checkpoint placement and restart, capped acid pools,
+  bonus charge on ice or a warp, single-use whirlwind rewards, and a Gold Cart crossing a blocked lane.
 - The worker fixture uses the real worker source with small pages. It installs A, rejects incomplete and mixed
   releases, preserves unrelated URLs and caches, installs B with the same product version/build but different content identity, activates B
   while the A page stays open, stops the server, fetches A's JavaScript and stylesheet offline, then reloads offline into B.
@@ -104,6 +107,10 @@ backend flags. Software frame times are not mobile GPU benchmarks.
 For a whole-game polish pass, use this review prompt.
 
 > Review Riftline from first launch through the expedition and into Endless. Test all six biomes, weapons, enemy variants, boss phases, powers, hazards, upgrades, rewards and difficulty levels. Try keyboard and mouse, multitouch, small screens, Reduced Motion, interrupted play, retries, old saves, import/export, and offline updates. Compare what the UI promises with what the simulation does. Watch fights at gameplay scale and check that models fit the nonhuman world, attacks telegraph before they hurt, and effects remain readable when the arena is crowded. Listen for missing cues, repetitive or mismatched sounds, poor balance, and transitions. Measure startup, frame time, draw calls, memory, and audio voice usage under load. Trace names, IDs, assets, docs, and config to their consumers, including save migrations. Reproduce and fix concrete issues, then verify the affected paths and record any checks that still need a device or live deployment.
+
+Play each wave event from its first cue to its reward. Check that engaging with the event changes what
+you do in the arena, that the reward matters for the wave or the run, and that skipping an optional
+objective still lets the wave end. Repeat on early and late layouts, including a resumed checkpoint.
 
 PRs run `npm run check`. Pages runs the Node contracts and builds without downloading Chromium.
 Both normal jobs have a five-minute ceiling. The manual verification workflow runs the selected

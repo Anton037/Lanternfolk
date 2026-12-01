@@ -4,6 +4,7 @@
 import { clamp, hashString, makeRng, TAU } from "./util.js";
 import { eventSeedId } from "../data/content-ids.js";
 import { rlAddHazard250, rlPortalPair250, rlHazardRoom250 } from "./arena.js";
+import { STAR_BOOST_DURATION } from "./waves.js";
 
 const RL_NECTAR_GROW = 1.4,
   RL_NECTAR_GROW_T = 35,
@@ -55,16 +56,15 @@ function pointToSegDistSq(px, py, ax, ay, bx, by) {
   return cx * cx + cy * cy;
 }
 
-// Hot Bellows ('heatsink'): triggers only on active hazard/prop interaction (2.5s internal CD)
 function starfallHarvest(world, dt) {
   if (world.planIdx >= world.plan.length && world.enemies.length === 0) return;
   world.rainT -= dt;
   if (world.rainT > 0 || world.pickups.length > 200) return;
   world.rainT = 1.65 + world.rng.next() * 0.75;
-  // Aim near an active enemy pack when available so meteors feel tactical and rewarding
+  // Give the Keeper a predictable place to lure a pack before impact.
   let spot = null;
   const liveFoes = world.enemies.filter((e) => !e.dead && !e.ghost && e.spawnT <= 0);
-  if (liveFoes.length && world.rng.chance(0.65)) {
+  if (liveFoes.length) {
     const pick = liveFoes[Math.floor(world.rng.next() * liveFoes.length)];
     spot = {
       x: clamp(pick.x + world.rng.range(-1.4, 1.4), -world.arena.W + 2, world.arena.W - 2),
@@ -77,39 +77,36 @@ function starfallHarvest(world, dt) {
   world.hazard({
     x: spot.x,
     y: spot.y,
-    r: 2.4,
+    r: 3.2,
     delay: 1.1,
-    dmg: 65 * (world.stats.dmgMul || 1),
+    dmg: (55 + 35 * world.hpMul) * world.stats.dmgMul,
     kind: "starfall",
     friendly: true,
     src: "starfall",
   });
 }
 
-// Gold Cart: golden Treasure Automaton marches across the arena dropping shards;
-// defeating it before exit bursts a 15-shard jackpot + healing globe.
 function updateCaravan(world, dt) {
   const c = world.caravan;
   if (!c || c.done) return;
-  if (c.enemy && c.enemy.dead) {
-    c.done = true;
-    return;
-  }
   const e = c.enemy;
-  if (!e) {
+  if (e.dead) {
     c.done = true;
     return;
   }
   e.vx = c.dir * 2.55;
-  e.vy = Math.sin(world.time * 1.4) * 0.65;
   e.face = c.dir > 0 ? 0 : Math.PI;
   c.dropT -= dt;
   if (c.dropT <= 0) {
     c.dropT = 1.15;
     world.dropShards(e.x, e.y, 2);
   }
-  if ((c.dir > 0 && e.x >= world.arena.W - 1.5) || (c.dir < 0 && e.x <= -world.arena.W + 1.5)) {
-    // Reached the opposite gate — exits cleanly without stalling wave clear
+  c.timeLeft -= dt;
+  const lastCart =
+    world.planIdx >= world.plan.length &&
+    !world.markers.length &&
+    world.enemies.every((enemy) => enemy === e || enemy.dead);
+  if (c.dir * e.x >= world.arena.W - 1.5 || c.timeLeft <= 0 || lastCart) {
     e.dead = true;
     e.cleanup = true;
     c.done = true;
@@ -129,11 +126,11 @@ function updateFeatures(world, dt) {
     }
     if (spireExpired) {
       world.arena.obs = world.arena.obs.filter((ob) => !ob.glassSpire || ob.life > 0);
-      world.arena.flow.rebuildObstacles();
+      world.arena.rebuildCover();
     }
   }
 
-  if (world.bioEv && world.state === "fight") {
+  if (world.bioEv && world.state === "fight" && world.player.alive) {
     const ownAcid = partitionMineAcid(world.arena.acid);
     try {
       tickBiomeEvent(world, world.bioEv, dt);
@@ -196,11 +193,10 @@ function updateFeatures(world, dt) {
     if (arena.devils && arena.devils.length && world.state === "fight") {
       let inActiveDevil = false;
       for (const devil of arena.devils) {
-        if (devil.calmT > 0) devil.calmT = Math.max(0, devil.calmT - dt);
+        if (devil.dispersed) continue;
         devil.a += Math.sin(world.time * 0.37 + devil.ph) * dt * 0.7;
-        const calmMul = devil.calmT > 0 ? 0.35 : 1,
-          nx = devil.x + Math.cos(devil.a) * devil.spd * calmMul * dt,
-          ny = devil.y + Math.sin(devil.a) * devil.spd * calmMul * dt;
+        const nx = devil.x + Math.cos(devil.a) * devil.spd * dt,
+          ny = devil.y + Math.sin(devil.a) * devil.spd * dt;
         if (
           Math.abs(nx) < arena.W - 1.2 - devil.r &&
           Math.abs(ny) < arena.H - 1.2 - devil.r &&
@@ -214,41 +210,39 @@ function updateFeatures(world, dt) {
         const dxp = player.x - devil.x,
           dyp = player.y - devil.y,
           d2 = dxp * dxp + dyp * dyp;
-        if (player.alive && !(devil.calmT > 0) && d2 < devil.r * devil.r) {
+        if (player.alive && d2 < devil.r * devil.r) {
           inActiveDevil = true;
           const away = Math.atan2(dyp, dxp);
           player.vx += Math.cos(away) * 5.5 * dt;
           player.vy += Math.sin(away) * 5.5 * dt;
         }
 
-        // Interactive Dust Devils: toss lightweight enemies (swarmer, mite) sideways and curve passing projectiles
-        if (!(devil.calmT > 0)) {
-          const rCurve = devil.r + 0.65;
-          world.hash.query(devil.x, devil.y, devil.r + 0.5, (enemy) => {
-            if (enemy.dead || (enemy.type !== "smallBug" && enemy.type !== "littlePod")) return;
-            const ex = enemy.x - devil.x,
-              ey = enemy.y - devil.y,
-              ed = Math.hypot(ex, ey);
-            if (ed < devil.r + enemy.r && ed > 0.05) {
-              const tangX = -ey / ed,
-                tangY = ex / ed;
-              enemy.kx += (tangX * 9 + (ex / ed) * 4) * dt;
-              enemy.ky += (tangY * 9 + (ey / ed) * 4) * dt;
-            }
-          });
-          for (const list of [world.pb, world.eb]) {
-            for (const b of list) {
-              if (b.life <= 0) continue;
-              const bx = b.x - devil.x,
-                by = b.y - devil.y;
-              if (bx * bx + by * by < rCurve * rCurve) {
-                const spd = Math.hypot(b.vx, b.vy);
-                if (spd > 0.1) {
-                  const ang = Math.atan2(b.vy, b.vx) + 2.4 * dt;
-                  b.vx = Math.cos(ang) * spd;
-                  b.vy = Math.sin(ang) * spd;
-                  if (b.a != null) b.a = ang;
-                }
+        // Dust devils toss light enemies sideways and curve passing projectiles.
+        const rCurve = devil.r + 0.65;
+        world.hash.query(devil.x, devil.y, devil.r + 0.5, (enemy) => {
+          if (enemy.dead || (enemy.type !== "smallBug" && enemy.type !== "littlePod")) return;
+          const ex = enemy.x - devil.x,
+            ey = enemy.y - devil.y,
+            ed = Math.hypot(ex, ey);
+          if (ed < devil.r + enemy.r && ed > 0.05) {
+            const tangX = -ey / ed,
+              tangY = ex / ed;
+            enemy.kx += (tangX * 9 + (ex / ed) * 4) * dt;
+            enemy.ky += (tangY * 9 + (ey / ed) * 4) * dt;
+          }
+        });
+        for (const list of [world.pb, world.eb]) {
+          for (const b of list) {
+            if (b.life <= 0) continue;
+            const bx = b.x - devil.x,
+              by = b.y - devil.y;
+            if (bx * bx + by * by < rCurve * rCurve) {
+              const spd = Math.hypot(b.vx, b.vy);
+              if (spd > 0.1) {
+                const ang = Math.atan2(b.vy, b.vx) + 2.4 * dt;
+                b.vx = Math.cos(ang) * spd;
+                b.vy = Math.sin(ang) * spd;
+                if (b.a != null) b.a = ang;
               }
             }
           }
@@ -271,16 +265,10 @@ function updateFeatures(world, dt) {
           true,
         );
       }
-      player.inDevil =
-        player.alive &&
-        arena.devils.some((d) => {
-          const dx = player.x - d.x,
-            dy = player.y - d.y;
-          return dx * dx + dy * dy < d.r * d.r;
-        });
+      player.inDevil = player.alive && inActiveDevil;
     } else player.inDevil = false;
 
-    // Star Hall Portals (player, bullets, AND non-boss enemies warp; shots empowered +20% natively / +35% in harmonic)
+    // Star Hall portals transport the Keeper, most enemies, and projectiles.
     if (arena.portals.length) {
       if (player.portalT > 0) player.portalT -= dt;
       for (const portal of arena.portals) {
@@ -312,7 +300,10 @@ function updateFeatures(world, dt) {
             player.y = toY + dirY * 1.2;
             world.arena.resolve(player, player.r);
             player.portalT = 0.9;
-            if (world.event === "starPaths") player.festT = Math.max(player.festT || 0, 3.0);
+            if (world.event === "starPaths" && world.state === "fight") {
+              if (player.starBoostT <= 0) world.addNova(20, true);
+              player.starBoostT = STAR_BOOST_DURATION;
+            }
           }
           // Non-boss enemies warp through portals (2.5s per-enemy CD with 0.4s arrival shimmer)
           if (world.state === "fight") {
@@ -320,6 +311,7 @@ function updateFeatures(world, dt) {
               if (
                 enemy.dead ||
                 enemy.boss ||
+                enemy.caravan ||
                 enemy.ghost ||
                 enemy.spawnT > 0 ||
                 (enemy.portalCd || 0) > world.time ||
@@ -349,7 +341,7 @@ function updateFeatures(world, dt) {
                 bullet.y = toY + (bullet.vy / speed) * 0.9;
                 bullet.warpT = world.time + 0.35;
                 if (list === world.pb && !bullet.portalBoost) {
-                  const boostMul = world.event === "starPaths" ? 1.35 : 1.2;
+                  const boostMul = world.event === "starPaths" ? 1.6 : 1.2;
                   bullet.dmg *= boostMul;
                   bullet.portalBoost = true;
                   if (world.event === "starPaths") bullet.harmonicBoost = true;
@@ -441,14 +433,13 @@ function updateHazards(world, dt) {
         continue;
       }
       if (hazard.kind === "starfall") {
-        // Falling star impact: crush enemies for 65 * dmgMul and scatter 3–5 star-shards
         world.explode(hazard.x, hazard.y, hazard.r, hazard.dmg, {
           enemies: true,
           knock: 3.6,
           kind: "blastShot",
           src: "starfall",
         });
-        const count = 3 + Math.floor(world.rng.next() * 3);
+        const count = 5 + Math.floor(world.rng.next() * 3);
         world.dropShards(hazard.x, hazard.y, count);
         continue;
       }
@@ -535,14 +526,30 @@ function startBiomeEvent(world, id, wave) {
         }
       }
     };
-  if (id === "sandstorm") {
+  if (id === "festival") {
+    const lanterns = [];
+    for (let i = 0; i < 3; i++) {
+      const spot = arena.nearbyPoint(
+        player.x,
+        player.y,
+        1.35,
+        Math.min(arena.W, arena.H) - 2,
+        avoid,
+        rng.range(0, TAU),
+      );
+      if (!spot) break;
+      lanterns.push({ ...spot, r: 1.35, lit: false });
+      avoid.push({ ...spot, r: 3.4 });
+    }
+    world.bioEv = { id, lanterns, lit: 0 };
+  } else if (id === "sandstorm") {
     add("devils", 3);
-    world.bioEv = { id, t: 0 };
+    world.bioEv = { id };
   } else if (id === "hotWind") {
-    world.bioEv = { id, t: 0 };
+    world.bioEv = { id };
   } else if (id === "snowWind") {
     add("ice", 3, [1.7, 2.5]);
-    world.bioEv = { id, t: 0 };
+    world.bioEv = { id };
   } else if (id === "fireflies") {
     for (const pool of arena.acid) {
       if (pool.life == null) {
@@ -555,7 +562,7 @@ function startBiomeEvent(world, id, wave) {
         };
       }
     }
-    world.bioEv = { id, t: 0, next: RL_NECTAR_EVERY, n: 0, rng };
+    world.bioEv = { id, t: 0, next: 1.5, n: 0, rng };
   } else if (id === "starPaths") {
     world.bioEv = { id, t: 0, next: RL_HARMONIC_EVERY, rng };
   }
@@ -564,21 +571,43 @@ function startBiomeEvent(world, id, wave) {
 function tickBiomeEvent(world, event, dt) {
   const arena = world.arena,
     player = world.player;
-  event.t += dt;
-  if (event.id === "hotWind") {
-    // Integrate a four-second furnace cycle. Each cycle still gives eight charge.
-    world.addNova(
-      2 * dt + (Math.sin((event.t * Math.PI) / 2) - Math.sin(((event.t - dt) * Math.PI) / 2)) / (Math.PI / 2),
-    );
+  if (event.id === "festival") {
+    for (const lantern of event.lanterns) {
+      if (lantern.lit || (player.x - lantern.x) ** 2 + (player.y - lantern.y) ** 2 >= lantern.r ** 2) continue;
+      lantern.lit = true;
+      event.lit++;
+      world.dropShards(lantern.x, lantern.y, 8);
+      world.addNova(30, true);
+      world.emit("bountyPulse", { x: lantern.x, y: lantern.y, amount: 8, label: "Lantern lit" });
+      if (event.lit === event.lanterns.length) {
+        const before = player.hp;
+        const maxHp = world.stats.maxHp;
+        player.hp = Math.min(maxHp, player.hp + Math.ceil(maxHp * 0.25));
+        if (player.hp > before) world.emit("heal", { x: player.x, y: player.y, v: Math.round(player.hp - before) });
+      }
+    }
+  } else if (event.id === "hotWind") {
+    world.addNova(5 * dt, true);
+  } else if (event.id === "snowWind") {
+    const patch = arena.iceAt(player.x, player.y);
+    if (patch && !patch.drained) {
+      patch.drained = true;
+      player.dashN = world.stats.dashCharges || 1;
+      player.dashCdT = 0;
+      world.addNova(20, true);
+      world.emit("bountyPulse", { x: player.x, y: player.y, label: "Dashes refilled · Fire Burst +20%" });
+    }
   } else if (event.id === "sandstorm" && player.dashT > 0 && arena.devils) {
     for (const devil of arena.devils) {
-      if ((devil.calmT || 0) <= 0 && Math.hypot(player.x - devil.x, player.y - devil.y) < devil.r + 1.8) {
-        devil.calmT = 5.0;
-        world.dropShards(devil.x, devil.y, 3);
-        world.emit("bountyPulse", { x: devil.x, y: devil.y, amount: 3 });
+      if (!devil.dispersed && Math.hypot(player.x - devil.x, player.y - devil.y) < devil.r + player.r) {
+        devil.dispersed = true;
+        world.addNova(20, true);
+        world.dropShards(devil.x, devil.y, 8);
+        world.emit("bountyPulse", { x: devil.x, y: devil.y, amount: 8, label: "Whirlwind dispersed" });
       }
     }
   } else if (event.id === "fireflies") {
+    event.t += dt;
     for (const pool of arena.acid) {
       if (pool.grow) {
         const g = pool.grow;
@@ -601,22 +630,25 @@ function tickBiomeEvent(world, event, dt) {
           size: [1.6, 2.3],
           tries: 90,
         });
+      let nectarSpot;
       if (pool) {
-        event.n++;
         pool.grow = { r0: 0.3, to: pool.r, t0: event.t, dur: 2.5, ph: rlTidePhase(pool.x, pool.y) };
         pool.r = 0.3;
         world.emit("hatch", { x: pool.x, y: pool.y, big: true });
-        const nectarSpot = arena.freePoint(event.rng, pool.x, pool.y, 2.6, 0.45, avoid);
-        if (nectarSpot) {
-          const globe = world.mkPickup("heal", nectarSpot.x, nectarSpot.y, 8);
-          globe.vx = 0;
-          globe.vy = 0;
-          globe.nectar = true;
-          world.pickups.push(globe);
-        }
+        nectarSpot = arena.nearbyPoint(pool.x, pool.y, 0.45, 4.8, avoid, event.rng.range(0, TAU));
+      }
+      nectarSpot ||= arena.freePoint(event.rng, player.x, player.y, 3.5, 0.45, avoid);
+      if (nectarSpot) {
+        event.n++;
+        const globe = world.mkPickup("heal", nectarSpot.x, nectarSpot.y, Math.ceil(world.stats.maxHp * 0.2));
+        globe.vx = 0;
+        globe.vy = 0;
+        globe.nectar = true;
+        world.pickups.push(globe);
       }
     }
   } else if (event.id === "starPaths" && arena.portals.length) {
+    event.t += dt;
     for (const portal of arena.portals) {
       for (const [mx, my] of [
         [portal.ax, portal.ay],
@@ -674,12 +706,4 @@ function tickBiomeEvent(world, event, dt) {
   }
 }
 
-export {
-  starfallHarvest,
-  updateCaravan,
-  updateFeatures,
-  updateHazards,
-  shootEnemyBomb,
-  startBiomeEvent,
-  tickBiomeEvent,
-};
+export { starfallHarvest, updateCaravan, updateFeatures, updateHazards, shootEnemyBomb, startBiomeEvent };

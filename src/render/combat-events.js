@@ -721,6 +721,10 @@ export function consume(renderer, events, world, opts) {
         renderer.burst(ev.x, ev.y, 0.18, 8, 3, goldColor, 0.3, 0.16, { up: 1.2 });
         break;
       case "hurt":
+        if (ev.chip) {
+          renderer.burst(ev.x, ev.y, 0.22, 3, 2.4, hurtColor, 0.22, 0.13, { spark: true });
+          break;
+        }
         renderer.addShake(0.35 * shakeK);
         if (renderer.player) renderer.player.hurtFlinchT = 0.22;
         renderer.burst(ev.x, ev.y, 0.7, 10, 6, hurtColor, 0.35, 0.3);

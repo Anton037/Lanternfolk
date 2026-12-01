@@ -10,6 +10,8 @@ const hash = (value) => {
 const P = {
   anvil: { dur: 0.31, sample: "plate", body: 310, air: 0.035, grain: 0.04, gain: 0.18, gate: 0.2, modal: "brass" },
   graze: { dur: 0.19, sample: "glass", body: 750, air: 0.09, grain: 0.016, gain: 0.21, gate: 0.1 },
+  hurtChip: { dur: 0.13, sample: "cinder", body: 118, air: 0.12, grain: 0.06, gain: 0.14, gate: 0.4, lowpass: 2200 },
+  revive: { dur: 0.36, sample: "plate", body: 245, air: 0.08, grain: 0.03, gain: 0.2, gate: 0.3, modal: "brass" },
   heatShatter: { dur: 0.34, sample: "ice", body: 410, air: 0.29, grain: 0.23, gain: 0.26, gate: 0.08 },
   corrode: { dur: 0.26, sample: "bog", body: 125, air: 0.12, grain: 0.12, gain: 0.24, gate: 0.18 },
   singe: { dur: 0.27, sample: "soft", body: 156, air: 0.24, grain: 0.2, gain: 0.24, gate: 0.18 },

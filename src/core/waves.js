@@ -9,21 +9,21 @@ const waveEvents = {
   goldCart: {
     id: "goldCart",
     name: "Gold Cart",
-    desc: "A golden merchant carriage crosses the arena · elites grant speed & fire rate · shards +50%",
+    desc: "Catch the cart for 25 shards and a repair. Elites boost speed and fire rate. Shard drops +50%.",
     shardMul: 1.5,
     plan: { budget: 0.6, elite: 0.5 },
   },
   starfall: {
     id: "starfall",
     name: "Falling Stars",
-    desc: "Falling comets strike enemies (65 damage) and scatter clusters of 3–5 shards",
+    desc: "Lure packs into falling stars. Impacts damage enemies and scatter 5–7 shards.",
     shardMul: 1,
     plan: { weights: { smallBug: 3, firePot: 1.6 } },
   },
   snowWind: {
     id: "snowWind",
     name: "Snow Wind",
-    desc: "Ice improves grip and recharges dash faster · shards +25%",
+    desc: "Cross each ice patch once to refill your dashes and gain 20% Fire Burst. Grip improves on ice.",
     shardMul: 1.25,
     biome: "snowRidge",
     plan: {},
@@ -31,7 +31,7 @@ const waveEvents = {
   sandstorm: {
     id: "sandstorm",
     name: "Sandstorm",
-    desc: "More whirlwinds roam · dash by one to release shards · shards +25%",
+    desc: "Dash through a whirlwind to disperse it for the wave and earn 8 shards and 20% Fire Burst.",
     shardMul: 1.25,
     biome: "sunDunes",
     plan: {},
@@ -39,7 +39,7 @@ const waveEvents = {
   fireflies: {
     id: "fireflies",
     name: "Fireflies",
-    desc: "Fireflies heal you and boost movement speed · shards +25%",
+    desc: "Collect bright nectar to repair 20% hull and fly through mud at +30% speed for 6 seconds.",
     shardMul: 1.25,
     biome: "mossBog",
     plan: {},
@@ -47,7 +47,7 @@ const waveEvents = {
   festival: {
     id: "festival",
     name: "Lantern Festival",
-    desc: "Shards +25%",
+    desc: "Run through each lantern ring for 8 shards and 30% Fire Burst. Light them all to repair 25% hull.",
     shardMul: 1.25,
     biome: "lanternYard",
     plan: {},
@@ -55,7 +55,7 @@ const waveEvents = {
   starPaths: {
     id: "starPaths",
     name: "Star Paths",
-    desc: "Paths link portals (+25% speed, slows enemies) · warped shots deal +35% damage · shards +25%",
+    desc: "Warp for +40% fire rate and 20% Fire Burst when Star Boost is ready. Warped shots deal +60% damage.",
     shardMul: 1.25,
     biome: "starHall",
     plan: {},
@@ -63,12 +63,16 @@ const waveEvents = {
   hotWind: {
     id: "hotWind",
     name: "Hot Wind",
-    desc: "Fire Burst charges faster · shards +25%",
+    desc: "Fire Burst gains 5% charge per second and reaches 35% farther.",
     shardMul: 1.25,
     biome: "emberHill",
     plan: {},
   },
 };
+
+const NECTAR_DURATION = 6;
+const STAR_BOOST_DURATION = 5;
+const GILD_DURATION = 6;
 
 const EVENT_CHANCE = 0.2;
 
@@ -288,6 +292,9 @@ function rlEnemyFrom(type, biome, wave) {
 }
 
 export {
+  NECTAR_DURATION,
+  STAR_BOOST_DURATION,
+  GILD_DURATION,
   waveEvents,
   EVENT_CHANCE,
   planWave,

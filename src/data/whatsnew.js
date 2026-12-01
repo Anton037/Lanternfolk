@@ -4,6 +4,19 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.4.8",
+    title: "Wave events worth chasing",
+    items: [
+      "Light the Lantern Festival route for shards and Fire Burst, with a hull repair for lighting every lantern.",
+      "Snow Wind ice refills dashes, and Sandstorm whirlwinds can be dispersed for rewards.",
+      "Firefly nectar repairs hull and boosts speed through mud. Star Paths reward warps with faster fire and stronger warped shots.",
+      "Hot Wind makes Fire Burst charge faster and reach farther. Falling Stars hit wider and drop more shards.",
+      "Gold Carts glide over obstacles, offer a bigger jackpot, and can leave without holding up a wave.",
+      "Lethal burns end attacks on time, beams follow changing cover, and landings sound like the ground underneath them.",
+      "Crystal Towers have split prism emitters. Chip damage has gentler feedback, and Second Chance has its own sound.",
+    ],
+  },
+  {
     version: "5.4.7",
     title: "Refined Guardians and clearer encounters",
     items: [
@@ -49,14 +62,6 @@ export const WHATS_NEW = [
       "A smaller texture download keeps the painted surfaces and soft lighting.",
       "Auto-aim favors enemies you can damage during a Guardian's shield phase.",
       "Lantern Yard's ambience is a little easier to hear under its music.",
-    ],
-  },
-  {
-    version: "5.4.3",
-    title: "Safer saves and lighter arena rendering",
-    items: [
-      "An older tab closing or going into the background no longer restores stale progress.",
-      "Arenas reuse static scenery transforms and combine the meshes of moving props.",
     ],
   },
 ];

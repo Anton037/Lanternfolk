@@ -2,6 +2,7 @@
 import { enemyDefs, biomeVariants, bossDefs, BOSS_SLOT_HP } from "../data/enemies.js";
 import { TAU, hashString, dampFactor } from "./util.js";
 import { initBoss } from "./boss-ai.js";
+import { NECTAR_DURATION } from "./waves.js";
 
 function enemySpawnRadius({ type, elite, champion }) {
   return (enemyDefs[type]?.r ?? 0.8) * (elite ? 1.3 : 1) * (champion ? 1.3 : 1);
@@ -274,11 +275,14 @@ export function updatePickups(world, dt) {
       } else if (pickup.kind === "heal") {
         let before = player.hp;
         player.hp = Math.min(stats.maxHp, player.hp + pickup.v);
-        if (pickup.nectar || world.event === "fireflies") player.hopT = Math.max(player.hopT || 0, 2.6);
+        if (pickup.nectar) {
+          player.hopT = NECTAR_DURATION;
+          world.emit("bountyPulse", { x: player.x, y: player.y, label: "Nectar · +30% speed" });
+        }
         world.emit("heal", { x: player.x, y: player.y, v: Math.round(player.hp - before) });
       }
     }
-    if (pickup.kind === "heal" && !pickup.cache && pickup.t > 14 && !pickup.pull) {
+    if (pickup.kind === "heal" && !pickup.cache && !pickup.nectar && pickup.t > 14 && !pickup.pull) {
       pickup.dead = true;
     }
   }
@@ -291,6 +295,7 @@ export function placementReservations(world) {
       .filter((pickup) => !pickup.dead && (pickup.cache || pickup.nectar))
       .map((pickup) => ({ x: pickup.x, y: pickup.y, r: 0.8 })),
     ...world.burnPools.filter((pool) => pool.hostile && pool.life > 0),
+    ...(world.bioEv?.lanterns || []),
   ];
 }
 
@@ -356,7 +361,7 @@ export function updateSpawns(world, dt) {
     if (world.stragglerT > 6.5) for (let enemy of world.enemies) enemy.hunt = true;
   } else world.stragglerT = 0;
   if (world.bossPending && world.waveT > 1.6 && world.spawnBoss(world.bossPending)) world.bossPending = null;
-  // Gold Cart: spawns a marching Treasure Automaton once per gilded wave
+  // The airborne treasure cart can cross a crowded layout without getting stuck in cover.
   if (
     world.event === "goldCart" &&
     !world.caravan &&
@@ -370,14 +375,17 @@ export function updateSpawns(world, dt) {
     const r = enemySpawnRadius({ type: "supplyKite", elite: true }) + 0.4;
     const dir = rng.chance(0.5) ? 1 : -1;
     const cx = -dir * (arena.W - 2.2);
+    const exitX = dir * (arena.W - 1.5);
     for (let attempt = 0; attempt < 12; attempt++) {
-      const cy = rng.range(-arena.H * 0.4, arena.H * 0.4);
+      const cy = rng.range(-arena.H * 0.75, arena.H * 0.75);
       if (!arena.clearForPlacement(cx, cy, r, reserved)) continue;
       const auto = world.spawnEnemy("supplyKite", cx, cy, { elite: true, hpF: 0.7, noVariant: true });
       auto.caravan = true;
+      auto.leaping = true;
+      auto.jumpZ = 0.9;
       auto.spawnT = 0.4;
       auto.spawnDur = 0.4;
-      world.caravan = { enemy: auto, dir, dropT: 0.9, done: false };
+      world.caravan = { enemy: auto, dir, dropT: 0.9, timeLeft: (Math.abs(exitX - cx) / 2.55) * 1.5 + 2, done: false };
       world.emit("spawn", { x: cx, y: cy, type: "supplyKite", elite: true });
       break;
     }

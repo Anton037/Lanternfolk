@@ -101,7 +101,7 @@ test(
       w.combo = 27;
       w.event = "festival";
       w.stats.heatSink = 2;
-      Object.assign(w.player, { heatT: 4.5, gildT: 3.2, hopT: 2.8, tractionT: 3.8 });
+      Object.assign(w.player, { heatT: 4.5, gildT: 3.2, hopT: 2.8, starBoostT: 3.8 });
       ui.hud(w);
       ui.clearTitleCard();
       ui.banner("Phase 2", "The arena shifts", "warn", 10000);
@@ -206,7 +206,7 @@ test("desktop combat readouts and messages clear each other even in a short wind
     w.fx.length = 0;
     w.stats.heatSink = 2;
     w.event = "festival";
-    Object.assign(w.player, { heatT: 4.5, gildT: 3.2, hopT: 2.8, tractionT: 3.8 });
+    Object.assign(w.player, { heatT: 4.5, gildT: 3.2, hopT: 2.8, starBoostT: 3.8 });
     ui.hud(w);
     ui.clearTitleCard();
     ui.banner("Champion", "A Shield Guard rallies the pack. Nearby enemies move faster.", "warn", 10000);

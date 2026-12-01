@@ -45,7 +45,6 @@ function shiftBossArenaHazards(game, boss) {
   if (boss.type === "sandDragon") {
     for (const d of arena.devils || []) {
       d.a = (d.a || 0) + Math.PI * 0.5;
-      d.calmT = 0;
     }
   } else if (boss.type === "mossQueen") {
     for (const p of arena.acid || []) {

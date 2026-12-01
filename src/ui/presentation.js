@@ -79,10 +79,14 @@ export function closePauseSettings(ui) {
 }
 
 export const RL_BIOME_CARD = {
-  lanternYard: "Use the pillars for cover. Lantern Festival waves award extra shards.",
-  snowRidge: "Ice patches make you slide.",
-  mossBog: "Acid pools weaken enemies and hurt you.",
-  starHall: "Portals carry you and your shots across the hall.",
-  emberHill: "Shoot Forge Bombs to turn their blasts against Ember King. Hot Wind charges Fire Burst.",
-  sunDunes: "Whirlwinds pull you off course.",
+  lanternYard:
+    "Use pillars for cover. During Lantern Festival, run through lantern rings for shards, Fire Burst charge, and a hull repair.",
+  snowRidge:
+    "Ice is slippery. During Snow Wind, cross the glowing patches to refill dash charges and charge Fire Burst.",
+  mossBog:
+    "Acid weakens enemies and hurts you. During Fireflies, collect bright nectar for repairs and a speed boost through mud.",
+  starHall: "Portals carry you and your shots. During Star Paths, warping boosts fire rate and shots deal more damage.",
+  emberHill:
+    "Shoot Forge Bombs to turn them against Ember King. Hot Wind makes Fire Burst charge faster and reach farther.",
+  sunDunes: "Whirlwinds pull you off course. During Sandstorm, dash through them to disperse them and collect rewards.",
 };

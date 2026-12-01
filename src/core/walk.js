@@ -20,25 +20,18 @@ const FLOOR = {
 function groundOf(world) {
   const player = world.player;
   if (player.onIce) return "ice";
-  if (player.inAcid) return "acid";
+  if (world.arena.inAcid(player.x, player.y)) return "acid";
   return FLOOR[world.arena.biome.id] || "flagstone";
 }
 
 // called after the drone moved (World.step): x0, y0 is where it stood before
 function walkStep(world, x0, y0, dt) {
   const player = world.player;
-  if (!player.alive) {
-    player.air = false;
-    return;
-  }
-  if (player.dashT > 0) {
-    // in the air: no steps, the stride stands still
-    player.air = true;
-    return;
-  }
+  if (player.dashT > 0) return;
   if (player.air) {
     player.air = false;
     world.emit("land", { x: player.x, y: player.y, ground: groundOf(world) });
+    return;
   }
   const moved = Math.hypot(player.x - x0, player.y - y0);
   if (moved < 1e-4) return;
