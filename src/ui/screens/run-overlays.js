@@ -146,7 +146,7 @@ export function showChoose(ui, world) {
   getById("chooseNotices").replaceChildren();
   let bossReward = world.offerBoss;
   getById("chooseEyebrow").textContent = bossReward
-    ? `${bossDefs[world.bossKills[world.bossKills.length - 1]] ? bossDefs[world.bossKills[world.bossKills.length - 1]].name : "Boss"} Defeated`
+    ? `${bossDefs[world.bossFor(world.wave)]?.name || "Boss"} Defeated`
     : `Wave ${world.wave} Cleared`;
   getById("chooseTitle").textContent = bossReward ? "Choose a Boss Reward" : "Choose a Craft";
   getById("chooseFirstHint").hidden = bossReward || world.wave !== 1;
@@ -225,10 +225,20 @@ export function renderCards(ui, world, { resetScroll = false } = {}) {
                 ? `${crest} ${tierName} \xB7 LV ${level}\u2192${level + 1}`
                 : `${crest} NEW \xB7 ${tierName}`,
         evo = ui.evoHint(up, world),
-        delta = ui.statDelta(id, world);
+        delta = id === "extraShots" ? "" : ui.statDelta(id, world);
+      let effect = up.desc(level);
+      if (id === "extraShots") {
+        const pellets = world.weapon === "brassShotgun";
+        const count = weaponDefs[world.weapon].count + (world.stats.extra + 1) * (pellets ? 2 : 1);
+        effect = `Fire ${count} ${pellets ? "pellets" : "shots"} per volley.`;
+      } else if (id === "bellWave") {
+        effect = level
+          ? "Longer combos. Bigger, more frequent blasts."
+          : "Long combos and repeated boss hits release a blast.";
+      }
       const seal = up.boss ? `<span class="seal" aria-hidden="true">${iconSvg("star")}</span>` : "";
       const protectedReward = ui.banishMode && world.offerBoss && id === world.offerExclusive;
-      return `<button class="card r${up.rarity}" data-pick="${id}"${protectedReward ? " disabled" : ""}>${seal}<span class="cico">${iconSvg(up.icon)}</span><span><span class="ctop"><b>${escapeHtml(up.name)}<span class="kbd-hint" aria-hidden="true">${index + 1}</span></b><span class="lv">${escapeHtml(tag)}</span></span><p>${escapeHtml(up.desc(level))}</p>${delta}${evo}</span></button>`;
+      return `<button class="card r${up.rarity}" data-pick="${id}"${protectedReward ? " disabled" : ""}>${seal}<span class="cico">${iconSvg(up.icon)}</span><span><span class="ctop"><b>${escapeHtml(up.name)}<span class="kbd-hint" aria-hidden="true">${index + 1}</span></b><span class="lv">${escapeHtml(tag)}</span></span><span class="craft-effect" title="${escapeHtml(up.desc(level))}">${escapeHtml(effect)}</span>${delta}${evo}</span></button>`;
     })
     .join("");
   for (let card of cards.querySelectorAll("[data-pick]")) {
@@ -278,20 +288,17 @@ export function evoHint(ui, up, world) {
     return `<small class="evo-hint">Forges ${Object.keys(up.evo)
       .map((id) => escapeHtml(upgradesById[id].name))
       .join(" + ")}</small>`;
-  let evos = upgradeList.filter(
-    (evo) => evo.evo && evo.evo[up.id] && !world.up[evo.id] && (!evo.weapon || evo.weapon === world.weapon),
-  );
-  if (!evos.length) return "";
-  evos.sort((a, b) => (b.weapon ? 1 : 0) - (a.weapon ? 1 : 0));
-  return evos
-    .slice(0, 2)
-    .map((evo) => {
-      let others = Object.keys(evo.evo)
-          .filter((id) => id !== up.id)
-          .map((id) => `${upgradesById[id].name}\u00a0${Math.min(world.up[id] || 0, evo.evo[id])}/${evo.evo[id]}`),
-        mine = `${Math.min((world.up[up.id] || 0) + 1, evo.evo[up.id])}/${evo.evo[up.id]}`;
-      return `<small class="evo-hint">\u2192 ${escapeHtml(evo.name)}: ${escapeHtml(up.name)}\u00a0${mine} \xB7 ${escapeHtml(others.join(", "))}</small>`;
-    })
+  return upgradeList
+    .filter(
+      (evo) =>
+        evo.evo &&
+        (world.up[up.id] || 0) + 1 === evo.evo[up.id] &&
+        !world.up[evo.id] &&
+        !world.banished.includes(evo.id) &&
+        (!evo.weapon || evo.weapon === world.weapon) &&
+        Object.entries(evo.evo).every(([id, need]) => id === up.id || (world.up[id] || 0) >= need),
+    )
+    .map((evo) => `<small class="evo-hint">Recipe ready · ${escapeHtml(evo.name)}</small>`)
     .join("");
 }
 
@@ -418,6 +425,9 @@ export function showOver(ui, result) {
     source = result.killer && hitSourceName(result.killer);
   cause.hidden = !source;
   cause.textContent = source ? `Final hit · ${source}` : "";
+  const counter = getById("overCounter");
+  counter.hidden = !result.counter;
+  counter.textContent = result.counter || "";
   ui.renderRecap(result);
   getById("overStats").innerHTML = [
     ["Wave", result.wave],

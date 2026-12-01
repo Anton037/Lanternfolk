@@ -195,7 +195,7 @@ export class ArenaView {
     this._obsFrozen = true;
   }
 
-  update(dt, px, pz, wavePulse) {
+  update(dt, px, pz, wavePulse, festivalGlow = 0) {
     if (this.obsGroup && this.rise < 1) {
       this.rise = Math.min(1, this.rise + dt / 0.65);
       const ease = 1 - Math.pow(1 - this.rise, 3);
@@ -208,7 +208,7 @@ export class ArenaView {
     if (this.biomeId === "lanternYard" && this.lampLens) {
       const dark = this.uniforms.uDark.value || 0;
       const ember = (1.08 + 0.14 * Math.cos(time * 0.9)) * (1 + dark * 0.28);
-      this.lampLens.emissiveIntensity = ember;
+      this.lampLens.emissiveIntensity = ember + festivalGlow * 0.75;
     }
     for (const anim of this.rlAnim) {
       const obj = anim.o;

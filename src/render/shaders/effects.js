@@ -392,6 +392,7 @@ void main() {
   const fs = `${HEADER}
 ${COMMON_UNIFORMS}
 uniform vec3 uWarn;
+uniform bool uLane;
 in vec2 vP;
 in vec3 vI;
 out vec4 fragColor;
@@ -405,23 +406,30 @@ vec3 elementColor(int i) {
   return vec3(1.14, 0.22, 0.20);
 }
 void main() {
-  float r = length(vP), a = atan(vP.y, vP.x + 1e-5), k = clamp(vI.r, 0.0, 1.0);
-  if (r > 1.0) discard;
+  float edge = uLane ? abs(vP.y) * 2.0 : length(vP);
+  float k = clamp(vI.r, 0.0, 1.0);
+  float state = vI.g;
+  bool live = state > 1.5;
+  bool friendly = state < 0.5;
   int look = int(vI.b * 8.0 + 0.5);
-  float brightRim = exp(-sq((r - 0.915) * 44.0));
-  float outerGlow = exp(-sq((r - 0.955) * 26.0)) * 0.45;
-  float fillWave = smoothstep(k + 0.03, k - 0.02, r);
-  float fillEdge = exp(-sq((r - mix(0.14, 0.88, k)) * 34.0));
-  float ticks = exp(-sq((r - 0.78) * 32.0)) * smoothstep(0.74, 0.94, cos(a * 16.0));
-  vec3 el = mix(elementColor(look), uWarn * 1.05, 0.30);
-  vec3 hotEdge = mix(el * 1.25, vec3(1.18, 1.12, 0.96), 0.32);
-  vec3 col = mix(el * 0.72, hotEdge, clamp(brightRim + fillEdge * 0.85 + ticks * 0.55, 0.0, 1.0));
-  float baseAlpha = (0.18 + 0.28 * fillWave) * (1.0 - r * 0.14);
-  float lineAlpha = max(brightRim * 0.92, max(fillEdge * 0.86, max(outerGlow, ticks * 0.55)));
-  float backing = exp(-sq((r - 0.915) * 17.0));
-  col = mix(col, vec3(0.014, 0.016, 0.026), backing * (1.0 - brightRim) * 0.9);
-  float alpha = max(max(baseAlpha, lineAlpha), backing * 0.78);
-  fragColor = vec4(col, clamp(alpha * (1.0 - smoothstep(0.975, 1.0, r)), 0.0, 0.94));
+  vec3 pigment = friendly ? vec3(0.32, 0.63, 0.56) : mix(elementColor(look), uWarn, 0.24);
+  float phase = uLane ? cos(vP.x * 88.0) : cos(atan(vP.y, vP.x + 1e-5) * 16.0);
+  float dash = smoothstep(-0.28, 0.22, phase);
+  float ink = uLane ? smoothstep(0.48, 0.68, edge) : smoothstep(0.77, 0.85, edge);
+  float rim = uLane
+    ? smoothstep(0.52, 0.68, edge) * (1.0 - smoothstep(0.89, 0.985, edge))
+    : smoothstep(0.83, 0.90, edge) * (1.0 - smoothstep(0.93, 0.985, edge));
+  rim *= live ? 1.0 : friendly ? 0.36 : mix(0.13, 1.0, dash);
+  float progress = uLane ? vP.x : edge;
+  float charge = 1.0 - smoothstep(k - 0.035, k + 0.035, progress);
+  float alpha = live ? 0.40 : friendly ? 0.09 + 0.13 * charge : 0.13 + 0.23 * charge;
+  float front = exp(-sq((progress - k) * 34.0)) * (1.0 - ink);
+  vec3 enamel = mix(pigment, vec3(1.0, 0.94, 0.78), live ? 0.72 : 0.52);
+  vec3 col = mix(pigment * 0.68, enamel, front * (live ? 0.0 : 0.46));
+  col = mix(col, vec3(0.027, 0.018, 0.021), ink * (friendly ? 0.55 : 1.0));
+  col = mix(col, enamel, rim);
+  alpha = max(alpha, ink * (friendly ? 0.53 : 0.88));
+  fragColor = vec4(col, alpha * (1.0 - smoothstep(0.973, 1.0, edge)));
 }`;
   return { vs, fs };
 }

@@ -104,6 +104,17 @@
   font-size: 14.5px;
   min-height: 1.35em;
 }
+#home #playBtn {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  line-height: 1.1;
+}
+#playLoadout {
+  font: 600 11px/1.15 var(--display);
+  letter-spacing: 0;
+}
 .wc-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -38,7 +38,7 @@ export function bindSaveControls({ store, ui, game, applySettings }) {
     }
     const res = await ui.dialog({
       title: "Raw save backup",
-      body: `<p>This is the raw data stored under <code>${escapeHtml(entry.key)}</code> before Riftline started fresh. You can copy or download it for manual recovery.</p><textarea id="corruptRawText" class="log" spellcheck="false" readonly></textarea>`,
+      body: `<p>This is the raw data stored under <code>${escapeHtml(entry.key)}</code> before Riftline started fresh. You can copy or download it for manual recovery.</p><textarea aria-label="Raw save backup" id="corruptRawText" class="log" spellcheck="false" readonly></textarea>`,
       buttons: [
         { label: "Download .json", value: "download", cls: "ghost" },
         { label: "Copy", value: "copy", cls: "ghost" },
@@ -58,7 +58,7 @@ export function bindSaveControls({ store, ui, game, applySettings }) {
     const value = makeBackup();
     const result = await ui.dialog({
       title: "Export save",
-      body: '<p>Download a <code>.json</code> backup file or copy the text below. It contains your Riftline progress and settings.</p><textarea id="saveExport" class="log" spellcheck="false" readonly></textarea>',
+      body: '<p>Download a <code>.json</code> backup file or copy the text below. It contains your Riftline progress and settings.</p><textarea aria-label="Exported save JSON" id="saveExport" class="log" spellcheck="false" readonly></textarea>',
       buttons: [
         { label: "Download .json", value: "download", cls: "ghost" },
         { label: "Copy", value: "copy", cls: "ghost" },
@@ -80,7 +80,7 @@ export function bindSaveControls({ store, ui, game, applySettings }) {
   const importSave = async function () {
     const result = await ui.dialog({
       title: "Import save",
-      body: `<p>Choose a Riftline <code>.json</code> save file or paste your save export below. Importing replaces local progress on this device.</p><p><label class="btn small" style="display:inline-flex;cursor:pointer">Choose .json file<input id="saveFile" type="file" accept=".json,application/json,text/plain" hidden></label></p><textarea id="saveImport" class="log" spellcheck="false" maxlength="${SAVE_TEXT_LIMIT}" placeholder="Paste save JSON here"></textarea>`,
+      body: `<p>Choose a Riftline <code>.json</code> save file or paste your save export below. Importing replaces local progress on this device.</p><p><input id="saveFile" aria-label="Choose a save file" type="file" accept=".json,application/json,text/plain"></p><textarea aria-label="Save JSON to restore" id="saveImport" class="log" spellcheck="false" maxlength="${SAVE_TEXT_LIMIT}" placeholder="Paste save JSON here"></textarea>`,
       buttons: [
         { label: "Cancel", value: null, cls: "ghost" },
         { label: "Restore", value: "restore", cls: "primary" },

@@ -130,7 +130,8 @@ export function updateLights(renderer, dt, world) {
     }
   }
 
-  const warm = renderer.rlWarmK || 0;
+  const breath = world?.bioEv?.id === "hotWind" ? Math.cos((world.bioEv.t * Math.PI) / 2) : 0;
+  const warm = (renderer.rlWarmK || 0) * (1 + 0.42 * breath * renderer.motion);
   renderer.scene.darkness = renderer.rlDarkK || 0;
   if (warm > 0) {
     renderer.scene.hemiIntensity *= 1 + 0.14 * warm;

@@ -162,7 +162,7 @@ h2 {
   margin: 0;
   max-width: 62ch;
 }
-.note, .page-intro, .wc-blurb, .card p, .up-info p {
+.note, .page-intro, .wc-blurb, .card .craft-effect, .up-info p {
   text-wrap: pretty;
 }
 .spacer { flex: 1; }

@@ -43,6 +43,11 @@ export function updateCamera(renderer, dt, world, menu, home) {
       : world?.state === "cleared" || world?.state === "choose" || world?.state === "anvil"
         ? 0.95
         : 1;
+  if (renderer.motion === 0) {
+    renderer.shake = 0;
+    renderer.kick = 0;
+    renderer._zoomPunch = 0;
+  }
   renderer._ctxZoom += (targetCtxZoom - renderer._ctxZoom) * dampFactor(2.4, dt);
   renderer._zoomPunch += (0 - renderer._zoomPunch) * dampFactor(5.5, dt);
   renderer.camContextZoom = renderer._ctxZoom + renderer._zoomPunch;
@@ -50,7 +55,7 @@ export function updateCamera(renderer, dt, world, menu, home) {
 
   const dist = renderer.camDistance();
   if (menu) {
-    renderer.menuA += dt * 0.14;
+    if (renderer.motion !== 0) renderer.menuA += dt * 0.14;
     const radius = 16.5 * renderer.zoom;
     const height = 11.2 * renderer.zoom;
     cam.position.set(Math.sin(renderer.menuA) * radius, height, Math.cos(renderer.menuA) * radius);
@@ -58,7 +63,8 @@ export function updateCamera(renderer, dt, world, menu, home) {
   } else {
     const player = world.player;
     const arena = world.arena;
-    const aimReach = player.firing ? 1.8 : 0.9;
+    // Follow the Keeper's movement and intentional aim. Auto-fire can switch sides several times per second.
+    const aimReach = player.manual ? (renderer.w < 1000 ? 0.65 : 1.1) : 0;
     const wantLookX = player.vx * 0.16 + Math.cos(player.aim) * aimReach;
     const wantLookZ = player.vy * 0.16 + Math.sin(player.aim) * aimReach;
     const lookK = dampFactor(6.5, dt);

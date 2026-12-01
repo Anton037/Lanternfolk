@@ -128,7 +128,7 @@ serialize lifecycle notifications. Failed activation includes the worker states 
 `tests/physical-audio.test.mjs` checks source-bank regions, finite faded physical bodies and the 48-entry cache bound; weather and wildlife must remain independent of the material recordings.
 The full audio health suite requires the synthesized bank to decode, then checks samples, tails, mixing, continuous
 fire and voice protection. Its cache includes the binary bank, so changing the bank invalidates previous results.
-Rebuild the synthesized bank with `python tools/build-audio-bank.py` (Python 3), then format `src/audio/source-bank.js`.
+Rebuild the combined bank with `python tools/build-audio-bank.py` (Python 3), which also writes the formatted clip offsets to `src/audio/source-bank.js`.
 
 Player geometry checks cover 1,344 combinations of weapon, body facing, aim and walking/banking/dash pose.
 The weapon bearing must stay connected and the muzzle must follow the independent aim. Material checks cover

@@ -289,7 +289,8 @@ export function targetAim(world, enemy) {
 export function assistAim(world, angle) {
   let player = world.player,
     bestAim = null,
-    bestErr = 0.22,
+    bestErr = Infinity,
+    bestDist = Infinity,
     range = world.stats.range + 2;
   for (let enemy of world.enemies) {
     if (enemy.dead || enemy.spawnT > 0.2 || enemy.ghost) continue;
@@ -299,11 +300,12 @@ export function assistAim(world, angle) {
     if (dist > range) continue;
     let err = Math.abs(angleDiff(angle, Math.atan2(dy, dx))),
       cone = Math.min(0.35, 0.12 + Math.atan2(enemy.r, dist));
-    if (err < cone && err < bestErr + (0.05 * dist) / range) {
+    if (err < Math.min(cone, 0.22 + (0.05 * dist) / range) && (err < bestErr || (err === bestErr && dist < bestDist))) {
       const aim = world.targetAim(enemy);
       if (aim != null) {
         bestAim = aim;
         bestErr = err;
+        bestDist = dist;
       }
     }
   }
@@ -377,6 +379,7 @@ export function fire(world, angle, echo = null) {
       blocked: mouth.blocked,
       a: angle,
       heavy,
+      lanternBeat: lantern && !heavy,
     },
     shoot = (dir, mul) => {
       if (world.pb.length >= MAX_PLAYER_BULLETS) return;

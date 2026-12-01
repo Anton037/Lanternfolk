@@ -409,7 +409,7 @@ body.device-desktop .act {
   #choose .card .cico .ico { width: 19px; height: 19px; }
   #choose .card b { font-size: 15.5px; }
   #choose .card .lv { padding: 2px 7px; font-size: 10px; }
-  #choose .card p { font-size: 13.5px; line-height: 1.2; margin-top: 1px; }
+  #choose .card .craft-effect { font-size: 13.5px; line-height: 1.2; margin-top: 1px; }
   #choose .card .delta, #choose .card .evo-hint {
     padding: 3px 6px;
     margin-top: 2px;

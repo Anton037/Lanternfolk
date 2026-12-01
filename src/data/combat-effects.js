@@ -109,6 +109,11 @@ export function enemyMuzzlePoint(enemy, angle, side) {
     height: height * scale,
   };
 }
+
+export function enemyShotHeight(shot) {
+  const launch = shot.launchHeight ?? BOSS_EFFECTS[shot.src]?.height ?? ENEMY_EFFECTS[shot.src]?.height ?? 0.85;
+  return 1.05 + (launch - 1.05) * Math.exp(-shot.age * 6);
+}
 export const BEAM_EFFECTS = {
   magma: { warning: "bwFlame" },
   laser: { warning: "bwLaser" },

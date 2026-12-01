@@ -221,11 +221,12 @@ export function consume(engine, events, listener) {
     engine.curDistFrac = hasPos ? Math.max(0, Math.min(1, dist / 28)) : 0;
     switch (ev.k) {
       case "shot":
-        engine.play(rlShotSfx(ev.w), ev.heavy ? { heavy: true } : undefined);
+        engine.play(rlShotSfx(ev.w), ev.heavy || ev.lanternBeat ? ev : undefined);
         break;
       case "dmg":
         if (!ev.burn) {
-          engine.play(ev.superCrit ? "superCrit" : ev.crit ? "crit" : "hit", {
+          const voice = ev.superCrit ? "superCrit" : ev.crit ? "crit" : ev.heavy ? "heavyHit" : "hit";
+          engine.play(voice, {
             type: ev.type,
             shield: !!ev.shield,
             w: ev.w,
@@ -418,13 +419,16 @@ export function consume(engine, events, listener) {
         engine.play("gadgetNo");
         break;
       case "ping":
-        if (ev.resist) engine.play("resist");
+        if (ev.resist || ev.shield) engine.play("resist");
         break;
       case "block":
         engine.play("block");
         break;
       case "guardBreak":
         engine.play("guardBreak");
+        break;
+      case "dashPractice":
+        engine.play("ready");
         break;
       case "guardUp":
         engine.play("guardUp");

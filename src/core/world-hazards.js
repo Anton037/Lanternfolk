@@ -436,6 +436,10 @@ function updateHazards(world, dt) {
 
     if (!hazard.done && hazard.t >= hazard.delay) {
       hazard.done = true;
+      if (hazard.kind === "dashPractice") {
+        world.emit("dashPractice", { x: hazard.x, y: hazard.y, r: hazard.r });
+        continue;
+      }
       if (hazard.kind === "starfall") {
         // Falling star impact: crush enemies for 65 * dmgMul and scatter 3–5 star-shards
         world.explode(hazard.x, hazard.y, hazard.r, hazard.dmg, {
@@ -550,7 +554,10 @@ function tickBiomeEvent(world, event, dt) {
     player = world.player;
   event.t += dt;
   if (event.id === "hotWind") {
-    world.addNova(2.0 * dt);
+    // Integrate a four-second furnace cycle. Each cycle still gives eight charge.
+    world.addNova(
+      2 * dt + (Math.sin((event.t * Math.PI) / 2) - Math.sin(((event.t - dt) * Math.PI) / 2)) / (Math.PI / 2),
+    );
   } else if (event.id === "sandstorm" && player.dashT > 0 && arena.devils) {
     for (const devil of arena.devils) {
       if ((devil.calmT || 0) <= 0 && Math.hypot(player.x - devil.x, player.y - devil.y) < devil.r + 1.8) {

@@ -952,6 +952,7 @@ const WebGL2Engine = class {
     } else if (mat.shader === "zoneTelegraph") {
       const mu = mat.uniforms;
       if (mu.uWarn) this._uniformLinear3(u.uWarn, mu.uWarn.value, prog, "uWarn");
+      this._u1i(prog, "uLane", mu.uLane?.value ?? 0);
     }
 
     if (inst) {

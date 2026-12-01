@@ -1,10 +1,10 @@
 // High-contrast enemy/boss danger telegraphs, persistent battle floor marks, spikes, pillars and enemy projectiles.
 
 import { Color } from "../engine/math.js";
-import { cylinder, discXZ, octahedron, torus, meshPart, mergeGeometries } from "../engine/geometry.js";
+import { cylinder, discXZ, octahedron, plane, ring, torus, meshPart, mergeGeometries } from "../engine/geometry.js";
 import { Material } from "../engine/scene.js";
 import { worldMaterial, emissiveMaterial, hexColor } from "./materials.js";
-import { attackSurface, BOSS_EFFECTS, ENEMY_EFFECTS } from "../data/combat-effects.js";
+import { attackSurface, BOSS_EFFECTS, enemyShotHeight } from "../data/combat-effects.js";
 import { clamp, TAU } from "../core/util.js";
 import { FINISH } from "./palette.js";
 
@@ -72,6 +72,8 @@ const DUST = {
 };
 
 const Z = { crack: 0, lavaCrack: 1, molten: 2, frost: 3, acid: 4, rift: 5, target: 6, burn: 7, glass: 8 };
+const BEAM_ZONE = { acid: Z.acid, rift: Z.rift, iceShot: Z.frost, magma: Z.molten, fireBellows: Z.burn, sun: Z.glass };
+const CUE = { friendly: 0, warning: 1, active: 2 };
 const M = { burn: 0, crack: 1, molten: 2, frost: 3, slime: 4, rift: 5 };
 const MARK_LIFE = [7, 6, 8, 5, 6, 5];
 
@@ -175,7 +177,7 @@ const MODELS = {
   }),
 };
 
-const MAX = { zone: 48, mark: 64, part: 140 };
+const MAX = { zone: 64, lane: 48, mark: 64, part: 140, shotRim: 360 };
 
 const SHOT_MODELS = new Set([
   "crystal",
@@ -226,22 +228,59 @@ export class AttackView {
     };
     return set;
   }
-  zones() {
-    if (!this.zonePool) {
-      this.zoneMat = new Material({
-        shader: "zoneTelegraph",
+  cuePool(geometry, max, lane) {
+    const mat = new Material({
+      shader: "zoneTelegraph",
+      transparent: true,
+      depthWrite: false,
+      doubleSide: true,
+      fog: false,
+      uniforms: { uWarn: { value: this.r.warnColor }, uLane: { value: lane ? 1 : 0 } },
+    });
+    const pool = new this.Pool(geometry, mat, max);
+    pool.mesh.renderOrder = 6;
+    this.r.scene.add(pool.mesh);
+    this.list.push(pool);
+    return pool;
+  }
+  lane(x, z, ex, ez, width, progress, state, look) {
+    const pool = (this.lanePool ??= this.cuePool(
+      plane()
+        .rotateX(-Math.PI / 2)
+        .translate(0.5, 0, 0),
+      MAX.lane,
+      true,
+    ));
+    pool.col(pool.seg(x, z, ex, ez, 0.055, width, 1), progress, state, look / 8);
+  }
+  warningLane(x, z, ex, ez, width, progress) {
+    this.lane(x, z, ex, ez, width, progress, CUE.warning, Z.target);
+  }
+  beamFloor(beam, ex, ez) {
+    const state = beam.live ? CUE.active : CUE.warning;
+    const progress = beam.live ? 1 : clamp(beam.t / Math.max(beam.warn, 1e-4), 0, 1);
+    this.lane(beam.x, beam.y, ex, ez, beam.w, progress, state, BEAM_ZONE[beam.skin] ?? Z.target);
+  }
+  shotRims() {
+    if (!this.shotRimPool) {
+      const geo = mergeGeometries([
+        meshPart(ring(0.56, 0.78, 4).rotateX(Math.PI / 2), 0xfff0d4),
+        meshPart(ring(0.78, 1, 4).rotateX(Math.PI / 2), 0x18111a),
+      ]);
+      const mat = emissiveMaterial({
+        vertexColors: true,
         transparent: true,
-        depthWrite: false,
         doubleSide: true,
+        opacity: 0.92,
         fog: false,
-        uniforms: { uWarn: { value: new Color(FINISH.vermilion) } },
       });
-      this.zonePool = new this.Pool(discXZ(1, 36), this.zoneMat, MAX.zone);
-      this.zonePool.mesh.renderOrder = 2;
-      this.r.scene.add(this.zonePool.mesh);
-      this.list.push(this.zonePool);
+      const pool = new this.Pool(geo, mat, MAX.shotRim);
+      pool.mesh.renderOrder = 9;
+      this.r.scene.add(pool.mesh);
+      this.list.push(pool);
+      this.shotRimPool = pool;
     }
-    return this.zonePool;
+    return this.shotRimPool;
   }
   markPool() {
     if (!this._markPool) {
@@ -425,11 +464,9 @@ export class AttackView {
   drawZones(dt, world) {
     const r = this.r;
     const time = r.time;
-    const warn = r.warnColor;
     const biome = world.arena ? world.arena.biome.id : this.biomeId();
-    if (!world.hazards.length) return;
-    const pool = this.zones();
-    this.zoneMat.uniforms.uWarn.value.copy(warn);
+    if (!world.hazards.length && !world.burnPools?.length) return;
+    const pool = (this.zonePool ??= this.cuePool(discXZ(1, 48), MAX.zone, false));
     for (const hazard of world.hazards) {
       if (hazard.done) continue;
       const k = clamp(hazard.t / (hazard.delay || 1), 0, 1);
@@ -442,13 +479,19 @@ export class AttackView {
         this.zoneDetail(hazard, Z.rift, k, seed, dt, time, biome);
         continue;
       }
-      const look = lookOf(hazard.kind, hazard.src, biome, hazard.chill);
+      const practice = hazard.kind === "dashPractice";
+      const look = practice ? Z.target : lookOf(hazard.kind, hazard.src, biome, hazard.chill);
       let seed = this.seeds.get(hazard);
       if (seed == null) this.seeds.set(hazard, (seed = Math.random()));
       r.shadows.y(x, 0.03, z, 0, rr * 2.4);
       const idx = pool.y(x, 0.045, z, 0, rr);
-      if (idx >= 0) pool.col(idx, k, seed, look / 8);
+      const dangerous = hazard.dmg > 0 && !hazard.friendly && hazard.kind !== "starfall";
+      const state = practice || dangerous ? CUE.warning : CUE.friendly;
+      pool.col(idx, k, state, look / 8);
       this.zoneDetail(hazard, look, k, seed, dt, time, biome);
+    }
+    for (const fire of world.burnPools || []) {
+      if (fire.hostile && fire.life > 0) pool.col(pool.y(fire.x, 0.047, fire.y, 0, fire.r), 1, CUE.active, Z.burn / 8);
     }
   }
   zoneDetail(hazard, look, k, seed, dt, time, biome) {
@@ -459,20 +502,20 @@ export class AttackView {
     const q = this.quality;
 
     if (hazard.kind === "tether") {
-      const tx = hazard.tx ?? hazard.sx ?? x;
-      const tz = hazard.ty ?? hazard.sy ?? z;
+      const { ax, ay, bx, by } = hazard;
+      this.lane(ax, ay, bx, by, 1.1, 1, CUE.active, Z.rift);
       const pulse = 0.75 + Math.sin(time * 14 + seed * TAU) * 0.25;
       const w = 0.09 + 0.05 * k;
-      r.beams.colC(r.beams.seg(x, z, tx, tz, 0.72, w * 1.6, w * 0.7), RIFT, 0.55 + k * 0.35);
-      r.beams.colC(r.beams.seg(x, z, tx, tz, 0.74, w * 0.65, w * 0.45), WHITE, 0.75 * pulse);
-      r.ringPool.colC(r.ringPool.y(x, 0.08, z, time * 2.5, 0.65 + 0.15 * pulse), RIFT, 0.62);
-      r.ringPool.colC(r.ringPool.y(tx, 0.08, tz, -time * 2.5, 0.65 + 0.15 * pulse), RIFT_PINK, 0.62);
+      r.beams.colC(r.beams.seg(ax, ay, bx, by, 0.72, w * 1.6, w * 0.7), RIFT, 0.55 + k * 0.35);
+      r.beams.colC(r.beams.seg(ax, ay, bx, by, 0.74, w * 0.65, w * 0.45), WHITE, 0.75 * pulse);
+      r.ringPool.colC(r.ringPool.y(ax, 0.08, ay, time * 2.5, 0.65 + 0.15 * pulse), RIFT, 0.62);
+      r.ringPool.colC(r.ringPool.y(bx, 0.08, by, -time * 2.5, 0.65 + 0.15 * pulse), RIFT_PINK, 0.62);
       if (Math.random() < dt * q * (10 + 14 * k)) {
         const f = Math.random();
         r.emit(
-          x + (tx - x) * f,
+          ax + (bx - ax) * f,
           0.72,
-          z + (tz - z) * f,
+          ay + (by - ay) * f,
           0,
           0.9,
           0,
@@ -936,10 +979,20 @@ export class AttackView {
     const basis = r.B;
     for (const shot of world.eb) {
       if (shot.life <= 0) continue;
-      const launch = shot.launchHeight ?? BOSS_EFFECTS[shot.src]?.height ?? ENEMY_EFFECTS[shot.src]?.height ?? 0.85;
-      const h = 1.05 + (launch - 1.05) * Math.exp(-shot.age * 6);
+      const h = enemyShotHeight(shot);
       const kind = shot.kind;
       const color = shot.frost ? FROST_SHOT : SHOT[kind] || SHOT.orb;
+      const rim = this.shotRims();
+      rim.colC(
+        rim.bb(
+          shot.x + basis.fx * 0.06,
+          h + basis.fy * 0.06,
+          shot.y + basis.fz * 0.06,
+          Math.max(0.18, shot.r * 1.06),
+          basis,
+        ),
+        WHITE,
+      );
       const angle = Math.atan2(shot.vy, shot.vx);
       const ca = Math.cos(angle),
         sa = Math.sin(angle);

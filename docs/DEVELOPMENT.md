@@ -28,7 +28,7 @@ perimeter architecture, corner landmarks, sculpted cover, exterior dioramas, art
 enemies with 3D variant/elite attachments, 6 multi-phase bosses and combat VFX are assembled in `src/render/` on top
 of `src/engine/` and respect the existing simulation footprints.
 
-The 25-clip synthesized sample bank and its clip offsets are generated with
+The sound bank combines 25 synthesized clips with four CC0 recordings from `tools/audio-sources/`. The bank and its clip offsets are generated with
 `python tools/build-audio-bank.py` using Python 3. `src/audio/score.js` defines the cozy title theme and six distinct
 per-biome fight/boss musical arrangements plus `scoreScaleMidi`, `src/audio/physical-voices.js` and `src/audio/sound.js`
 define 6-biome tactile surface foley, enemy/construct material voices and scale-keyed UI and reward chimes, and

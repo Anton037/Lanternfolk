@@ -1,4 +1,4 @@
-Riftline contains third-party fonts. Their copyright notices and licenses follow.
+Riftline includes third-party fonts and sound recordings.
 
 ===============================================================================
 fonts/baskervville-latin-400-normal.woff2, from @fontsource/baskervville 5.3.0.
@@ -6,3 +6,8 @@ License and copyright are in fonts/Baskervville-OFL.txt.
 
 fonts/instrument-sans-latin-*.woff2, from @fontsource/instrument-sans 5.3.0.
 License and copyright are in fonts/Instrument-Sans-OFL.txt.
+
+===============================================================================
+Selected impact recordings by Kenney, edited and included in audio/physical-bank.wav.
+Source pack: https://kenney.nl/assets/impact-sounds
+License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).

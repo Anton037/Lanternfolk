@@ -437,6 +437,19 @@ const World = class {
         boss === "sandDragon"
           ? []
           : planWave(this.rng, wave, this.tm, !!boss, this.event ? waveEvents[this.event].plan : {});
+      if (wave > 1 && wave <= 26 && wave % 5 === 1) {
+        const local = RL_BIOME_INFO[biome.id]?.introEnemies;
+        const opener = this.plan[0]?.members;
+        if (local && opener?.length && !opener.some((member) => local.includes(member.type))) {
+          for (const group of this.plan.slice(1)) {
+            const index = group.members.findIndex((member) => !member.elite && local.includes(member.type));
+            if (index < 0) continue;
+            const last = opener.length - 1;
+            [opener[last], group.members[index]] = [group.members[index], opener[last]];
+            break;
+          }
+        }
+      }
       this.planIdx = 0;
       this.planTotal = this.plan.reduce((sum, group) => sum + group.members.length, 0);
       this.groupT = wave === 1 ? 1.1 : 0.85;

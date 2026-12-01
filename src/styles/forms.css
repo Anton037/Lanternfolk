@@ -38,3 +38,15 @@ input[type=range]::-moz-range-thumb {
   border: 1.5px solid rgba(223, 186, 106, 0.28);
   border-radius: 10px;
 }
+
+#saveFile { max-width: 100%; font: inherit; color: inherit; }
+#saveFile::file-selector-button {
+  padding: 0.5em 0.8em;
+  margin-inline-end: 0.6em;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--card-top, #29231e);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}

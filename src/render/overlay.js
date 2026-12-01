@@ -1,6 +1,7 @@
 // 2D overlay canvas (Overlay): health bars, off-screen indicators, hints and callouts.
 
 import { enemyDefs, bossDefs } from "../data/enemies.js";
+import { enemyShotHeight } from "../data/combat-effects.js";
 import { clamp } from "../core/util.js";
 import { touchInput } from "../ui/input.js";
 
@@ -151,6 +152,7 @@ const healthBarTypes = {
       this._isClean = false;
       this._lastFont = "";
       this._pips = [];
+      this._shotPixels = [];
       this._heroScreen = { x: 0, y: 0 };
       this.hurts = [];
       this.callouts = [];
@@ -237,7 +239,7 @@ const healthBarTypes = {
       }
       if (this.hurts.length > 0) return true;
       if (this.callouts.length > 0 && world.boss) return true;
-      if (opts.hints) return true;
+      if (opts.hint) return true;
       if (
         input &&
         ((input.fixedMove && !input.move?.active && touchInput) || input.move?.active || input.aim?.active)
@@ -444,6 +446,14 @@ const healthBarTypes = {
       }
       const placedNums = this._placedNums || (this._placedNums = []);
       placedNums.length = 0;
+      const shotPixels = this._shotPixels;
+      shotPixels.length = 0;
+      if (heroScreen && renderer.nums.length) {
+        for (const shot of world.eb) {
+          if (shot.life <= 0 || (shot.x - player.x) ** 2 + (shot.y - player.y) ** 2 > 64) continue;
+          if (renderer.project(shot.x, enemyShotHeight(shot), shot.y, pos).vis) shotPixels.push(pos.x, pos.y);
+        }
+      }
       ctx.lineJoin = "round";
       for (let num of renderer.nums) {
         if (num.life <= 0 || !renderer.project(num.x, num.y, num.z, pos).vis) continue;
@@ -485,6 +495,12 @@ const healthBarTypes = {
         // Fixed 4-tier base font sizes prevent per-frame glyph-atlas re-rasterization on mobile Safari/Android
         this.setFont(`700 ${basePx}px "Instrument Sans", system-ui, sans-serif`);
         let text = String(Math.max(1, Math.round(num.v))) + (num.superCrit ? "\u2605" : num.crit ? "!" : "");
+        for (let i = 0; i < shotPixels.length; i += 2) {
+          if (Math.abs(shotPixels[i] - nx) < 20 && Math.abs(shotPixels[i + 1] - ny) < 14) {
+            alpha *= 0.24;
+            break;
+          }
+        }
         ctx.globalAlpha = alpha;
         ctx.lineWidth = num.superCrit ? 5 : num.crit ? 4.4 : 3.8;
         ctx.strokeStyle = num.superCrit
@@ -731,18 +747,19 @@ const healthBarTypes = {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      if (opts.hints) {
+      if (opts.hint) {
         this.setFont('700 13.5px "Instrument Sans", system-ui, sans-serif');
         ctx.textAlign = "center";
         ctx.lineJoin = "round";
         ctx.lineWidth = 4;
         ctx.strokeStyle = "rgba(18, 12, 8, 0.88)";
         ctx.fillStyle = "rgba(255, 240, 214, 0.92)";
-        let y = this.h - (opts.safe ? opts.safe.b : 0) - 58;
-        ctx.strokeText("DRAG HERE TO MOVE", this.w * 0.25, y);
-        ctx.fillText("DRAG HERE TO MOVE", this.w * 0.25, y);
-        ctx.strokeText("DRAG HERE TO AIM + FIRE", this.w * 0.75, y);
-        ctx.fillText("DRAG HERE TO AIM + FIRE", this.w * 0.75, y);
+        const move = opts.hint === "move";
+        const text = move ? "MOVE" : "AIM + FIRE";
+        const x = this.w * (move ? 0.25 : 0.75);
+        const y = this.h - (opts.safe?.b ?? 0) - 58;
+        ctx.strokeText(text, x, y);
+        ctx.fillText(text, x, y);
       }
     }
   },

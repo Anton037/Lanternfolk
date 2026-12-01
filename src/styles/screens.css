@@ -638,6 +638,7 @@ input[type=range]::-moz-range-thumb {
   color: #e8dec8;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
 }
+.card > span { min-width: 0; max-width: 100%; }
 .card .lv {
   display: inline-flex;
   align-items: center;
@@ -650,18 +651,22 @@ input[type=range]::-moz-range-thumb {
   color: var(--pill-ink);
   font: 800 11px/1 var(--display);
   letter-spacing: 0.10em;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  max-width: 100%;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
 }
-.card p {
+.card .craft-effect {
+  display: block;
   margin: 5px 0 0;
-  color: #c2b49e;
+  color: #efe3cc;
   font-size: 15px;
+  font-weight: 600;
   line-height: 1.4;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.50);
 }
 .card .delta {
-  display: inline-block;
+  display: block;
   width: 100%;
   margin-top: 8px;
   padding: 5px 10px;
@@ -673,7 +678,7 @@ input[type=range]::-moz-range-thumb {
   letter-spacing: 0.03em;
 }
 .card .evo-hint {
-  display: inline-block;
+  display: block;
   width: 100%;
   margin-top: 5px;
   padding: 4px 10px;
@@ -684,6 +689,7 @@ input[type=range]::-moz-range-thumb {
   font: 600 12px/1.28 var(--display);
   letter-spacing: 0.04em;
 }
+.card .evo-name { color: #e7d2f7; font-weight: 800; }
 
 /* Tier 1 — Common: Warm Limestone & Pewter */
 .card.r1 {
@@ -978,6 +984,13 @@ button.bi.sel {
   font: 600 13px/1 var(--display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+#overCounter {
+  max-width: 58ch;
+  justify-self: center;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
 }
 .payout {
   padding: 10px 14px;

@@ -48,7 +48,6 @@ export function renderHome(ui) {
   ui.updatePlayState();
   getById("recBadge").hidden = !ui.g.claimable().length;
   getById("newsBadge").hidden = !!save.seen["news_" + GAME_VERSION];
-  // 3.26.0: a dot on the Rifts page until today's Rift has been played (3.58.0: and this week's)
   let stats = save.stats;
   getById("bestLine").hidden = !stats.runs;
   if (stats.runs) {
@@ -132,24 +131,23 @@ export function renderThreat(ui) {
 }
 
 export function updatePlayState(ui) {
-  let save = ui.save,
-    id = weaponOrder[ui.viewWeapon],
-    graphicsReady = ui.g.graphicsReady,
-    playable = graphicsReady && !!save.weapons[id] && ui.viewThreat <= save.threatMax,
-    btn = getById("playBtn");
+  const { save } = ui;
+  const graphicsReady = ui.g.graphicsReady;
+  const previewLocked = !save.weapons[weaponOrder[ui.viewWeapon]] || ui.viewThreat > save.threatMax;
+  const btn = getById("playBtn");
   getById("continueBtn").disabled = !graphicsReady;
-  btn.disabled = !playable;
-  btn.textContent = !ui.g.renderer
+  btn.disabled = !graphicsReady;
+  const label = !ui.g.renderer
     ? "3D UNAVAILABLE"
     : !graphicsReady
       ? "WAITING FOR GRAPHICS…"
-      : playable
-        ? save.run
-          ? "NEW RUN"
-          : "PLAY"
-        : save.weapons[id]
-          ? "TRIAL LOCKED"
-          : "WEAPON LOCKED";
+      : save.run
+        ? "NEW RUN"
+        : "PLAY";
+  getById("playLabel").textContent = label;
+  const loadout = getById("playLoadout");
+  loadout.hidden = !graphicsReady || !previewLocked;
+  if (!loadout.hidden) loadout.textContent = `${weaponDefs[save.weapon].name} · ${threatLevels[save.threat].name}`;
 }
 
 export function stepWeapon(ui, dir) {
