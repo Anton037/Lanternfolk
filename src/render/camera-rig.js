@@ -33,6 +33,7 @@ export function camDistance(renderer) {
 
 export function updateCamera(renderer, dt, world, menu, home) {
   const cam = renderer.camera;
+  const motion = renderer.motion ?? 1;
   const tilt = renderer.w < renderer.h ? 1.02 : 0.95;
 
   // Contextual zoom modulation: +12% for Guardian boss fights, -5% for wave-clear/choose, -3% Fire Burst/phase punch
@@ -43,19 +44,19 @@ export function updateCamera(renderer, dt, world, menu, home) {
       : world?.state === "cleared" || world?.state === "choose" || world?.state === "anvil"
         ? 0.95
         : 1;
-  if (renderer.motion === 0) {
+  if (motion === 0) {
     renderer.shake = 0;
     renderer.kick = 0;
     renderer._zoomPunch = 0;
   }
   renderer._ctxZoom += (targetCtxZoom - renderer._ctxZoom) * dampFactor(2.4, dt);
   renderer._zoomPunch += (0 - renderer._zoomPunch) * dampFactor(5.5, dt);
-  renderer.camContextZoom = renderer._ctxZoom + renderer._zoomPunch * renderer.motion;
+  renderer.camContextZoom = renderer._ctxZoom + renderer._zoomPunch * motion;
   if (renderer.biomeFadeT > 0) renderer.biomeFadeT = Math.max(0, renderer.biomeFadeT - dt);
 
   const dist = renderer.camDistance();
   if (menu) {
-    renderer.menuA += dt * 0.14 * renderer.motion;
+    renderer.menuA += dt * 0.14 * motion;
     const radius = 16.5 * renderer.zoom;
     const height = 11.2 * renderer.zoom;
     cam.position.set(Math.sin(renderer.menuA) * radius, height, Math.cos(renderer.menuA) * radius);
@@ -82,7 +83,7 @@ export function updateCamera(renderer, dt, world, menu, home) {
       renderer._portalGlideT = Math.max(0, renderer._portalGlideT - dt);
       damp = dampFactor(18, dt);
     }
-    if (renderer.focus && renderer.motion) {
+    if (renderer.focus && motion) {
       const k = clamp(renderer.focusK || 0, 0, 1);
       const blend = k < 0.3 ? smoothstep(k / 0.3) : k > 0.75 ? smoothstep((1 - k) / 0.25) : 1;
       tx += (clamp(renderer.focus.x, -arena.W + 2.5, arena.W - 2.5) - tx) * blend;
@@ -91,14 +92,14 @@ export function updateCamera(renderer, dt, world, menu, home) {
     }
     renderer.camX += (tx - renderer.camX) * damp;
     renderer.camZ += (tz - renderer.camZ) * damp;
-    const amp = renderer.shake * renderer.shake * 0.28 * renderer.motion;
+    const amp = renderer.shake * renderer.shake * 0.28 * motion;
     const st = renderer.time * 42;
     const shakeX =
       (Math.sin(st * 1.13) * 0.65 + Math.cos(st * 2.17) * 0.35) * amp -
-      Math.cos(renderer.kickA) * renderer.kick * 0.35 * renderer.motion;
+      Math.cos(renderer.kickA) * renderer.kick * 0.35 * motion;
     const shakeZ =
       (Math.cos(st * 1.37) * 0.65 + Math.sin(st * 1.91) * 0.35) * amp -
-      Math.sin(renderer.kickA) * renderer.kick * 0.35 * renderer.motion;
+      Math.sin(renderer.kickA) * renderer.kick * 0.35 * motion;
     cam.position.set(renderer.camX + shakeX, Math.sin(tilt) * dist, renderer.camZ + Math.cos(tilt) * dist + shakeZ);
     cam.lookAt(renderer.camX + shakeX, 0, renderer.camZ + shakeZ - 0.85);
   }
