@@ -844,6 +844,7 @@ export function hazard(world, opts) {
     shootable: !!opts.shootable,
     mine: !!opts.mine,
     crucibleBomb: !!opts.crucibleBomb,
+    slag: !!opts.slag,
     ownerId: opts.ownerId ?? null,
     hitR: opts.hitR ?? 0,
     ax: opts.ax,

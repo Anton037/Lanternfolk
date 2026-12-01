@@ -506,6 +506,36 @@ test("a short phone can start with its equipped weapon while previewing locked g
   assert.deepEqual(errors, []);
 });
 
+test("keyboard users can navigate the Journal and reach the save file picker", { timeout }, async (t) => {
+  const { page, press, errors } = await openGame(t, "desktop");
+  await press('[data-go="records"]');
+  await page.locator("#recMilestonesTab").focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.locator("#recChronicleTab").getAttribute("aria-selected"), "true");
+  await page.locator("#recChroniclePane").waitFor({ state: "visible" });
+  await page.keyboard.press("End");
+  await page.locator("#codexList .codex-card").first().waitFor({ state: "visible" });
+  assert.equal(await page.locator("#codexList p").filter({ hasText: /\S/ }).count(), 6);
+  await page.keyboard.press("Escape");
+
+  await press('[data-go="settings"]');
+  await page.locator("#restoreBtn").focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Restore");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "saveFile");
+  await page.locator("#saveFile").setInputFiles({
+    name: "riftline-test.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"game":"riftline","v":1}'),
+  });
+  await page.waitForFunction(() => document.getElementById("saveImport").value.includes("riftline"));
+  await page.keyboard.press("Escape");
+  await page.locator("#dialog").waitFor({ state: "hidden" });
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "restoreBtn");
+  assert.deepEqual(errors, []);
+});
+
 test("the focused menu keeps workshop upgrades and milestone rewards working", { timeout }, async (t) => {
   // Start this flow outside the browser process used by the preceding offline and audio tests.
   const { page, press, errors } = await openGame(t, false, { isolatedBrowser: true });

@@ -39,7 +39,7 @@ function rlRenderHistory(history) {
                       : "";
   el.innerHTML = history
     .map((run) => {
-      const icon = run.outcome === "win" ? "trophy" : run.outcome === "quit" ? "close" : "skull",
+      const icon = run.outcome === "win" ? "trophy" : run.outcome === "quit" ? "close" : "snuffedLantern",
         killer = run.outcome === "dead" ? killerName(run.killer) : "";
       const meta = [
         threatLevels[run.threat]?.name || "Normal",
@@ -76,6 +76,16 @@ export function renderRecords(ui) {
   getById("recChroniclePane").hidden = tab !== "chronicle";
   getById("recCodexPane").hidden = tab !== "codex";
 
+  if (tab === "codex") {
+    ui.renderCodex();
+  } else if (tab === "chronicle") {
+    renderChronicle(save, stats);
+  } else {
+    renderMilestones(ui, save);
+  }
+}
+
+function renderChronicle(save, stats) {
   let bossKills = Object.values(stats.bosses).reduce((sum, count) => sum + count, 0),
     cells = [
       ["Runs", stats.runs],
@@ -95,6 +105,14 @@ export function renderRecords(ui) {
     )
     .join("");
 
+  try {
+    rlRenderHistory(save.history);
+  } catch (err) {
+    logError("history", err);
+  }
+}
+
+function renderMilestones(ui, save) {
   const readyIds = ui.g.claimable(),
     readySet = new Set(readyIds),
     totalReadyReward = readyIds.reduce((sum, id) => sum + (milestones.find((m) => m.id === id)?.reward || 0), 0),
@@ -121,15 +139,6 @@ export function renderRecords(ui) {
     })
     .join("");
   for (let btn of list.querySelectorAll("[data-claim]")) ui.click(btn, () => ui.claim(btn.dataset.claim));
-  // recent runs list under the lifetime stats
-  try {
-    rlRenderHistory(ui.save.history);
-  } catch (err) {
-    logError("history", err);
-  }
-  if (tab === "codex") {
-    ui.renderCodex();
-  }
 }
 
 export function renderCodex(ui) {

@@ -11,6 +11,22 @@ const { updateEnemy, updateBoss } = await import("../src/core/boss-ai.js");
 const { computeStats, buildStatRows } = await import("../src/core/stats.js");
 const world = () => new World({ seed: 42, weapon: "lanternGun", threat: 0, ws: {} });
 
+test("old shards approach the player at a bounded speed and can be collected", () => {
+  const w = world();
+  const p = w.player;
+  const shard = w.mkPickup("shard", p.x + 2.5, p.y, 5);
+  Object.assign(shard, { t: 90, vx: 0, vy: 0, pull: true });
+  w.pickups = [shard];
+  for (let i = 0; i < 30 && !shard.dead; i++) {
+    const distance = Math.abs(p.x - shard.x);
+    w.updatePickups(1 / 60);
+    assert.ok(distance - Math.abs(p.x - shard.x) < 0.7);
+    assert.ok(shard.x >= p.x, "a shard should not jump across the Keeper");
+  }
+  assert.equal(shard.dead, true);
+  assert.equal(w.shards, 5);
+});
+
 test("burst openers fire once, and portal volleys stay at their launch mouth", () => {
   for (const id of ["mossQueen", "starHeart"]) {
     const w = world();

@@ -31,6 +31,7 @@ const times = {
   glacier: 1.2,
   iceshards: 1.7,
   cross: 1.5,
+  barrage: 1.4,
   bellCage: 1.6,
   whiteout: 1.6,
   plague: 1.8,
@@ -72,6 +73,7 @@ specs.push(
   { kind: "boss", boss: "starHeart", biome: "starHall", attack: "spiral", time: 1.8, close: true },
   { kind: "boss", boss: "sandDragon", biome: "sunDunes", attack: "shards", time: 1.3, close: true },
   { kind: "boss", boss: "emberKing", biome: "emberHill", attack: "barrage", time: 1.15, close: true },
+  { kind: "boss", boss: "emberKing", biome: "emberHill", attack: "barrage", time: 0.66, close: true, stage: "windup" },
   { kind: "boss", boss: "emberKing", biome: "emberHill", attack: "rain", time: 0.85, close: true },
 );
 const browser = await chromium.launch(launchOptions());
@@ -120,7 +122,7 @@ try {
         s.boss === filter ||
         s.weapon === filter ||
         `${s.boss}-${s.attack}` === filter ||
-        (filter === "phone-review" && (s.kind === "weapon" || s.enraged || s.kind === "trap" || s.kind === "beam")),
+        (filter === "phone-review" && (s.kind === "weapon" || s.enraged || s.kind === "beam")),
     );
   assert.ok(selected.length, `Unknown combat filter: ${filter}`);
   for (const spec of selected) {
@@ -181,7 +183,7 @@ try {
           spin: 0.2,
           spawnT: 0,
           enraged: spec.enraged,
-          phaseN: spec.phase || (spec.enraged ? 3 : 1),
+          phaseN: spec.phase ?? (spec.enraged ? (spec.boss === "starHeart" ? 3 : 2) : 1),
         });
         b.hp = b.maxHp * (spec.phase === 2 ? 0.55 : spec.enraged ? 0.25 : 0.9);
         b.shieldT = 0;
@@ -215,6 +217,8 @@ try {
           w.fire(w.player.aim);
         }
         for (let frame = 0; frame < frames; frame++) {
+          if (spec.extra === "stream" && frame % 4 === 0) w.fire(w.player.aim);
+          w.step(1 / 60, input);
           for (const shot of w.eb) if (shot.src === spec.boss) seenShots.add(shot.kind);
           for (const e of w.fx) seenEvents.add(e.k);
           r.consume(w.fx, w, T.store.data.settings);
@@ -242,6 +246,8 @@ try {
         ...spec,
         shots: [...seenShots],
         events: [...seenEvents],
+        elapsed: w.time - 8,
+        liveBeams: w.beams.filter((beam) => beam.live).length,
         calls: r.renderer.info.render.calls,
         triangles: r.renderer.info.render.triangles,
         arcSegments: r.weaponView.segmentsPool?.n || 0,
@@ -254,6 +260,8 @@ try {
     assert.deepEqual(errors, [], JSON.stringify(spec));
     assert.equal(row.errors, 0, JSON.stringify(spec));
     assert.equal(row.shadows, true);
+    assert.ok(Math.abs(row.elapsed - spec.time) <= 1 / 60, "Capture must advance the world to the requested time");
+    if (spec.kind === "beam") assert.ok(row.liveBeams > 0, `${spec.skin}: capture missed the live beam`);
     if (spec.kind === "boss" && spec.enraged)
       assert.equal(row.bossColor, BOSS_EFFECTS[spec.boss].accent, `${spec.boss}: enrage must keep its own palette`);
     if (spec.kind === "boss")
@@ -263,7 +271,7 @@ try {
     if (spec.kind === "weapon" && spec.weapon === "fireBellows") assert.ok(row.flameRibbons > 0);
     const name =
       spec.kind === "boss"
-        ? `${spec.boss}-${spec.attack}${spec.close ? "-close" : ""}`
+        ? `${spec.boss}-${spec.attack}${spec.close ? "-close" : ""}${spec.stage ? "-" + spec.stage : ""}`
         : spec.kind === "weapon"
           ? `${spec.weapon}-${spec.extra || "flight"}`
           : `${spec.kind}-${spec.skin}-${spec.phase || "live"}`;

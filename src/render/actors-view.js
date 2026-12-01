@@ -84,7 +84,7 @@ export function drawMenuPlayer(renderer, dt) {
   const menuWorldAngle = -renderer.time * 0.32;
   hero.base.rotation.set(0, -menuWorldAngle, 0);
   hero.aimAt(menuWorldAngle, dt, true);
-  hero.updateExpression?.(renderer.time, dt, false, false, 0, false);
+  hero.updateDetails(renderer.time, dt, false, false, 0, false);
   renderer.corpses.length = 0;
   for (const mat of hero.mats) mat.emissive.setScalar(0);
   renderer.shadows.y(0, 0.025, 0, 0, 2.2);
@@ -219,7 +219,7 @@ export function drawWorld(renderer, dt, world) {
     }
     // Re-sync turret attachment point after lean/bank update (preserving smooth aimYaw damping)
     hero.aimAt(aimWorld, 0);
-    hero.updateExpression?.(
+    hero.updateDetails(
       time,
       dt,
       !!player.firing,

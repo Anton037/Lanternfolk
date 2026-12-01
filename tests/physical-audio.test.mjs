@@ -8,6 +8,8 @@ import { PhysicalVoices, physicalProfile } from "../src/audio/physical-voices.js
 import { PLACE_IDS, SCAPE } from "../src/audio/place.js";
 import { rlSoundCatalog } from "./support/offline-audio.mjs";
 import { SOURCE_CLIPS } from "../src/audio/source-bank.js";
+import { setState } from "../src/audio/beds.js";
+const { waveEvents } = await import("../src/core/waves.js");
 const ctx = {
   sampleRate: 22050,
   createBuffer(ch, n, sr) {
@@ -20,6 +22,27 @@ test("the audio verification catalog gives each sound a unique name", () => {
   const names = rlSoundCatalog().map(({ name }) => name);
   assert.ok(names.length > 0);
   assert.equal(new Set(names).size, names.length);
+  assert.deepEqual(
+    names.filter((name) => name.startsWith("event:")).sort(),
+    Object.keys(waveEvents)
+      .map((id) => "event:" + id)
+      .sort(),
+  );
+});
+
+test("live biome wave events select their ambient beds and restart the accent clock on transitions", () => {
+  const engine = { ctx: { currentTime: 10 }, beds: {}, _syncMuffle() {} };
+  for (const { id, biome } of Object.values(waveEvents)) {
+    if (!biome) continue;
+    setState(engine, 0, id);
+    assert.equal(engine.amb, id);
+    assert.equal(engine.accentT, engine.ctx.currentTime + 1.2);
+    engine.ctx.currentTime++;
+    setState(engine, 0, id);
+    assert.equal(engine.accentT, engine.ctx.currentTime + 0.2);
+  }
+  setState(engine, null, null);
+  assert.equal(engine.amb, null);
 });
 
 test("recorded source regions fit the shipped PCM bank and contain real signal", () => {

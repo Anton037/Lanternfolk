@@ -1,8 +1,8 @@
 // Render production sound voices in an OfflineAudioContext for verification.
 import { SoundEngine } from "../../src/audio/sound.js";
 import {
-  AMBIENCE_LEVEL,
   BEAM_VOICE,
+  EVENT_AMBIENCE,
   RL_DEATH_FAMILY,
   RL_SFX_VOICES,
   ROOM_TONE_LEVEL,
@@ -193,9 +193,8 @@ export function rlSoundCatalog() {
   add("land:crust", { id: "land", arg: { ground: "crust" } });
   ids(["sparkCourtyard", "sparkShelf", "sparkMarsh", "sparkCore", "sparkCaldera", "sparkFlats"]);
   ids(["bcCage", "bcLock", "bcShatter", "bcHatch", "bcBurst", "bcImplode"]);
-  for (const id of ["goldCart", "starfall", "festival", "aurora", "nectar", "starPaths", "hotWind", "sandstorm"])
-    ids(["event"], id);
-  for (const bed of ["hum", ...Object.keys(AMBIENCE_LEVEL)]) add("bed:" + bed, { bed, stopAt: 1.1, stopRel: 0.1 });
+  for (const id of ["goldCart", "starfall", ...Object.keys(EVENT_AMBIENCE)]) ids(["event"], id);
+  for (const bed of ["hum", ...Object.keys(EVENT_AMBIENCE)]) add("bed:" + bed, { bed, stopAt: 1.1, stopRel: 0.1 });
   for (const biome of Object.keys(ROOM_TONE_LEVEL)) add("tone:" + biome, { tone: biome, stopAt: 1.0, fade: 0.25 });
   for (const biome of scoreBiomes)
     for (const music of ["fight", "boss"]) add(`music:${biome}:${music}`, { music, biome });

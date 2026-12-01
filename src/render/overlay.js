@@ -122,9 +122,10 @@ const healthBarTypes = {
       bellCage: "BELL CAGE",
     },
     emberKing: {
+      barrage: "MOLTEN TRENCH",
       charge: "FORGE CHARGE",
       ring: "LAVA QUAKE",
-      summon: "FORGE HELPERS",
+      summon: "FORGE BOMBS",
       rain: "FALLING FIRE",
       trench: "FIRE LINE",
       crucible: "FORGE SLAM",

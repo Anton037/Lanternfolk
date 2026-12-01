@@ -1,12 +1,4 @@
-import {
-  AMBIENCE_LEVEL,
-  BED_ATTACK,
-  EVENT_BEDS,
-  BED_RELEASE,
-  ROOM_TONE_LEVEL,
-  ROOM_TONE_RECIPES,
-  EVENT_ACCENTS,
-} from "./sound-data.js";
+import { EVENT_AMBIENCE, ROOM_TONE_LEVEL, ROOM_TONE_RECIPES } from "./sound-data.js";
 import { setNaturalWave } from "./physical-voices.js";
 import { holdParam, stopSources } from "./audio-effects.js";
 import { scoreOrigin, musicTrack, scoreBed } from "./score.js";
@@ -19,7 +11,9 @@ export function setState(engine, speed, ambience, state) {
   if (!engine.ctx) return;
   engine.liveT = engine.ctx.currentTime;
   engine.speed = speed;
-  engine.amb = AMBIENCE_LEVEL[ambience] ? ambience : null;
+  const event = Object.hasOwn(EVENT_AMBIENCE, ambience) ? ambience : null;
+  if (event !== engine.amb) engine.accentT = engine.ctx.currentTime + 1.2;
+  engine.amb = event;
   engine._syncMuffle();
   let hum = engine.beds.hum;
   if (hum && speed != null && Math.abs(speed - (engine._humSpeed ?? -1)) > 0.018) {
@@ -34,14 +28,15 @@ export function setState(engine, speed, ambience, state) {
 /* Beds are the quiet loops: the lantern-craft hum and the biome event ambience. */
 export function startBed(engine, name) {
   if (engine.beds[name]) return;
+  const event = EVENT_AMBIENCE[name];
   let ctx = engine.ctx,
     now = ctx.currentTime,
     gain = ctx.createGain(),
     nodes = [],
     parts = {},
-    level = name === "hum" ? 0.02 : AMBIENCE_LEVEL[name] || 0.03;
+    level = name === "hum" ? 0.02 : event.level;
   gain.gain.setValueAtTime(1e-4, now);
-  gain.gain.setTargetAtTime(level, now, BED_ATTACK[name] || 0.35);
+  gain.gain.setTargetAtTime(level, now, event?.attack ?? 0.35);
   gain.connect(name === "hum" ? engine.sfx : engine.ambBus);
   let bed = { name, gain, nodes, parts };
   engine.beds[name] = bed;
@@ -79,7 +74,7 @@ export function startBed(engine, name) {
       trim.connect(gain);
       parts.lp.connect(gain);
     } else {
-      const [center, q, pace, pitch, rate] = EVENT_BEDS[name];
+      const [center, q, pace, pitch, rate] = event.bed;
       const air = filter("bandpass", center, q, loop(rate, "pink"));
       const depth = ctx.createGain(),
         wet = ctx.createGain(),
@@ -111,7 +106,7 @@ export function stopBed(engine, name, at = 0, rel) {
   if (!bed) return;
   let ctx = engine.ctx,
     now = ctx.currentTime + at,
-    fade = rel != null ? rel : BED_RELEASE[name] || 0.08,
+    fade = rel ?? EVENT_AMBIENCE[name]?.release ?? 0.08,
     end = now + Math.max(0.4, fade * 3);
   try {
     holdParam(bed.gain.gain, now);
@@ -337,7 +332,7 @@ export function accent(engine, name, now) {
 
 export function accentOf(engine, name, now) {
   engine.accentT = now + 4.3 + Math.random() * 5.1;
-  const recipe = EVENT_ACCENTS[name];
+  const recipe = EVENT_AMBIENCE[name]?.accent;
   if (!recipe) return;
   const [start, end, dur, wave, vol] = recipe;
   const drift = 0.91 + Math.random() * 0.18;

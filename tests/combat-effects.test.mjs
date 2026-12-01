@@ -101,6 +101,32 @@ test("all boss patterns and Overdrives retain their source through shots, zones,
   t.diagnostic(`${patterns} normal, middle-phase and enraged attack cases; ${shots} source-checked projectiles.`);
 });
 
+test("Ember King's molten trench stays cold until each segment's warning ends", () => {
+  const w = world();
+  w.route = ["emberHill"];
+  w.startWave(5);
+  w.player.x = 8;
+  w.player.y = 0;
+  const boss = w.spawnBoss("emberKing");
+  Object.assign(boss, { x: 0, y: 0, st: "barrage", spawnT: 0, t: 0, n: 0 });
+
+  updateBoss(w, boss, 1 / 60);
+  updateBoss(w, boss, 0.8);
+  const delay = Math.min(...w.hazards.map((h) => h.delay));
+  assert.equal(w.hazards.length, 9);
+  assert.equal(w.burnPools.length, 0);
+
+  w.updateHazards(delay - 0.01);
+  assert.equal(w.burnPools.length, 0);
+  w.updateHazards(0.02);
+  assert.equal(w.burnPools.length, 3);
+  assert.ok(w.burnPools.every((pool) => pool.hostile && pool.src === boss.type && pool.life === 3.5));
+  w.updateHazards(0.12);
+  assert.equal(w.burnPools.length, 6);
+  w.updateHazards(0.12);
+  assert.equal(w.burnPools.length, 9);
+});
+
 test("every ranged enemy uses its own projectile and shot voice in actual AI", () => {
   for (const [type, fx] of Object.entries(ENEMY_EFFECTS)) {
     const w = world();

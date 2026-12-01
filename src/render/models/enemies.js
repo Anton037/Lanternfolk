@@ -356,7 +356,7 @@ function buildEnemyParts(type, accent) {
       );
       break;
     case "ironGolem":
-      // Towering horned porcelain-and-iron juggernaut with stomping sabatons, swinging siege gauntlets & sweeping brass horns
+      // Porcelain siege ram topped by a brass-clad wedge.
       body.push(
         part(G_DOME, IRON, { x: 0.04, y: 0.0, z: -0.42, sx: 0.56, sy: 0.42, sz: 0.44, anim: [2, 0.48, 0.04, 0.0] }),
         part(G_DOME, IRON, { x: 0.04, y: 0.0, z: 0.42, sx: 0.56, sy: 0.42, sz: 0.44, anim: [2, 0.48, 0.04, Math.PI] }),
@@ -366,14 +366,11 @@ function buildEnemyParts(type, accent) {
         part(G_DOME, BRONZE, { x: 0.12, y: 1.08, z: 0.76, rx: -0.32, sx: 0.82, sy: 0.5, sz: 0.56 }),
         part(G_BEV, IRON, { x: 0.48, y: 0.64, z: -0.78, sx: 0.54, sy: 0.5, sz: 0.4, anim: [2, 1.08, 0.12, Math.PI] }),
         part(G_BEV, IRON, { x: 0.48, y: 0.64, z: 0.78, sx: 0.54, sy: 0.5, sz: 0.4, anim: [2, 1.08, 0.12, 0.0] }),
-        part(G_DOME, accent, { x: 0.34, y: 1.26, sx: 0.58, sy: 0.42, sz: 0.62 }),
-        part(G_CONE6, BRASS, { x: 0.64, y: 1.48, z: -0.48, rx: -0.4, rz: -0.88, sx: 0.22, sy: 0.68, sz: 0.22 }),
-        part(G_CONE6, BRASS, { x: 0.64, y: 1.48, z: 0.48, rx: 0.4, rz: -0.88, sx: 0.22, sy: 0.68, sz: 0.22 }),
+        part(G_BEV, accent, { x: 0.33, y: 1.4, rz: -0.25, sx: 1.12, sy: 0.38, sz: 0.85 }),
+        part(G_BEV, BRASS, { x: 0.56, y: 1.52, rz: -0.25, sx: 1.06, sy: 0.16, sz: 0.91 }),
+        part(G_OCT, BRONZE, { x: -0.32, y: 1.53, sx: 0.61, sy: 0.51, sz: 0.69 }),
       );
-      glow.push(
-        part(G_BOX, 0xffffff, { x: 0.64, y: 1.4, sx: 0.14, sy: 0.15, sz: 0.44 }),
-        part(G_OCT, 0xffffff, { x: 0.68, y: 0.92, sx: 0.26, sy: 0.32, sz: 0.34 }),
-      );
+      glow.push(part(G_OCT, 0xffffff, { x: 0.68, y: 0.92, sx: 0.26, sy: 0.32, sz: 0.34 }));
       break;
     case "shieldGuard":
       // Wide crescent-tower-shield paladin golem with marching greaves & riveted 3-panel porcelain-and-brass tower shield
@@ -593,7 +590,7 @@ function buildEnemyParts(type, accent) {
     // ------------------------------------------------------------------------
     case "brassGuard": {
       const muzzle = ENEMY_MUZZLES.brassGuard;
-      // Hooded burgundy-plum artificer with marching boots, cloaked bracing arms, brass goggles, copper keg & twin blunderbusses
+      // Cowl-shaped brass construct with a central signal lamp and twin barrels.
       body.push(
         part(G_DOME, IRON, { x: 0.04, y: 0.0, z: -0.2, sx: 0.28, sy: 0.22, sz: 0.22, anim: [2, 0.28, 0.04, 0.0] }),
         part(G_DOME, IRON, { x: 0.04, y: 0.0, z: 0.2, sx: 0.28, sy: 0.22, sz: 0.22, anim: [2, 0.28, 0.04, Math.PI] }),
@@ -627,8 +624,7 @@ function buildEnemyParts(type, accent) {
         }),
       );
       glow.push(
-        part(G_OCT, 0xffffff, { x: 0.22, y: 1.14, z: -0.1, sx: 0.12, sy: 0.12, sz: 0.12 }),
-        part(G_OCT, 0xffffff, { x: 0.22, y: 1.14, z: 0.1, sx: 0.12, sy: 0.12, sz: 0.12 }),
+        part(G_OCT, 0xffffff, { x: 0.24, y: 1.14, sx: 0.14, sy: 0.22, sz: 0.18 }),
         part(G_OCT, 0xffffff, {
           x: muzzle.forward,
           y: muzzle.height,
@@ -927,28 +923,46 @@ function buildEnemyParts(type, accent) {
       );
       break;
     case "bombMaker":
-      // Nimble hooded vermilion-enamel tinker with scurrying boots & throbbing twin copper powder-kegs
+      // A low vermilion carrier with staggered powder kegs and a forward brass scoop.
       body.push(
-        part(G_DOME, IRON, { y: 0.0, z: -0.2, sx: 0.3, sy: 0.22, sz: 0.22, anim: [2, 0.24, 0.0, 0.0] }),
-        part(G_DOME, IRON, { y: 0.0, z: 0.2, sx: 0.3, sy: 0.22, sz: 0.22, anim: [2, 0.24, 0.0, Math.PI] }),
-        part(G_ROBE, VERMILION, { y: 0.2, sx: 0.66, sy: 0.78, sz: 0.7 }),
-        part(G_HOOD, COPPER, { x: 0.02, y: 0.94, rz: 0.34, sx: 0.48, sy: 0.46, sz: 0.48 }),
-        part(G_POT, COPPER, { x: -0.34, y: 0.54, z: -0.22, sx: 0.32, sy: 0.54, sz: 0.32, anim: [4, 0.8, -0.34, -1.0] }),
-        part(G_POT, COPPER, { x: -0.34, y: 0.54, z: 0.22, sx: 0.32, sy: 0.54, sz: 0.32, anim: [4, 0.8, -0.34, -2.5] }),
-        part(G_BOX, BRASS, { x: -0.34, y: 1.1, sx: 0.22, sy: 0.08, sz: 0.56 }),
+        ...[-1, 1].flatMap((side) =>
+          [-1, 1].map((end) =>
+            part(G_BEV, IRON, {
+              x: end * 0.28,
+              y: 0.16,
+              z: side * 0.39,
+              sx: 0.32,
+              sy: 0.32,
+              sz: 0.22,
+              anim: [2, 0.29, end * 0.28, side === end ? 0 : Math.PI],
+            }),
+          ),
+        ),
+        part(G_BEV, VERMILION, { x: -0.04, y: 0.44, sx: 1.0, sy: 0.43, sz: 0.83 }),
+        part(G_BEV, BRASS, { x: 0.48, y: 0.46, rz: -0.22, sx: 0.38, sy: 0.23, sz: 0.71 }),
+        part(G_POT, COPPER, { x: -0.18, y: 0.55, z: -0.24, sx: 0.49, sy: 0.56, sz: 0.48 }),
+        part(G_POT, COPPER, { x: -0.25, y: 0.55, z: 0.24, sx: 0.44, sy: 0.39, sz: 0.43 }),
+        part(G_TOR_SM, IRON, { x: -0.18, y: 1.09, z: -0.24, rx: Math.PI / 2, sx: 0.29, sy: 0.29, sz: 0.26 }),
       );
       glow.push(
-        part(G_OCT, 0xffffff, { x: 0.3, y: 1.12, sx: 0.14, sy: 0.12, sz: 0.28 }),
         part(G_OCT, 0xffffff, {
-          x: -0.34,
-          y: 1.26,
-          z: -0.22,
+          x: -0.18,
+          y: 1.18,
+          z: -0.24,
           sx: 0.18,
           sy: 0.2,
           sz: 0.18,
-          anim: [4, 1.2, -0.34, -1.0],
+          anim: [4, 1.1, -0.18, -1.0],
         }),
-        part(G_OCT, 0xffffff, { x: -0.34, y: 1.26, z: 0.22, sx: 0.18, sy: 0.2, sz: 0.18, anim: [4, 1.2, -0.34, -2.5] }),
+        part(G_OCT, 0xffffff, {
+          x: -0.25,
+          y: 0.97,
+          z: 0.24,
+          sx: 0.18,
+          sy: 0.2,
+          sz: 0.18,
+          anim: [4, 0.94, -0.25, -2.5],
+        }),
       );
       break;
 

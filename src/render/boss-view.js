@@ -2,8 +2,12 @@ import { clamp, easeOutBack, dampFactor, angleDiff } from "../core/util.js";
 import { hexColor, setWorldShadows } from "./materials.js";
 import { buildBossModel } from "./models.js";
 import { bossDefs } from "../data/enemies.js";
+import { BOSS_CHARGES } from "../data/boss-charges.js";
 import { BOSS_EFFECTS } from "../data/combat-effects.js";
+import { Vec3 } from "../engine/math.js";
 import { whiteColor } from "./scene-colors.js";
+
+const exhaustPosition = new Vec3();
 
 export function drawBoss(renderer, dt, world, boss) {
   if (!boss) {
@@ -35,7 +39,7 @@ export function drawBoss(renderer, dt, world, boss) {
       group.scale.setScalar(Math.max(0.05, 1 - ease * 0.62));
       const pulseCol = hexColor(bd.accent);
       const glowPulse = 0.65 + Math.sin(bd.t * 36) * 0.35;
-      for (const mat of view.mats) {
+      for (const { mat } of view.emissions) {
         mat.emissive.copy(pulseCol).multiplyScalar(glowPulse * (0.4 + k * 0.7));
       }
       const fade = Math.max(0, 1 - ease * 1.15);
@@ -182,8 +186,10 @@ export function drawBoss(renderer, dt, world, boss) {
   view.updatePose?.(boss, time, dt);
   const flash = boss.flash;
   const identity = BOSS_EFFECTS[boss.type];
-  for (const mat of view.mats) {
-    mat.emissive.copy(hexColor(identity.accent)).multiplyScalar(flash * 0.25 + (boss.charging ? 0.06 : 0));
+  const pulse = clamp(flash * 0.25 + (boss.charging ? 0.06 : 0), 0, 1);
+  const accent = hexColor(identity.accent);
+  for (const { mat, idle } of view.emissions) {
+    mat.emissive.copy(idle).lerp(accent, pulse);
   }
   view.glowMat.color.setHex(boss.shielded ? 0xffffff : boss.enraged ? identity.accent : identity.color);
   view.glowMat.emissiveIntensity = boss.enraged ? 1.48 + Math.sin(time * 8) * 0.16 : 1.22;
@@ -245,16 +251,12 @@ export function drawBoss(renderer, dt, world, boss) {
       renderer.smokeView.emit(boss.x, 0.35, boss.y, 1.4, 0xd4b684, 0.58);
     }
   }
-  if ((boss.type === "bellKeeper" || boss.type === "emberKing") && boss.st === "charge" && boss.sub === 0) {
-    const wind = boss.enraged ? 0.65 : 0.85;
-    renderer.chargeLine(
-      boss.x,
-      boss.y,
-      boss.ta ?? boss.face,
-      boss.type === "emberKing" ? 10.5 : 13.5,
-      boss.r * 1.45,
-      clamp((boss.subT || 0) / wind, 0, 1),
-    );
+  const charge = BOSS_CHARGES[boss.type];
+  if (charge && boss.st === "charge" && boss.t2 > 0 && boss.sub === 0) {
+    const rage = boss.enraged ? 1 : 0;
+    const reach = world.arena.rayLen(boss.x, boss.y, boss.ta, charge.speed[rage] * charge.duration + boss.r);
+    if (reach > 0)
+      renderer.chargeLine(boss.x, boss.y, boss.ta, reach, boss.r * 2, clamp(boss.subT / charge.windup[rage], 0, 1));
   }
   if (boss.type === "bellKeeper" && rushing && Math.random() < dt * 22) {
     const backward = boss.face + Math.PI;
@@ -297,17 +299,21 @@ export function drawBoss(renderer, dt, world, boss) {
       hexColor(Math.random() < 0.5 ? 0xb56cff : 0xff5cab),
       { spark: true, drag: 1.2 },
     );
-  if (boss.type === "emberKing" && Math.random() < dt * (rushing ? 32 : 14))
+  const exhaust = view.pose.exhaust;
+  if (exhaust && boss.spawnT <= 0 && Math.random() < dt * (rushing || boss.enraged ? 18 : 8)) {
+    const { x, y, z } = exhaust.getWorldPosition(exhaustPosition);
     renderer.emit(
-      boss.x + (Math.random() - 0.5) * 2.2,
-      1.1 + Math.random() * 1.8,
-      boss.y + (Math.random() - 0.5) * 2.2,
-      (Math.random() - 0.5) * 1.4,
+      x,
+      y,
+      z,
+      (Math.random() - 0.5) * 0.9,
       1.2 + Math.random() * 1.6,
-      (Math.random() - 0.5) * 1.4,
+      (Math.random() - 0.5) * 0.9,
       0.55,
       0.16,
       hexColor(0xff9a42),
       { spark: true, drag: 1.5 },
     );
+    if (rushing || Math.random() < 0.35) renderer.smokeView.emit(x, y, z, 0.58, 0x7d625d, 0.46);
+  }
 }

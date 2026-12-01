@@ -472,6 +472,18 @@ function updateHazards(world, dt) {
         continue;
       }
       if (hazard.kind === "shorted") world.shortArc(hazard);
+      if (hazard.slag && world.burnPools.length < 14) {
+        world.burnPools.push({
+          x: hazard.x,
+          y: hazard.y,
+          r: 1.5,
+          life: 3.5,
+          dps: 14,
+          hostile: true,
+          playerDps: 14,
+          src: hazard.src,
+        });
+      }
       // Caldera Flareheart variant ('fire'): ignites nearby foes AND spawns a 2.5s molten pool
       if (hazard.kind === "fire") {
         world.hash.query(hazard.x, hazard.y, hazard.r, (enemy) => {

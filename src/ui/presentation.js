@@ -38,8 +38,7 @@ export const iconPaths = {
   load: '<path d="M4 17v4h16v-4M12 16V3m-4 4 4-4 4 4"/>',
   calendar: '<path d="M4 6h16v15H4zm0 4h16M8 3v5m8-5v5m-7 7h2m2 0h2m-6 3h2m2 0h2"/>',
   info: '<path d="m12 2 10 10-10 10L2 12zm0 10v5m0-10v1"/>',
-  skull:
-    '<path d="m12 3 7 4 2 6-5 4v4H8v-4l-5-4 2-6zm-2 14v4m4-4v4"/><circle cx="8.5" cy="11" r="1.2"/><circle cx="15.5" cy="11" r="1.2"/>',
+  snuffedLantern: '<path d="M10 5V4a2 2 0 0 1 4 0v1M6 9l2-4h8l2 4zM7 9v9l2 3h6l2-3V9m-10 9h10m-7-5 4 3m0-3-4 3"/>',
   target: '<circle cx="12" cy="12" r="9"/><path d="m12 6 6 6-6 6-6-6z"/><circle cx="12" cy="12" r="1.2"/>',
   bellCage: '<path d="M8 4h8l2 5v8l-6 4-6-4V9zm4-2v2m-4 5h8m-4 0v9m-3-4h6"/>',
   mossHelpers: '<path d="m12 4 5 6 1 6-6 5-6-5 1-6zm-5 6-4-3m14 3 4-3M7 16l-4 2m14-2 4 2"/>',
@@ -80,8 +79,10 @@ export function closePauseSettings(ui) {
 }
 
 export const RL_BIOME_CARD = {
+  lanternYard: "Use the pillars for cover. Lantern Festival waves award extra shards.",
   snowRidge: "Ice patches make you slide.",
   mossBog: "Acid pools weaken enemies and hurt you.",
   starHall: "Portals carry you and your shots across the hall.",
+  emberHill: "Shoot Forge Bombs to turn their blasts against Ember King. Hot Wind charges Fire Burst.",
   sunDunes: "Whirlwinds pull you off course.",
 };

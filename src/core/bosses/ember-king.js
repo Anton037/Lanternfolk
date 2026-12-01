@@ -1,5 +1,6 @@
 import { turnToward, clamp, dampVelocity, TAU } from "../util.js";
 import { bossVolley, endBossAttack, shootRing, moveBoss } from "./shared.js";
+import { BOSS_CHARGES } from "../../data/boss-charges.js";
 
 export function updateEmberKing(game, boss, dt, aim, dist, shotDmg, rage) {
   const player = game.player;
@@ -42,19 +43,8 @@ export function updateEmberKing(game, boss, dt, aim, dist, shotDmg, rage) {
             dmg: boss.dmg * 0.78,
             kind: "stomp",
             src: "emberKing",
+            slag: true,
           });
-          if (game.burnPools && game.burnPools.length < 14) {
-            game.burnPools.push({
-              x: tx,
-              y: ty,
-              r: 1.5,
-              life: 3.5,
-              dps: 14,
-              hostile: true,
-              playerDps: 14,
-              src: "emberKing",
-            });
-          }
         }
       }
       for (let k = 0; k < 5 + rage * 2; k++) {
@@ -68,6 +58,7 @@ export function updateEmberKing(game, boss, dt, aim, dist, shotDmg, rage) {
   }
   if (boss.st === "charge") {
     const cleaves = 1 + rage;
+    const charge = BOSS_CHARGES.emberKing;
     if (boss.t2 === 0) {
       boss.t2 = 1;
       boss.ta = aim;
@@ -81,16 +72,16 @@ export function updateEmberKing(game, boss, dt, aim, dist, shotDmg, rage) {
       boss.vy = 0;
       if (boss.subT < 0.45) boss.ta = turnToward(boss.ta, aim, 3.2 * dt);
       boss.face = turnToward(boss.face, boss.ta, 8 * dt);
-      if (boss.subT > (rage ? 0.58 : 0.72)) {
+      if (boss.subT > charge.windup[rage]) {
         boss.sub = 1;
         boss.subT = 0;
       }
     } else if (boss.sub === 1) {
-      const chargeSpeed = rage ? 15.5 : 13.5;
+      const chargeSpeed = charge.speed[rage];
       boss.vx = Math.cos(boss.ta) * chargeSpeed;
       boss.vy = Math.sin(boss.ta) * chargeSpeed;
       boss.charging = true;
-      if ((boss.hitWall && boss.subT > 0.1) || boss.subT > 0.42) {
+      if ((boss.hitWall && boss.subT > 0.1) || boss.subT > charge.duration) {
         boss.charging = false;
         game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "emberKing" });
         for (let k = 0; k < 3 + rage; k++) {

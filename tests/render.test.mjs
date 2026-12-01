@@ -124,6 +124,20 @@ test("all 25 enemy kits, 7 player weapon rigs and 6 bosses produce finite bounde
   }
 });
 
+test("Ember King's hammer drops after a trench wind-up and lowers during the rush", async () => {
+  const { buildBossModel } = await import("../src/render/models.js");
+  const model = buildBossModel("emberKing");
+  const boss = { st: "barrage", t: 0.7, hp: 100, maxHp: 100 };
+  model.updatePose(boss, 1, 0.25);
+  assert.ok(model.pose.armR.rotation.z > 0.5);
+  model.updatePose({ ...boss, t: 0.9 }, 1.2, 0.25);
+  assert.ok(model.pose.armR.rotation.z < 0);
+  model.updatePose({ ...boss, st: "charge", t2: 1, sub: 0 }, 1.5, 0.25);
+  assert.ok(model.pose.armR.rotation.z > 0.5);
+  model.updatePose({ ...boss, st: "charge", t2: 1, sub: 1, charging: true }, 1.8, 0.25);
+  assert.ok(model.pose.armR.rotation.z < 0);
+});
+
 test("every weapon stays attached and aims horizontally through turns, banking and recoil", async () => {
   const { buildPlayerModel } = await import("../src/render/models.js");
   const { weaponDefs } = await import("../src/data/weapons.js");

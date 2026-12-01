@@ -282,7 +282,7 @@ const Renderer = class {
     if (changed) {
       this.arena.build(biome, layout, !!layout, !layout);
       this.engine.clearWake();
-      if (prevBiomeId !== biome.id) this.attackView.clear();
+      this.attackView.clear();
       if (layout) {
         this.mapChanged = true;
         if (prevBiomeId && prevBiomeId !== biome.id) {

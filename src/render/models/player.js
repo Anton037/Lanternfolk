@@ -263,7 +263,7 @@ export function buildPlayerModel(weapon = "lanternGun", weaponColor = 0x5ce8ff) 
 
   const armorMat = worldMaterial({ surface: "armor", vertexColors: true });
   const clothMat = worldMaterial({ surface: "organic", vertexColors: true });
-  const visorMat = emissiveMaterial({ color: 0xffdf8c, emissiveIntensity: 1.42 });
+  const cowlGlowMat = emissiveMaterial({ color: 0xffdf8c, emissiveIntensity: 1.42 });
   const lanternGlowMat = emissiveMaterial({ color: 0xffc662, emissiveIntensity: 1.52 });
 
   // Streamlined articulated legs (1 draw call per leg, swinging cleanly from hips inside a strafe-orienting root)
@@ -307,9 +307,9 @@ export function buildPlayerModel(weapon = "lanternGun", weaponColor = 0x5ce8ff) 
   const hatGeo = mergeGeometries([
     // Shadowed cowl alcove under the brim
     part(G_SPH, 0x1c1724, { x: 0.11, y: 1.39, sx: 0.4, sy: 0.33, sz: 0.42 }),
-    // Soft cloth hood drape around neck & back of head
+    // Soft cloth around the cowl's hollow lantern housing
     part(G_HOOD, CLOAK_TEAL, { x: -0.05, y: 1.24, rz: 0.44, sx: 0.58, sy: 0.54, sz: 0.54 }),
-    // Teal cloth brim, short gold band and a warm porcelain clasp above the face.
+    // Teal cloth brim, short gold band and a porcelain clasp above the lens
     part(G_DOME, CLOAK_TEAL, { x: -0.07, y: 1.5, rz: 0.18, sx: 0.78, sy: 0.13, sz: 0.88 }),
     part(G_TOR_SM, BRONZE, { x: -0.07, y: 1.53, rz: 0.18, rx: Math.PI / 2, sx: 0.72, sy: 0.82, sz: 0.4 }),
     part(G_TOR_SM, BRASS, { x: -0.1, y: 1.61, rz: 0.2, rx: Math.PI / 2, sx: 0.49, sy: 0.49, sz: 0.34 }),
@@ -330,16 +330,9 @@ export function buildPlayerModel(weapon = "lanternGun", weaponColor = 0x5ce8ff) 
   ]);
   base.add(new MeshNode(leftArmGeo, armorMat));
 
-  // Warm glowing eyes tucked beneath the shadowed hat brim (single draw call!)
-  const eyes = new MeshNode(
-    mergeGeometries([
-      part(G_OCT, 0xffffff, { z: -0.092, sx: 0.082, sy: 0.1, sz: 0.1 }),
-      part(G_OCT, 0xffffff, { z: 0.092, sx: 0.082, sy: 0.1, sz: 0.1 }),
-    ]),
-    visorMat,
-  );
-  eyes.position.set(0.325, 1.42, 0);
-  base.add(eyes);
+  const cowlGlow = new MeshNode(part(G_OCT, 0xffffff, { sx: 0.1, sy: 0.18, sz: 0.14 }), cowlGlowMat);
+  cowlGlow.position.set(0.318, 1.41, 0);
+  base.add(cowlGlow);
 
   // Swinging brass guiding-lantern suspended from the off-hand left glove
   const lantern = new Node();
@@ -431,7 +424,7 @@ export function buildPlayerModel(weapon = "lanternGun", weaponColor = 0x5ce8ff) 
     scarf,
     scarfTail,
     lantern,
-    eyes,
+    cowlGlow,
   ]);
   mergeStaticNodes(base, keepStatic);
 
@@ -470,8 +463,6 @@ export function buildPlayerModel(weapon = "lanternGun", weaponColor = 0x5ce8ff) 
     lantern,
     lanternGlow,
     lanternGlowMat,
-    eyes,
-    visorMat,
     weaponMount,
     weaponBearing,
     rightArm,
@@ -511,9 +502,9 @@ export function buildPlayerModel(weapon = "lanternGun", weaponColor = 0x5ce8ff) 
       lantern.position.set(0.35, 0.89, -0.46);
       lantern.rotation.set(0, 0, 0);
       lanternGlow.scale.setScalar(1);
-      eyes.visible = true;
-      eyes.scale.set(1, 1, 1);
-      visorMat.emissiveIntensity = 1.42;
+      cowlGlow.visible = true;
+      cowlGlow.scale.setScalar(1);
+      cowlGlowMat.emissiveIntensity = 1.42;
       lanternGlowMat.emissiveIntensity = 1.52;
     },
     setDeath(t, time) {
@@ -550,11 +541,10 @@ export function buildPlayerModel(weapon = "lanternGun", weaponColor = 0x5ce8ff) 
       lanternGlowMat.emissiveIntensity = 1.6 * dim * flicker;
       lanternGlow.scale.setScalar(0.55 + 0.45 * dim);
 
-      // Eyes widen on fatal hit, flicker, and gently close
-      const eyeFade = Math.max(0, 1 - Math.min(1, t / 0.72));
-      eyes.visible = eyeFade > 0.04;
-      eyes.scale.set(1, (1.35 * (1 - slump) + 0.15) * eyeFade, 1.15);
-      visorMat.emissiveIntensity = 1.9 * eyeFade * flicker;
+      const cowlFade = Math.max(0, 1 - t / 0.72);
+      cowlGlow.visible = cowlFade > 0.04;
+      cowlGlow.scale.setScalar(cowlFade);
+      cowlGlowMat.emissiveIntensity = 1.9 * cowlFade * flicker;
 
       // Weapon droops to the ground beside the right hand
       base.updateLocalMatrix();
@@ -629,22 +619,12 @@ export function buildPlayerModel(weapon = "lanternGun", weaponColor = 0x5ce8ff) 
         flinchK * 0.05;
       return bob;
     },
-    updateExpression(time, dt, firing = false, dashing = false, hurt = 0, novaReady = false) {
+    updateDetails(time, dt, firing = false, dashing = false, hurt = 0, novaReady = false) {
       if (this.flareT > 0) this.flareT = Math.max(0, this.flareT - dt * 1.8);
       if (this.castT > 0) this.castT = Math.max(0, this.castT - dt);
       if (this.throwT > 0) this.throwT = Math.max(0, this.throwT - dt);
       if (this.hurtFlinchT > 0) this.hurtFlinchT = Math.max(0, this.hurtFlinchT - dt);
-      // Idle blink every ~3.8s, focused glow when firing/dashing, wide flash when hurt
-      const cyc = time % 3.8;
-      const blink = !firing && !dashing && hurt <= 0.05 && cyc > 3.66 ? Math.sin(((cyc - 3.66) / 0.14) * Math.PI) : 0;
-      const focus = firing || dashing ? 1 : 0;
-      const sy = hurt > 0.1 ? 1.4 : (1 - blink * 0.88) * (focus ? 0.62 : 1.0);
-      const sz = hurt > 0.1 ? 1.24 : focus ? 1.12 : 1.0;
-      const gazeZ = Math.max(-0.022, Math.min(0.022, -this.bank * 0.06));
-      eyes.visible = true;
-      eyes.scale.set(1, sy, sz);
-      eyes.position.z = gazeZ;
-      visorMat.emissiveIntensity = hurt > 0.1 ? 1.9 : firing ? 1.62 : 1.38;
+      cowlGlowMat.emissiveIntensity = 1.38 + Math.sin(time * 3.2) * 0.09 + hurt * 0.3 + (firing ? 0.2 : 0);
 
       // Warm flickering guiding-lantern glow (brightens during dash, cast & Fire Burst ready!)
       const flicker = 0.94 + 0.08 * Math.sin(time * 9.5) + 0.05 * Math.sin(time * 17.1);

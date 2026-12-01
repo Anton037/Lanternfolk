@@ -4,6 +4,7 @@ import {
   mergeGeometries,
   torus,
   sculptedCap,
+  sculptedRock,
   sculptedCrystal,
   octahedron,
   icosahedron,
@@ -28,11 +29,22 @@ import {
   G_LANTERN,
   addMesh,
   G_BUG,
-  G_TOR,
   COPPER,
-  G_BOX,
 } from "./kit.js";
 import { TAU, dampFactor } from "../../core/util.js";
+
+const attackWindup = {
+  barrage: 0.8,
+  carillon: 0.95,
+  firestorm: 1.15,
+  frostbeam: 0.95,
+  frostnova: 0.9,
+  glacier: 0.95,
+  noon: 1.3,
+  stomp: 0.95,
+  sunlance: 1.1,
+  whiteout: 1.1,
+};
 
 export function buildBossModel(type, accentHex = 0xff6644) {
   const group = new Node();
@@ -166,14 +178,25 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     phase2.add(new MeshNode(mergeGeometries(p2Parts), overdriveMat));
   } else if (type === "mossQueen") {
     // MOSS BOG — Velvet Toadstool Brood-Empress (articulated 6 skittering legs + throbbing brood sac + sculpted crown)
+    const capSpots = [
+      [-1.34, -0.02, 2.7, 0.4],
+      [-0.79, 0.79, 2.73, 0.34],
+      [-0.5, -0.96, 2.73, 0.26],
+      [0.26, 0.93, 2.71, 0.26],
+      [0.58, -0.65, 2.71, 0.42],
+      [1.01, 0.17, 2.67, 0.29],
+      [0.04, 1.33, 2.6, 0.32],
+    ];
     const hull = mergeGeometries([
       part(G_DOME, 0x2d5e48, { x: 0.96, y: 0.94, sx: 1.56, sy: 1.08, sz: 1.66 }),
       part(G_CONE6, BRASS, { x: 1.56, y: 1.96, z: -0.44, rz: -0.62, sx: 0.14, sy: 0.72, sz: 0.14 }),
       part(G_CONE6, BRASS, { x: 1.56, y: 1.96, z: 0.44, rz: -0.62, sx: 0.14, sy: 0.72, sz: 0.14 }),
-      part(sculptedCap(2.04, 1.16, 313), 0x2e8f66, { x: -0.22, y: 1.76 }),
-      part(sculptedCap(0.78, 0.5, 325), 0x3ea67a, { x: -1.08, y: 1.88, z: -0.96 }),
-      part(sculptedCap(0.78, 0.5, 331), 0x3ea67a, { x: -1.08, y: 1.88, z: 0.96 }),
-      part(sculptedCap(0.64, 0.44, 337), 0x4eb88a, { x: 0.78, y: 1.84, z: 0 }),
+      part(sculptedCap(2.04, 1.16, 313), 0x4a906d, { x: -0.22, y: 1.76 }),
+      part(sculptedCap(0.64, 0.48, 325), 0x589770, { x: -1.5, y: 1.96, z: -1.16 }),
+      part(sculptedCap(0.76, 0.5, 331), 0x326e5a, { x: -1.28, y: 1.96, z: 1.26 }),
+      ...capSpots.map(([x, z, y, w], i) =>
+        part(G_DOME, i % 2 ? 0x9ab886 : 0xc3ca91, { x, y, z, sx: w, sy: 0.12, sz: w * 0.86 }),
+      ),
     ]);
     group.add(new MeshNode(hull, bodyMat));
 
@@ -250,7 +273,6 @@ export function buildBossModel(type, accentHex = 0xff6644) {
           sz: 0.3,
         });
       }),
-      part(G_TOR, 0xffffff, { x: -0.22, y: 1.82, rx: Math.PI / 2, sx: 2.75, sy: 2.75, sz: 2.75 }),
     ]);
     group.add(new MeshNode(glowGeo, glowMat));
 
@@ -306,7 +328,8 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     }
     phase2.add(new MeshNode(mergeGeometries(p2Queen), overdriveMat));
   } else if (type === "iceCrystal") {
-    // SNOW RIDGE — Cathedral Frost-Prism Seraph (articulated sapphire wing-spires + overdrive aurora corona)
+    // Glacial spires suspend a crystal above an engraved, silver-blue plinth.
+    const silver = 0xa2c2d0;
     const iceMat = worldMaterial({
       surface: "ice",
       vertexColors: true,
@@ -315,11 +338,11 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     mats.push(iceMat);
     fadeMats.push(iceMat);
     const coreCrystal = mergeGeometries([
-      part(sculptedCrystal(2.05, 3.75, 2.05, 411), 0x164674, { y: 0.35 }),
-      part(G_OCT, 0x2c78ae, { y: 2.15, sx: 1.95, sy: 2.55, sz: 1.95 }),
-      part(G_OCT, 0x8ad0f0, { y: 3.75, sx: 0.76, sy: 1.12, sz: 0.76 }),
-      part(G_TOR, BRASS, { y: 1.25, rx: Math.PI / 2, sx: 1.56, sy: 1.56, sz: 1.56 }),
-      part(G_TOR, BRASS, { y: 3.05, rx: Math.PI / 2, sx: 1.18, sy: 1.18, sz: 1.18 }),
+      part(G_CYL6, 0x315675, { y: 0.58, sx: 2.17, sy: 0.55, sz: 2.17 }),
+      part(G_CYL6, silver, { y: 0.91, sx: 1.97, sy: 0.19, sz: 1.97 }),
+      part(sculptedCrystal(1.84, 3.75, 1.84, 411), 0x4399c6, { y: 0.86, rz: -0.1 }),
+      part(sculptedCrystal(1.16, 2.82, 1.16, 417), 0x1e5c92, { x: -0.47, y: 0.86, z: 0.42, rx: 0.1, rz: 0.15 }),
+      part(sculptedCrystal(0.83, 2.16, 1, 418), 0x9eddef, { x: 0.53, y: 0.98, z: -0.52, rx: -0.16, rz: -0.25 }),
     ]);
     group.add(new MeshNode(coreCrystal, iceMat));
 
@@ -329,12 +352,18 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       wNode.add(
         new MeshNode(
           mergeGeometries([
-            part(sculptedCrystal(0.66, 2.5, 0.58, side > 0 ? 441 : 442), 0x48a8de, {
+            part(sculptedCrystal(0.78, 2.5, 0.74, side > 0 ? 441 : 442), 0x58b0df, {
               y: -0.45,
               z: side * 0.58,
               rx: side * 0.69,
             }),
-            part(G_OCT, BRASS, { z: side * 0.2, sx: 0.24, sy: 0.56, sz: 0.24 }),
+            part(sculptedCrystal(0.47, 1.66, 0.54, side > 0 ? 443 : 444), 0xa5d9ea, {
+              y: -0.3,
+              z: side * 0.74,
+              rx: side * 0.33,
+              rz: 0.28,
+            }),
+            part(G_OCT, silver, { y: -0.23, z: side * 0.31, sx: 0.76, sy: 0.61, sz: 0.68 }),
           ]),
           iceMat,
         ),
@@ -352,7 +381,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         const a = (i / 6) * TAU;
         return part(sculptedCrystal(0.58, 1.62, 0.58, 420 + i), i % 2 ? 0x205c90 : 0x4098cc, {
           x: Math.cos(a) * 1.98,
-          y: -0.55,
+          y: -0.99,
           z: Math.sin(a) * 1.98,
           ry: a,
           rz: 0.28,
@@ -363,10 +392,8 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     group.add(ringA);
     spin.push({ m: ringA, ax: "y", v: 1.15 });
 
-    const ringB = addMesh(group, torus(2.02, 0.08, 6, 22), glowMat, { y: 2.05, rx: 0.54 });
-    const ringC = addMesh(group, torus(2.42, 0.065, 5, 22), glowMat, { y: 2.05, rz: -0.62 });
-    spin.push({ m: ringB, ax: "z", v: -1.45 }, { m: ringC, ax: "x", v: 1.1 });
-    addMesh(group, octahedron(0.86), glowMat, { y: 2.08, sx: 1.0, sy: 1.55, sz: 1.0 });
+    addMesh(group, torus(1.07, 0.055, 5, 18), glowMat, { y: 0.92, rx: Math.PI / 2 });
+    addMesh(group, octahedron(0.38), glowMat, { x: 0.78, y: 2.58, sx: 0.56, sy: 1.85, sz: 0.92 });
 
     // Phase 2 Overdrive: Crown of levitating frost-seraph lances
     const p2Prism = [part(torus(2.65, 0.06, 5, 24), 0xffffff, { y: 3.45, rx: Math.PI / 2 })];
@@ -441,7 +468,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     const heart = addMesh(group, icosahedron(0.98, 1), heartMat, { y: 2.4 });
     spin.push({ m: heart, ax: "y", v: 1.25 });
 
-    const r1 = addMesh(group, torus(1.88, 0.1, 6, 24), glowMat, { y: 2.4, rx: 0.55 });
+    const r1 = addMesh(group, torus(1.46, 0.066, 5, 24), glowMat, { y: 2.4, rx: 0.55 });
     const r2Mat = worldMaterial({ vertexColors: true, surface: "metal" });
     mats.push(r2Mat);
     fadeMats.push(r2Mat);
@@ -451,17 +478,25 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     r2.add(
       new MeshNode(
         mergeGeometries([
-          part(torus(2.4, 0.09, 5, 24), BRASS, {}),
-          ...Array.from({ length: 4 }, (_, i) => {
-            const a = (i / 4) * TAU;
-            return part(G_OCT, IVORY, { x: Math.cos(a) * 2.4, y: Math.sin(a) * 2.4, sx: 0.36, sy: 0.36, sz: 0.36 });
+          part(torus(2.4, 0.135, 5, 24), BRASS, {}),
+          ...Array.from({ length: 12 }, (_, i) => {
+            const a = (i / 12) * TAU;
+            const major = i % 3 === 0;
+            return part(G_OCT, major ? IVORY : BRONZE, {
+              x: Math.cos(a) * 2.4,
+              y: Math.sin(a) * 2.4,
+              rz: a,
+              sx: major ? 0.55 : 0.38,
+              sy: major ? 0.38 : 0.13,
+              sz: 0.31,
+            });
           }),
         ]),
         r2Mat,
       ),
     );
     group.add(r2);
-    const r3 = addMesh(group, torus(2.86, 0.075, 5, 24), glowMat, { y: 2.4, rx: -0.68 });
+    const r3 = addMesh(group, part(torus(2.8, 0.057, 5, 24), COPPER, {}), r2Mat, { y: 2.4, rx: -0.68 });
     spin.push({ m: r1, ax: "y", v: 1.55 }, { m: r2, ax: "x", v: -1.1 }, { m: r3, ax: "z", v: 0.92 });
 
     // Phase 2/3 Overdrive: Outer sovereign star-halo & zenith crystal spire (bobs with coreBody)
@@ -475,46 +510,77 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       ),
     );
   } else if (type === "emberKing") {
-    // EMBER HILL — Hunched Dwarven Furnace-Titan: wide boiler hunchback, twin tall smokestack pipes,
-    // glowing iron rib-grate chest, articulated walking forge-legs & clearance-safe colossal Anvil Maul!
-    const hull = mergeGeometries([
-      // Broad hunched lower-slung furnace boiler torso (wider & forward-hunched vs upright bellkeeper)
-      part(G_BEV, 0x50343a, { x: -0.14, y: 1.18, sx: 2.32, sy: 1.12, sz: 2.94 }),
-      part(G_DOME, 0x67483e, { x: -0.46, y: 1.88, rz: -0.28, sx: 2.68, sy: 1.62, sz: 3.18 }),
-      part(G_TOR_SM, COPPER, { x: -0.28, y: 1.72, rx: Math.PI / 2, sx: 2.52, sy: 2.94, sz: 2.52 }),
-      // Curved dark-iron furnace rib-grate bars encasing the roaring chest core
-      ...[-0.62, -0.22, 0.22, 0.62].map((rzOff) =>
-        part(G_BEV, 0x1a1012, { x: 1.24, y: 1.78, z: rzOff, rz: -0.24, sx: 0.18, sy: 1.22, sz: 0.16 }),
-      ),
-      part(G_BEV, COPPER, { x: 1.16, y: 2.34, sx: 0.24, sy: 0.18, sz: 1.62 }),
-      part(G_BEV, COPPER, { x: 1.28, y: 1.24, sx: 0.24, sy: 0.18, sz: 1.62 }),
-      // Jagged basalt shoulder bastions
-      part(sculptedCrystal(1.16, 1.92, 1.16, 601), 0x321b1d, { x: 0.04, y: 2.02, z: -1.86, rx: -0.46 }),
-      part(sculptedCrystal(1.16, 1.92, 1.16, 602), 0x321b1d, { x: 0.04, y: 2.02, z: 1.86, rx: 0.46 }),
-      // Twin tall crooked copper-and-iron furnace smokestack pipes rising from the hunched boiler back
-      part(G_CYL8, 0x261517, { x: -0.96, y: 3.18, z: -0.96, rx: -0.14, rz: 0.24, sx: 0.54, sy: 1.92, sz: 0.54 }),
-      part(G_BELL, COPPER, { x: -1.16, y: 3.96, z: -1.08, rx: -0.14, rz: 0.24, sx: 0.72, sy: 0.54, sz: 0.72 }),
-      part(G_CYL8, 0x261517, { x: -0.96, y: 3.34, z: 0.96, rx: 0.14, rz: 0.2, sx: 0.58, sy: 2.18, sz: 0.58 }),
-      part(G_BELL, COPPER, { x: -1.18, y: 4.24, z: 1.1, rx: 0.14, rz: 0.2, sx: 0.76, sy: 0.56, sz: 0.76 }),
-      // Low-set horned iron forge-helm nestled forward beneath the hunched back
-      part(G_BEV, 0x2d1a1c, { x: 0.88, y: 2.48, sx: 1.04, sy: 0.76, sz: 1.16 }),
-      part(G_CONE6, BRASS, { x: 1.14, y: 2.84, z: -0.64, rx: -0.62, rz: -0.68, sx: 0.28, sy: 0.84, sz: 0.28 }),
-      part(G_CONE6, BRASS, { x: 1.14, y: 2.84, z: 0.64, rx: 0.62, rz: -0.68, sx: 0.28, sy: 0.84, sz: 0.28 }),
-    ]);
-    group.add(new MeshNode(hull, bodyMat));
+    // A mobile basalt kiln with a full-width firebox, offset stacks and an integral drop hammer.
+    const iron = 0x392d33;
+    const slag = 0x312229;
+    const metal = worldMaterial({ surface: "metal", vertexColors: true, biomeSkin: true });
+    mats.push(metal);
+    fadeMats.push(metal);
 
-    // Articulated stomping basalt-iron forge legs
+    group.add(
+      new MeshNode(
+        mergeGeometries([
+          part(G_BEV, slag, { x: -0.26, y: 1.13, sx: 2.98, sy: 0.9, sz: 3.18 }),
+          part(G_DOME, 0x523e40, { x: -0.42, y: 1.42, sx: 3.42, sy: 1.62, sz: 3.44 }),
+          part(sculptedRock(1.48, 1.05, 0.92, 601), 0x553841, { x: -0.32, y: 1.3, z: -1.57 }),
+          part(sculptedRock(1.58, 0.78, 0.88, 602), 0x65454a, { x: -0.67, y: 1.3, z: 1.59 }),
+          part(G_BEV, 0x21191c, { x: 1.12, y: 1.66, sx: 0.73, sy: 1.53, sz: 2.82 }),
+        ]),
+        bodyMat,
+      ),
+    );
+
+    const stacks = [
+      { x: -1.02, z: -0.66, y: 3.06, h: 2, w: 0.88 },
+      { x: -0.59, z: 0.62, y: 2.76, h: 1.25, w: 0.62 },
+    ];
+    const shell = [
+      part(G_BEV, COPPER, { x: 0.04, y: 2.37, sx: 2.62, sy: 0.28, sz: 2.96 }),
+      part(G_BEV, iron, { x: -0.36, y: 2.58, sx: 1.78, sy: 0.28, sz: 2.3 }),
+      part(G_BEV, COPPER, { x: 0.1, y: 0.91, sx: 2.79, sy: 0.27, sz: 3.06 }),
+      part(G_BEV, iron, { x: 1.42, y: 2.16, sx: 0.4, sy: 0.25, sz: 2.8 }),
+      part(G_BEV, COPPER, { x: 1.44, y: 1.17, sx: 0.43, sy: 0.26, sz: 2.81 }),
+      part(G_BEV, 0x986252, { x: 0.55, y: 2.7, rz: -0.32, sx: 1.04, sy: 0.19, sz: 0.68 }),
+      part(G_BEV, iron, { x: 0.83, y: 2.66, rz: -0.32, sx: 0.28, sy: 0.26, sz: 0.86 }),
+    ];
+    for (const z of [-1.25, 1.25]) {
+      shell.push(
+        part(G_BEV, COPPER, { x: 1.46, y: 1.66, z, sx: 0.38, sy: 1.08, sz: 0.28 }),
+        part(G_CYL6, BRASS, { x: 1.66, y: 1.94, z, rz: Math.PI / 2, sx: 0.17, sy: 0.07, sz: 0.17 }),
+        part(G_CYL6, BRASS, { x: 1.66, y: 1.39, z, rz: Math.PI / 2, sx: 0.17, sy: 0.07, sz: 0.17 }),
+      );
+    }
+    const heat = [1.4, 1.65, 1.9].map((y) => part(G_BEV, 0xffffff, { x: 1.5, y, sx: 0.08, sy: 0.117, sz: 2.22 }));
+    for (const { x, y, z, h, w } of stacks) {
+      const top = y + h * 0.5;
+      shell.push(
+        part(G_CYL8, iron, { x, y, z, sx: w, sy: h, sz: w }),
+        part(G_CYL8, COPPER, { x, y: top - 0.13, z, sx: w * 1.25, sy: 0.28, sz: w * 1.25 }),
+        part(G_TOR_SM, iron, { x, y: top + 0.03, z, rx: Math.PI / 2, sx: w, sy: w, sz: w }),
+        part(G_CYL8, COPPER, { x, y: y - 0.22, z, sx: w * 1.12, sy: 0.19, sz: w * 1.12 }),
+      );
+      heat.push(part(G_CYL8, 0xffffff, { x, y: top + 0.01, z, sx: w * 0.7, sy: 0.04, sz: w * 0.7 }));
+    }
+    group.add(new MeshNode(mergeGeometries(shell), metal));
+    group.add(new MeshNode(mergeGeometries(heat), glowMat));
+
+    const exhaust = new Node();
+    exhaust.position.set(stacks[0].x, stacks[0].y + stacks[0].h * 0.5 + 0.1, stacks[0].z);
+    group.add(exhaust);
+    pose.exhaust = exhaust;
+
     const makeTyrantLeg = (side) => {
       const leg = new Node();
-      leg.position.set(0.02, 0.82, side * 0.96);
+      leg.position.set(-0.15, 0.85, side * 0.98);
       leg.add(
         new MeshNode(
           mergeGeometries([
-            part(G_BEV, 0x2c1b1d, { y: -0.26, sx: 0.84, sy: 0.58, sz: 0.78 }),
-            part(G_TOR_SM, COPPER, { y: -0.44, rx: Math.PI / 2, sx: 0.88, sy: 0.88, sz: 0.88 }),
-            part(G_DOME, 0x201315, { x: 0.12, y: -0.82, sx: 1.38, sy: 0.68, sz: 0.98 }),
+            part(G_CYL8, iron, { y: -0.32, sx: 0.69, sy: 0.7, sz: 0.69 }),
+            part(G_CYL8, COPPER, { y: -0.39, sx: 0.82, sy: 0.16, sz: 0.82 }),
+            part(G_BEV, iron, { x: 0.15, y: -0.69, sx: 1.48, sy: 0.32, sz: 1.04 }),
+            part(G_BEV, 0x87615c, { x: 0.68, y: -0.68, sx: 0.44, sy: 0.22, sz: 0.98 }),
           ]),
-          bodyMat,
+          metal,
         ),
       );
       group.add(leg);
@@ -523,80 +589,69 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     pose.legL = makeTyrantLeg(-1);
     pose.legR = makeTyrantLeg(1);
 
-    // Left forge-bellows gauntlet arm (braces/slams & mirrors overhead crucible/trench strikes)
+    // Low bellows and an offset, long-nosed anvil give the two attack arms different silhouettes.
     const armL = new Node();
-    armL.position.set(0.42, 1.64, -1.76);
+    armL.position.set(0.25, 1.42, -1.7);
     armL.add(
       new MeshNode(
         mergeGeometries([
-          part(G_SPH, COPPER, { sx: 0.62, sy: 0.62, sz: 0.62 }),
-          part(G_BEV, 0x562c26, { x: 0.88, y: -0.18, sx: 1.34, sy: 0.84, sz: 0.84 }),
-          part(G_TOR_SM, BRASS, { x: 0.86, y: -0.18, ry: Math.PI / 2, sx: 0.96, sy: 0.96, sz: 0.96 }),
+          part(G_CYL8, COPPER, { rz: -Math.PI / 2, sx: 0.75, sy: 0.55, sz: 0.75 }),
+          part(G_BELL, iron, { x: 0.3, y: -0.18, rz: -Math.PI / 2, sx: 1.06, sy: 1.33, sz: 1.03 }),
+          part(G_TOR_SM, COPPER, { x: 1.53, y: -0.18, ry: Math.PI / 2, sx: 0.95, sy: 0.95, sz: 0.95 }),
         ]),
-        bodyMat,
+        metal,
       ),
     );
-    armL.add(new MeshNode(part(G_OCT, 0xffffff, { x: 1.52, y: -0.18, sx: 0.44, sy: 0.44, sz: 0.44 }), glowMat));
-    group.add(armL);
-
-    // Right arm wielding the colossal dwarven Anvil Maul — positioned cleanly outside the torso (zero clipping)
-    const armR = new Node();
-    armR.position.set(0.42, 1.66, 1.74);
-    armR.add(
+    armL.add(
       new MeshNode(
-        mergeGeometries([
-          part(G_SPH, COPPER, { sx: 0.64, sy: 0.64, sz: 0.64 }),
-          part(G_BEV, 0x562c26, { x: 0.82, y: -0.16, sx: 1.24, sy: 0.78, sz: 0.78 }),
-          // Heavy iron-and-copper maul haft extending forward & upward outside shoulder line
-          part(G_CYL8, IRON, { x: 1.48, y: 0.22, z: -0.14, rx: 0.14, rz: -0.26, sx: 0.24, sy: 2.55, sz: 0.24 }),
-          part(G_TOR_SM, BRASS, { x: 1.72, y: 0.96, z: -0.28, rx: Math.PI / 2, sx: 0.46, sy: 0.46, sz: 0.46 }),
-          // Massive forged anvil-head maul with glowing furnace faces
-          part(G_BEV, 0x3b2222, { x: 1.82, y: 1.36, z: -0.34, ry: 0.1, sx: 1.66, sy: 1.0, sz: 1.16 }),
-          part(G_BEV, COPPER, { x: 1.82, y: 1.36, z: -0.34, ry: 0.1, sx: 1.72, sy: 0.24, sz: 1.22 }),
-          part(G_CONE6, BRASS, { x: 2.74, y: 1.36, z: -0.42, rz: -Math.PI / 2, sx: 0.7, sy: 0.48, sz: 0.7 }),
-        ]),
-        bodyMat,
-      ),
-    );
-    armR.add(
-      new MeshNode(
-        mergeGeometries([
-          part(G_BOX, 0xffffff, { x: 1.82, y: 0.9, z: -0.34, ry: 0.1, sx: 1.36, sy: 0.18, sz: 0.92 }),
-          part(G_OCT, 0xffffff, { x: 1.82, y: 1.84, z: -0.34, sx: 0.44, sy: 0.34, sz: 0.44 }),
-        ]),
+        part(G_CYL8, 0xffffff, { x: 1.58, y: -0.18, rz: Math.PI / 2, sx: 0.55, sy: 0.08, sz: 0.55 }),
         glowMat,
       ),
     );
-    group.add(armR);
+    group.add(armL);
     pose.armL = armL;
-    pose.armR = armR;
 
-    const forgeGlow = mergeGeometries([
-      part(G_SPH, 0xffffff, { x: 0.96, y: 1.78, sx: 0.98, sy: 1.06, sz: 1.38 }),
-      part(G_BOX, 0xffffff, { x: 1.44, y: 2.54, sx: 0.16, sy: 0.22, sz: 0.84 }),
-      part(G_OCT, 0xffffff, { x: -1.22, y: 4.38, z: -1.12, sx: 0.42, sy: 0.52, sz: 0.42 }),
-      part(G_OCT, 0xffffff, { x: -1.24, y: 4.68, z: 1.14, sx: 0.46, sy: 0.58, sz: 0.46 }),
-    ]);
-    group.add(new MeshNode(forgeGlow, glowMat));
-    const crown = addMesh(group, torus(1.26, 0.09, 6, 20), glowMat, { x: -0.45, y: 3.68, rx: Math.PI / 2 });
-    spin.push({ m: crown, ax: "z", v: 1.35 });
-
-    // Phase 2 Overdrive: Roaring forge-flame plumes & molten anvil halo
-    phase2.add(
+    const armR = new Node();
+    armR.position.set(0.24, 1.47, 1.74);
+    armR.add(
       new MeshNode(
         mergeGeometries([
-          part(torus(2.15, 0.08, 5, 22), 0xffffff, { x: -0.45, y: 3.92, rx: Math.PI / 2 }),
-          part(G_OCT, 0xffffff, { x: -1.22, y: 4.92, z: -1.12, sx: 0.52, sy: 0.88, sz: 0.52 }),
-          part(G_OCT, 0xffffff, { x: -1.24, y: 5.26, z: 1.14, sx: 0.56, sy: 0.94, sz: 0.56 }),
+          part(G_CYL8, COPPER, { rz: -Math.PI / 2, sx: 0.77, sy: 0.58, sz: 0.77 }),
+          part(G_BEV, iron, { x: 0.75, sx: 1.48, sy: 0.64, sz: 0.67 }),
+          part(G_CYL8, 0x654440, { x: 1.55, y: 0.38, rz: -0.22, sx: 0.37, sy: 1.37, sz: 0.38 }),
+          part(G_BEV, iron, { x: 1.75, y: 0.85, sx: 1.66, sy: 0.66, sz: 1.02 }),
+          part(G_BEV, COPPER, { x: 1.64, y: 1.19, sx: 1.65, sy: 0.21, sz: 1.11 }),
+          part(G_CONE6, COPPER, { x: 2.73, y: 1.12, rz: -Math.PI / 2, sx: 0.47, sy: 0.76, sz: 0.76 }),
+          part(G_BEV, 0x5c3c39, { x: 1.7, y: 0.53, sx: 1.46, sy: 0.23, sz: 1.02 }),
         ]),
-        overdriveMat,
+        metal,
       ),
     );
+    armR.add(new MeshNode(part(G_BEV, 0xffffff, { x: 1.75, y: 0.7, sx: 1.12, sy: 0.12, sz: 1.04 }), glowMat));
+    group.add(armR);
+    pose.armR = armR;
+
+    // Overdrive lights a crest of cinders above the two exhaust outlets.
+    phase2.scale.setScalar(1);
+    for (const { x, y, z, h, w } of stacks) {
+      const plumes = [-1, 0, 1].map((i) =>
+        part(G_OCT, 0xffffff, {
+          x: i * w * 0.21,
+          y: i ? 0.38 : 0.56,
+          rz: -i * 0.36,
+          sx: w * 0.32,
+          sy: i ? 0.68 : 1.15,
+          sz: w * 0.44,
+        }),
+      );
+      addMesh(phase2, mergeGeometries(plumes), overdriveMat, { x, y: y + h * 0.5, z, sy: 0.001 });
+    }
   } else {
     // SUN DUNES — Vitrified Sun-Glass Leviathan (articulated mandibles + 7-segment dragon tail + sun-halo crest)
     const head = mergeGeometries([
       part(G_DOME, 0x623b24, { x: 0.54, y: 0.62, sx: 1.94, sy: 1.16, sz: 1.58 }),
-      part(G_BEV, BRASS, { x: 0.72, y: 1.58, sx: 1.18, sy: 0.24, sz: 1.14 }),
+      part(G_BEV, BRASS, { x: 0.78, y: 1.4, rz: -0.36, sx: 1.42, sy: 0.26, sz: 1.17 }),
+      part(G_OCT, 0x8dd3b6, { x: 1.31, y: 1.47, rz: -0.38, sx: 0.72, sy: 0.24, sz: 0.69 }),
       part(sculptedCrystal(0.96, 2.02, 0.74, 701), 0x20a498, { x: -0.1, y: 1.35, z: -0.86, rx: -0.48, rz: 0.34 }),
       part(sculptedCrystal(0.96, 2.02, 0.74, 702), 0x20a498, { x: -0.1, y: 1.35, z: 0.86, rx: 0.48, rz: 0.34 }),
       part(sculptedCrystal(0.68, 1.46, 0.56, 703), 0x36c0b2, { x: 0.32, y: 1.56, z: 0, rz: 0.42 }),
@@ -627,15 +682,29 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       const seg = new Node();
       seg.position.set(-i * 0.88, 0.92 - i * 0.05, 0);
       const segParts = [
-        part(G_DOME, i % 2 ? 0x74462a : 0x4c2e1e, {
+        part(G_DOME, i % 2 ? 0x90603b : 0x573a28, {
           x: 0.05,
           y: -0.4 * sc,
           sx: 0.98 + 0.26 * sc,
           sy: 0.96 * sc,
           sz: 1.34 * sc,
         }),
+        part(G_BEV, BRASS, { x: 0.23, y: 0.12 * sc, sx: 0.17, sy: 0.23 * sc, sz: 1.13 * sc }),
         part(sculptedCrystal(0.46 * sc, 1.18 * sc, 0.46 * sc, 710 + i), 0x26b2a6, { y: 0.38 * sc }),
       ];
+      if (i <= 4) {
+        for (const side of [-1, 1]) {
+          segParts.push(
+            part(sculptedCrystal(0.36 * sc, 0.8 * sc, 0.36 * sc, 720 + i * side), 0x44877c, {
+              x: 0.12,
+              y: 0.15 * sc,
+              z: side * 0.35 * sc,
+              rx: side * 0.72,
+              rz: 0.38,
+            }),
+          );
+        }
+      }
       if (i === 7) {
         segParts.push(part(G_OCT, BRASS, { x: -0.55, y: 0.18, sx: 0.74, sy: 0.22, sz: 0.58 }));
       }
@@ -682,7 +751,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
 
   return {
     group,
-    mats,
+    emissions: mats.map((mat) => ({ mat, idle: mat.emissive.clone() })),
     glowMat,
     overdriveMat,
     phase2,
@@ -701,18 +770,27 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     updatePose(boss, time, dt) {
       const k = dampFactor(10, dt);
       const st = boss.st || "walk";
-      const winding = st !== "walk" && (boss.sub === 0 || boss.charging);
+      const winding =
+        st !== "walk" &&
+        (st === "charge"
+          ? !(boss.t2 > 0) || boss.sub === 0
+          : boss.t < (st === "ring" && pose.exhaust ? 0.95 : (attackWindup[st] ?? 0.45)));
       const active = st !== "walk" && !winding;
       const walking = st === "walk";
       const rushing = st === "charge" && boss.sub === 1;
 
       // Visible Phase 2 / Overdrive progression
-      const inPhase2 = !!(boss.enraged || (boss.phaseN && boss.phaseN >= 2) || boss.hp < boss.maxHp * 0.52);
+      const inPhase2 = boss.enraged || boss.phaseN >= 2;
       const targetP2 = inPhase2 ? 1 : 0;
       this.p2Scale += (targetP2 - this.p2Scale) * dampFactor(6, dt);
       if (this.p2Scale > 0.02) {
         phase2.visible = true;
-        phase2.scale.setScalar(this.p2Scale * (1 + Math.sin(time * 5.2) * 0.04));
+        const expansion = this.p2Scale * (1 + Math.sin(time * 5.2) * 0.04);
+        if (pose.exhaust) {
+          for (const plume of phase2.children) plume.scale.y = expansion;
+        } else {
+          phase2.scale.setScalar(expansion);
+        }
       } else {
         phase2.visible = false;
       }
@@ -781,8 +859,14 @@ export function buildBossModel(type, accentHex = 0xff6644) {
           pitchR = winding ? 0.68 : -0.36;
           splayL = winding ? -0.2 : -0.14;
           splayR = winding ? -0.2 : 0.12;
-        } else if (st === "barrage" || st === "firestorm" || st === "rain") {
-          // Synchronized bellows raise -> heavy rhythmic anvil maul slam!
+        } else if (st === "barrage") {
+          const recovery = Math.min(1, Math.max(0, (boss.t - attackWindup.barrage) / 0.55));
+          pitchL = winding ? 0.52 : -0.32 * (1 - recovery);
+          pitchR = winding ? 1.1 : -0.92 * (1 - recovery);
+          splayL = winding ? 0.14 : 0;
+          splayR = winding ? -0.1 : 0;
+        } else if (st === "firestorm" || st === "rain") {
+          // Raise the kiln tools, then cycle them in rhythm with the volleys.
           pitchL = winding ? 0.96 : -0.52 + Math.sin(time * 12) * 0.28;
           pitchR = winding ? 1.08 : -0.58 + Math.sin(time * 12) * 0.32;
           splayL = winding ? 0.28 : -0.1;

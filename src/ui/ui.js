@@ -168,35 +168,30 @@ const GameUI = class {
     this.click(getById("anvilContinueBtn"), () => this.g.leaveAnvil());
     this.click(getById("anvilPauseBtn"), () => this.g.pause());
     this.click(getById("claimAllBtn"), () => this.claimAll());
-    const journalTabs = [...document.querySelectorAll("#recTabs [data-rec-tab]")];
-    for (const [index, tabBtn] of journalTabs.entries()) {
-      tabBtn.addEventListener("keydown", (event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey) return;
-        let next;
-        switch (event.key) {
-          case "ArrowLeft":
-            next = (index + journalTabs.length - 1) % journalTabs.length;
-            break;
-          case "ArrowRight":
-            next = (index + 1) % journalTabs.length;
-            break;
-          case "Home":
-            next = 0;
-            break;
-          case "End":
-            next = journalTabs.length - 1;
-            break;
-          default:
-            return;
-        }
-        event.preventDefault();
-        event.stopPropagation();
-        journalTabs[next].focus();
-        journalTabs[next].click();
-      });
-      this.click(tabBtn, () => {
-        this.recTab = tabBtn.dataset.recTab;
+    const recordTabs = Array.from(getById("recTabs").querySelectorAll("[data-rec-tab]"));
+    for (const [index, tabBtn] of recordTabs.entries()) {
+      const select = (tab) => {
+        this.recTab = tab.dataset.recTab;
         this.renderRecords();
+        getById("recMilestonesPane").parentElement.scrollTop = 0;
+      };
+      this.click(tabBtn, () => {
+        select(tabBtn);
+      });
+      tabBtn.addEventListener("keydown", (ev) => {
+        if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+        const last = recordTabs.length - 1;
+        const next = {
+          ArrowLeft: index === 0 ? last : index - 1,
+          ArrowRight: index === last ? 0 : index + 1,
+          Home: 0,
+          End: last,
+        }[ev.key];
+        if (next === undefined) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        select(recordTabs[next]);
+        recordTabs[next].focus();
       });
     }
     for (const tabBtn of document.querySelectorAll("#codexSubtabs [data-codex-tab]")) {
@@ -283,8 +278,7 @@ const GameUI = class {
         }
         if (out) out.textContent = Math.round(+input.value * 100) + "%";
         setRangeFill(input);
-        this.g.settingsChanged(true);
-        this.syncMuteButton();
+        this.g.previewAudioSettings();
         // 3.48.0: hear the bus you are turning, at the level you just set (a shot of the weapon in
         // hand for effects, the arrival braam of the place for music, one far voice for the ambience)
         this.g.sound.previewBus(previewKey, this.save.weapon);
@@ -355,6 +349,7 @@ const GameUI = class {
       if (pressedBackdrop && ev.target === backdrop) this.closeDialog(null);
       pressedBackdrop = false;
     });
+
   }
   syncMuteButton() {
     const btn = getById("muteBtn");
@@ -547,11 +542,11 @@ const GameUI = class {
         this.click(btn, () => this.closeDialog(spec.value));
         row.appendChild(btn);
       }
-      getById("dialog").hidden = false;
-      for (const sib of document.querySelectorAll("#app > .screen, #hud, #hudEdit")) sib.inert = true;
       // 2.8.1: focus moves into the dialog and back to where it was on close. It lands on the main
       // button, or on the first (Cancel) one when the main action is destructive, so Enter is safe
       this.dlgFocusBack = document.activeElement;
+      getById("dialog").hidden = false;
+      for (const sib of document.querySelectorAll("#app > .screen, #hud, #hudEdit")) sib.inert = true;
       const main = row.querySelector(".primary") || row.firstElementChild;
       if (main) main.focus({ preventScroll: true });
       if (onOpen) {

@@ -631,6 +631,9 @@ const overlay = new Overlay(getById("ov")),
       }
       applySettings();
     },
+    previewAudioSettings() {
+      applyAudioSettings(store.data.settings);
+    },
     resetProgress() {
       if (!store.reset()) {
         ui.alert(
@@ -840,11 +843,15 @@ function updatePerformanceOverlay(now, workMs) {
   perfFrameCount = perfCpuMs = 0;
 }
 
-function applySettings() {
-  let settings = store.data.settings,
-    master = settings.muted ? 0 : (settings.master ?? 1);
+function applyAudioSettings(settings) {
+  const master = settings.muted ? 0 : (settings.master ?? 1);
   sound.setVolumes(settings.sfx * master, settings.music * master, settings.ambience * master);
   ui.syncMuteButton();
+}
+
+function applySettings() {
+  const settings = store.data.settings;
+  applyAudioSettings(settings);
   if (!settings.performanceOverlay) performanceOverlay.hidden = true;
   input.stickScale = settings.stickSize;
   placeHud();

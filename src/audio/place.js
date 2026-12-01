@@ -187,7 +187,7 @@ function placeTick(e, world, dt) {
   const arena = world.arena,
     player = world.player;
   let st = e.placeSt;
-  if (!st || st.arena !== arena) st = e.placeSt = { arena, timers: new Map(), far: null };
+  if (!st || st.arena !== arena) st = e.placeSt = { arena, timers: new Map(), featureTimers: new WeakMap(), far: null };
   const fight = world.state === "fight",
     budget = { n: 3 },
     play = (id, a) => {
@@ -201,11 +201,13 @@ function placeTick(e, world, dt) {
     },
     // true when the timer `key` runs out (and it starts again with lo..hi seconds)
     due = (key, lo, hi) => {
-      let t = st.timers.get(key);
+      // Temporary hazards can expire many times during a long fight.
+      const timers = typeof key === "string" ? st.timers : st.featureTimers;
+      let t = timers.get(key);
       if (t == null) t = rand(0, hi);
       t -= dt;
       const out = t <= 0;
-      st.timers.set(key, out ? rand(lo, hi) : t);
+      timers.set(key, out ? rand(lo, hi) : t);
       return out;
     };
   // ice: cracks and creaks under the moving artificer, a sheet tinkles now and then

@@ -202,7 +202,6 @@ export const SFX_ROOM_BIOME = {
   sunDunes: 0.3,
 };
 
-export const AMBIENCE_LEVEL = { festival: 0.032, aurora: 0.036, nectar: 0.034, starPaths: 0.032, hotWind: 0.038 };
 export const ROOM_TONE_LEVEL = {
   lanternYard: 0.034,
   snowRidge: 0.032,
@@ -214,15 +213,49 @@ export const ROOM_TONE_LEVEL = {
 
 /* 3.43.0: the event beds gather and pass instead of snapping on and off - a soundscape builds over about
    three seconds and dies away over about four, while the room tone stays underneath. */
-export const BED_ATTACK = { festival: 0.6, aurora: 1.1, nectar: 0.8, starPaths: 1.1, hotWind: 0.9 };
-export const BED_RELEASE = { festival: 0.6, aurora: 1.2, nectar: 0.7, starPaths: 1.0, hotWind: 0.9 };
-
-export const EVENT_BEDS = {
-  aurora: [1120, 2.8, 0.14, 330, 0.62],
-  nectar: [460, 2.4, 0.28, 174, 0.58],
-  festival: [360, 2.0, 0.12, 196, 0.68],
-  hotWind: [640, 1.7, 0.18, 98, 0.56],
-  starPaths: [880, 3.8, 0.22, 220, 0.69],
+export const EVENT_AMBIENCE = {
+  snowWind: {
+    level: 0.036,
+    attack: 1.1,
+    release: 1.2,
+    bed: [1120, 2.8, 0.14, 330, 0.62],
+    accent: [880, 1320, 1.15, "celesta", 0.024],
+  },
+  fireflies: {
+    level: 0.034,
+    attack: 0.8,
+    release: 0.7,
+    bed: [460, 2.4, 0.28, 174, 0.58],
+    accent: [349, 523, 0.48, "kalimba", 0.022],
+  },
+  festival: {
+    level: 0.032,
+    attack: 0.6,
+    release: 0.6,
+    bed: [360, 2, 0.12, 196, 0.68],
+    accent: [294, 440, 0.78, "harp", 0.03],
+  },
+  starPaths: {
+    level: 0.032,
+    attack: 1.1,
+    release: 1,
+    bed: [880, 3.8, 0.22, 220, 0.69],
+    accent: [330, 494, 0.92, "celesta", 0.024],
+  },
+  hotWind: {
+    level: 0.038,
+    attack: 0.9,
+    release: 0.9,
+    bed: [640, 1.7, 0.18, 98, 0.56],
+    accent: [196, 294, 0.72, "brass", 0.028],
+  },
+  sandstorm: {
+    level: 0.031,
+    attack: 1.1,
+    release: 1,
+    bed: [545, 1.4, 0.24, 132, 0.72],
+    accent: [392, 330, 0.96, "harp", 0.018],
+  },
 };
 
 export const ROOM_TONE_RECIPES = {
@@ -232,14 +265,6 @@ export const ROOM_TONE_RECIPES = {
   starHall: [510, 3.7, 0.072, 94, 1860],
   sunDunes: [729, 1.5, 0.103, 109, 2390],
   emberHill: [189, 1.2, 0.067, 71, 1110],
-};
-
-export const EVENT_ACCENTS = {
-  aurora: [880, 1320, 1.15, "celesta", 0.024],
-  nectar: [349, 523, 0.48, "kalimba", 0.022],
-  festival: [294, 440, 0.78, "harp", 0.03],
-  starPaths: [330, 494, 0.92, "celesta", 0.024],
-  hotWind: [196, 294, 0.72, "brass", 0.028],
 };
 
 // 3.9.0: the default of the Ambience slider; at it the atmospheres of the music play at the level they had before

@@ -1,10 +1,12 @@
 import { turnToward, clamp, dampVelocity, TAU } from "../util.js";
 import { shootRing, endBossAttack } from "./shared.js";
+import { BOSS_CHARGES } from "../../data/boss-charges.js";
 
 export function updateBellKeeper(game, boss, dt, aim, dist, shotDmg, rage) {
   if (boss.st === "charge") {
     // Belfry Rush: telegraphed rush leaving 2 delayed brass chime-inlays in its wake
     const charges = 2 + rage;
+    const charge = BOSS_CHARGES.bellKeeper;
     if (boss.t2 === 0) {
       boss.t2 = 1;
       boss.ta = aim;
@@ -19,13 +21,13 @@ export function updateBellKeeper(game, boss, dt, aim, dist, shotDmg, rage) {
       boss.vy = 0;
       if (boss.subT < 0.5) boss.ta = turnToward(boss.ta, aim, 3 * dt);
       boss.face = turnToward(boss.face, boss.ta, 8 * dt);
-      if (boss.subT > (rage ? 0.65 : 0.85)) {
+      if (boss.subT > charge.windup[rage]) {
         boss.sub = 1;
         boss.subT = 0;
         boss.wakeN = 0;
       }
     } else if (boss.sub === 1) {
-      const chargeSpeed = rage ? 17.5 : 15;
+      const chargeSpeed = charge.speed[rage];
       boss.vx = Math.cos(boss.ta) * chargeSpeed;
       boss.vy = Math.sin(boss.ta) * chargeSpeed;
       boss.charging = true;
@@ -41,7 +43,7 @@ export function updateBellKeeper(game, boss, dt, aim, dist, shotDmg, rage) {
           src: "bellKeeper",
         });
       }
-      if ((boss.hitWall && boss.subT > 0.1) || boss.subT > 0.8) {
+      if ((boss.hitWall && boss.subT > 0.1) || boss.subT > charge.duration) {
         boss.charging = false;
         if (boss.hitWall) {
           game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "bellKeeper" });

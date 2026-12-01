@@ -41,7 +41,7 @@ export function consume(renderer, events, world, opts) {
   const shakeK = (opts.shake === false ? 0 : 1) * renderer.motion;
   for (const ev of events) {
     if (ev.k === "fireBurst") {
-      renderer._zoomPunch = -0.03;
+      renderer._zoomPunch = -0.03 * renderer.motion;
       if (renderer.player) {
         renderer.player.flareT = 1;
         renderer.player.castT = 0.45;
@@ -49,7 +49,7 @@ export function consume(renderer, events, world, opts) {
     } else if (ev.k === "gravityBell" && ev.handCast) {
       if (renderer.player) renderer.player.throwT = 0.34;
     } else if (ev.k === "phase" || ev.k === "enrage") {
-      renderer._zoomPunch = -0.03;
+      renderer._zoomPunch = -0.03 * renderer.motion;
     }
     if (renderer.abilityView.event(ev, world, shakeK)) continue;
     if (renderer.bossCardView.event(ev, world, shakeK)) continue;
@@ -786,7 +786,7 @@ export function consume(renderer, events, world, opts) {
         renderer.addShake(0.5 * shakeK);
         break;
       case "bossDown":
-        renderer.flashT = 0.35;
+        renderer.flashT = 0.35 * renderer.motion;
         renderer.addShake(1 * shakeK);
         renderer.ring(ev.x, ev.y, 1, 16, whiteColor, 0.8);
         break;

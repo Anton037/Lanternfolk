@@ -252,7 +252,9 @@ export function updatePickups(world, dt) {
       pickup.pull = true;
     }
     if (pickup.pull && (player.alive || world.state !== "dead")) {
-      let speed = 9 + pickup.t * 10 + (vacuum ? 14 : 0);
+      // Older pickups can sit on the floor for an entire fight. Cap their pull speed so they
+      // approach the player without jumping across the collection radius.
+      let speed = 9 + Math.min(pickup.t, 1.8) * 10 + (vacuum ? 14 : 0);
       pickup.vx += ((dx / dist) * speed - pickup.vx) * dampFactor(9, dt);
       pickup.vy += ((dy / dist) * speed - pickup.vy) * dampFactor(9, dt);
     } else {

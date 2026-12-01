@@ -109,7 +109,7 @@ const workshopModules = [
     id: "seal",
     group: "craft",
     name: "Seal Cards",
-    icon: "skull",
+    icon: "lock",
     desc: "Seal 2 craft cards per level for the rest of the run",
     costs: [500, 1100],
   },

@@ -230,29 +230,29 @@
       <div class="shard-chip big"><span class="shard-ico"></span><span class="num bankMirror">0</span></div>
     </header>
     <div class="tab-bar" id="recTabs" role="tablist" aria-label="Journal sections">
-      <button class="tab-btn on" id="recMilestonesTab" aria-controls="recMilestonesPane" data-rec-tab="milestones" role="tab" aria-selected="true">Milestones</button>
-      <button class="tab-btn" id="recChronicleTab" aria-controls="recChroniclePane" data-rec-tab="chronicle" role="tab" aria-selected="false">Run History</button>
-      <button class="tab-btn" id="recCodexTab" aria-controls="recCodexPane" data-rec-tab="codex" role="tab" aria-selected="false">Guide</button>
+      <button id="recMilestonesTab" class="tab-btn on" data-rec-tab="milestones" role="tab" aria-selected="true" aria-controls="recMilestonesPane">Milestones</button>
+      <button id="recChronicleTab" class="tab-btn" data-rec-tab="chronicle" role="tab" aria-selected="false" aria-controls="recChroniclePane" tabindex="-1">Run History</button>
+      <button id="recCodexTab" class="tab-btn" data-rec-tab="codex" role="tab" aria-selected="false" aria-controls="recCodexPane" tabindex="-1">Guide</button>
     </div>
     <div class="scroll">
-      <div id="recMilestonesPane" role="tabpanel" aria-labelledby="recMilestonesTab">
+      <div id="recMilestonesPane" role="tabpanel" aria-labelledby="recMilestonesTab" tabindex="0">
         <div class="rec-actions">
           <p class="page-intro" style="margin:0">Claim shards for your achievements.</p>
           <button id="claimAllBtn" class="btn small buy" hidden>Claim All</button>
         </div>
         <div id="msList" class="list"></div>
       </div>
-      <div id="recChroniclePane" role="tabpanel" aria-labelledby="recChronicleTab" hidden>
+      <div id="recChroniclePane" role="tabpanel" aria-labelledby="recChronicleTab" tabindex="0" hidden>
         <h3 class="section-h">Lifetime stats</h3>
         <div id="statGrid" class="stat-grid"></div>
         <h3 class="section-h">Recent Runs</h3>
         <div id="runHist" class="list"></div>
       </div>
-      <div id="recCodexPane" role="tabpanel" aria-labelledby="recCodexTab" hidden>
-        <div class="codex-subtabs" id="codexSubtabs">
-          <button class="tab-btn on" data-codex-tab="areas">Areas &amp; Hazards</button>
-          <button class="tab-btn" data-codex-tab="enemies">Enemies &amp; Bosses</button>
-          <button class="tab-btn" data-codex-tab="masterworks">Master Crafts</button>
+      <div id="recCodexPane" role="tabpanel" aria-labelledby="recCodexTab" tabindex="0" hidden>
+        <div class="codex-subtabs" id="codexSubtabs" role="group" aria-label="Guide categories">
+          <button class="tab-btn on" data-codex-tab="areas" aria-pressed="true">Areas &amp; Hazards</button>
+          <button class="tab-btn" data-codex-tab="enemies" aria-pressed="false">Enemies &amp; Bosses</button>
+          <button class="tab-btn" data-codex-tab="masterworks" aria-pressed="false">Master Crafts</button>
         </div>
         <div id="codexList" class="codex-grid"></div>
       </div>
@@ -333,7 +333,7 @@
     <p id="chooseScrollHint" class="choose-scroll-hint" hidden></p>
     <div class="choose-foot">
       <button id="rerollBtn" class="btn ghost"><span data-icon="reroll"></span><span id="rerollTxt">Reroll</span><span class="kbd-hint" aria-hidden="true">R</span></button>
-      <button id="sealBtn" class="btn ghost" hidden><span data-icon="skull"></span><span id="sealTxt">Seal</span><span class="kbd-hint" aria-hidden="true">B</span></button>
+      <button id="sealBtn" class="btn ghost" hidden><span data-icon="lock"></span><span id="sealTxt">Seal</span><span class="kbd-hint" aria-hidden="true">B</span></button>
     </div>
     <div id="chooseNotices" class="inline-notices" aria-live="polite"></div>
     <div id="buildStrip" class="build-strip"></div>
