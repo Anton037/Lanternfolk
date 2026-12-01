@@ -247,6 +247,31 @@ test("a phone can pick its first craft while a movement thumb is still down", { 
   assert.deepEqual(errors, []);
 });
 
+test("a short phone shows each first craft effect without scrolling", { timeout }, async (t) => {
+  const { page, press, errors } = await openGame(t, "phone", { viewport: { width: 568, height: 320 } });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await press("#playBtn");
+  await page.evaluate(() => {
+    const world = window.__riftTest.game.world;
+    world.offer = ["shieldPulse", "crit", "dashBoost"];
+    world.state = "choose";
+  });
+  const effects = page.locator("#cards .craft-effect");
+  await effects.first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const clipped = await effects.evaluateAll((elements) => {
+    const cards = document.getElementById("cards");
+    const bottom = Math.min(innerHeight, cards.getBoundingClientRect().top + cards.clientHeight);
+    return elements
+      .filter((element) => element.getBoundingClientRect().bottom > bottom + 1)
+      .map((element) => element.closest("[data-pick]").dataset.pick);
+  });
+  assert.deepEqual(clipped, []);
+  await press("#cards [data-pick=shieldPulse]");
+  await page.waitForFunction(() => window.__riftTest.game.world.wave === 2);
+  assert.deepEqual(errors, []);
+});
+
 test("a short phone can browse, reroll and resume a five-card boss offer", { timeout }, async (t) => {
   const landscape = { width: 568, height: 320 };
   const { page, press, errors } = await openGame(t, false, { viewport: landscape });
