@@ -340,7 +340,6 @@ export function hideAnvil(ui) {
 
 export function buildHtml(ui, world, interactive = false) {
   let own = upgradeList.filter((upgrade) => world.up[upgrade.id] && !upgrade.repeat);
-  if (!own.length) return '<span class="note">No crafts yet.</span>';
   return own
     .map((upgrade) => {
       const cnt = world.up[upgrade.id] > 1 ? " \xD7" + world.up[upgrade.id] : "";

@@ -253,11 +253,13 @@ test("a short phone shows each first craft effect without scrolling", { timeout 
   await press("#playBtn");
   await page.evaluate(() => {
     const world = window.__riftTest.game.world;
+    world.seed = 2;
     world.offer = ["shieldPulse", "crit", "dashBoost"];
     world.state = "choose";
   });
   const effects = page.locator("#cards .craft-effect");
   await effects.first().waitFor();
+  await page.getByText("Lantern Festival", { exact: true }).waitFor();
   await page.evaluate(() => document.fonts.ready);
   const clipped = await effects.evaluateAll((elements) => {
     const cards = document.getElementById("cards");
@@ -487,7 +489,10 @@ test("first-run desktop onboarding keeps keyboard and mouse prompts when a touch
 });
 
 test("a short phone can start with its equipped weapon while previewing locked gear", { timeout }, async (t) => {
-  const { page, press, errors } = await openGame(t, "phone", { viewport: { width: 568, height: 320 } });
+  const { page, press, errors } = await openGame(t, "phone", {
+    viewport: { width: 568, height: 320 },
+    isolatedBrowser: true,
+  });
   await press("#wNext");
   assert.match(await page.locator("#wName").textContent(), /Brass Shotgun/);
   assert.equal(await page.locator("#wBuy").isDisabled(), true);
