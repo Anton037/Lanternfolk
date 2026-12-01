@@ -154,6 +154,7 @@ function planBiomeRoute(rng) {
 const RL_BIOME_INFO = {
   lanternYard: { tag: "Brass courtyard", mix: { brassGuard: 2.2, firePot: 1.8, kettleGuard: 1.5, smallBug: 0.6 } },
   snowRidge: {
+    introEnemies: ["shieldGuard", "longshot", "crystalTower"],
     tag: "Glacier drift",
     grip: 6.5,
     mix: {
@@ -167,6 +168,7 @@ const RL_BIOME_INFO = {
     },
   },
   mossBog: {
+    introEnemies: ["mossHealer", "bogHopper", "mushroomNest"],
     tag: "Firefly tide",
     grip: 24,
     mud: 0.92,
@@ -183,14 +185,17 @@ const RL_BIOME_INFO = {
     },
   },
   starHall: {
+    introEnemies: ["starSpider", "blinkBlade", "starGhost"],
     tag: "Astral portals",
     mix: { blinkBlade: 2.2, starGhost: 2.4, starSpider: 2.2, crystalTower: 1.8, dartSprite: 1.8, longshot: 0.6 },
   },
   sunDunes: {
+    introEnemies: ["wildBoar", "burrowMole", "bellCannon"],
     tag: "Sunglass whirls",
     mix: { brassGuard: 2, wildBoar: 2, burrowMole: 1.6, bellCannon: 1.4, longshot: 1.4, ironGolem: 1.2, smallBug: 0.6 },
   },
   emberHill: {
+    introEnemies: ["ironGolem", "mineCart", "firePot"],
     tag: "Basalt forge",
     mix: {
       brassGuard: 2.2,

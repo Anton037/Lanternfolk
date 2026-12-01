@@ -1,6 +1,5 @@
-"""Synthesize Riftline's cozy handcrafted acoustic excitation bank at 22,050 Hz."""
+"""Build Riftline's handcrafted and recorded acoustic excitation bank at 22,050 Hz."""
 from pathlib import Path
-import json
 import math
 import random
 import struct
@@ -68,18 +67,34 @@ def render(index, length, f, partials, hiss, scatter):
     return [round(y / peak * .74 * 32767) for y in pcm]
 
 
-clips = {}
-bank = []
-for i, (name, *args) in enumerate(CLIPS):
-    clip = render(i, *args)
+def append_clip(name, clip):
     clips[name] = {"start": round(len(bank) / RATE, 7), "duration": round(len(clip) / RATE, 7)}
     bank.extend(clip)
     bank.extend([0] * round(RATE * .025))
 
+
+clips = {}
+bank = []
+for i, (name, *args) in enumerate(CLIPS):
+    append_clip(name, render(i, *args))
+
+for name in ("foley_metal", "foley_glass", "foley_wood", "foley_heavy"):
+    with wave.open(str(ROOT / "tools/audio-sources" / f"{name}.wav"), "rb") as wav:
+        if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != (1, 2, RATE):
+            raise ValueError(f"{name} must be mono 16-bit PCM at {RATE} Hz")
+        frames = wav.getnframes()
+        samples = struct.unpack(f"<{frames}h", wav.readframes(frames))
+        gain = (.74 * 32767) / (max(map(abs, samples)) or 1)
+        append_clip(name, [round(sample * gain) for sample in samples])
+
 with wave.open(str(ROOT / "public/audio/physical-bank.wav"), "wb") as wav:
     wav.setparams((1, 2, RATE, len(bank), "NONE", "not compressed"))
     wav.writeframes(struct.pack(f"<{len(bank)}h", *bank))
+regions = "".join(
+    f"  {name}: {{\n    start: {clip['start']},\n    duration: {clip['duration']},\n  }},\n"
+    for name, clip in clips.items()
+)
 (ROOT / "src/audio/source-bank.js").write_text(
-    "// Original synthesized excitation regions in seconds. Rebuild with tools/build-audio-bank.py.\n"
-    + "export const SOURCE_CLIPS = " + json.dumps(clips, indent=2) + ";\n",
+    "// Acoustic excitation regions in seconds. Rebuild with tools/build-audio-bank.py.\n"
+    f"export const SOURCE_CLIPS = {{\n{regions}}};\n",
 )

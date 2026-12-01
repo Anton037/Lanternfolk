@@ -168,7 +168,32 @@ const GameUI = class {
     this.click(getById("anvilContinueBtn"), () => this.g.leaveAnvil());
     this.click(getById("anvilPauseBtn"), () => this.g.pause());
     this.click(getById("claimAllBtn"), () => this.claimAll());
-    for (const tabBtn of document.querySelectorAll("#recTabs [data-rec-tab]")) {
+    const journalTabs = [...document.querySelectorAll("#recTabs [data-rec-tab]")];
+    for (const [index, tabBtn] of journalTabs.entries()) {
+      tabBtn.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        let next;
+        switch (event.key) {
+          case "ArrowLeft":
+            next = (index + journalTabs.length - 1) % journalTabs.length;
+            break;
+          case "ArrowRight":
+            next = (index + 1) % journalTabs.length;
+            break;
+          case "Home":
+            next = 0;
+            break;
+          case "End":
+            next = journalTabs.length - 1;
+            break;
+          default:
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        journalTabs[next].focus();
+        journalTabs[next].click();
+      });
       this.click(tabBtn, () => {
         this.recTab = tabBtn.dataset.recTab;
         this.renderRecords();
@@ -307,6 +332,18 @@ const GameUI = class {
       }
     });
     const backdrop = getById("dialog");
+    backdrop.addEventListener("keydown", (event) => {
+      if (event.key !== "Tab" || event.ctrlKey || event.altKey || event.metaKey) return;
+      const controls = [...backdrop.querySelectorAll("button, input, textarea, a[href]")].filter(
+        (el) => !el.disabled && el.getClientRects().length,
+      );
+      const first = controls[0],
+        last = controls.at(-1);
+      if (first && event.target === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
     let pressedBackdrop = false;
     backdrop.addEventListener("pointerdown", (ev) => {
       pressedBackdrop = ev.target === backdrop;

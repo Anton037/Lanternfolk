@@ -78,4 +78,4 @@ A crash report records the release, device and relevant errors; include it when 
 ## Asset credits
 
 [Third-party notices](public/THIRD-PARTY-NOTICES.txt) contain the bundled code and font licenses.
-[Audio sources](public/audio/SOURCES.md) describe the original synthesized sounds and how to rebuild the bank.
+[Audio sources](public/audio/SOURCES.md) document the synthesized sounds, four CC0 impact recordings, and how to rebuild the bank.

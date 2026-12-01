@@ -1100,6 +1100,7 @@ export function drawWorld(renderer, dt, world) {
     if (len <= 0) continue;
     const ex = beam.x + Math.cos(beam.a) * len;
     const ez = beam.y + Math.sin(beam.a) * len;
+    renderer.attackView.beamFloor(beam, ex, ez);
     if (beam.live && beam.skin && renderer.attackView.drawBeam(beam, ex, ez, len, time, dt)) continue;
     if (beam.live) {
       const beamCol = beam.color ? hexColor(beam.color) : beamColor;
@@ -1123,25 +1124,6 @@ export function drawWorld(renderer, dt, world) {
           beam.color ? beamCol : hexColor(0xff5268),
         );
       }
-    } else {
-      const progress = clamp(beam.t / beam.warn, 0, 1);
-      const halfWidth = beam.w * 0.5;
-      const dx = -Math.sin(beam.a) * halfWidth;
-      const dz = Math.cos(beam.a) * halfWidth;
-      for (let side = -1; side <= 1; side += 2) {
-        const x = side * dx,
-          z = side * dz;
-        renderer.beams.colC(
-          renderer.beams.seg(beam.x + x, beam.y + z, ex + x, ez + z, 0.125, 0.11, 0.045),
-          warnColor,
-          0.84 + progress * 0.24,
-        );
-      }
-      renderer.beams.colC(
-        renderer.beams.seg(beam.x, beam.y, ex, ez, 0.08, beam.w, 0.02),
-        warnColor,
-        0.16 + progress * 0.22,
-      );
     }
   }
 }
@@ -1159,11 +1141,7 @@ export function aimLine(renderer, world, x, z, angle, locked, k) {
     warnColor,
     locked ? 1.15 : 0.58 + clamp(k, 0, 1) * 0.42,
   );
-  renderer.beams.colC(
-    renderer.beams.seg(x + cos * from, z + sin * from, ex, ez, 0.07, locked ? 0.16 : 0.09, 0.02),
-    warnColor,
-    locked ? 0.68 : 0.3,
-  );
+  renderer.attackView.warningLane(x + cos * from, z + sin * from, ex, ez, locked ? 0.27 : 0.18, locked ? 1 : k);
 }
 
 export function chargeLine(renderer, x, z, angle, len, width, k) {
@@ -1174,23 +1152,12 @@ export function chargeLine(renderer, x, z, angle, len, width, k) {
     ez = z + sin * len;
   const dx = -sin * width * 0.5,
     dz = cos * width * 0.5;
-  renderer.beams.colC(renderer.beams.seg(x, z, ex, ez, 0.06, width, 0.02), warnColor, 0.14 + k * 0.16);
+  renderer.attackView.warningLane(x, z, ex, ez, width, k);
   for (let side = -1; side <= 1; side += 2) {
-    renderer.beams.colC(
-      renderer.beams.seg(x + side * dx, z + side * dz, ex + side * dx, ez + side * dz, 0.11, 0.095, 0.028),
-      warnColor,
-      0.82 + k * 0.26,
-    );
     renderer.beams.colC(
       renderer.beams.seg(ex + side * dx - cos * 0.55, ez + side * dz - sin * 0.55, ex, ez, 0.12, 0.105, 0.028),
       warnColor,
       0.92,
     );
   }
-  if (k > 0)
-    renderer.beams.colC(
-      renderer.beams.seg(x, z, x + cos * len * k, z + sin * len * k, 0.07, width, 0.02),
-      warnColor,
-      0.24,
-    );
 }

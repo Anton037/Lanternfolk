@@ -7,7 +7,7 @@ globalThis.__RL_VERSION__ ??= "test";
 globalThis.__RL_BUILD__ ??= "test";
 const { upgradeList } = await import("../src/data/upgrades.js");
 const timeout = process.env.TEST_DRAW === "1" ? 180000 : 30000;
-// The final coach card stays up for five in-game seconds. Software WebGL can take longer in wall time.
+// Software WebGL can take longer than the final coach card's game time.
 const tutorialTimeout = { timeout: process.env.TEST_DRAW === "1" ? 45000 : 12000 };
 
 test("a short phone can continue a legacy checkpoint offline", { timeout }, async (t) => {
@@ -95,6 +95,7 @@ test("entering Endless writes the exact reward checkpoint before the next frame"
   assert.match(await page.locator("#continueBtn").textContent(), /BOSS REWARD/);
   await press("#continueBtn");
   await page.locator("#choose").waitFor();
+  assert.equal(await page.locator("#chooseEyebrow").textContent(), "Star Heart Defeated");
   const restored = await page.evaluate(() => {
     const { game, store } = window.__riftTest;
     return { seed: game.world.seed, offer: game.world.offer, endless: game.world.endless, bank: store.data.shards };
@@ -246,6 +247,33 @@ test("a phone can pick its first craft while a movement thumb is still down", { 
   assert.deepEqual(errors, []);
 });
 
+test("a short phone shows each first craft effect without scrolling", { timeout }, async (t) => {
+  const { page, press, errors } = await openGame(t, "phone", { viewport: { width: 568, height: 320 } });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await press("#playBtn");
+  await page.evaluate(() => {
+    const world = window.__riftTest.game.world;
+    world.seed = 2;
+    world.offer = ["shieldPulse", "crit", "dashBoost"];
+    world.state = "choose";
+  });
+  const effects = page.locator("#cards .craft-effect");
+  await effects.first().waitFor();
+  await page.getByText("Lantern Festival", { exact: true }).waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const clipped = await effects.evaluateAll((elements) => {
+    const cards = document.getElementById("cards");
+    const bottom = Math.min(innerHeight, cards.getBoundingClientRect().top + cards.clientHeight);
+    return elements
+      .filter((element) => element.getBoundingClientRect().bottom > bottom + 1)
+      .map((element) => element.closest("[data-pick]").dataset.pick);
+  });
+  assert.deepEqual(clipped, []);
+  await press("#cards [data-pick=shieldPulse]");
+  await page.waitForFunction(() => window.__riftTest.game.world.wave === 2);
+  assert.deepEqual(errors, []);
+});
+
 test("a short phone can browse, reroll and resume a five-card boss offer", { timeout }, async (t) => {
   const landscape = { width: 568, height: 320 };
   const { page, press, errors } = await openGame(t, false, { viewport: landscape });
@@ -350,6 +378,7 @@ test(
       await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
     }
     assert.equal(await page.evaluate(() => window.__riftTest.game.world.hold), false);
+    assert.match(await page.locator("#coachText").textContent(), /Auto-fire is on/);
     // Arrange four kills; the live tutorial, not a test timer, advances its coach.
     await page.evaluate(() => {
       const w = window.__riftTest.game.world;
@@ -359,6 +388,12 @@ test(
       }
     });
     await page.waitForFunction(() => window.__riftTest.game.tut?.step === 2);
+    assert.equal(
+      await page.evaluate(() =>
+        window.__riftTest.game.world.hazards.some((hazard) => hazard.kind === "dashPractice" && hazard.dmg === 0),
+      ),
+      true,
+    );
     await press("#dashBtn");
     await page.waitForFunction(() => window.__riftTest.game.tut?.step === 3);
     await page.waitForFunction(() => window.__riftTest.store.data.seen.tutorial === true, null, tutorialTimeout);
@@ -408,6 +443,9 @@ test(
 
 test("first-run desktop onboarding keeps keyboard and mouse prompts when a touch arrives", { timeout }, async (t) => {
   const { page, press, errors } = await openGame(t, "desktop", { fresh: true });
+  await press('[data-go="settings"]');
+  await page.locator("#setAuto").uncheck();
+  await press("#settings [data-back]");
   await press("#playBtn");
   await page.waitForFunction(() => window.__riftTest.game.tut?.step === 0);
   // The run creates the tutorial state before the first frame draws its coach.
@@ -423,7 +461,8 @@ test("first-run desktop onboarding keeps keyboard and mouse prompts when a touch
   await page.waitForFunction(() => window.__riftTest.game.tut?.step === 1);
   await page.keyboard.up("KeyD");
   assert.equal(await page.evaluate(() => window.__riftTest.game.world.hold), false);
-  assert.match(await page.locator("#coachText").textContent(), /hold the left mouse button to aim yourself/);
+  assert.equal(await page.locator("#hudAutoPill").isVisible(), false);
+  assert.match(await page.locator("#coachText").textContent(), /Hold the left mouse button to aim and shoot/);
 
   await page.evaluate(() => {
     const w = window.__riftTest.game.world;
@@ -446,6 +485,24 @@ test("first-run desktop onboarding keeps keyboard and mouse prompts when a touch
   await page.keyboard.press("Space");
   await page.waitForFunction(() => window.__riftTest.game.tut?.step === 3);
   await page.waitForFunction(() => window.__riftTest.store.data.seen.tutorial === true, null, tutorialTimeout);
+  assert.deepEqual(errors, []);
+});
+
+test("a short phone can start with its equipped weapon while previewing locked gear", { timeout }, async (t) => {
+  const { page, press, errors } = await openGame(t, "phone", {
+    viewport: { width: 568, height: 320 },
+    isolatedBrowser: true,
+  });
+  await press("#wNext");
+  assert.match(await page.locator("#wName").textContent(), /Brass Shotgun/);
+  assert.equal(await page.locator("#wBuy").isDisabled(), true);
+  assert.equal(await page.locator("#wBlurb").isVisible(), true);
+  assert.match(await page.locator("#wBlurb").textContent(), /piercing pellets/);
+  assert.match(await page.locator("#playLoadout").textContent(), /Lantern Gun/);
+  assert.equal(await page.locator("#playBtn").isEnabled(), true);
+  await press("#playBtn");
+  await page.locator("#hud").waitFor();
+  assert.equal(await page.evaluate(() => window.__riftTest.game.world.weapon), "lanternGun");
   assert.deepEqual(errors, []);
 });
 
@@ -473,6 +530,10 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
   assert.equal(await page.evaluate(() => window.__riftTest.store.data.workshop.healthCoat), 1);
   await press("#workshop [data-back]");
   await press('[data-go="records"]');
+  await page.locator("#recMilestonesTab").focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.locator("#recChronicleTab").getAttribute("aria-selected"), "true");
+  await page.keyboard.press("Home");
   await press('[data-claim="kills100"]');
   assert.equal(await page.evaluate(() => window.__riftTest.store.data.milestones.kills100), true);
   assert.equal(await page.evaluate(() => window.__riftTest.store.data.shards), 90);

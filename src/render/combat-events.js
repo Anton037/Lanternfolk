@@ -11,6 +11,7 @@ import { MARK_LOOK } from "./attacks-view.js";
 const hurtColor = hexColor(0xff4258);
 
 const resistColor = hexColor(0xc2d4e8);
+const guardColor = hexColor(0xaddef1);
 
 const SMOKE_WEAPON_IDS = new Set(["lanternGun", "brassShotgun", "emberLauncher", "fireBellows"]);
 
@@ -56,7 +57,7 @@ export function consume(renderer, events, world, opts) {
     switch (ev.k) {
       case "shot": {
         const def = weaponDefs[ev.w];
-        const color = hexColor(def.color);
+        const color = ev.lanternBeat ? goldColor : hexColor(def.color);
         const dirX = Math.cos(ev.a),
           dirZ = Math.sin(ev.a);
         if (!ev.echoOf && renderer.playerWeapon === ev.w) {
@@ -274,26 +275,29 @@ export function consume(renderer, events, world, opts) {
             }
           }
         }
-        if (!ev.burn) {
+        if (ev.shield) {
+          renderer.burst(ev.x, ev.y, 0.95, 3, 4.2, guardColor, 0.18, 0.23, { spark: true, drag: 6 });
+        } else if (!ev.burn) {
           const a = Math.atan2(ev.y - world.player.y, ev.x - world.player.x);
-          const material = ev.shield ? "energy" : actorMaterial(ev.type);
+          const material = actorMaterial(ev.type);
           const hard = material === "armor" || material === "crystal";
+          const strong = ev.crit || ev.heavy;
           const impactColor = hexColor(
             { armor: 0xdec48f, organic: 0x62c478, stone: 0x9c8c78, energy: 0xbe8cff, crystal: 0xb6f2ff }[material] ||
               0xffffff,
           );
-          const n = ev.superCrit ? 9 : ev.crit ? 6 : hard ? 3 : 2;
+          const n = ev.superCrit ? 9 : strong ? 6 : hard ? 3 : 2;
           for (let j = 0; j < n; j++) {
             const angle = ev.crit ? a + (j / n) * TAU : a + (j / Math.max(1, n - 1) - 0.5) * 1.75;
-            const length = ev.superCrit ? 1.15 : ev.crit ? 0.78 : hard ? 0.42 : 0.28;
+            const length = ev.superCrit ? 1.15 : strong ? 0.78 : hard ? 0.42 : 0.28;
             renderer.line(
               ev.x,
               ev.y,
               ev.x + Math.cos(angle) * length,
               ev.y + Math.sin(angle) * length,
-              ev.superCrit ? whiteColor : ev.crit ? goldColor : impactColor,
-              ev.superCrit ? 0.19 : ev.crit ? 0.14 : 0.085,
-              ev.superCrit ? 0.048 : ev.crit ? 0.036 : 0.026,
+              ev.superCrit ? whiteColor : strong ? goldColor : impactColor,
+              ev.superCrit ? 0.19 : strong ? 0.14 : 0.085,
+              ev.superCrit ? 0.048 : strong ? 0.036 : 0.026,
               0.68,
             );
           }
@@ -304,29 +308,29 @@ export function consume(renderer, events, world, opts) {
             0,
             0,
             0,
-            ev.crit ? 0.11 : 0.075,
-            ev.crit ? 0.68 : 0.4,
-            ev.crit ? goldColor : impactColor,
+            strong ? 0.11 : 0.075,
+            strong ? 0.68 : 0.4,
+            strong ? goldColor : impactColor,
             {
               drag: 0,
             },
           );
-          if (ev.crit) {
-            renderer.ring(ev.x, ev.y, 0.14, 0.84, goldColor, 0.16, 0.08);
+          if (strong) {
+            renderer.ring(ev.x, ev.y, 0.14, ev.heavy ? 1.05 : 0.84, goldColor, 0.16, 0.08);
             renderer.addShake(0.022 * shakeK);
           }
           renderer.burst(
             ev.x,
             ev.y,
             0.65,
-            ev.crit ? 6 : 3,
+            strong ? 6 : 2,
             hard ? 5.6 : 3.2,
-            ev.crit ? goldColor : impactColor,
+            strong ? goldColor : impactColor,
             0.2,
             0.22,
             {
-              spark: hard || ev.crit,
-              up: ev.crit ? 2.4 : 1.2,
+              spark: hard || strong,
+              up: strong ? 2.4 : 1.2,
               drag: 5.5,
             },
           );
@@ -584,7 +588,7 @@ export function consume(renderer, events, world, opts) {
         renderer.burst(ev.x, ev.y, 0.7, 3, 5, whiteColor, 0.2, 0.2, { spark: true });
         break;
       case "ping":
-        if (ev.resist) {
+        if (ev.resist || ev.shield) {
           if (renderer.time - (renderer.lastResist || 0) > 0.04) {
             renderer.lastResist = renderer.time;
             renderer.burst(ev.x, ev.y, 1, 3, 4, resistColor, 0.16, 0.16, { spark: true, drag: 5 });
@@ -712,6 +716,10 @@ export function consume(renderer, events, world, opts) {
       case "supplyDrop":
         renderer.ring(ev.x, ev.y, 0.3, 1.8, goldColor, 0.35);
         break;
+      case "dashPractice":
+        renderer.ring(ev.x, ev.y, ev.r * 0.82, ev.r, goldColor, 0.24);
+        renderer.burst(ev.x, ev.y, 0.18, 8, 3, goldColor, 0.3, 0.16, { up: 1.2 });
+        break;
       case "hurt":
         renderer.addShake(0.35 * shakeK);
         if (renderer.player) renderer.player.hurtFlinchT = 0.22;
@@ -753,9 +761,14 @@ export function consume(renderer, events, world, opts) {
         }
         break;
       }
-      case "block":
-        renderer.burst(ev.x, ev.y, 0.9, 3, 5, hexColor(0x9fd8ff), 0.2, 0.25, { spark: true, drag: 6 });
+      case "block": {
+        const angle = Math.atan2(ev.y - world.player.y, ev.x - world.player.x) + Math.PI / 2;
+        const dx = Math.cos(angle) * 0.34;
+        const dz = Math.sin(angle) * 0.34;
+        renderer.line(ev.x - dx, ev.y - dz, ev.x + dx, ev.y + dz, guardColor, 0.13, 0.065, 0.92);
+        renderer.burst(ev.x, ev.y, 0.9, 3, 5, guardColor, 0.17, 0.18, { spark: true, drag: 6 });
         break;
+      }
       case "guardBreak":
         renderer.burst(ev.x, ev.y, 0.9, 22, 8, hexColor(0x5aaaff), 0.45, 0.35, { spark: true });
         renderer.ring(ev.x, ev.y, 0.3, 2.4, hexColor(0x9fd8ff), 0.35);

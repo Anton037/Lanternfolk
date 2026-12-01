@@ -16,4 +16,5 @@ run(
   "eslint.config.mjs",
 );
 run(path.resolve("node_modules/eslint/bin/eslint.js"), ".");
+run("build.js");
 run("tools/test.js");

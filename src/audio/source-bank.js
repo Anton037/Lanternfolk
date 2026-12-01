@@ -1,4 +1,4 @@
-// Original synthesized excitation regions in seconds. Rebuild with tools/build-audio-bank.py.
+// Acoustic excitation regions in seconds. Rebuild with tools/build-audio-bank.py.
 export const SOURCE_CLIPS = {
   stylus_tap_000: {
     start: 0.0,
@@ -99,5 +99,21 @@ export const SOURCE_CLIPS = {
   split_reed_release: {
     start: 6.8796372,
     duration: 0.26,
+  },
+  foley_metal: {
+    start: 7.1646259,
+    duration: 0.1700227,
+  },
+  foley_glass: {
+    start: 7.3596372,
+    duration: 0.145034,
+  },
+  foley_wood: {
+    start: 7.5296599,
+    duration: 0.125034,
+  },
+  foley_heavy: {
+    start: 7.6796825,
+    duration: 0.22,
   },
 };

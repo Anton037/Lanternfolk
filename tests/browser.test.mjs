@@ -214,9 +214,16 @@ for (const tablet of [true, false])
           return r.w === 1024 && r.h === 768 && r.canvas.height === Math.floor(768 * r.dpr);
         });
         // A phone may background while the player fetches a backup from another app.
+        // Subscribe before opening the dialog so Chromium can install native chooser interception.
+        const chooserEvent = page.waitForEvent("filechooser");
         await press("#restoreBtn");
         await page.locator("#saveImport").fill('{"game":"riftline","v":1,"shards":123}');
-        await page.locator("#saveFile").setInputFiles({
+        await page.locator("#dlgBtns button").last().focus();
+        await page.keyboard.press("Tab");
+        assert.equal(await page.evaluate(() => document.activeElement.id), "saveFile");
+        await page.keyboard.press("Enter");
+        const chooser = await chooserEvent;
+        await chooser.setFiles({
           name: "oversized.json",
           mimeType: "application/json",
           buffer: Buffer.alloc(1024 * 1024, 32),

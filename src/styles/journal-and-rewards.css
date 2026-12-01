@@ -409,7 +409,7 @@ body.device-desktop .act {
   #choose .card .cico .ico { width: 19px; height: 19px; }
   #choose .card b { font-size: 15.5px; }
   #choose .card .lv { padding: 2px 7px; font-size: 10px; }
-  #choose .card p { font-size: 13.5px; line-height: 1.2; margin-top: 1px; }
+  #choose .card .craft-effect { font-size: 13.5px; line-height: 1.2; margin-top: 1px; }
   #choose .card .delta, #choose .card .evo-hint {
     padding: 3px 6px;
     margin-top: 2px;
@@ -427,6 +427,24 @@ body.device-desktop .act {
   #anvil .center-col { gap: 7px; }
   #anvil .choose-top-actions { top: calc(var(--st) + 6px); }
   .anvil-card { padding: 9px; gap: 5px; }
+}
+
+@media (orientation: landscape) and (max-height: 360px) {
+  #choose .choose-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "status next" "heading hp";
+    gap: 2px 12px;
+    width: min(100%, 760px);
+    padding-inline: 8px 58px;
+    text-align: left;
+  }
+  #chooseEyebrow { grid-area: status; }
+  #choose .choose-head h2 { grid-area: heading; font-size: 22px; }
+  #choose .next-wave { grid-area: next; justify-content: end; }
+  #choose .choose-hp { grid-area: hp; justify-self: end; width: min(100%, 260px); }
+  #choose .choose-first-hint,
+  #choose .card > .cico { display: none; }
 }
 
 /* Mute button on Home/Settings topbar */

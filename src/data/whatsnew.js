@@ -4,6 +4,19 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.4.6",
+    title: "Clearer combat and livelier biomes",
+    items: [
+      "Patterned windups, solid danger edges, and outlined hostile shots make busy fights easier to read.",
+      "Auto-fire keeps the camera steady, and aim assist favors the enemy closest to your crosshair.",
+      "The opening fight starts sooner, with a safe dash exercise and prompts that match your controls.",
+      "Biome openings show local enemies sooner, Festival lamps glow on the clear, and Hot Wind breathes with Fire Burst charge.",
+      "The Lantern Gun accents every fourth shot, and hits, blocks, and heavy impacts have distinct sounds.",
+      "Locked weapons stay browseable, craft effects fit on short screens, and some defeats show an enemy counter.",
+      "Reduced Motion steadies the camera, and the Journal and save import are easier to use with a keyboard.",
+    ],
+  },
+  {
     version: "5.4.5",
     title: "Cleaner arenas and more reliable controls",
     items: [
@@ -45,17 +58,6 @@ export const WHATS_NEW = [
       "Fight and boss music play at closer levels, with smoother transitions when pausing and resuming.",
       "Workshop purchases check for newer progress from other tabs, and imported saves show refund notices.",
       "Active runs stay open when another tab applies a game update.",
-    ],
-  },
-  {
-    version: "5.4.1",
-    title: "Choose your arena traps",
-    items: [
-      "Arena traps are off by default, with Impossible available alongside difficulty on Home.",
-      "Impossible brings floor hunters in from Wave 1, with mines and sweepers joining before the first boss.",
-      "Impossible traps strike harder and reset faster, with staged warnings and steadier sweeper windups.",
-      "A friendly mine chain now has a softer cue to match its teal warning ring.",
-      "Adaptive resolution responds to sustained stalls on slow graphics hardware.",
     ],
   },
 ];

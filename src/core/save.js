@@ -1,5 +1,5 @@
 // Save store (localStorage key riftline.save.v1): defaults, loading and sanitizing, migrations,
-// settings, run history and backups. It loads without the DOM and main.js (tests/save-node.mjs runs it in Node).
+// settings, run history and backups. It loads without the DOM and main.js (tests/save.test.mjs runs it in Node).
 
 import { logError } from "./error-log.js";
 import { own, GAME_VERSION } from "./util.js";

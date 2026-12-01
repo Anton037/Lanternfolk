@@ -242,7 +242,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
           }
           break;
         case "dash":
-          if (game.tut) {
+          if (game.tut?.step === 2) {
             game.tut.dashed = true;
           }
           break;
@@ -356,61 +356,61 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
       sound.play("heart");
     }
   }
-  const tutorialTexts = [
-    touchInput ? "Drag anywhere on the left side to move." : "Move with W A S D or the arrow keys.",
-    touchInput
-      ? "Enemies ahead! Your weapon shoots automatically \u2014 drag the right side to aim yourself."
-      : "Enemies ahead! Your weapon shoots automatically \u2014 hold the left mouse button to aim yourself.",
-    touchInput ? "Tap DASH to dodge through danger." : "Press SPACE or right-click to dash through danger.",
-    "Collect shards \u2014 spend them on permanent upgrades in the Workshop.",
-  ];
+  const moveTip = touchInput ? "Drag the left side to move." : "Move with W A S D or the arrow keys.";
+  const aimTips = touchInput
+    ? ["Drag the right side to aim and fire.", "Auto-fire is on. Drag the right side to aim yourself."]
+    : ["Hold the left mouse button to aim and shoot.", "Auto-fire is on. Hold the left mouse button to aim yourself."];
+  const dashTip = touchInput
+    ? "Tap DASH to dodge the ring before it fills."
+    : "Press SPACE or right-click to dash before the ring fills.";
+  const shardsTip = "Pick up shards to spend in the Workshop after the run.";
+  const tutorialTips = [moveTip, "", dashTip, shardsTip];
+
   function updateTutorial(dt, world) {
-    let tut = game.tut;
-    if (tut) {
-      tut.t += dt;
-      if (tut.step === 0) {
-        if (Math.hypot(world.player.vx, world.player.vy) > 2) {
-          tut.moved += dt;
-        }
-        if (tut.moved > 1.1 || tut.t > 12) {
-          tut.step = 1;
-          tut.t = 0;
-          world.hold = false;
-          tut.k0 = world.kills;
-        }
-      } else {
-        if (tut.step === 1) {
-          if (world.kills - tut.k0 >= 4 || tut.t > 20) {
-            tut.step = 2;
-            tut.t = 0;
-            tut.dashed = false;
-          }
-        } else {
-          if (tut.step === 2) {
-            if (tut.dashed || tut.t > 14) {
-              tut.step = 3;
-              tut.t = 0;
-            }
-          } else {
-            if (tut.step === 3 && tut.t > 5) {
-              tut.step = 4;
-            }
-          }
-        }
-      }
-      if (tut.step >= 4 || world.state !== "fight") {
-        game.tut = null;
-        world.hold = false;
-        ui.coach(null);
-        let seen = store.data.seen;
-        seen.tutorial = true;
-        seen.tip_dash = true;
-        seen.tip_aim = true;
-        store.save("tutorial");
-        return;
-      }
-      ui.coach(tut.step, tutorialTexts.length, tutorialTexts[tut.step]);
+    const tut = game.tut;
+    if (!tut) return;
+    tut.t += dt;
+    if (world.state !== "fight" || (tut.step === 3 && tut.t > 3.2)) {
+      game.tut = null;
+      world.hold = false;
+      ui.coach(null);
+      const seen = store.data.seen;
+      seen.tutorial = true;
+      seen.tip_dash = true;
+      seen.tip_aim = true;
+      store.save("tutorial");
+      return;
     }
+    const { player } = world;
+    if (tut.step === 0) {
+      if (Math.hypot(player.vx, player.vy) > 2) tut.moved += dt;
+      if (tut.moved >= 0.32 || tut.t > 8) {
+        tut.step = 1;
+        tut.t = 0;
+        tut.k0 = world.kills;
+        world.hold = false;
+        world.groupT = 0;
+      }
+    } else if (tut.step === 1) {
+      const kills = world.kills - tut.k0;
+      if (kills >= 4 || (kills > 0 && player.manual && player.firing) || tut.t > 10) {
+        tut.step = 2;
+        tut.t = 0;
+        world.hazard({
+          x: player.x,
+          y: player.y,
+          r: 2.35,
+          delay: Math.max(1.55, player.dashCdT + 0.9),
+          dmg: 0,
+          kind: "dashPractice",
+        });
+      }
+    } else if (tut.step === 2 && (tut.dashed || tut.t > 6)) {
+      tut.step = 3;
+      tut.t = 0;
+    }
+    const tip = tut.step === 1 ? aimTips[store.data.settings.autoFire !== false ? 1 : 0] : tutorialTips[tut.step];
+    ui.coach(tut.step, tutorialTips.length, tip);
   }
   function showTipOnce(key, text) {
     let seen = store.data.seen;

@@ -476,6 +476,10 @@ test("Seven native arm traits affect real shots and Heat Crack has a per-foe coo
   };
   const [lanternGun] = setup("lanternGun");
   for (let i = 0; i < 4; i++) lanternGun.fire(0);
+  assert.deepEqual(
+    lanternGun.fx.filter((ev) => ev.k === "shot").map((ev) => ev.lanternBeat),
+    [false, false, false, true],
+  );
   assert.equal(lanternGun.pb[3].dmg, lanternGun.pb[0].dmg * 1.3);
   assert.ok(hit("brassShotgun", { age: 0.05 }) > hit("brassShotgun", { age: 0.3 }));
   assert.ok(hit("sparkWand") > weaponDefs.sparkWand.dmg);
@@ -630,6 +634,21 @@ test("aim assist uses the enemy's position while unassisted mouse aim reaches th
   assert.equal(w.pb.length, 0);
 });
 
+test("manual aim assist keeps the closest angular match when spawn order changes", () => {
+  const w = new World({ seed: 4 });
+  w.arena.obs = [];
+  const targets = [0, 0.02, 0.045].map((angle) => {
+    const e = w.spawnEnemy("kettleGuard", w.player.x + 12 * Math.cos(angle), w.player.y + 12 * Math.sin(angle));
+    e.spawnT = 0;
+    return e;
+  });
+  const aligned = w.targetAim(targets[0]);
+  assert.notEqual(aligned, null);
+  assert.equal(w.assistAim(0), aligned);
+  w.enemies.reverse();
+  assert.equal(w.assistAim(0), aligned);
+});
+
 test("Echo Shot repeats its direction from the current muzzle without advancing the shot count", () => {
   const w = new World({ seed: 929, weapon: "lanternGun", threat: 0 });
   w.arena.obs = [];
@@ -703,14 +722,16 @@ test("Bell Keeper's carillon warns at four positions and still fires its ring", 
   assert.ok(w.eb.length >= 12);
 });
 
-test("zero-damage emergence telegraphs leave the player's health alone", () => {
+test("zero-damage emergence and dash practice leave the player's health alone", () => {
   const w = new World({ seed: 42 });
   const { x, y, hp } = w.player;
   w.player.iT = 0;
   w.hazard({ x, y, r: 2.2, delay: 0.55, dmg: 0, kind: "stomp", src: "sandDragon" });
   assert.equal(w.hazards[0].dmg, 0);
+  w.hazard({ x, y, r: 2.2, delay: 0.55, dmg: 0, kind: "dashPractice" });
   w.updateHazards(0.6);
   assert.equal(w.player.hp, hp);
+  assert.ok(w.fx.some((event) => event.k === "dashPractice"));
 });
 
 test("overlapping Dust Devils share one damage interval", () => {

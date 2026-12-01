@@ -286,6 +286,7 @@ export function bulletHit(world, bullet, enemy) {
       dmg = baseHit * 3.0;
     }
   }
+  const heavy = !bullet.wing && (bullet.heavy || bullet.w === "starSpear");
   const landed = world.hurtEnemy(
     enemy,
     dmg,
@@ -294,7 +295,7 @@ export function bulletHit(world, bullet, enemy) {
     weapon.knock,
     crit,
     bullet.wing ? "helperWisps" : "weapon",
-    superCrit ? { superCrit: true } : null,
+    superCrit || heavy ? { superCrit, heavy } : null,
   );
   bullet.crit = !!landed && crit;
   if (thermal && landed) {

@@ -198,7 +198,7 @@
         </div>
         <button id="continueBtn" class="btn primary alt" hidden></button>
         <p id="continueNote" class="note checkpoint-note" hidden>Continue restarts the saved wave from its beginning.</p>
-        <button id="playBtn" class="btn primary">PLAY</button>
+        <button id="playBtn" class="btn primary"><span id="playLabel">PLAY</span><small id="playLoadout" hidden></small></button>
       </div>
     </div>
     <nav class="bottom-nav" aria-label="Primary">
@@ -230,25 +230,25 @@
       <div class="shard-chip big"><span class="shard-ico"></span><span class="num bankMirror">0</span></div>
     </header>
     <div class="tab-bar" id="recTabs" role="tablist" aria-label="Journal sections">
-      <button class="tab-btn on" data-rec-tab="milestones" role="tab" aria-selected="true">Milestones</button>
-      <button class="tab-btn" data-rec-tab="chronicle" role="tab" aria-selected="false">Run History</button>
-      <button class="tab-btn" data-rec-tab="codex" role="tab" aria-selected="false">Guide</button>
+      <button class="tab-btn on" id="recMilestonesTab" aria-controls="recMilestonesPane" data-rec-tab="milestones" role="tab" aria-selected="true">Milestones</button>
+      <button class="tab-btn" id="recChronicleTab" aria-controls="recChroniclePane" data-rec-tab="chronicle" role="tab" aria-selected="false">Run History</button>
+      <button class="tab-btn" id="recCodexTab" aria-controls="recCodexPane" data-rec-tab="codex" role="tab" aria-selected="false">Guide</button>
     </div>
     <div class="scroll">
-      <div id="recMilestonesPane">
+      <div id="recMilestonesPane" role="tabpanel" aria-labelledby="recMilestonesTab">
         <div class="rec-actions">
           <p class="page-intro" style="margin:0">Claim shards for your achievements.</p>
           <button id="claimAllBtn" class="btn small buy" hidden>Claim All</button>
         </div>
         <div id="msList" class="list"></div>
       </div>
-      <div id="recChroniclePane" hidden>
+      <div id="recChroniclePane" role="tabpanel" aria-labelledby="recChronicleTab" hidden>
         <h3 class="section-h">Lifetime stats</h3>
         <div id="statGrid" class="stat-grid"></div>
         <h3 class="section-h">Recent Runs</h3>
         <div id="runHist" class="list"></div>
       </div>
-      <div id="recCodexPane" hidden>
+      <div id="recCodexPane" role="tabpanel" aria-labelledby="recCodexTab" hidden>
         <div class="codex-subtabs" id="codexSubtabs">
           <button class="tab-btn on" data-codex-tab="areas">Areas &amp; Hazards</button>
           <button class="tab-btn" data-codex-tab="enemies">Enemies &amp; Bosses</button>
@@ -390,6 +390,7 @@
       <div id="overEyebrow" class="eyebrow"></div>
       <h2 id="overTitle" class="over-title">Fallen</h2>
       <div id="overCause" class="over-cause" hidden></div>
+      <div id="overCounter" class="over-cause" hidden></div>
       <div id="overBest" class="chip best" hidden>NEW BEST</div>
       <div id="overStats" class="stat-grid compact"></div>
       <div class="payout panel">
@@ -414,7 +415,7 @@
       <div class="eyebrow">SOMETHING BROKE</div>
       <h2>The game hit an error</h2>
       <p class="note">Your progress up to the start of this wave is saved. Copy the log below if you want to report it.</p>
-      <textarea id="crashLog" class="log" readonly spellcheck="false"></textarea>
+      <textarea aria-label="Diagnostic report" id="crashLog" class="log" readonly spellcheck="false"></textarea>
       <button id="crashCopy" class="btn">Copy log</button>
       <button id="crashHome" class="btn primary">Back to home</button>
     </div>

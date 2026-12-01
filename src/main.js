@@ -24,7 +24,7 @@ import {
   RL_MODULE_NOTE,
   set_RL_MODULE_NOTE,
 } from "./core/save.js";
-import { bossDefs } from "./data/enemies.js";
+import { bossDefs, RL_ENEMY_TIPS } from "./data/enemies.js";
 import { BUILD_ID, GAME_VERSION, formatCount } from "./core/util.js";
 import { biomeList } from "./data/biomes.js";
 import { weaponDefs } from "./data/weapons.js";
@@ -235,7 +235,7 @@ const overlay = new Overlay(getById("ov")),
         input.enabled = true;
         game.tut =
           !store.data.seen.tutorial && !resume && this.world.wave === 1
-            ? { step: 0, t: 0, moved: 0, kills: 0, dashed: false }
+            ? { step: 0, t: 0, moved: 0, k0: 0, dashed: false }
             : null;
         if (game.tut) {
           this.world.hold = true;
@@ -577,6 +577,15 @@ const overlay = new Overlay(getById("ov")),
         game.tut = null;
         ui.coach(null);
       }
+      const counter =
+        !silent &&
+        !win &&
+        !abandoned &&
+        Object.hasOwn(RL_ENEMY_TIPS, world.lastHit) &&
+        !save.seen["tip_loss_" + world.lastHit]
+          ? RL_ENEMY_TIPS[world.lastHit]
+          : "";
+      if (counter) save.seen["tip_loss_" + world.lastHit] = true;
       store.save("run-end");
       if (silent) this.overShown = false;
       else {
@@ -602,6 +611,7 @@ const overlay = new Overlay(getById("ov")),
           medals: (this.runMedals || []).splice(0),
           canEndless: win && !world.endless,
           endless: !!world.endless,
+          counter,
           killer: win || abandoned ? null : world.lastHit,
           // 3.21.0: the recap of a lost run: the last hits (seconds before the end, the final one last) and the damage taken
           lastHits: win || abandoned ? [] : world.hitLog.map((h) => ({ ...h, ago: Math.max(0, world.time - h.t) })),
@@ -784,9 +794,7 @@ input.onPause = () => {
     }
   }
 };
-/* 3.58.0: the motion preference of the device. index.html already stops the CSS animations; the camera shake
-   and the weapon recoil are three.js, so they read the flag here. 3.57.0's note promised this and the code
-   never asked, so a reduced-motion player still got a shaking camera. */
+// Graphics and hitstop follow the system motion preference, including changes during play.
 const _motionQuery = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 let _reducedMotion = !!_motionQuery?.matches;
 const reducedMotion = () => _reducedMotion;
@@ -1025,8 +1033,8 @@ function runFrame(dt) {
       }
       if (renderer && !staticOverlay) {
         // Touch hints are shown only during the opening tutorial for touch input.
-        let hints = !!game.tut && game.tut.step <= 1 && touchInput;
-        overlay.draw(renderer, world, input, { hints: hints, dt: dt, safe: safeAreaInsets() });
+        const hint = touchInput && game.tut?.step <= 1 ? (game.tut.step === 0 ? "move" : "aim") : null;
+        overlay.draw(renderer, world, input, { hint, dt, safe: safeAreaInsets() });
       } else overlay.clear();
     } finally {
       interpRestore();

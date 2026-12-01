@@ -1,7 +1,7 @@
 // Renderer data/geometry contracts for the custom WebGL2 engine without GPU timing or screenshots.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Box3, Vec3 } from "../src/engine/math.js";
+import { Box3, Camera, Vec3 } from "../src/engine/math.js";
 import { box } from "../src/engine/geometry.js";
 import { Material, MeshNode, Node, mergeStaticNodes } from "../src/engine/scene.js";
 import { biomeList } from "../src/data/biomes.js";
@@ -9,6 +9,47 @@ import { biomeVariants } from "../src/data/enemies.js";
 import { biomeAtmosphere, atmosphereDensity } from "../src/data/atmosphere.js";
 globalThis.__RL_VERSION__ ??= "test";
 globalThis.__RL_BUILD__ ??= "test";
+const { camDistance, updateCamera } = await import("../src/render/camera-rig.js");
+
+test("the combat camera follows movement and manual aim without pulled framing when auto-fire retargets", () => {
+  const view = {
+    w: 667,
+    h: 375,
+    zoom: 1,
+    camera: new Camera(44, 667 / 375, 0.5, 190),
+    camDistance: () => camDistance(view),
+    _ctxZoom: 1,
+    _zoomPunch: 0,
+    camLookX: 0,
+    camLookZ: 0,
+    B: {},
+    time: 0,
+    shake: 0,
+    kick: 0,
+    kickA: 0,
+  };
+  const player = { x: 0, y: 0, vx: 0, vy: 0, firing: true, manual: false, aim: 0 };
+  const world = { player, arena: { W: 15, H: 15 } };
+  const frame = () => updateCamera(view, 1 / 60, world, false, false);
+  frame();
+  const origin = view.camera.position.clone();
+  for (let i = 0; i < 24; i++) {
+    player.aim = (i * Math.PI) / 4;
+    frame();
+  }
+  assert.deepEqual(view.camera.position, origin);
+  Object.assign(view, { motion: 0, kick: 0.5, shake: 0.5, _zoomPunch: -0.03, menuA: 0.3 });
+  frame();
+  assert.deepEqual(view.camera.position, origin);
+  updateCamera(view, 1 / 60, world, true, false);
+  assert.equal(view.menuA, 0.3);
+  view.motion = 1;
+  player.manual = true;
+  player.aim = 0;
+  player.vx = 4;
+  frame();
+  assert.ok(view.camera.position.x > origin.x);
+});
 
 test("all six atmospheres are defined and yield to a busy combat pool", () => {
   assert.deepEqual(Object.keys(biomeAtmosphere).sort(), biomeList.map((b) => b.id).sort());

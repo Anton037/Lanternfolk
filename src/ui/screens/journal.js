@@ -70,6 +70,7 @@ export function renderRecords(ui) {
     const active = btn.dataset.recTab === tab;
     btn.classList.toggle("on", active);
     btn.setAttribute("aria-selected", String(active));
+    btn.tabIndex = active ? 0 : -1;
   }
   getById("recMilestonesPane").hidden = tab !== "milestones";
   getById("recChroniclePane").hidden = tab !== "chronicle";
@@ -137,7 +138,9 @@ export function renderCodex(ui) {
   const save = ui.save,
     sub = ui.codexTab || "areas";
   for (const btn of document.querySelectorAll("#codexSubtabs [data-codex-tab]")) {
-    btn.classList.toggle("on", btn.dataset.codexTab === sub);
+    const selected = btn.dataset.codexTab === sub;
+    btn.classList.toggle("on", selected);
+    btn.setAttribute("aria-pressed", String(selected));
   }
   if (sub === "areas") {
     box.innerHTML = biomeList

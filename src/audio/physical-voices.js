@@ -39,6 +39,10 @@ const sample = {
   sand: "sand_glass_step",
   grass: "reed_step",
   timber: "panel_step",
+  foleyMetal: "foley_metal",
+  foleyGlass: "foley_glass",
+  foleyWood: "foley_wood",
+  foleyHeavy: "foley_heavy",
 };
 const MODAL_RATIOS = {
   brass: [
@@ -302,7 +306,7 @@ export class PhysicalVoices {
     if (this.buffers.size > 128) this.buffers.delete(this.buffers.keys().next().value);
     return b;
   }
-  source(engine, id, p, { at = 0, gain = 1, pan, ambience = false } = {}) {
+  source(engine, id, p, { at = 0, gain = 1, pitch = 0, pan, ambience = false } = {}) {
     const start = engine.nowT() + at,
       end = start + p.dur + 0.025;
     const voice = engine.claim(ambience ? 0.5 : engine.curPri, start, end);
@@ -333,7 +337,7 @@ export class PhysicalVoices {
         : FAST_HUMANIZE_RE.test(id || p.family)
           ? 52
           : 38;
-    const detuneCents = (Math.random() * 2 - 1) * detuneRange;
+    const detuneCents = pitch + (Math.random() * 2 - 1) * detuneRange;
 
     const src = this.ctx.createBufferSource(),
       amp = this.ctx.createGain(),
@@ -396,7 +400,7 @@ export class PhysicalVoices {
       }
       return;
     }
-    this.source(engine, id, p, arg?.heavy ? { gain: 1.18 } : undefined);
+    this.source(engine, id, p, arg?.heavy ? { gain: 1.18 } : arg?.lanternBeat ? { pitch: 200 } : undefined);
     // Overdrive 4th-shot heavy brass weight accent
     if (arg?.heavy) {
       this.source(

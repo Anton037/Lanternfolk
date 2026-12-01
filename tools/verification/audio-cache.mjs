@@ -47,7 +47,7 @@ export function soundInputs() {
     for (const m of text.matchAll(/^\s*(?:import|export)\b[^;]*?\bfrom\s+"(\.[^"]+)"/gm))
       walk(path.resolve(path.dirname(file), m[1]));
   };
-  walk(path.join(ROOT, "src", "audio", "sound.js"));
+  walk(path.join(ROOT, "tests", "support", "offline-audio.mjs"));
   return [
     ...seen,
     path.join(ROOT, "public", "audio", "physical-bank.wav"),

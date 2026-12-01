@@ -189,7 +189,7 @@ export function hurtEnemy(world, enemy, dmg, dx, dy, knock, crit, src = "weapon"
   dmg = dmg * (hunterMatch ? stats.eliteMul || 1 : 1);
   if (!(enemy.dead || dmg <= 0 || enemy.ghost)) {
     if (enemy.shielded) {
-      if (!burnDt) world.emit("ping", { x: enemy.x, y: enemy.y });
+      if (!burnDt) world.emit("ping", { x: enemy.x, y: enemy.y, shield: true });
       return;
     }
     if (burnDt) dmg *= world.enemyDamageMultiplier(enemy, burnDt);
@@ -315,6 +315,7 @@ export function hurtEnemy(world, enemy, dmg, dx, dy, knock, crit, src = "weapon"
         v: dmg,
         crit: crit,
         superCrit: !!(extra && extra.superCrit),
+        heavy: !!extra?.heavy,
         id: enemy.id,
         type: enemy.type,
         w: world.weapon,
