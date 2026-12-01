@@ -9,7 +9,7 @@ The routine gate runs focused Node contracts and sequential browser checks.
 | `npm run test:unit` | Saves, deterministic simulation, data and render geometry | 60 s |
 | `npm run e2e` | Desktop KB/mouse, touch, onboarding/audio, progression and worker update | Game flows 25–35 s; worker 20 s; process 180 s |
 | `npm run test:render` | Same browser checks with actual drawing | Game flows 180 s each; process 600 s |
-| `npm run audit:visual` | Six biomes and bosses on tablet and landscape phone, High | 240 s per layout |
+| `npm run audit:visual` | Six biomes and bosses on tablet and landscape phone | 240 s per layout |
 | `node tools/verify.js equipment <tag>` | Seven weapons, all 25 enemies, smoke/rockets and FPS controls | 240 s |
 | `npm run verify:combat` | Every current boss pattern/Overdrive, seven weapons and biome beam skins | 300 s |
 | `npm run verify:abilities` | Power phases across all biomes, shield, portals and nine Snow Ridge views on tablet/phone | 300 s per layout |
@@ -70,7 +70,7 @@ No arbitrary sleep is used to wait for gameplay. The runner terminates its proce
 ## Targeted visual review
 
 ```sh
-# One biome on a phone with the 30 FPS cap, retaining High detail
+# One biome on a phone with the 30 FPS cap
 node tools/verify.js visual review land starHall 30
 # Every biome on a tablet with the default 60 FPS cap
 node tools/verify.js visual review tablet all 60
@@ -86,7 +86,7 @@ node tools/verify.js visual review tablet all 60 boss
 
 Arguments after `visual`: output tag, layout (`land`/`phone` or `tablet`), biome ID or `all`, FPS limit
 (`30`, `60`, `120`). Screenshots and metrics go to `verification-output/<tag>-<layout>-<fps>fps/`.
-All limits retain High detail, shadows and the full particle budget.
+All FPS limits retain shadows and the full particle budget. Adaptive resolution can still respond to sustained load.
 Each biome has encounter, boss, warning/projectile and charge/sniper telegraph scenes. These are staged
 encounters. The combat review separately stages each unique current boss pattern, including the Star Heart’s
 middle phase, Overdrives and close-ups of every boss. Node contracts exercise all normal/enraged phase combinations.
@@ -100,6 +100,10 @@ an already running server. `RIFT_RENDERER=swiftshader` selects software drawing;
 backend flags. Software frame times are not mobile GPU benchmarks.
 
 ## CI and acceptance
+
+For a whole-game polish pass, use this review prompt.
+
+> Review Riftline from first launch through the expedition and into Endless. Test all six biomes, weapons, enemy variants, boss phases, powers, hazards, upgrades, rewards and difficulty levels. Try keyboard and mouse, multitouch, small screens, Reduced Motion, interrupted play, retries, old saves, import/export, and offline updates. Compare what the UI promises with what the simulation does. Watch fights at gameplay scale and check that models fit the nonhuman world, attacks telegraph before they hurt, and effects remain readable when the arena is crowded. Listen for missing cues, repetitive or mismatched sounds, poor balance, and transitions. Measure startup, frame time, draw calls, memory, and audio voice usage under load. Trace names, IDs, assets, docs, and config to their consumers, including save migrations. Reproduce and fix concrete issues, then verify the affected paths and record any checks that still need a device or live deployment.
 
 PRs run `npm run check`. Pages runs the Node contracts and builds without downloading Chromium.
 Both normal jobs have a five-minute ceiling. The manual verification workflow runs the selected

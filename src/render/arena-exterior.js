@@ -1047,7 +1047,7 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
   }
 
   // =========================================================================
-  // BIOME 5: EMBER HILL — Dwarven Forge Bridges, Lava Aqueducts & Anvils
+  // BIOME 5: EMBER HILL — Forge Bridges, Lava Aqueducts & Anvils
   // =========================================================================
   else if (biome.id === "emberHill") {
     const basaltMat = mat("basalt", 0x3a2526);
@@ -1057,7 +1057,7 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
     const lavaGlow = glow(0xf05c18, 1.28);
     const goldFlame = glow(0xffbe48, 1.22);
 
-    // Bespoke Perimeter: Interlocking Carved Dwarven Basalt-and-Bronze Forge Battlements
+    // Bespoke Perimeter: Interlocking Carved Basalt-and-Bronze Forge Battlements
     for (const sz of [-1, 1]) {
       const zWall = sz * (H + 0.78);
       place(props, beveledBox(W * 2 + 2.4, 0.78, 1.08, 0.1), basaltDark, 0, 0.39, zWall);
@@ -1107,13 +1107,13 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
       }
     }
 
-    // Giant Swinging Dwarven Forge-Hammer & Hanging Bronze Chain Silhouettes on the Northern Horizon
+    // Giant Swinging Forge-Hammer & Hanging Bronze Chain Silhouettes on the Northern Horizon
     const zForge = -(H + 16.2);
     if (safeExterior(0, zForge, 4.2, W, H, 0.6)) {
       place(props, beveledBox(1.6, 10.5, 1.6, 0.14), ironMat, -4.2, 5.25, zForge);
       place(props, beveledBox(1.6, 10.5, 1.6, 0.14), ironMat, 4.2, 5.25, zForge);
       place(props, beveledBox(10.6, 1.25, 1.9, 0.14), basaltDark, 0, 10.4, zForge);
-      // Swinging pendulum pivot at crossbeam: hanging bronze chain links + monumental dwarven forge hammer
+      // Swinging pendulum pivot at crossbeam: hanging bronze chain links + monumental forge hammer
       const hammerPivot = new Node();
       hammerPivot.position.set(0, 10.0, zForge);
       for (let cy = 6.2; cy <= 9.6; cy += 0.85) {
@@ -1126,7 +1126,7 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
       view.rlAnim.push({ o: hammerPivot, k: "swing", s: 1.15, a: 0.24, ph: 0 });
     }
 
-    // 4 Cardinal Dwarven Dark-Iron & Basalt Magma Bridges spanning the molten moat
+    // 4 Cardinal Dark-Iron & Basalt Magma Bridges spanning the molten moat
     for (const sz of [-1, 1]) {
       const bz = sz * (H + 4.2);
       place(props, beveledBox(3.8, 0.56, 5.5, 0.1), ironMat, 0, 0.28, bz);
@@ -1150,7 +1150,7 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
       }
     }
 
-    // Helper: Elevated Dwarven Stone Lava-Aqueduct pouring animated glowing molten magma into a crucible basin!
+    // Helper: Elevated Stone Lava-Aqueduct pouring animated glowing molten magma into a crucible basin!
     let pourIdx = 0;
     const buildAqueduct = (ax, az, rotY, height = 5.6) => {
       if (!safeExterior(ax, az, 4.6, W, H, 0.6)) return;
@@ -1190,7 +1190,7 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
     buildAqueduct(-(W + 9.8), -H * 0.42, Math.PI / 2, 5.2);
     buildAqueduct(W + 9.8, -H * 0.42, -Math.PI / 2, 5.2);
 
-    // Monumental Dwarven Anvil-Shrines & Foundry Halls on the corners & flanks
+    // Monumental Anvil-Shrines & Foundry Halls on the corners & flanks
     const anvilSpots = [
       [-(W + 9.4), -(H + 9.4)],
       [W + 9.4, -(H + 9.4)],

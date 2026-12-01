@@ -349,7 +349,6 @@ const GameUI = class {
       if (pressedBackdrop && ev.target === backdrop) this.closeDialog(null);
       pressedBackdrop = false;
     });
-
   }
   syncMuteButton() {
     const btn = getById("muteBtn");

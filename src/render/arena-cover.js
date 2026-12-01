@@ -578,7 +578,7 @@ function buildCover(view, biomeId, obstacles, rng) {
         .translate(obs.x, h + 0.28, obs.y);
       (i % 2 ? coreGemPartsB : coreGemPartsA).push(gem);
     } else if (biomeId === "emberHill") {
-      // 4 Archetypes: 0 = Bronze-Banded Dwarven Anvil, 1 = Glowing Magma-Veined Crag,
+      // 4 Archetypes: 0 = Bronze-Banded Anvil, 1 = Glowing Magma-Veined Crag,
       //               2 = Iron-Caged Hearth Brazier, 3 = Slag-Crucible Foundry Pillar
       const h = isCircle ? 2.38 : 1.96;
       place(
@@ -592,7 +592,7 @@ function buildCover(view, biomeId, obstacles, rng) {
         obs.y,
       );
       if (variant === 0) {
-        // Bronze-Banded Dwarven Anvil on Basalt Plinth
+        // Bronze-Banded Anvil on Basalt Plinth
         const aw = isCircle ? rad * 1.24 : w * 0.78;
         const ad = isCircle ? rad * 0.84 : d * 0.72;
         place(props, beveledBox(aw * 0.74, 0.68, ad * 0.82, 0.08), baseMat("metal", 0x3a3238), obs.x, 0.76, obs.y);

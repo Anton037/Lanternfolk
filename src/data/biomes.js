@@ -35,8 +35,6 @@ const biomeList = [
     name: "Snow Ridge",
     W: 18,
     H: 18,
-    // 2.3.3: the palette that keeps every biome recognisable at a glance (grid ΔE ≥ 30 to any other biome, checked
-    // by rlBiomeDistinct in the deep test); until 3.32.0 main.js patched it in at start-up
     floor: 0x0d1530,
     grid: 0xaee2ff,
     accent: 0x5cc8ff,
@@ -118,7 +116,6 @@ const biomeList = [
     name: "Sun Dunes",
     W: 18,
     H: 17,
-    // 2.3.3: the palette rule (grid dE >= 30 to every other grid, checked by rlBiomeDistinct)
     floor: 0x1a130a,
     grid: 0xfff3d6,
     accent: 0xffd27a,
@@ -135,7 +132,7 @@ const biomeList = [
   },
 ];
 const biomesById = Object.fromEntries(biomeList.map((biome) => [biome.id, biome]));
-// 2.4.6: Star Hall is always the fourth biome (waves 16–20), so the Rift Core stays the final
+// 2.4.6: Star Hall is always the fourth biome (waves 16–20), so Star Heart stays the final
 // boss. Snow Ridge, the Moss Bog, the Ember Hill and the Sun Dunes are shuffled: two
 // of them in waves 6–15, the third from wave 21 and the fourth from wave 26 in Endless (3.53.0).
 function planBiomeRoute(rng) {

@@ -200,7 +200,7 @@ void main() {
     }`;
 
   const block6 = `
-    // EMBER HILL: dwarven basalt flagstones, glowing pahoehoe magma seams & ember-glowing soot footprints
+    // EMBER HILL: basalt flagstones, glowing pahoehoe magma seams & ember-glowing soot footprints
     float slab = hash21(floor(p * 0.25 + 0.5));
     albedo *= 0.90 + slab * 0.14 * detailAmt;
     albedo = mix(albedo, albedo * 0.68, gridLine * 0.26 * inside);

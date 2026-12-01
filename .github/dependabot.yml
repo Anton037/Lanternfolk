@@ -1,7 +1,5 @@
-# 3.32.0: the GitHub Actions of the workflows are pinned to a commit (a moved tag cannot change what runs); Dependabot
-# opens a pull request when a new version comes out, with the new commit and its tag in the comment. The npm packages
-# are left out on purpose: the game code is deliberately zero-dependency, and Playwright follows the browser
-# of the cloud image.
+# Dependabot proposes updates for the pinned GitHub Actions. Playwright and its Chromium version
+# are updated together with the npm development tools.
 version: 2
 updates:
   - package-ecosystem: github-actions

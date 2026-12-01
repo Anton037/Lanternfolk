@@ -4,6 +4,18 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.4.7",
+    title: "Refined Guardians and clearer encounters",
+    items: [
+      "Ember King is now a walking kiln, with a timed hammer strike, readable charge warning, and slag that ignites after its warning.",
+      "Ice Crystal, Moss Queen, Star Heart, Sand Dragon, and several constructs have more distinct silhouettes.",
+      "Snow Wind, Fireflies, and Sandstorm have their own ambience during play.",
+      "Older shards collect smoothly, and attack effects clear when arena layouts change.",
+      "The Journal loads the panel you open, with keyboard navigation and a complete area guide.",
+      "Reduced Motion softens combat camera effects and boss defeat flashes.",
+    ],
+  },
+  {
     version: "5.4.6",
     title: "Clearer combat and livelier biomes",
     items: [
@@ -45,19 +57,6 @@ export const WHATS_NEW = [
     items: [
       "An older tab closing or going into the background no longer restores stale progress.",
       "Arenas reuse static scenery transforms and combine the meshes of moving props.",
-    ],
-  },
-  {
-    version: "5.4.2",
-    title: "Clearer fights and smoother controls",
-    items: [
-      "Boss and trap warnings are easier to see against ice, sand, and marsh terrain.",
-      "Fixed Fire Well and Ring Blade weapon interactions, Echo Shot cadence, and several boss relic rewards.",
-      "Busy fights render more efficiently, and frame pacing adapts better to high-refresh displays.",
-      "The HUD editor and Game Over controls work in portrait, with more reliable mouse, touch, and stylus input.",
-      "Fight and boss music play at closer levels, with smoother transitions when pausing and resuming.",
-      "Workshop purchases check for newer progress from other tabs, and imported saves show refund notices.",
-      "Active runs stay open when another tab applies a game update.",
     ],
   },
 ];

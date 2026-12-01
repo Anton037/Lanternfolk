@@ -45,12 +45,11 @@ try {
       const T = window.__riftTest;
       return {
         fps: T.store.data.settings.frameRate,
-        detail: T.renderer.dprCap,
         shadows: T.renderer.renderer.shadowMap.enabled,
         particles: T.renderer.maxParticles,
       };
     });
-    assert.deepEqual(state, { fps, detail: 2, shadows: true, particles: 1400 });
+    assert.deepEqual(state, { fps, shadows: true, particles: 1400 });
   }
   await page.screenshot({ path: `${out}/settings.png`, animations: "disabled" });
   const weapons = Object.keys(weaponDefs);
@@ -229,7 +228,9 @@ try {
   }
   fs.writeFileSync(`${out}/metrics.json`, JSON.stringify(metrics, null, 2));
   assert.deepEqual(errors, []);
-  console.log("Equipment: seven weapons, all 25 enemy types, smoke/rocket programs and High at every FPS passed.");
+  console.log(
+    "Equipment: seven weapons, all 25 enemy types, smoke/rocket programs and shadows and effects at every FPS passed.",
+  );
 } finally {
   await browser.close();
 }

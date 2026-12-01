@@ -87,7 +87,7 @@ const THEMES = {
     octave: 12,
     bed: [330, 0.26, 0.088],
   },
-  // 5. Ember Hill: Dwarven forge-hearth — 98 BPM A Phrygian Dominant (Hijaz) French horn, warm marimba & anvil chime
+  // 5. Ember Hill: forge-hearth — 98 BPM A Phrygian Dominant (Hijaz) French horn, warm marimba & anvil chime
   emberHill: {
     id: "emberHill",
     roots: [45, 46, 43, 45],
@@ -283,7 +283,7 @@ export function playScore(engine, kind, biome, step, at) {
       });
     }
   } else if (id === "emberHill") {
-    // Caldera: Dwarven forge-hearth Phrygian drone + felted frame-drum + distant bronze anvil chime
+    // Caldera: forge-hearth Phrygian drone + felted frame-drum + distant bronze anvil chime
     if (beat === 0 || (boss && beat === 8)) {
       const long = Math.min(1.02, seconds * (boss ? 0.66 : 0.92));
       tone(root - 12, long, "bow", boss ? 0.096 : 0.062, {
