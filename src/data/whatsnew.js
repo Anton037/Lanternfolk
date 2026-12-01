@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.4.9",
+    title: "Portal and combat fixes",
+    items: [
+      "Portals now boost the Ember Launcher's explosion as well as the shell impact.",
+      "When a portal turns a Ring Blade, the return can hit enemies the blade already struck on its way out.",
+      "Crowded shard drops combine at full value and leave room for spawn warnings.",
+      "Damage and Guardian defeats stop when the Keeper's hull fails.",
+    ],
+  },
+  {
     version: "5.4.8",
     title: "Wave events worth chasing",
     items: [
@@ -51,17 +61,6 @@ export const WHATS_NEW = [
       "Reward screens resume more reliably, and Emergency Shield keeps its remaining time while paused.",
       "Tablets support hardware keyboards, and touch layouts are edited in landscape.",
       "Music transitions are smoother, and important attack warnings are easier to hear in busy fights.",
-    ],
-  },
-  {
-    version: "5.4.4",
-    title: "Smoother waves and a lighter load",
-    items: [
-      "The next arena gets ready while you browse crafts or shop at the Roadside Forge.",
-      "The game loop rests on paused and settled reward screens.",
-      "A smaller texture download keeps the painted surfaces and soft lighting.",
-      "Auto-aim favors enemies you can damage during a Guardian's shield phase.",
-      "Lantern Yard's ambience is a little easier to hear under its music.",
     ],
   },
 ];

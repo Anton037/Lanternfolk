@@ -182,6 +182,7 @@ export function enemyDamageMultiplier(world, enemy, burnDt) {
 }
 
 export function hurtEnemy(world, enemy, dmg, dx, dy, knock, crit, src = "weapon", extra = null) {
+  if (world.state === "dead") return;
   const stats = world.stats;
   const burnDt = extra?.burnDt || 0;
   // Hunter: bonus damage vs elites, champions, bosses, and foes below 35% Ward

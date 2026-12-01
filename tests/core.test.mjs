@@ -206,7 +206,7 @@ test("Gold Cart rewards and Star Paths shot boosts are deterministic and functio
       w: "lanternGun",
     });
     wc.updateFeatures(1 / 60);
-    assert.ok(wc.pb[0].dmg >= 25.9, "Astral Convergence boosts portal-warped player shots by 30%");
+    assert.equal(wc.pb[0].dmg, 32, "Star Paths boosts portal-warped player shots by 60%");
   } finally {
     Math.random = random;
   }

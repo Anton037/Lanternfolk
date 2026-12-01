@@ -341,12 +341,13 @@ function updateFeatures(world, dt) {
                 bullet.y = toY + (bullet.vy / speed) * 0.9;
                 bullet.warpT = world.time + 0.35;
                 if (list === world.pb && !bullet.portalBoost) {
-                  const boostMul = world.event === "starPaths" ? 1.6 : 1.2;
-                  bullet.dmg *= boostMul;
-                  bullet.portalBoost = true;
-                  if (world.event === "starPaths") bullet.harmonicBoost = true;
+                  bullet.portalBoost = world.event === "starPaths" ? 1.6 : 1.2;
+                  bullet.dmg *= bullet.portalBoost;
                 }
-                if (bullet.boom) bullet.back = true;
+                if (bullet.boom && !bullet.back) {
+                  bullet.back = true;
+                  bullet.hits.length = 0;
+                }
                 world.warpFx = (world.warpFx || 0) + 1;
                 if (world.warpFx % 2 === 1) {
                   world.emit("warp", { x: fromX, y: fromY, tx: toX, ty: toY, who: "shot" });

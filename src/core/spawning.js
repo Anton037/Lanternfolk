@@ -4,6 +4,9 @@ import { TAU, hashString, dampFactor } from "./util.js";
 import { initBoss } from "./boss-ai.js";
 import { NECTAR_DURATION } from "./waves.js";
 
+// Leave space in the shard mesh pool for spawn telegraphs and special pickups.
+const SHARD_DROP_LIMIT = 180;
+
 function enemySpawnRadius({ type, elite, champion }) {
   return (enemyDefs[type]?.r ?? 0.8) * (elite ? 1.3 : 1) * (champion ? 1.3 : 1);
 }
@@ -205,13 +208,25 @@ export function dropShards(world, x, y, amount) {
   }
   amount = Math.max(0, Math.round(amount));
   while (amount > 0) {
+    if (world.pickups.length >= SHARD_DROP_LIMIT) {
+      let nearest = null;
+      let distance = Infinity;
+      for (const pickup of world.pickups) {
+        if (pickup.dead || pickup.kind !== "shard") continue;
+        const distSq = (pickup.x - x) ** 2 + (pickup.y - y) ** 2;
+        if (distSq < distance) {
+          nearest = pickup;
+          distance = distSq;
+        }
+      }
+      if (nearest) {
+        nearest.v += amount;
+        break;
+      }
+    }
     let chunk = amount >= 25 ? 25 : amount >= 5 ? 5 : 1;
     amount -= chunk;
     world.pickups.push(world.mkPickup("shard", x, y, chunk));
-    if (world.pickups.length > 260) {
-      world.pickups[world.pickups.length - 1].v += amount;
-      amount = 0;
-    }
   }
 }
 

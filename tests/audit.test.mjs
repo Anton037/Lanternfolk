@@ -433,3 +433,87 @@ test("Falling Stars hit a real enemy pack, spare the Keeper, and drop shards", (
   assert.ok(foe.hp < hp[1] - 100);
   assert.ok(w.pickups.filter((pickup) => pickup.kind === "shard").reduce((sum, pickup) => sum + pickup.v, 0) >= 5);
 });
+
+test("Star Paths boosts the Ember Launcher's splash and does not stack on a second warp", () => {
+  function blast(warp) {
+    const w = new World({ seed: 42, weapon: "emberLauncher" });
+    w.event = "starPaths";
+    w.arena.obs = [];
+    w.arena.portals = [{ ax: -4, ay: 0, bx: 4, by: 0 }];
+    w.stats.crit = 0;
+    w.fire(0);
+    const rocket = w.pb[0];
+    const direct = rocket.dmg;
+    if (warp) {
+      for (let pass = 0; pass < 2; pass++) {
+        w.time = pass;
+        Object.assign(rocket, { x: -4, y: 0 });
+        w.updateFeatures(1 / 60);
+      }
+      assert.equal(rocket.dmg, direct * 1.6);
+    }
+    const foe = w.spawnEnemy("ironGolem", 6.8, 0, { noVariant: true });
+    const hp = foe.hp;
+    w.hash.build(w.enemies);
+    Object.assign(rocket, { x: 4.9, y: 0 });
+    w.bulletBurst(rocket, null);
+    return hp - foe.hp;
+  }
+  assert.ok(Math.abs(blast(true) - blast(false) * 1.6) < 1e-8);
+});
+
+test("a portal-triggered Ring Blade return can hit an enemy from its outbound pass", () => {
+  const w = new World({ seed: 42, weapon: "ringBlade" });
+  w.arena.obs = [];
+  w.arena.portals = [{ ax: -4, ay: 0, bx: 4, by: 0 }];
+  w.stats.crit = 0;
+  const foe = w.spawnEnemy("ironGolem", 6, 2, { noVariant: true });
+  foe.spawnT = 0;
+  w.fire(0);
+  const blade = w.pb[0];
+  const initial = foe.hp;
+  w.bulletHit(blade, foe);
+  const hit = initial - foe.hp;
+  assert.ok(hit > 0);
+  Object.assign(blade, { x: -4, y: 0 });
+  w.updateFeatures(1 / 60);
+  assert.equal(blade.back, true);
+  const afterOutbound = foe.hp;
+  w.probeHit(blade, foe, foe.x, foe.y, false);
+  assert.ok(Math.abs(afterOutbound - foe.hp - hit * 1.2 * 1.25) < 1e-8);
+  w.time = 1;
+  Object.assign(blade, { x: -4, y: 0 });
+  w.updateFeatures(1 / 60);
+  assert.deepEqual(blade.hits, [foe.id], "additional return warps must not reset the hit list");
+});
+
+test("a full shard field stays bounded and preserves every drop's value", () => {
+  const w = world();
+  w.pickups = [];
+  for (let i = 0; i < 260; i++) w.dropShards(0, 0, 1);
+  for (let i = 0; i < 100; i++) w.dropShards(0, 0, 33);
+  assert.equal(w.pickups.length, 180);
+  assert.equal(
+    w.pickups.reduce((sum, pickup) => sum + pickup.v, 0),
+    3560,
+  );
+});
+
+test("projectiles in flight cannot add damage or defeat a Guardian after hull failure", () => {
+  const w = world();
+  w.arena.obs = [];
+  w.player.iT = 0;
+  const boss = w.spawnBoss("bellKeeper");
+  Object.assign(boss, { hp: 1, phaseN: 2, spawnT: 0, enraged: true, x: 2, y: 2 });
+  w.fire(0);
+  const bullet = w.pb[0];
+  Object.assign(bullet, { x: boss.x, y: boss.y, age: 0.1, vx: 0, vy: 0 });
+  w.hash.build(w.enemies);
+  w.hurtPlayer(w.player.hp, w.player.x, w.player.y, "bellKeeper");
+  const damage = w.dmgDealt;
+  w.updatePBullets(1 / 60);
+  assert.equal(w.state, "dead");
+  assert.equal(w.dmgDealt, damage);
+  assert.equal(boss.hp, 1);
+  assert.ok(!w.fx.some((event) => event.k === "bossDown"));
+});

@@ -960,8 +960,9 @@ export function drawWorld(renderer, dt, world) {
   for (const pickup of world.pickups) {
     const lift = 0.45 + Math.sin(time * 4 + pickup.id) * 0.12;
     if (pickup.kind === "shard") {
-      const color = shardColors[pickup.v] || shardColors[1];
-      const scale = pickup.v >= 25 ? 1.8 : pickup.v >= 5 ? 1.35 : 1;
+      const tier = pickup.v >= 25 ? 25 : pickup.v >= 5 ? 5 : 1;
+      const color = shardColors[tier];
+      const scale = tier === 25 ? 1.8 : tier === 5 ? 1.35 : 1;
       renderer.shardPool.colC(renderer.shardPool.y(pickup.x, lift, pickup.y, time * 3 + pickup.id, scale), color, 1);
       renderer.sprites.colC(renderer.sprites.bb(pickup.x, lift, pickup.y, 1.05 * scale, basis), color, 0.58);
       if (pickup.v >= 5) {

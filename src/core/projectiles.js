@@ -456,7 +456,7 @@ export function bulletBurst(world, bullet, enemy) {
     weapon = weaponDefs[bullet.w],
     x = enemy ? enemy.x : bullet.x,
     y = enemy ? enemy.y : bullet.y;
-  const power = (bullet.dm ?? stats.dmgMul) * (bullet.mul || 1),
+  const power = (bullet.dm ?? stats.dmgMul) * (bullet.mul || 1) * (bullet.portalBoost ?? 1),
     glaze = stats.acidCoat > 0;
   let crit = false;
   if (weapon?.explode && !bullet.wing && !bullet.bomblet && Number.isFinite(weapon.explodeDmg))
