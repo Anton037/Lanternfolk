@@ -709,9 +709,6 @@ export function consume(renderer, events, world, opts) {
         renderer.burst(ev.x, ev.y, 0.5, 8, 6, color, 0.3, 0.25, { spark: true });
         break;
       }
-      case "supplyDrop":
-        renderer.ring(ev.x, ev.y, 0.3, 1.8, goldColor, 0.35);
-        break;
       case "dashPractice":
         renderer.ring(ev.x, ev.y, ev.r * 0.82, ev.r, goldColor, 0.24);
         renderer.burst(ev.x, ev.y, 0.18, 8, 3, goldColor, 0.3, 0.16, { up: 1.2 });

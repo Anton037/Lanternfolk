@@ -6,12 +6,11 @@ import { scoreOrigin, musicTrack, scoreBed } from "./score.js";
 /* Called every frame of a running world: `speed` (0..1, null: no lantern-craft hum) drives the lantern-craft
    hum, and optional `state` drives muffle warmth.
    Everything here stops by itself when this is not called for 0.8 s (pause, menus) or the music mode is not a fight. */
-export function setState(engine, speed, _ambience, state) {
+export function setState(engine, speed, state) {
   if (state !== undefined) engine.setMuffleState(state);
   if (!engine.ctx) return;
   engine.liveT = engine.ctx.currentTime;
   engine.speed = speed;
-  engine.amb = null;
   engine._syncMuffle();
   let hum = engine.beds.hum;
   if (hum && speed != null && Math.abs(speed - (engine._humSpeed ?? -1)) > 0.018) {
@@ -65,7 +64,6 @@ export function startBed(engine, name) {
     parts.lp.connect(gain);
   } catch (err) {
     engine.stopBed(name, 0, 0.02);
-    engine.deadBeds[name] = now;
     engine.fail(err);
     return;
   }

@@ -250,12 +250,5 @@ export const Arena = class {
 };
 
 export { hitsObstacle } from "./arena-collision.js";
-export {
-  buildLayout,
-  placeObstacles,
-  mapTemplates,
-  rlAddHazard250,
-  rlPortalPair250,
-  rlHazardRoom250,
-} from "./layout-gen.js";
+export { buildLayout, placeObstacles, mapTemplates } from "./layout-gen.js";
 export { SpatialHash } from "./spatial.js";

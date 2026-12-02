@@ -1,4 +1,5 @@
 import { upgradeList } from "../data/upgrades.js";
+import { RUN_WAVES, WAVES_PER_BIOME } from "../data/biomes.js";
 import { TAU } from "./util.js";
 
 const BOSS_CARD = Object.fromEntries(upgradeList.filter((upgrade) => upgrade.boss).map((up) => [up.boss, up.id]));
@@ -35,12 +36,12 @@ const LOCK_EVERY = 7,
   FANG_LIFE = 0.9,
   FANG_MAX = 42;
 
-// Guaranteed Boss Relic offering on Boss Waves (W5, W10, W15, and Endless boss waves).
-// Star Pull can fill the Wave 15 relic slot if the Guardian has no unowned relic.
+// Guaranteed Boss Relic offering on Boss Waves (every WAVES_PER_BIOME waves and Endless boss waves).
+// Star Pull can fill the penultimate boss wave relic slot if that Guardian has no unowned relic.
 function bossCardOffer(world) {
   const boss = world.bossFor(world.wave);
   let id = boss && BOSS_CARD[boss];
-  if (world.wave === 15 && !world.up.collapse && (!id || world.up[id])) {
+  if (world.wave === RUN_WAVES - WAVES_PER_BIOME && !world.up.collapse && (!id || world.up[id])) {
     id = "collapse";
   }
   if (!id || world.up[id]) return null;

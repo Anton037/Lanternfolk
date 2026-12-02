@@ -374,7 +374,6 @@ export function drawWorld(renderer, dt, world) {
 
   if (world.arena?.devils && dt > 0) {
     for (const dv of world.arena.devils) {
-      if (dv.dispersed) continue;
       renderer.engine.stampWake(dv.x, dv.y, (dv.r || 1.8) * 0.85, Math.min(1, dt * 10), 0.55, 0.45, 0.85, 0.18);
     }
   }

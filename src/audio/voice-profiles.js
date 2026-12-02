@@ -298,7 +298,6 @@ const P = {
   },
   bcLock: { dur: 0.26, sample: "plate", body: 320, air: 0.08, grain: 0.05, gain: 0.27, gate: 0.05, lowpass: 3400 },
   bcShatter: { dur: 0.38, sample: "glass", body: 760, air: 0.12, grain: 0.18, gain: 0.25, gate: 0.04, lowpass: 6200 },
-  event: { dur: 1.25, sample: "heavy", body: 58, air: 0.32, grain: 0.1, gain: 0.33, gate: 0.4 },
   impact: { dur: 0.16, sample: "wood", body: 220, air: 0.06, grain: 0.03, gain: 0.19, gate: 0.025, lowpass: 2800 },
   hitArmor: { dur: 0.13, sample: "heavy", body: 148, air: 0.028, grain: 0.012, gain: 0.2, gate: 0.035, lowpass: 2200 },
   hitOrganic: {

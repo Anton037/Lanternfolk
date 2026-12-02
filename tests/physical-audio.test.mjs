@@ -36,13 +36,21 @@ test("the audio verification catalog gives each sound a unique name", () => {
   assert.equal(names.filter((name) => name.startsWith("event:")).length, 0);
 });
 
-test("setState keeps ambient event bed cleared while tracking movement state", () => {
-  const engine = { ctx: { currentTime: 10 }, beds: {}, _syncMuffle() {} };
-  setState(engine, 0.5, null);
-  assert.equal(engine.amb, null);
+test("setState tracks movement speed and updates muffle state without ambient event beds", () => {
+  let muffled = null;
+  const engine = {
+    ctx: { currentTime: 10 },
+    beds: {},
+    setMuffleState(state) {
+      muffled = state;
+    },
+    _syncMuffle() {},
+  };
+  setState(engine, 0.5, "fight");
   assert.equal(engine.speed, 0.5);
-  setState(engine, null, null);
-  assert.equal(engine.amb, null);
+  assert.equal(muffled, "fight");
+  setState(engine, null);
+  assert.equal(engine.speed, null);
 });
 
 test("recorded source regions fit the shipped PCM bank and contain real signal", () => {

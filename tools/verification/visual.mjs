@@ -1,9 +1,9 @@
 // Fixed-seed visual matrix: every biome, regular encounter and boss, on a tablet or landscape phone.
-// Unlike a normal run's route, the matrix never silently skips two places.
 import { chromium } from "playwright";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { launchOptions } from "../browser.js";
+import { RL_BIOME_INFO, RUN_WAVES, WAVES_PER_BIOME } from "../../src/data/biomes.js";
 
 const url = process.argv[2] || "http://localhost:8124/index.html";
 const tag = process.argv[3] || "current";
@@ -70,10 +70,11 @@ try {
   }
   const metrics = [];
   for (const id of ids) {
+    const roster = RL_BIOME_INFO[id]?.enemies || [];
     for (const scene of scenes) {
       const boss = scene === "boss";
       const row = await page.evaluate(
-        ({ id, boss, scene, frameRate, position }) => {
+        ({ id, boss, scene, frameRate, position, roster, wavesPerBiome, runWaves }) => {
           const T = window.__riftTest;
           for (const k of Object.keys(T.store.data.seen)) T.store.data.seen[k] = true;
           T.store.data.settings.frameRate = frameRate;
@@ -90,8 +91,8 @@ try {
             r = T.renderer;
           g.paused = true;
           w.route = T.biomeList.map((b) => b.id);
-          const n = w.route.indexOf(id) * 5 + (boss ? 5 : 2);
-          w.endless = n > 20;
+          const n = w.route.indexOf(id) * wavesPerBiome + (boss ? wavesPerBiome : 2);
+          w.endless = n > runWaves;
           w.startWave(n);
           g.intro = null;
           w.god = true;
@@ -107,17 +108,8 @@ try {
             w.boss.spawnT = 0;
           }
           if (!boss)
-            [
-              "kettleGuard",
-              "ironGolem",
-              "brassGuard",
-              "shieldGuard",
-              "blinkBlade",
-              "sporePod",
-              "longshot",
-              "firePot",
-            ].forEach((t, i) => {
-              const a = (i / 8) * Math.PI * 2;
+            roster.forEach((t, i) => {
+              const a = (i / Math.max(1, roster.length)) * Math.PI * 2;
               const e = w.spawnEnemy(t, Math.cos(a) * 5, 2 + Math.sin(a) * 4, {});
               if (e) e.spawnT = 0;
             });
@@ -224,7 +216,16 @@ try {
             bossMeshes,
           };
         },
-        { id, boss, scene, frameRate, position: mapReview ? mapPositions[scene] : null },
+        {
+          id,
+          boss,
+          scene,
+          frameRate,
+          position: mapReview ? mapPositions[scene] : null,
+          roster,
+          wavesPerBiome: WAVES_PER_BIOME,
+          runWaves: RUN_WAVES,
+        },
       );
       assert.deepEqual(errors, [], `${id}/${scene}: browser or shader errors`);
       assert.equal(row.actual, id);

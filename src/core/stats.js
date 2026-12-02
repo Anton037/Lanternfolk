@@ -186,4 +186,4 @@ function buildStatRows(weaponId, run, workshop, hp) {
   return rows;
 }
 
-export { computeStats, weaponRange, buildStatRows, DASH_CD_MIN, SHIELD_CD_MIN };
+export { computeStats, weaponRange, buildStatRows };

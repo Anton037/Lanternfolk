@@ -1,6 +1,6 @@
 import { getById } from "./dom.js";
 
-export const iconPaths = {
+const iconPaths = {
   gear: '<path d="m12 2 4 3 5 2v10l-5 2-4 3-4-3-5-2V7l5-2zM8 12l4-4 4 4-4 4z"/>',
   pause: '<path d="M6 5h3v14H6zM15 5h3v14h-3z"/>',
   play: '<path d="M7 5l13 7-13 7zM4 6v12"/>',
@@ -53,7 +53,7 @@ export function iconSvg(name, cls = "") {
   return `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 }
 
-export const BIOME_THEME_COLOR = {
+const BIOME_THEME_COLOR = {
   lanternYard: "#14100d",
   snowRidge: "#0e1a28",
   mossBog: "#0e1a14",

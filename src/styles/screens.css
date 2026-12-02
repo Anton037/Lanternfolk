@@ -522,11 +522,6 @@ input[type=range]::-moz-range-thumb {
   border-color: color-mix(in oklab, var(--cyan) 54%, transparent);
   background: rgba(12, 32, 28, 0.92);
 }
-.next-wave .nw.event {
-  color: #dec684;
-  border-color: rgba(214, 180, 92, 0.58);
-  background: rgba(42, 30, 10, 0.92);
-}
 .next-wave .nw.mut {
   color: #ffc89a;
   border-color: rgba(228, 140, 76, 0.55);

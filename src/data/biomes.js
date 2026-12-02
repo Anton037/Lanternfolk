@@ -195,7 +195,6 @@ const RL_BIOME_INFO = {
     mix: { firePot: 2.2, cinderSlinger: 2.0, bombMaker: 1.7, mineCart: 1.7, ironGolem: 1.8 },
   },
 };
-const BIOME_ENEMY_OWNER = {};
 for (const [id, info] of Object.entries(RL_BIOME_INFO)) {
   if (biomesById[id]) {
     biomesById[id].tag = info.tag;
@@ -207,18 +206,6 @@ for (const [id, info] of Object.entries(RL_BIOME_INFO)) {
       biomesById[id].mud = info.mud;
     }
   }
-  for (const enemyId of info.enemies || []) BIOME_ENEMY_OWNER[enemyId] = id;
 }
-BIOME_ENEMY_OWNER.littlePod = "mossBog";
 
-export {
-  WAVES_PER_BIOME,
-  RUN_BIOMES,
-  RUN_WAVES,
-  RL_BIOME_HAZARD,
-  RL_BIOME_INFO,
-  BIOME_ENEMY_OWNER,
-  biomesById,
-  planBiomeRoute,
-  biomeList,
-};
+export { WAVES_PER_BIOME, RUN_WAVES, RL_BIOME_HAZARD, RL_BIOME_INFO, biomesById, planBiomeRoute, biomeList };

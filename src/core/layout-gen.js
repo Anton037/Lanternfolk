@@ -589,7 +589,6 @@ export { placeObstacles, mapTemplates, buildLayout };
 // 25–30% bigger than the 2.4.6 sizes, and the Shattered Core has two portal pairs in most waves (was 40%).
 // Hazards keep a clear ring around the spawn (their edge stays 5.2 from it, before it could come
 // within ~3.3), stay 0.95 off every obstacle and leave a lane of 1.3 between each other.
-// The same helpers place the extra hazards of the biome events (see World in world.js).
 // 3.6.0: acid pools a little smaller (2.2–3.0 before): several of them covered most of the marsh floor
 const RL_HAZARD_SIZE_250 = { ice: [2.7, 3.7], acid: [1.9, 2.6], devils: [1.5, 2.1] },
   RL_HAZARD_COUNT_250 = 5,
@@ -681,25 +680,3 @@ function rlPortalPair250(rng, obs, W, H, features, opt = {}) {
   }
   return null;
 }
-// The largest radius a hazard at (hazard.x, hazard.y) can grow to: 0.8 off obstacles (the diagnostics
-// rule), off the walls and clear of the spawn ring. Used by Spore Tide.
-function rlHazardRoom250(arena, hazard, want) {
-  let rad = Math.min(
-    want,
-    arena.W - 1.6 - Math.abs(hazard.x),
-    arena.H - 1.6 - Math.abs(hazard.y),
-    Math.hypot(hazard.x - spawnZone.x, hazard.y - spawnZone.y) - spawnZone.r,
-  );
-  for (const kind of ["ice", "acid", "devils"]) {
-    for (const other of arena[kind]) {
-      if (other === hazard) continue;
-      rad = Math.min(
-        rad,
-        Math.hypot(other.x - hazard.x, other.y - hazard.y) - featureRadius(other) - RL_HAZARD_LANE_250,
-      );
-    }
-  }
-  while (rad > hazard.r && hitsObstacle(arena.obs, hazard.x, hazard.y, rad + 0.85)) rad -= 0.05;
-  return Math.max(hazard.r, rad);
-}
-export { rlAddHazard250, rlPortalPair250, rlHazardRoom250 };

@@ -229,7 +229,7 @@ try {
   fs.writeFileSync(`${out}/metrics.json`, JSON.stringify(metrics, null, 2));
   assert.deepEqual(errors, []);
   console.log(
-    "Equipment: seven weapons, all 25 enemy types, smoke/rocket programs and shadows and effects at every FPS passed.",
+    "Equipment: seven weapons, all 31 enemy types, smoke/rocket programs and shadows and effects at every FPS passed.",
   );
 } finally {
   await browser.close();

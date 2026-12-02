@@ -69,7 +69,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
   function rlAudioState(world) {
     const fight = world.state === "fight" && !game.intro,
       player = world.player;
-    sound.setState(fight ? Math.min(1, Math.hypot(player.vx, player.vy) / Math.max(1, world.stats.speed)) : null, null);
+    sound.setState(fight ? Math.min(1, Math.hypot(player.vx, player.vy) / Math.max(1, world.stats.speed)) : null);
     syncSoundMuffle();
   }
   function handleWorldEvents(world) {

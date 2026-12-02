@@ -129,7 +129,7 @@ export function _initPools(renderer) {
     4,
   );
 
-  // Prebuild compact GPU-animated instanced body+glow pools for all 25 enemy types
+  // Prebuild compact GPU-animated instanced body+glow pools for all 31 enemy types
   renderer.enemyPools = {};
   for (const [type, def] of Object.entries(enemyDefs)) {
     const kit = enemyGeometry(type);

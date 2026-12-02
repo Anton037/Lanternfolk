@@ -38,7 +38,7 @@ const SoundEngine = class {
     this.ok = typeof window < "u" && !!(window.AudioContext || window.webkitAudioContext);
     this.sfxVol = 0.8;
     this.musVol = 0.45;
-    // 3.9.0: the sounds of the place have their own volume and bus (Settings > Ambience): the event beds, the hazards
+    // 3.9.0: the sounds of the place have their own volume and bus (Settings > Ambience): the hazards
     // and the far sounds of the biome (audio/place.js); the atmospheres of the music follow it too (atmos)
     this.ambVol = AMB_REF;
     this.ambBus = null;
@@ -57,7 +57,7 @@ const SoundEngine = class {
     this.intensity = 0;
     this.want = 0;
     this.cycle = 0;
-    // 2.7.0: voice registry (limit), boss music mix, lantern-craft hum and event ambience
+    // 2.7.0: voice registry (limit), boss music mix, and lantern-craft hum
     this.voices = [];
     this.musicVoiceList = [];
     this.curPri = 1;
@@ -69,18 +69,13 @@ const SoundEngine = class {
     this.bossMix = 0;
     this.bossOver = false;
     this.beds = Object.create(null);
-    // 3.43.1: a bed whose build threw once is not rebuilt every tick (3.46.0: the value is the
-    // audio time of the failure, so the bed gets one more try after 10 s)
-    this.deadBeds = Object.create(null);
-    // 3.46.0: same rule for the room tone (startTone)
+    // 3.46.0: a room tone whose build threw backs off for 10 s before retrying (startTone)
     this.deadTone = Object.create(null);
     // 3.46.0: audio time of the last failed track start (syncTrack backs off 2 s before retrying)
     this.trackFailT = 0;
     this.schedFails = 0;
     this.liveT = -1e9;
     this.speed = null;
-    this.amb = null;
-    this.accentT = 0;
     // 2.9.0: music ducking and counters of the music notes (the tests check that none is dropped)
     this.duckGain = null;
     this.duckT = -1e9;
@@ -618,8 +613,8 @@ const SoundEngine = class {
       this.fail(err);
     }
   }
-  setState(speed, ambience, state) {
-    return setState(this, speed, ambience, state);
+  setState(speed, state) {
+    return setState(this, speed, state);
   }
 
   startBed(name) {

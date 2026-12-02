@@ -16,7 +16,7 @@ export const RL_BIOME_SPARK = {
   sunDunes: "sparkFlats",
 };
 
-/* 2.7.0: each of the 25 enemy types dies with a voice of its family. 5.0.0: eleven tactile families so
+/* 2.7.0: each of the 31 enemy types dies with a voice of its family. 5.0.0: eleven tactile families so
    clockwork kettle-kin (dClockwork) and arcane constructs (dConstruct) stand apart from armour, flesh,
    electric drones and ghosts. Bosses and champions keep "bigkill". */
 export const RL_DEATH_FAMILY = {

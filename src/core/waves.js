@@ -205,4 +205,4 @@ function planWave(rng, wave, tm, boss, biomeId = null) {
   return groups;
 }
 
-export { planWave, rollUpgradeOffer, set_RL_BIOME_CUR, rlEnemyFrom, rlBiomeStart, rlBiomeLocalWave };
+export { planWave, rollUpgradeOffer, set_RL_BIOME_CUR, rlEnemyFrom, rlBiomeLocalWave };

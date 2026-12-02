@@ -10,7 +10,7 @@ The routine gate runs focused Node contracts and sequential browser checks.
 | `npm run e2e` | Desktop KB/mouse, touch, onboarding/audio, progression and worker update | Game flows 25–35 s; worker 20 s; process 180 s |
 | `npm run test:render` | Same browser checks with actual drawing | Game flows 180 s each; process 600 s |
 | `npm run audit:visual` | Six biomes and bosses on tablet and landscape phone | 240 s per layout |
-| `node tools/verify.js equipment <tag>` | Seven weapons, all 25 enemies, smoke/rockets and FPS controls | 240 s |
+| `node tools/verify.js equipment <tag>` | Seven weapons, all 31 enemies, smoke/rockets and FPS controls | 240 s |
 | `npm run verify:combat` | Every current boss pattern/Overdrive, seven weapons and biome beam skins | 300 s |
 | `npm run verify:abilities` | Power phases across all biomes, shield, portals and nine Snow Ridge views on tablet/phone | 300 s per layout |
 | `npm run verify:audio` | Optional synthesized sound, mix and voice checks | 420 s |
@@ -32,7 +32,7 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
   snapshot restoration, biome/boss/hazard references, upgrade data, release notes, atmosphere budgeting, static mesh
   bounds, `freezeStatic()` zero-matrix-update invariants, O(1) GPU particle ring expiration, 3D variant/elite gear
   bounds, and the 1,800-triangle enemy / 6,500-triangle hero & boss kit budgets (`aPartMeta` GPU sub-part channels
-  enforced across all 25 enemies). Combat contracts exercise actual AI for every boss pattern/phase and all ranged enemies,
+  enforced across all 31 enemies). Combat contracts exercise actual AI for every boss pattern/phase and all ranged enemies,
   preserve source identity through effects/sound, reject orphan content and bound Spark Wand rendering at 420 shots.
   Power contracts follow actual Fire Burst/Gravity Bell/Shield events, deduplicate Fire Burst sound, preserve enemy-warning pools,
   cap concurrent effects and keep the aurora outside the arena at sway extrema.
@@ -53,8 +53,9 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
 - Combat regressions cover native arm traits, Heat Shatter, Perfect Dash, micro-hitstop, Boss recovery
   windows and phase gates, Master Craft rolls, wave cleanup rewards, changing cover, lethal burn ticks,
   dash landings, and the Endless burst cap.
-- Wave event tests exercise all eight rewards, including checkpoint placement and restart, capped acid pools,
-  bonus charge on ice or a warp, single-use whirlwind rewards, and a Gold Cart crossing a blocked lane.
+- Biome uniqueness contracts verify pairwise-disjoint five-enemy rosters per biome, zero wave events, six-biome
+  42-wave routing (Lantern Yard first, four wild areas randomized, Star Hall finale), strict hazard containment
+  across normal and Endless waves with mutators active, and finite AI stepping for all biome-native enemies.
 - The worker fixture uses the real worker source with small pages. It installs A, rejects incomplete and mixed
   releases, preserves unrelated URLs and caches, installs B with the same product version/build but different content identity, activates B
   while the A page stays open, stops the server, fetches A's JavaScript and stylesheet offline, then reloads offline into B.
@@ -77,7 +78,7 @@ No arbitrary sleep is used to wait for gameplay. The runner terminates its proce
 node tools/verify.js visual review land starHall 30
 # Every biome on a tablet with the default 60 FPS cap
 node tools/verify.js visual review tablet all 60
-# Seven weapons, eight player turn/lean/recoil views, all 25 enemies, smoke/rockets and FPS controls
+# Seven weapons, eight player turn/lean/recoil views, all 31 enemies, smoke/rockets and FPS controls
 node tools/verify.js equipment review
 # Every current boss attack, seven weapons and elemental beams
 node tools/verify.js combat review
@@ -107,10 +108,6 @@ backend flags. Software frame times are not mobile GPU benchmarks.
 For a whole-game polish pass, use this review prompt.
 
 > Review Riftline from first launch through the expedition and into Endless. Test all six biomes, weapons, enemy variants, boss phases, powers, hazards, upgrades, rewards and difficulty levels. Try keyboard and mouse, multitouch, small screens, Reduced Motion, interrupted play, retries, old saves, import/export, and offline updates. Compare what the UI promises with what the simulation does. Watch fights at gameplay scale and check that models fit the nonhuman world, attacks telegraph before they hurt, and effects remain readable when the arena is crowded. Listen for missing cues, repetitive or mismatched sounds, poor balance, and transitions. Measure startup, frame time, draw calls, memory, and audio voice usage under load. Trace names, IDs, assets, docs, and config to their consumers, including save migrations. Reproduce and fix concrete issues, then verify the affected paths and record any checks that still need a device or live deployment.
-
-Play each wave event from its first cue to its reward. Check that engaging with the event changes what
-you do in the arena, that the reward matters for the wave or the run, and that skipping an optional
-objective still lets the wave end. Repeat on early and late layouts, including a resumed checkpoint.
 
 PRs run `npm run check`. Pages runs the Node contracts and builds without downloading Chromium.
 Both normal jobs have a five-minute ceiling. The manual verification workflow runs the selected

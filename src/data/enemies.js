@@ -554,39 +554,6 @@ const enemyDefs = {
   },
 };
 
-const enemyOrder = [
-  "lanternMoth",
-  "kettleGuard",
-  "brassGuard",
-  "bellCannon",
-  "supplyKite",
-  "frostSkater",
-  "longshot",
-  "shieldGuard",
-  "watchTower",
-  "crystalTower",
-  "smallBug",
-  "sporePod",
-  "bogHopper",
-  "mossHealer",
-  "mushroomNest",
-  "firePot",
-  "cinderSlinger",
-  "bombMaker",
-  "mineCart",
-  "ironGolem",
-  "sandScarab",
-  "sunLancer",
-  "wildBoar",
-  "burrowMole",
-  "healingStone",
-  "dartSprite",
-  "blinkBlade",
-  "starGhost",
-  "starSpider",
-  "astralOrb",
-];
-
 const biomeVariants = {
   lanternYard: {
     id: "shorted",
@@ -730,7 +697,6 @@ export {
   eliteAffixes,
   biomeVariants,
   bossDefs,
-  enemyOrder,
   bossByBiome,
   BOSS_SLOT_HP,
   spawnWeights,
