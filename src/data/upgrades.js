@@ -6,9 +6,9 @@ const rarityWeights = [0, 42, 32, 20, 6],
 
 const upgradeList = [
   // Common (Rarity 1)
-  { id: "dmg", name: "Stronger Shots", rarity: 1, max: 12, icon: "burst", desc: () => "+18% damage" },
-  { id: "rate", name: "Faster Shots", rarity: 1, max: 10, icon: "rate", desc: () => "+15% fire rate" },
-  { id: "hp", name: "More Health", rarity: 1, max: 10, icon: "shield", desc: () => "+25 max HP and mend 25 HP" },
+  { id: "dmg", name: "Stronger Shots", rarity: 1, max: 16, icon: "burst", desc: () => "+18% damage" },
+  { id: "rate", name: "Faster Shots", rarity: 1, max: 12, icon: "rate", desc: () => "+15% fire rate" },
+  { id: "hp", name: "More Health", rarity: 1, max: 14, icon: "shield", desc: () => "+25 max HP and mend 25 HP" },
   {
     id: "speed",
     name: "Fast Boots",
@@ -399,6 +399,35 @@ const upgradeList = [
     evo: { extraBells: 1, wideBell: 2 },
     desc: () =>
       "Gravity Bell pulls 40% wider and fires 8 weapon bolts outward on collapse. Fire Burst drops a free Gravity Bell.",
+  },
+  {
+    id: "frostShatter",
+    name: "Glacier Break",
+    rarity: 5,
+    max: 1,
+    icon: "snow",
+    evo: { iceShot: 2, crit: 2 },
+    desc: () =>
+      "Chilled enemies take +25% crit damage and shatter on death into a 2.8 m frost shockwave that chills nearby foes.",
+  },
+  {
+    id: "starEcho",
+    name: "Astral Chorus",
+    rarity: 5,
+    max: 1,
+    icon: "star",
+    evo: { echo: 1, superCrit: 1 },
+    desc: () =>
+      "Echo volleys gain +25% crit chance; every Super-Crit adds 4% Fire Burst charge and refunds 0.5 s of Gravity Bell cooldown.",
+  },
+  {
+    id: "venomNova",
+    name: "Blight Bloom",
+    rarity: 5,
+    max: 1,
+    icon: "mossHelpers",
+    evo: { acidCoat: 1, healingDrops: 2 },
+    desc: () => "Glazed enemies burst on death to glaze foes within 3.2 m, and Healing Drops restore 2\u00d7 HP.",
   },
   {
     id: "sunGun",

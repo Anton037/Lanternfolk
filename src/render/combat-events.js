@@ -518,9 +518,11 @@ export function consume(renderer, events, world, opts) {
               ? hexColor(0xffa458)
               : ev.kind === "emberLauncher"
                 ? hexColor(0xff6b3a)
-                : ev.kind === "frost" || ev.kind === "glacier"
+                : ev.kind === "frost" || ev.kind === "glacier" || ev.kind === "frostShatter"
                   ? hexColor(0x9eeeff)
-                  : hexColor(0xff5a5a);
+                  : ev.kind === "venomNova"
+                    ? hexColor(0x86e69c)
+                    : hexColor(0xff5a5a);
         const radius = ev.r;
         renderer.burst(ev.x, ev.y, 0.5, Math.round(8 + radius * 6), radius * 5.4, color, 0.48, 0.54 + radius * 0.12, {
           spark: true,

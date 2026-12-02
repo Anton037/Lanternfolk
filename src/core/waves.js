@@ -29,8 +29,9 @@ function rollUpgradeOffer(rng, owned, wave, hpFrac, count, boss, exclude = [], w
     weightOf = (upgrade) => {
       let weight = (boss ? bossRarityWeights : rarityWeights)[upgrade.rarity] || 1;
       if (!boss) {
-        if (upgrade.rarity === 3) weight += wave * 0.25;
-        if (upgrade.rarity === 4) weight += wave * 0.12;
+        const wScaled = Math.min(wave, 42);
+        if (upgrade.rarity === 3) weight += wScaled * 0.22;
+        if (upgrade.rarity === 4) weight += wScaled * 0.14 + Math.max(0, wScaled - 20) * 0.1;
       }
       if (upgrade.id === "heal") {
         weight *= hpFrac < 0.35 ? 3 : 1.2;
@@ -100,8 +101,9 @@ function countRarity(list, rarity) {
 }
 
 function waveBudget(wave, tm) {
-  const scaled = 1 + (Math.max(1, wave) - 1) * 0.56;
-  return (16 + 8 * scaled + 0.3 * scaled * scaled) * tm.budget;
+  const w = Math.max(1, wave);
+  const scaled = 1 + (Math.min(w, 18) - 1) * 0.54 + Math.max(0, w - 18) * 0.36;
+  return (16 + 7.8 * scaled + 0.14 * scaled * scaled) * tm.budget;
 }
 
 function rlBiomeStart(wave) {
@@ -136,34 +138,46 @@ function planWave(rng, wave, tm, boss, biomeId = null) {
   const types = info.enemies.filter(
     (type) => enemyDefs[type] && (enemyDefs[type].localFrom || 1) <= localWave && (!boss || !heavyEnemies[type]),
   );
+  // Bound total headcount so Waves 25–42 stay crisp & tactical instead of turning into 200-bug cleanup swarms.
+  const maxSpawns = boss
+    ? 22
+    : Math.min(
+        92,
+        Math.round(
+          (22 + Math.min(wave, RUN_WAVES) * 1.15 + Math.max(0, wave - RUN_WAVES) * 0.45) * clamp(tm.budget, 0.85, 1.35),
+        ),
+      );
+  const swarmerCap = Math.max(12, Math.round(maxSpawns * 0.5));
   const caps = {
-      mushroomNest: 1 + Math.floor(wave / 10),
+      smallBug: swarmerCap,
+      lanternMoth: swarmerCap,
+      mushroomNest: 1 + Math.floor(wave / 9),
       ironGolem: 2 + Math.floor(wave / 6),
-      longshot: 2 + Math.floor(wave / 6),
-      sporePod: 3 + Math.floor(wave / 5),
-      shieldGuard: 2 + Math.floor(wave / 8),
-      bellCannon: 2 + Math.floor(wave / 8),
-      blinkBlade: 3 + Math.floor(wave / 6),
-      mossHealer: 1 + Math.floor(wave / 12),
-      bogHopper: 2 + Math.floor(wave / 7),
-      watchTower: 1 + Math.floor(wave / 10),
-      wildBoar: 2 + Math.floor(wave / 8),
-      mineCart: 2 + Math.floor(wave / 10),
-      bombMaker: 2 + Math.floor(wave / 9),
-      starGhost: 2 + Math.floor(wave / 10),
-      crystalTower: 1 + Math.floor(wave / 11),
-      supplyKite: 1 + Math.floor(wave / 12),
-      dartSprite: 3 + Math.floor(wave / 7),
-      burrowMole: 2 + Math.floor(wave / 10),
-      healingStone: 1 + Math.floor(wave / 14),
-      starSpider: 2 + Math.floor(wave / 10),
-      astralOrb: 1 + Math.floor(wave / 11),
+      longshot: 2 + Math.floor(wave / 5),
+      sporePod: 4 + Math.floor(wave / 4),
+      shieldGuard: 2 + Math.floor(wave / 7),
+      bellCannon: 2 + Math.floor(wave / 7),
+      blinkBlade: 6 + Math.floor(wave / 3),
+      mossHealer: 1 + Math.floor(wave / 10),
+      bogHopper: 3 + Math.floor(wave / 5),
+      watchTower: 1 + Math.floor(wave / 9),
+      wildBoar: 2 + Math.floor(wave / 7),
+      mineCart: 2 + Math.floor(wave / 9),
+      bombMaker: 2 + Math.floor(wave / 8),
+      starGhost: 3 + Math.floor(wave / 7),
+      crystalTower: 1 + Math.floor(wave / 10),
+      supplyKite: 1 + Math.floor(wave / 11),
+      dartSprite: 6 + Math.floor(wave / 3),
+      burrowMole: 2 + Math.floor(wave / 9),
+      healingStone: 1 + Math.floor(wave / 12),
+      starSpider: 3 + Math.floor(wave / 7),
+      astralOrb: 2 + Math.floor(wave / 8),
     },
     counts = {},
     spawns = [],
-    eliteChance = wave >= WAVES_PER_BIOME + 1 ? 0.035 + 0.004 * wave + tm.elite : 0;
+    eliteChance = wave >= WAVES_PER_BIOME + 1 ? Math.min(0.42, 0.035 + 0.004 * wave + tm.elite) : 0;
   let tries = 0;
-  for (; budget >= 1 && tries++ < 500;) {
+  for (; budget >= 1 && spawns.length < maxSpawns && tries++ < 500;) {
     const fits = types.filter((type) => enemyDefs[type].cost <= budget && (counts[type] || 0) < (caps[type] ?? 999));
     if (!fits.length) break;
     const type = weightedPick(
@@ -177,6 +191,22 @@ function planWave(rng, wave, tm, boss, biomeId = null) {
       type,
       elite: type !== "smallBug" && type !== "lanternMoth" && rng.chance(eliteChance),
     });
+  }
+  // Convert surplus late-wave budget into elite promotions rather than infinite fodder spawns.
+  if (!boss && wave >= WAVES_PER_BIOME + 1 && budget >= 4 && spawns.length) {
+    const maxElites = Math.max(2, Math.floor(spawns.length * 0.42));
+    let eliteCount = spawns.reduce((n, s) => n + (s.elite ? 1 : 0), 0);
+    const candidates = spawns.filter((s) => !s.elite && s.type !== "smallBug" && s.type !== "lanternMoth");
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(rng.next() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+    for (const s of candidates) {
+      if (budget < 4 || eliteCount >= maxElites) break;
+      s.elite = true;
+      eliteCount++;
+      budget -= 4;
+    }
   }
   for (let i = spawns.length - 1; i > 0; i--) {
     const j = Math.floor(rng.next() * (i + 1));

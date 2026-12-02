@@ -822,3 +822,70 @@ test("momentum damage and collision radius stop growing on a long piercing shot"
   assert.ok(bullet.dmg < base * 4);
   assert.equal(bullet.pierceCount, 20);
 });
+
+test("42-wave pacing bounds late-run swarms, promotes elites, and keeps Star Hall climactic", async () => {
+  const { planWave } = await import("../src/core/waves.js");
+  const { makeRng } = await import("../src/core/util.js");
+  const { RL_BIOME_INFO } = await import("../src/data/biomes.js");
+  const tm = { budget: 1, elite: 0 };
+  for (const biome of Object.keys(RL_BIOME_INFO)) {
+    const groups = planWave(makeRng(777), 41, tm, false, biome);
+    const total = groups.reduce((n, g) => n + g.members.length, 0);
+    const elites = groups.reduce((n, g) => n + g.members.filter((m) => m.elite).length, 0);
+    assert.ok(total >= 42 && total <= 92, `${biome} W41 total=${total} out of [42..92]`);
+    assert.ok(elites >= 6, `${biome} W41 elites=${elites} should reflect late-wave threat`);
+  }
+});
+
+test("late-run Master Crafts frostShatter, starEcho, and venomNova apply their combat synergies", async () => {
+  const { computeStats } = await import("../src/core/stats.js");
+  // Glacier Break: chilled enemy shatters on death and chills neighbors
+  const w1 = new World({ seed: 101, weapon: "lanternGun" });
+  w1.up.frostShatter = 1;
+  w1.stats = computeStats(w1.weapon, w1.up, w1.ws);
+  const a = w1.spawnEnemy("kettleGuard", 0, 0, { noVariant: true });
+  const b = w1.spawnEnemy("kettleGuard", 1.8, 0, { noVariant: true });
+  a.spawnT = b.spawnT = 0;
+  a.frostT = 2;
+  a.hp = 1;
+  w1.hash.build(w1.enemies);
+  w1.hurtEnemy(a, 10, 1, 0, 0, false);
+  assert.equal(a.dead, true);
+  assert.ok(b.frostT >= 2, "frostShatter should chill nearby enemies on shattered kill");
+
+  // Blight Bloom: doubles Healing Drops heal and spreads glaze on death
+  const w2 = new World({ seed: 102, weapon: "lanternGun" });
+  w2.up.healingDrops = 2;
+  w2.stats = computeStats(w2.weapon, w2.up, w2.ws);
+  const baseHeal = w2.stats.siphonHp;
+  w2.up.venomNova = 1;
+  w2.stats = computeStats(w2.weapon, w2.up, w2.ws);
+  assert.equal(w2.stats.siphonHp, baseHeal * 2);
+  const c = w2.spawnEnemy("kettleGuard", 0, 0, { noVariant: true });
+  const d = w2.spawnEnemy("kettleGuard", 2.2, 0, { noVariant: true });
+  c.spawnT = d.spawnT = 0;
+  c.glazeT = 3;
+  c.hp = 1;
+  w2.hash.build(w2.enemies);
+  w2.hurtEnemy(c, 10, 1, 0, 0, false);
+  assert.equal(c.dead, true);
+  assert.ok(d.glazeT >= 3, "venomNova should spread glaze to nearby enemies on death");
+
+  // Astral Chorus: Super-Crit refunds Fire Burst charge and Gravity Bell cooldown
+  const w3 = new World({ seed: 103, weapon: "lanternGun" });
+  w3.up.crit = 8;
+  w3.up.superCrit = 2;
+  w3.up.starEcho = 1;
+  w3.stats = computeStats(w3.weapon, w3.up, w3.ws);
+  w3.player.nova = 0.2;
+  w3.player.gadgetN = 0;
+  w3.player.gadgetT = 4.0;
+  const target = w3.spawnEnemy("ironGolem", 4, 0, { noVariant: true });
+  target.spawnT = 0;
+  target.hp = target.maxHp = 5000;
+  w3.fire(0, { mul: 0.95 });
+  assert.equal(w3.pb[0].isEcho, true);
+  w3.bulletHit(w3.pb[0], target);
+  assert.ok(w3.player.nova >= 0.24, "starEcho Super-Crit should add Fire Burst charge");
+  assert.ok(w3.player.gadgetT <= 3.5, "starEcho Super-Crit should refund Gravity Bell cooldown");
+});

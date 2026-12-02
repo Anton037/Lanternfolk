@@ -101,6 +101,8 @@ const damageSources = {
   shard: ["Ice Shards", "#bacfd9"],
   fang: ["Dragon Fang", "#ffd98a"],
   mossHelpers: ["Moss Helpers", "#c1d291"],
+  frostShatter: ["Glacier Break", "#98e2ff"],
+  venomNova: ["Blight Bloom", "#8ce6a2"],
   other: ["Other", "#93a2bf"],
 };
 

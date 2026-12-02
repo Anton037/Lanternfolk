@@ -1,6 +1,6 @@
 import { ROOM_TONE_LEVEL, ROOM_TONE_RECIPES } from "./sound-data.js";
 import { setNaturalWave } from "./physical-voices.js";
-import { getAmbienceClip } from "./ambience-sampler.js";
+import { getAmbienceClip, getMusicPadClip } from "./ambience-sampler.js";
 import { holdParam, stopSources } from "./audio-effects.js";
 import { scoreOrigin, musicTrack, scoreBed } from "./score.js";
 
@@ -130,14 +130,29 @@ export function startMusicBed(engine, kind, biome, fadeIn = 1.5) {
       gain.connect(out);
       return gain;
     },
+    pad = (freq, vol) => {
+      const buf = engine.ambience?.buffer;
+      const clip = buf && getMusicPadClip();
+      if (!buf || !clip) return null;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.loopStart = clip.start;
+      src.loopEnd = clip.start + clip.duration;
+      src.playbackRate.value = Math.max(0.45, Math.min(2.2, freq / clip.rootHz));
+      src.start(now, clip.start);
+      nodes.push(src);
+      const lp = filt("lowpass", Math.min(1800, freq * 6.5), 0.7, src);
+      return level(lp, vol);
+    },
     root = scoreOrigin(bedBiome),
     barRate = musicTrack(kind, biome).bpm / 240;
   out.gain.setValueAtTime(1e-4, now);
   out.gain.linearRampToValueAtTime(kind === "boss" ? 0.29 : kind === "menu" ? 0.18 : 0.22, now + fadeIn);
   out.connect(kind === "boss" ? engine.atmosPump : engine.atmos);
-  engine.mbed = { out, nodes };
+  engine.mbed = { out, nodes, sampled: !!engine.ambience?.buffer };
   try {
-    scoreBed({ osc, loop, filt, lfo, level, root, barRate, boss: kind === "boss" }, bedBiome);
+    scoreBed({ osc, loop, filt, lfo, level, pad, root, barRate, boss: kind === "boss" }, bedBiome);
   } catch (err) {
     engine.stopMusicBed(0.05);
     throw err;

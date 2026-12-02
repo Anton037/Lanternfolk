@@ -397,6 +397,7 @@ export function fire(world, angle, echo = null) {
           dashBoost: slipBoost,
           pierceCount: 0,
         };
+      if (echo) bullet.isEcho = true;
       if (mul === 1) bullet.launch = launch;
       if (effMul !== 1) bullet.mul = effMul;
       if (weapon.explode) bullet.dm = shotDmgMul;

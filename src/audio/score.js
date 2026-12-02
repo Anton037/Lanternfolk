@@ -627,12 +627,17 @@ export function playScore(engine, kind, biome, step, at) {
   }
 }
 
-export function scoreBed({ osc, loop, filt, lfo, level, root, barRate, boss }, biome) {
+export function scoreBed({ osc, loop, filt, lfo, level, pad, root, barRate, boss }, biome) {
   const [air, drift, motion] = themeFor(biome).bed;
   const breath = filt("bandpass", air, 2.1, loop(0.7, "pink"));
   lfo(motion, air * 0.22, breath.frequency);
   // Keep the Flats' sandy bed below the plucked lead and brush percussion.
-  level(biome === "sunDunes" && !boss ? filt("lowpass", 440, 0.707, breath) : breath, 0.15);
+  level(biome === "sunDunes" && !boss ? filt("lowpass", 440, 0.707, breath) : breath, 0.12);
+  const strings = pad && pad(root * 0.5, boss ? 0.18 : 0.13);
+  if (strings) {
+    lfo(boss ? barRate * 1.5 : drift, boss ? 0.04 : 0.028, strings.gain);
+    return;
+  }
   const floor = level(osc("sine", root * 0.5), boss ? 0.04 : 0.028);
   lfo(boss ? barRate * 2 : drift, 0.012, floor.gain);
   const fifth = level(osc("sine", root * 1.498), 0.018);

@@ -1,5 +1,6 @@
 // Synthesize voices from modal profiles and recorded material transients.
 import { SOURCE_CLIPS } from "./source-bank.js";
+import { playAmbienceAccent } from "./ambience-sampler.js";
 import { hash, physicalProfile, P } from "./voice-profiles.js";
 
 let bytesPromise;
@@ -447,6 +448,7 @@ export class PhysicalVoices {
       );
   }
   place(engine, id, a = {}) {
+    if (playAmbienceAccent(engine, id, a)) return;
     this.source(engine, id, physicalProfile(id, null, true), { gain: a.g ?? 1, pan: a.pan || 0, ambience: true });
   }
 }

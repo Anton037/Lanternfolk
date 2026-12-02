@@ -452,4 +452,50 @@ test("six-biome CC0 ambience loop bank covers all biomes and drives seamless sam
   syncTone(mockEngine);
   assert.equal(stopped, 1);
   assert.equal(mockEngine.toneBed.sampled, true);
+
+  // Verify studio string pad clip & spatial CC0 nature accents are present and playable.
+  const { MUSIC_PAD_CLIP, AMBIENCE_ACCENTS } = await import("../src/audio/ambience-bank.js");
+  const { getMusicPadClip, getAmbienceAccent, playAmbienceAccent } = await import("../src/audio/ambience-sampler.js");
+  assert.equal(getMusicPadClip(), MUSIC_PAD_CLIP);
+  assert.ok(MUSIC_PAD_CLIP.duration >= 3.5 && MUSIC_PAD_CLIP.rootHz > 100);
+  for (const key of ["bird", "frog", "frogChorus", "drip", "rainDrop", "cricket", "gust"]) {
+    assert.ok(AMBIENCE_ACCENTS[key] && AMBIENCE_ACCENTS[key].duration > 0.2, `missing accent ${key}`);
+  }
+  assert.ok(getAmbienceAccent("frogs") && getAmbienceAccent("cinderGust"));
+  assert.equal(getAmbienceAccent("kilnResonance"), null);
+
+  let accentStarted = 0;
+  const accentEngine = {
+    ctx: {
+      ...mockCtx,
+      createBufferSource() {
+        return {
+          buffer: null,
+          playbackRate: { value: 1 },
+          connect() {},
+          start() {
+            accentStarted++;
+          },
+          stop() {},
+        };
+      },
+      createGain() {
+        return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} };
+      },
+      createBiquadFilter() {
+        return { type: "lowpass", frequency: { setValueAtTime() {} }, Q: { value: 1 }, connect() {} };
+      },
+    },
+    offline: true,
+    curPri: 0,
+    curRev: 0,
+    ambBus: {},
+    ambience: { buffer: { duration: 50 } },
+    nowT: () => 1,
+    claim: () => ({}),
+    route() {},
+  };
+  assert.equal(playAmbienceAccent(accentEngine, "bird", { g: 0.8, pan: -0.3 }), true);
+  assert.equal(accentStarted, 1);
+  assert.equal(playAmbienceAccent(accentEngine, "kilnResonance"), false);
 });

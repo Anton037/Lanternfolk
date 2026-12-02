@@ -400,15 +400,35 @@ void main() {
   // Apply baked ground-contact ambient occlusion
   albedo *= mix(0.32, 1.0, occ);
 
-  // Lighting + velvety 2048 hardware-PCF diorama shadows
-  vec3 N = vec3(0.0, 1.0, 0.0);
+  // World-space derivative relief normal from Poly Haven terrain luminance, architectural tile seams, and wake ripples
+  float tileGroove = (style == 5) ? 0.055 : (style == 4) ? 0.036 : 0.0;
+  float orgRelief = (tileGroove == 0.0) ? (n2 * 0.16) : 0.0;
+  float reliefH =
+    dot(brush, vec3(0.299, 0.587, 0.114)) * 0.92 +
+    orgRelief -
+    gridLine * tileGroove * inside -
+    wakeTrack * 0.08 * inside +
+    ripWave * 0.045 * inside;
+  vec3 dPosX = dFdx(vWorldPos);
+  vec3 dPosY = dFdy(vWorldPos);
+  float dHx = dFdx(reliefH);
+  float dHy = dFdy(reliefH);
+  float det = dPosX.x * dPosY.z - dPosX.z * dPosY.x;
+  vec2 gradH = abs(det) > 1e-6
+    ? vec2(dHx * dPosY.z - dHy * dPosX.z, dPosX.x * dHy - dPosY.x * dHx) / det
+    : vec2(0.0);
+  float reliefAmp = mix(0.68, 0.36, centerCalm) * (1.0 - outMask * 0.45);
+  vec2 slope = clamp(gradH * reliefAmp, vec2(-0.36), vec2(0.36));
+  vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 V = normalize(uCamPos - vWorldPos);
-  float shadow = sampleShadow(vWorldPos, N);
+  // Keep PCF shadow lookup on the geometric floor plane normal to avoid bias speckles
+  float shadow = sampleShadow(vWorldPos, vec3(0.0, 1.0, 0.0));
   float darkScale = 1.0 - uFloorDark * 0.40;
-  vec3 key = mix(uShadowTint * 0.50, uSunColor * uSunIntensity * 0.62, mix(0.22, 1.0, shadow)) * darkScale;
+  float reliefShade = mix(0.86, 1.14, clamp(dot(N, uSunDir) * 1.06, 0.0, 1.0));
+  vec3 key = mix(uShadowTint * 0.50, uSunColor * uSunIntensity * 0.62 * reliefShade, mix(0.22, 1.0, shadow)) * darkScale;
   vec3 hemi = uHemiSky * uHemiIntensity * 0.32 * darkScale;
   vec3 H = normalize(uSunDir + V);
-  float spec = pow(max(dot(N, H), 0.0), 34.0) * specBoost * 0.46 * shadow * darkScale;
+  float spec = pow(max(dot(N, H), 0.0), 34.0) * specBoost * 0.52 * shadow * darkScale;
 
   vec3 lit = albedo * (key + hemi) + uSunColor * spec;
   lit += evalPointLights(vWorldPos, N, albedo * 1.15);

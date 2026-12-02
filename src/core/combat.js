@@ -32,6 +32,8 @@ const blastSources = {
   shieldPulse: "shieldPulse",
   surge: "surge",
   forgeGift: "forgeGift",
+  frostShatter: "frostShatter",
+  venomNova: "venomNova",
 };
 
 export function variantTick(world, enemy, dt) {
@@ -459,6 +461,26 @@ export function killEnemy(world, enemy) {
     });
     const blastDmg = Math.min(140 * world.stats.dmgMul, 30 * world.stats.dmgMul + 0.25 * enemy.maxHp);
     world.explode(enemy.x, enemy.y, 2.8, blastDmg, { enemies: true, knock: 2.5, kind: "wildfire" });
+  }
+  // Glacier Break ('frostShatter'): chilled foes shatter on death into a 2.8m frost shockwave
+  if (world.stats.frostShatter && enemy.frostT > 0 && !enemy.boss) {
+    world.hash.query(enemy.x, enemy.y, 2.8, (other) => {
+      if (!(other.dead || other === enemy || Math.hypot(other.x - enemy.x, other.y - enemy.y) > 2.8 + other.r)) {
+        other.frostT = Math.max(other.frostT || 0, 2.2);
+      }
+    });
+    const frostDmg = Math.min(115 * world.stats.dmgMul, 26 * world.stats.dmgMul + 0.18 * enemy.maxHp);
+    world.explode(enemy.x, enemy.y, 2.8, frostDmg, { enemies: true, knock: 2.2, kind: "frostShatter" });
+  }
+  // Blight Bloom ('venomNova'): glazed foes burst on death and spread glaze within 3.2m
+  if (world.stats.venomNova && enemy.glazeT > 0 && !enemy.boss) {
+    world.hash.query(enemy.x, enemy.y, 3.2, (other) => {
+      if (!(other.dead || other === enemy || Math.hypot(other.x - enemy.x, other.y - enemy.y) > 3.2 + other.r)) {
+        other.glazeT = Math.max(other.glazeT || 0, 3.5);
+      }
+    });
+    const bloomDmg = Math.min(95 * world.stats.dmgMul, 22 * world.stats.dmgMul + 0.14 * enemy.maxHp);
+    world.explode(enemy.x, enemy.y, 3.2, bloomDmg, { enemies: true, knock: 1.8, kind: "venomNova" });
   }
   if (enemy.variant === "bloomed") {
     world.arena.acid.push({ x: enemy.x, y: enemy.y, r: 1.4, life: 5 });

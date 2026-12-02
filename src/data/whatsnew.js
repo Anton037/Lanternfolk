@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.5.3",
+    title: "Tighter 42-wave pacing, new Master Crafts, and acoustic & relief polish",
+    items: [
+      "Rebalanced late-run waves (25–42 and Endless): bounded swarm counts, lifted Star Hall finale intensity, and converted surplus budget into elite packs.",
+      "Added three late-run Master Craft evolutions (Glacier Break, Astral Chorus, and Blight Bloom) and expanded core stat caps for full 42-wave builds.",
+      "Upgraded the music harmonic bed to a real VSCO-2-CE cello & viola fifth-drone and replaced wildlife and weather accents (birdsong, frogs, raindrops, crickets, gusts) with CC0 field recordings.",
+      "Added world-space surface relief lighting to arena floors so sunlight and dynamic combat point lights graze stone pavers, sand ripples, snow drifts, and volcanic rock.",
+    ],
+  },
+  {
     version: "5.5.2",
     title: "Real biome ambiences, tactile materials, and enemy polish",
     items: [
@@ -40,19 +50,6 @@ export const WHATS_NEW = [
       "When a portal turns a Ring Blade, the return can hit enemies the blade already struck on its way out.",
       "Crowded shard drops combine at full value and leave room for spawn warnings.",
       "Damage and Guardian defeats stop when the Keeper's hull fails.",
-    ],
-  },
-  {
-    version: "5.4.8",
-    title: "Wave events worth chasing",
-    items: [
-      "Light the Lantern Festival route for shards and Fire Burst, with a hull repair for lighting every lantern.",
-      "Snow Wind ice refills dashes, and Sandstorm whirlwinds can be dispersed for rewards.",
-      "Firefly nectar repairs hull and boosts speed through mud. Star Paths reward warps with faster fire and stronger warped shots.",
-      "Hot Wind makes Fire Burst charge faster and reach farther. Falling Stars hit wider and drop more shards.",
-      "Gold Carts glide over obstacles, offer a bigger jackpot, and can leave without holding up a wave.",
-      "Lethal burns end attacks on time, beams follow changing cover, and landings sound like the ground underneath them.",
-      "Crystal Towers have split prism emitters. Chip damage has gentler feedback, and Second Chance has its own sound.",
     ],
   },
 ];

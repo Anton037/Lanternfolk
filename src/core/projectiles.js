@@ -274,16 +274,20 @@ export function bulletHit(world, bullet, enemy) {
   if (stats.hotShot > 0 && enemy.burnT > 0 && !immune) {
     baseHit *= 1 + (stats.hotShot > 1 ? 0.32 : 0.18);
   }
-  let crit = world.rng.chance(stats.crit),
+  const critCh = Math.min(0.98, stats.crit + (stats.starEcho && bullet.isEcho ? 0.25 : 0));
+  let crit = world.rng.chance(critCh),
     superCrit = false,
-    effCritMul = stats.critMul + (stats.starLance && bullet.w === "starSpear" && enemy.boss ? 0.3 : 0),
+    effCritMul =
+      stats.critMul +
+      (stats.starLance && bullet.w === "starSpear" && enemy.boss ? 0.3 : 0) +
+      (stats.frostShatter && enemy.frostT > 0 ? 0.25 : 0),
     dmg = baseHit * (crit ? effCritMul : 1);
   // Prismatic Refraction ('overcrit'): crits can Super-Crit (3.0x) and arc a prismatic ray
   if (crit && stats.superCrit > 0) {
-    const superCh = Math.min(1, 0.3 * stats.superCrit + Math.max(0, stats.crit - 0.6));
+    const superCh = Math.min(1, 0.3 * stats.superCrit + Math.max(0, critCh - 0.6));
     if (world.rng.chance(superCh)) {
       superCrit = true;
-      dmg = baseHit * 3.0;
+      dmg = baseHit * (3.0 + (stats.frostShatter && enemy.frostT > 0 ? 0.25 : 0));
     }
   }
   const heavy = !bullet.wing && (bullet.heavy || bullet.w === "starSpear");
@@ -305,6 +309,12 @@ export function bulletHit(world, bullet, enemy) {
     world.emit("shatter", { x: enemy.x, y: enemy.y, r: enemy.r, thermal: true });
   }
   if (landed && superCrit) {
+    if (stats.starEcho) {
+      world.player.nova = Math.min(1, world.player.nova + 0.04);
+      if (world.player.gadgetN < stats.gadgetMax) {
+        world.player.gadgetT = Math.max(0, world.player.gadgetT - 0.5);
+      }
+    }
     // Prismatic arc to nearest secondary target
     let near = null,
       best = 6.5;
