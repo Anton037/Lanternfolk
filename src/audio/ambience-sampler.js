@@ -19,7 +19,7 @@ export function preloadAmbienceAudio() {
 }
 
 export function getAmbienceClip(biome) {
-  return (biome && AMBIENCE_CLIPS[biome]) || AMBIENCE_CLIPS.lanternYard || null;
+  return (biome && AMBIENCE_CLIPS[biome]) || AMBIENCE_CLIPS.stormCourt || null;
 }
 
 export function getRiverClip() {

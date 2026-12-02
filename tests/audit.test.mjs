@@ -306,7 +306,7 @@ test("the dash landing uses the ground under the Keeper and does not count as a 
   assert.equal(w.player.stride, 0.9);
   assert.deepEqual(
     w.fx.map(({ k, ground }) => [k, ground]),
-    [["land", "terracotta"]],
+    [["land", "flagstone"]],
   );
 });
 
@@ -371,7 +371,7 @@ test("every biome owns exclusive hazards and exclusive enemies across standard a
   for (const seed of [17, 42, 731]) {
     const w = new World({ seed, weapon: "lanternGun", threat: 0, ws: {} });
     assert.equal(w.route.length, 6);
-    assert.equal(w.route[0], "lanternYard");
+    assert.equal(w.route[0], "stormCourt");
     assert.equal(w.route[5], "starHall");
     assert.equal(WAVES_PER_BIOME, 7);
     assert.equal(RUN_WAVES, 42);

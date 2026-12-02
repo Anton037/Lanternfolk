@@ -89,11 +89,23 @@ export function rlAmbient(renderer, dt, world, opts = {}) {
     const x = Math.max(-W - 8, Math.min(W + 8, cx + (Math.random() * 2 - 1) * 20));
     const z = Math.max(-H - 10, Math.min(H + 8, cz + (Math.random() * 2 - 1) * 16));
     switch (biome.id) {
-      case "lanternYard":
-        renderer.emit(x, 0.6 + Math.random() * 2.8, z, 0.34, 0.24, 0.12, 2.4, 0.11, hexColor(0xe4c49e), {
-          ambient: true,
-          drag: 0.65,
-        });
+      case "stormCourt":
+        renderer.emit(
+          x,
+          0.5 + Math.random() * 3.1,
+          z,
+          1.45 + Math.random() * 0.9,
+          0.22 + (Math.random() - 0.5) * 0.35,
+          0.45,
+          1.85,
+          0.14,
+          hexColor(Math.random() < 0.68 ? 0x6ae4ff : 0xf4c474),
+          {
+            ambient: true,
+            spark: true,
+            drag: 0.45,
+          },
+        );
         break;
       case "snowRidge":
         renderer.emit(

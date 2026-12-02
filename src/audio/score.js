@@ -278,9 +278,9 @@ const DEFEAT_THEME = {
 };
 
 const THEMES = {
-  // 1. Lantern Yard: Twilight courtyard lo-fi groove (D Dorian, 96 BPM / Boss 126 BPM)
-  lanternYard: {
-    id: "lanternYard",
+  // 1. Storm Court: Twilight courtyard lo-fi groove (D Dorian, 96 BPM / Boss 126 BPM)
+  stormCourt: {
+    id: "stormCourt",
     tonic: 50,
     scale: [0, 2, 3, 5, 7, 9, 10],
     bpm: [96, 126],
@@ -905,14 +905,14 @@ const THEMES = {
 };
 
 const SPECIAL_THEMES = { menu: MENU_THEME, victory: VICTORY_THEME, defeat: DEFEAT_THEME };
-const themeFor = (biome) => SPECIAL_THEMES[biome] || THEMES[biome] || THEMES.lanternYard;
+const themeFor = (biome) => SPECIAL_THEMES[biome] || THEMES[biome] || THEMES.stormCourt;
 
 export const scoreBiomes = Object.keys(THEMES);
 export const scoreOrigin = (biome) => freq(themeFor(biome).tonic);
 
 // Balanced output trim per biome (calibrated via probe:music so every fight sits ~0.0088 RMS and every boss +2.2 dB above).
-const fightGain = { lanternYard: 1.8, snowRidge: 1.66, mossBog: 1.48, starHall: 1.66, emberHill: 1.24, sunDunes: 1.3 };
-const bossGain = { lanternYard: 0.62, snowRidge: 0.75, mossBog: 0.55, starHall: 0.65, emberHill: 0.53, sunDunes: 0.58 };
+const fightGain = { stormCourt: 1.8, snowRidge: 1.66, mossBog: 1.48, starHall: 1.66, emberHill: 1.24, sunDunes: 1.3 };
+const bossGain = { stormCourt: 0.62, snowRidge: 0.75, mossBog: 0.55, starHall: 0.65, emberHill: 0.53, sunDunes: 0.58 };
 
 /** Returns a MIDI note quantized to the active biome's key & diatonic scale for musical reward & prop chimes. */
 export function scoreScaleMidi(biome, degree = 0, octaveLift = 24) {
@@ -926,7 +926,7 @@ export function musicTrack(kind, biome) {
   if (kind === "defeat") return { bpm: DEFEAT_THEME.bpm[0], bars: DEFEAT_THEME.bars, gain: 1.05 };
   const boss = kind === "boss";
   const theme = themeFor(biome);
-  const jumpStep = boss && theme.id === "lanternYard" ? 6 : boss && theme.id === "starHall" ? 12 : 16;
+  const jumpStep = boss && theme.id === "stormCourt" ? 6 : boss && theme.id === "starHall" ? 12 : 16;
   // The 384-step (24-bar) boss loop aligns cleanly with 4/4, 6/8 (6-step), and 3/4 (12-step) meters.
   return {
     bpm: theme.bpm[boss ? 1 : 0],
@@ -1114,7 +1114,7 @@ export function playScore(engine, kind, biome, step, at) {
     engine.pumpDip?.(at, 0.24);
   };
 
-  if (id === "lanternYard") {
+  if (id === "stormCourt") {
     // Bell Keeper: 6/8 carillon toll (seamless across 384 steps)
     const toll = step % 6;
     if (toll === 0) {

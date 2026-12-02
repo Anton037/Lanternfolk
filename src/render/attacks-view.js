@@ -65,7 +65,7 @@ const SHOT = {
 };
 
 const DUST = {
-  lanternYard: new Color(0x6a7686),
+  stormCourt: new Color(0x6a7686),
   snowRidge: new Color(0x9ec8e2),
   mossBog: new Color(0x2f4238),
   starHall: new Color(0x64429e),
@@ -322,7 +322,7 @@ export class AttackView {
     }
   }
   biomeId() {
-    return (this.r.biome && this.r.biome.id) || "lanternYard";
+    return (this.r.biome && this.r.biome.id) || "stormCourt";
   }
   clear() {
     this.marks.length = this.spikes.length = this.pillars.length = 0;
@@ -637,7 +637,7 @@ export class AttackView {
         if (k > 0.5 && Math.random() < dt * q * (20 * k)) {
           const a = Math.random() * TAU,
             d = Math.random() * rr * k;
-          r.emit(x + Math.cos(a) * d, 0.1, z + Math.sin(a) * d, 0, 0.8, 0, 0.5, 0.25, DUST[biome] || DUST.lanternYard, {
+          r.emit(x + Math.cos(a) * d, 0.1, z + Math.sin(a) * d, 0, 0.8, 0, 0.5, 0.25, DUST[biome] || DUST.stormCourt, {
             drag: 2,
             grow: 1,
           });
@@ -786,7 +786,7 @@ export class AttackView {
       z = ev.y,
       rr = ev.r;
     const biome = world?.arena ? world.arena.biome.id : this.biomeId();
-    const dust = DUST[biome] || DUST.lanternYard;
+    const dust = DUST[biome] || DUST.stormCourt;
     const dustCol = this._dustCol || (this._dustCol = new Color());
     const kind = ev.kind;
     const look = kind === "firePot" ? Z.target : lookOf(kind === "brimlit" ? "shorted" : kind, ev.src, biome, ev.chill);

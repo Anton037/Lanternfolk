@@ -18,7 +18,7 @@ import { MeshNode } from "../engine/scene.js";
 
 function buildCover(view, biomeId, obstacles, rng) {
   const props = view.obsGroup;
-  const look = GLAZES[biomeId] || GLAZES.lanternYard;
+  const look = GLAZES[biomeId] || GLAZES.stormCourt;
 
   const matCache = new Map();
   const baseMat = (surface, color) => {
@@ -42,14 +42,6 @@ function buildCover(view, biomeId, obstacles, rng) {
 
   const coreGemPartsA = [];
   const coreGemPartsB = [];
-  const workshop =
-    biomeId === "lanternYard"
-      ? obstacles.reduce(
-          (nearest, ob) =>
-            !nearest || Math.hypot(ob.x + 2, ob.y + 5) < Math.hypot(nearest.x + 2, nearest.y + 5) ? ob : nearest,
-          null,
-        )
-      : null;
 
   for (let i = 0; i < obstacles.length; i++) {
     const obs = obstacles[i];
@@ -60,86 +52,39 @@ function buildCover(view, biomeId, obstacles, rng) {
     const d = isCircle ? obs.r * 2 : obs.h * 2;
     const rad = isCircle ? obs.r : Math.min(obs.w, obs.h);
 
-    if (biomeId === "lanternYard") {
-      // 4 Archetypes: 0 = Garden Lantern Shrine, 1 = Brass Vacuum-Tube Transformer Kiosk,
-      //               2 = Stone Bonsai/Bamboo Planter, 3 = Arched Courtyard Spirit Screen
+    if (biomeId === "stormCourt") {
+      // 4 Archetypes: 0 = Copper Lightning-Rod Pylon, 1 = Arc-Capacitor Transformer Kiosk,
+      //               2 = Stacked Copper Induction Coil, 3 = Storm-Slate Grounding Bulkhead
       const slateBase = isCircle
         ? cylinder(rad * 0.91, rad * 0.96, 0.34, 8)
         : beveledBox(w * 0.95, 0.34, d * 0.95, 0.1);
-      place(props, slateBase, baseMat("stone", 0x1a2836), obs.x, 0.17, obs.y);
-
-      if (obs === workshop) {
-        // One bell maker's stall takes up an existing cover footprint.
-        const width = w * (isCircle ? 0.71 : 0.91);
-        const depth = d * (isCircle ? 0.59 : 0.86);
-        const wood = baseMat("wood", 0x6c4532);
-        const roof = baseMat("metal", 0x406f70);
-        const bronze = baseMat("metal", 0xb07740);
-        const paper = glowMat(0xffcb88, 0.52);
-        place(props, beveledBox(width * 0.9, 0.48, depth * 0.76, 0.06), wood, obs.x, 0.58, obs.y);
-        place(props, beveledBox(width, 0.13, depth * 0.9, 0.04), wood, obs.x, 0.88, obs.y);
-        place(props, beveledBox(width * 0.8, 0.68, 0.08, 0.02), paper, obs.x, 1.28, obs.y - depth * 0.36);
-        for (const side of [-1, 1]) {
-          place(
-            props,
-            beveledBox(0.12, 0.93, 0.12, 0.025),
-            wood,
-            obs.x + side * width * 0.38,
-            1.27,
-            obs.y + depth * 0.26,
-          );
-          place(
-            props,
-            beveledBox(width, 0.14, depth * 0.52, 0.045),
-            roof,
-            obs.x,
-            1.8,
-            obs.y + side * depth * 0.24,
-            0,
-            1,
-            1,
-            1,
-            side * 0.34,
-          );
-        }
-        place(props, beveledBox(width * 0.92, 0.11, 0.12, 0.025), bronze, obs.x, 1.93, obs.y);
-        const bell = Math.min(width * 0.24, depth * 0.29);
-        place(props, cylinder(bell * 0.45, bell, 0.49, 10), bronze, obs.x, 1.34, obs.y + depth * 0.08);
-        place(props, cylinder(bell, bell, 0.08, 10), baseMat("metal", FINISH.brass), obs.x, 1.09, obs.y + depth * 0.08);
-        continue;
-      }
+      place(props, slateBase, baseMat("basalt", 0x1a2636), obs.x, 0.17, obs.y);
 
       if (variant === 0) {
-        const h = isCircle ? 2.48 : 2.04;
+        // Copper Lightning-Rod Pylon with stacked insulator discs & glowing storm orb
+        const h = isCircle ? 2.42 : 2.02;
         const body = isCircle
-          ? cylinder(rad * 0.7, rad * 0.82, h - 0.54, 8)
-          : beveledBox(w * 0.82, h - 0.54, d * 0.82, 0.12);
-        place(props, body, baseMat("armor", look.body), obs.x, 0.34 + (h - 0.54) * 0.5, obs.y);
-        const band = isCircle ? cylinder(rad * 0.78, rad * 0.78, 0.09, 8) : beveledBox(w * 0.86, 0.09, d * 0.86, 0.04);
-        place(props, band, baseMat("metal", FINISH.brass), obs.x, h * 0.52, obs.y);
-        const eave = isCircle
-          ? cylinder(rad * 0.55, rad * 0.93, 0.26, 8).toFlatShaded()
-          : beveledBox(w * 0.93, 0.22, d * 0.93, 0.07);
-        place(props, eave, baseMat("stone", 0x203546), obs.x, h - 0.06, obs.y);
-        place(props, cylinder(rad * 0.3, rad * 0.34, 0.36, 6), glowMat(look.light, 1.24), obs.x, h + 0.22, obs.y);
-        place(
-          props,
-          cylinder(rad * 0.06, rad * 0.64, 0.32, 6).toFlatShaded(),
-          baseMat("basalt", 0x1a2d3c),
-          obs.x,
-          h + 0.54,
-          obs.y,
-        );
-        place(props, octahedron(rad * 0.11), baseMat("metal", FINISH.brass), obs.x, h + 0.76, obs.y, 0, 1, 1.4, 1);
+          ? cylinder(rad * 0.62, rad * 0.78, h - 0.52, 8)
+          : beveledBox(w * 0.78, h - 0.52, d * 0.78, 0.1);
+        place(props, body, baseMat("stone", look.body), obs.x, 0.34 + (h - 0.52) * 0.5, obs.y);
+        for (const frac of [0.46, 0.72]) {
+          const collar = isCircle
+            ? cylinder(rad * 0.82, rad * 0.82, 0.1, 8)
+            : beveledBox(w * 0.86, 0.1, d * 0.86, 0.04);
+          place(props, collar, baseMat("metal", frac > 0.6 ? FINISH.copper : FINISH.brass), obs.x, h * frac, obs.y);
+        }
+        place(props, cylinder(rad * 0.36, rad * 0.5, 0.24, 8), baseMat("metal", 0x488284), obs.x, h - 0.04, obs.y);
+        place(props, octahedron(rad * 0.3), glowMat(look.accent, 1.32), obs.x, h + 0.34, obs.y, 0, 0.95, 1.35, 0.95);
+        place(props, cylinder(0.045, 0.09, 0.44, 6), baseMat("metal", FINISH.brass), obs.x, h + 0.72, obs.y);
       } else if (variant === 1) {
-        // Brass-Trimmed Transformer Kiosk with Warm Vacuum Tubes
-        const h = isCircle ? 2.15 : 1.92;
+        // Arc-Capacitor Transformer Kiosk with electric cyan & gold coils
+        const h = isCircle ? 2.1 : 1.9;
         const cab = isCircle
-          ? cylinder(rad * 0.76, rad * 0.8, h - 0.46, 8)
+          ? cylinder(rad * 0.76, rad * 0.82, h - 0.46, 8)
           : beveledBox(w * 0.82, h - 0.46, d * 0.82, 0.1);
-        place(props, cab, baseMat("metal", 0x263848), obs.x, 0.34 + (h - 0.46) * 0.5, obs.y);
+        place(props, cab, baseMat("metal", 0x26384c), obs.x, 0.34 + (h - 0.46) * 0.5, obs.y);
         const trimTop = isCircle
-          ? cylinder(rad * 0.82, rad * 0.82, 0.12, 8)
+          ? cylinder(rad * 0.84, rad * 0.84, 0.12, 8)
           : beveledBox(w * 0.86, 0.12, d * 0.86, 0.04);
         place(props, trimTop, baseMat("metal", FINISH.brass), obs.x, h - 0.06, obs.y);
         for (let t = 0; t < 3; t++) {
@@ -149,70 +94,58 @@ function buildCover(view, biomeId, obstacles, rng) {
           const tz = obs.y + Math.sin(a) * tr;
           place(
             props,
-            cylinder(rad * 0.11, rad * 0.12, 0.44, 7),
-            glowMat(t === 0 ? look.accent : look.light, 1.22),
+            cylinder(rad * 0.11, rad * 0.12, 0.48, 7),
+            glowMat(t === 0 ? look.light : look.accent, 1.28),
             tx,
-            h + 0.22,
+            h + 0.24,
             tz,
           );
-          place(props, cylinder(rad * 0.13, rad * 0.13, 0.07, 7), baseMat("metal", FINISH.copper), tx, h + 0.46, tz);
+          place(props, cylinder(rad * 0.14, rad * 0.14, 0.07, 7), baseMat("metal", FINISH.copper), tx, h + 0.5, tz);
         }
       } else if (variant === 2) {
-        // Stone Bonsai / Bamboo Courtyard Planter
-        const rimH = 0.78;
-        const basin = isCircle ? cylinder(rad * 0.88, rad * 0.82, rimH, 8) : beveledBox(w * 0.88, rimH, d * 0.88, 0.09);
-        place(props, basin, baseMat("stone", 0x283a4c), obs.x, 0.34 + rimH * 0.5, obs.y);
-        const trimRim = isCircle
-          ? cylinder(rad * 0.91, rad * 0.91, 0.08, 8)
-          : beveledBox(w * 0.91, 0.08, d * 0.91, 0.03);
-        place(props, trimRim, baseMat("metal", FINISH.brass), obs.x, 0.34 + rimH, obs.y);
+        // Stacked Copper Induction Coil Plinth with glowing cyan storm core
+        const h = 1.98;
         place(
           props,
-          cylinder(rad * 0.13, rad * 0.22, 1.05, 6),
-          baseMat("wood", 0x4e3526),
-          obs.x - rad * 0.08,
-          1.48,
+          cylinder(rad * 0.42, rad * 0.5, h - 0.4, 8),
+          baseMat("metal", 0x243040),
+          obs.x,
+          0.34 + (h - 0.4) * 0.5,
           obs.y,
-          0,
-          1,
-          1,
-          1,
-          0.14,
         );
-        place(props, sculptedCap(rad * 0.68, rad * 0.38, seed + 9), baseMat("organic", 0x2e6e58), obs.x, 1.98, obs.y);
-        place(
-          props,
-          sculptedCap(rad * 0.46, rad * 0.28, seed + 21),
-          baseMat("organic", 0x3e8868),
-          obs.x + rad * 0.18,
-          2.28,
-          obs.y - rad * 0.12,
-        );
-        place(
-          props,
-          beveledBox(rad * 0.26, 0.28, rad * 0.26, 0.04),
-          glowMat(look.light, 1.2),
-          obs.x - rad * 0.3,
-          1.28,
-          obs.y + rad * 0.22,
-        );
+        for (const ry of [0.76, 1.12, 1.48, 1.84]) {
+          place(
+            props,
+            torus(rad * 0.64, rad * 0.085, 6, 14),
+            baseMat("metal", ry > 1.3 ? FINISH.brass : FINISH.copper),
+            obs.x,
+            ry,
+            obs.y,
+            0,
+            1,
+            1,
+            1,
+            Math.PI / 2,
+          );
+        }
+        place(props, octahedron(rad * 0.34), glowMat(look.accent, 1.34), obs.x, h + 0.24, obs.y, 0, 1, 1.35, 1);
       } else {
-        // Arched Courtyard Spirit Screen
-        const h = isCircle ? 2.18 : 2.02;
+        // Storm-Slate Grounding Bulkhead with recessed electric conduit bar & copper finials
+        const h = isCircle ? 2.12 : 1.98;
         const frameW = isCircle ? rad * 1.42 : w * 0.86;
         const frameD = isCircle ? rad * 0.72 : d * 0.78;
         place(
           props,
           beveledBox(frameW, h - 0.42, frameD, 0.09),
-          baseMat("stone", 0x223446),
+          baseMat("stone", 0x24364a),
           obs.x,
           0.34 + (h - 0.42) * 0.5,
           obs.y,
         );
         place(
           props,
-          beveledBox(frameW * 0.74, (h - 0.42) * 0.56, frameD * 1.05, 0.03),
-          glowMat(look.light, 1.14),
+          beveledBox(frameW * 0.76, (h - 0.42) * 0.32, frameD * 1.06, 0.03),
+          glowMat(look.accent, 1.24),
           obs.x,
           h * 0.62,
           obs.y,
@@ -220,19 +153,29 @@ function buildCover(view, biomeId, obstacles, rng) {
         place(
           props,
           beveledBox(frameW * 1.04, 0.1, frameD * 1.08, 0.03),
-          baseMat("metal", FINISH.brass),
+          baseMat("metal", FINISH.copper),
           obs.x,
           h - 0.12,
           obs.y,
         );
         place(
           props,
-          beveledBox(frameW * 1.06, 0.22, frameD * 1.12, 0.06),
-          baseMat("basalt", 0x1a2b3c),
+          beveledBox(frameW * 1.06, 0.2, frameD * 1.12, 0.06),
+          baseMat("basalt", 0x1a2838),
           obs.x,
-          h + 0.06,
+          h + 0.05,
           obs.y,
         );
+        for (const sx of [-1, 1]) {
+          place(
+            props,
+            cone(0.14, 0.42, 6),
+            baseMat("metal", FINISH.brass),
+            obs.x + sx * frameW * 0.36,
+            h + 0.34,
+            obs.y,
+          );
+        }
       }
     } else if (biomeId === "snowRidge") {
       // 4 Archetypes: 0 = Snow-Draped Rune Cairn, 1 = Sapphire Ice-Crystal Cluster,

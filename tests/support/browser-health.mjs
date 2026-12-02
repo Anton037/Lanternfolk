@@ -459,7 +459,7 @@ async function rlRunHealthNow({ context = "startup" } = {}) {
         "healingStone",
         "starSpider",
       ],
-      reqB = ["lanternYard", "snowRidge", "starHall", "mossBog", "emberHill", "sunDunes"],
+      reqB = ["stormCourt", "snowRidge", "starHall", "mossBog", "emberHill", "sunDunes"],
       reqU = ["extraCharge", "hunter", "superCrit", "momentum", "closeShot", "hotShot", "bellBoost", "fireWell"],
       badE = Object.keys(enemyDefs).filter(
         (id) => !enemyDefs[id] || (!(enemyDefs[id].from >= 1) && id !== "littlePod"),

@@ -41,18 +41,18 @@ test("prepared arena artwork stays offstage until the matching layout loads", ()
   }
 });
 
-test("Lantern Yard keeps the bell pivots animated inside their exterior gantries", () => {
-  const biome = biomeList.find(({ id }) => id === "lanternYard");
+test("Storm Court keeps swinging storm-chime pivots animated outside the arena", () => {
+  const biome = biomeList.find(({ id }) => id === "stormCourt");
   const view = new ArenaView(new Node());
   view.build(biome);
   try {
-    const bell = view.rlAnim.find(({ k }) => k === "swing").o;
+    const chime = view.rlAnim.find(({ k }) => k === "swing").o;
     view.group.updateWorldMatrix(true);
-    const before = bell.worldMatrix.elements.slice();
-    assert.ok(Math.abs(before[14]) > biome.H);
+    const before = chime.worldMatrix.elements.slice();
+    assert.ok(Math.abs(before[12]) > biome.W || Math.abs(before[14]) > biome.H);
     view.update(0.25, 0, 0, 0);
     view.group.updateWorldMatrix(true);
-    assert.notDeepEqual(bell.worldMatrix.elements, before);
+    assert.notDeepEqual(chime.worldMatrix.elements, before);
   } finally {
     disposeArena(view);
   }

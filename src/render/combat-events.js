@@ -643,7 +643,7 @@ export function consume(renderer, events, world, opts) {
         const p = world.player;
         const a = Math.atan2(p.vy, p.vx);
         const copper = hexColor(FINISH.copper);
-        const wake = BIOME_WAKE_VFX[world.arena?.biome?.id] || BIOME_WAKE_VFX.lanternYard;
+        const wake = BIOME_WAKE_VFX[world.arena?.biome?.id] || BIOME_WAKE_VFX.stormCourt;
         renderer.engine.stampWake(p.x, p.y, 1.38, 0.95, 0.78, 0.85, 1.0, 0.55);
         renderer.line(p.x, p.y, p.x - Math.cos(a) * 1.45, p.y - Math.sin(a) * 1.45, whiteColor, 0.2, 0.085, 0.55, 0);
         for (const side of [-1, 1]) {

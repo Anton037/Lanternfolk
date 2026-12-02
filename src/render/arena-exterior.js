@@ -1,5 +1,5 @@
 import { GLAZES, FINISH } from "./palette.js";
-import { buildBellFoundry } from "./arena-bell-foundry.js";
+import { buildStormCourt } from "./arena-storm-court.js";
 import { worldMaterial, emissiveMaterial, setWorldShadows } from "./materials.js";
 import {
   place,
@@ -20,7 +20,7 @@ import { TAU, makeRng, hashString } from "../core/util.js";
 
 function buildArchitectureAndVistas(view, biome, W, H, rng) {
   const props = view.sceneryGroup;
-  const look = GLAZES[biome.id] || GLAZES.lanternYard;
+  const look = GLAZES[biome.id] || GLAZES.stormCourt;
   const matCache = new Map();
   const mat = (surf, color) => {
     const k = `${surf}:${color}`;
@@ -41,8 +41,8 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
     return m;
   };
 
-  if (biome.id === "lanternYard") {
-    return buildBellFoundry(view, W, H, mat, glow, look);
+  if (biome.id === "stormCourt") {
+    return buildStormCourt(view, W, H, mat, glow, look);
   }
 
   const darkMat = mat("basalt", look.base);

@@ -27,26 +27,26 @@ test("spatial river clip, victory/defeat music tracks, and wave-clear profile ar
   const { musicTrack } = await import("../src/audio/score.js");
   const river = getRiverClip();
   assert.ok(river && river.duration > 3 && river.start >= 0, "spatial river clip must exist in ambience bank");
-  const victory = musicTrack("victory", "lanternYard");
-  const defeat = musicTrack("defeat", "lanternYard");
+  const victory = musicTrack("victory", "stormCourt");
+  const defeat = musicTrack("defeat", "stormCourt");
   assert.ok(victory.bpm > defeat.bpm && victory.bars === 16 && defeat.bars === 16);
   const cleared = physicalProfile("cleared");
   assert.equal(cleared.family, "cleared");
   assert.equal(cleared.modal, "brass");
 });
 
-test("home menu theme is musically distinct from Lantern Yard and quiet intermission preserves combat position", async () => {
+test("home menu theme is musically distinct from Storm Court and quiet intermission preserves combat position", async () => {
   const { musicTrack, scoreOrigin } = await import("../src/audio/score.js");
   const { setVolumes } = await import("../src/audio/audio-graph.js");
   const { AMB_REF } = await import("../src/audio/sound-data.js");
-  const menu = musicTrack("menu", "lanternYard");
-  const yard = musicTrack("fight", "lanternYard");
+  const menu = musicTrack("menu", "stormCourt");
+  const yard = musicTrack("fight", "stormCourt");
   assert.notEqual(
     Math.round(scoreOrigin("menu")),
-    Math.round(scoreOrigin("lanternYard")),
-    "Menu (G Major) and Lantern Yard (D Dorian) must use different keys",
+    Math.round(scoreOrigin("stormCourt")),
+    "Menu (G Major) and Storm Court (D Dorian) must use different keys",
   );
-  assert.notEqual(menu.bpm, yard.bpm, "Menu and Lantern Yard must use different tempos");
+  assert.notEqual(menu.bpm, yard.bpm, "Menu and Storm Court must use different tempos");
 
   const fakeEngine = { sfxVol: 0, musVol: 0, ambVol: 0, ctx: null };
   setVolumes(fakeEngine, 0.8, 0);
@@ -215,9 +215,9 @@ test("prefix and place rules map movement, desert/volcanic cues and place accent
   }
 });
 
-test("Lantern Yard casts material sounds at its four visible landmarks", () => {
+test("Storm Court casts elemental storm sounds at its four visible landmarks", () => {
   const arena = {
-    biome: { id: "lanternYard" },
+    biome: { id: "stormCourt" },
     W: 18,
     H: 18,
     obs: [],
@@ -226,10 +226,10 @@ test("Lantern Yard casts material sounds at its four visible landmarks", () => {
     portals: [],
   };
   const expected = [
-    ["castingBell", -5, -17.25, -1, "plate"],
-    ["tuningBell", 17.25, -5, 1, "metal"],
-    ["kilnDraft", -17.25, 2, -1, undefined],
-    ["moldTap", 5, 17.25, 1, "heavy"],
+    ["stormArc", -4.0, -17.25, -1, "metal"],
+    ["stormChime", 17.25, -4.8, 1, "plate"],
+    ["dynamoHum", -17.25, 2.2, -1, undefined],
+    ["thunderRoll", 4.0, 17.25, 1, undefined],
   ];
   for (const [cue, x, y, side, sample] of expected) {
     const calls = new Map();
@@ -240,7 +240,6 @@ test("Lantern Yard casts material sounds at its four visible landmarks", () => {
       expected.every(([id]) => !calls.has(id)),
       "The court center is outside the landmark sound range",
     );
-    assert.equal(engine.spatialBed, undefined);
     world.player.x = x;
     world.player.y = y;
     placeTick(engine, world, 20);
@@ -248,7 +247,7 @@ test("Lantern Yard casts material sounds at its four visible landmarks", () => {
     assert.ok(calls.get(cue).g > 0.2, cue);
     assert.equal(physicalProfile(cue, null, true).sample, sample, cue);
   }
-  assert.ok(SCAPE.lanternYard.far.every(({ id }) => PLACE_IDS.includes(id)));
+  assert.ok(SCAPE.stormCourt.far.every(({ id }) => PLACE_IDS.includes(id)));
 });
 
 test("regression: physical audio voice lookup maps bOverdrive, bRing, shieldPop and hover cleanly", () => {
@@ -440,13 +439,13 @@ test("six-biome CC0 ambience loop bank covers all biomes and drives seamless sam
   const mp3 = fs.readFileSync(new URL("../public/audio/ambience.mp3", import.meta.url));
   assert.ok(mp3.length > 200_000, "ambience.mp3 must contain the encoded 6-biome loop bank");
 
-  const expectedBiomes = ["lanternYard", "snowRidge", "mossBog", "emberHill", "sunDunes", "starHall"];
+  const expectedBiomes = ["stormCourt", "snowRidge", "mossBog", "emberHill", "sunDunes", "starHall"];
   assert.deepEqual(Object.keys(AMBIENCE_CLIPS).sort(), expectedBiomes.sort());
   for (const id of expectedBiomes) {
     const clip = getAmbienceClip(id);
     assert.ok(clip && clip.start >= 0 && clip.duration >= 4.0, `${id}: expected valid seamless loop clip`);
   }
-  assert.equal(getAmbienceClip("nonexistent"), AMBIENCE_CLIPS.lanternYard);
+  assert.equal(getAmbienceClip("nonexistent"), AMBIENCE_CLIPS.stormCourt);
 
   const startedLoops = [];
   const makeParam = () => ({

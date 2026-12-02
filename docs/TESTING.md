@@ -23,7 +23,7 @@ The map geometry suite is part of the normal gate. `node --test tests/map-geomet
 bounds, animation samples and GPU reed wind extrema. Conservative bounds include maximum wind
 sway, and crossing faces still receive full clipping; a broad solid spanning the arena guards this path.
 Natural cap meshes must be closed and fit their authored envelopes. Snow follows real surface faces.
-The Lantern Yard checks cover the position and movement of hanging bells after exterior batching.
+The Storm Court checks cover the position and movement of hanging bells after exterior batching.
 For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet all 60 map` or
 `node tools/verify.js visual <tag> land all 30 map`; each covers nine views in every biome.
 
@@ -55,7 +55,7 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
   windows and phase gates, Master Craft rolls, wave cleanup rewards, changing cover, lethal burn ticks,
   dash landings, and the Endless burst cap.
 - Biome uniqueness contracts verify pairwise-disjoint five-enemy rosters per biome, six-biome
-  42-wave routing (Lantern Yard first, four wild areas randomized, Star Hall finale), strict hazard containment
+  42-wave routing (Storm Court first, four wild areas randomized, Star Hall finale), strict hazard containment
   across normal and Endless waves with mutators active, and finite AI stepping for all biome-native enemies.
 - The worker fixture uses the real worker source with small pages. It installs A, rejects incomplete and mixed
   releases, preserves unrelated URLs and caches, installs B with the same product version/build but different content identity, activates B
@@ -89,7 +89,7 @@ node tools/verify.js combat review land phone-review
 node tools/verify.js visual review tablet all 60 boss
 # Guardian phase changes on a DPR 3 phone and all nine Yard views on desktop
 node tools/verify.js visual review land all 60 overdrive 3
-node tools/verify.js visual review desktop lanternYard 60 map 1
+node tools/verify.js visual review desktop stormCourt 60 map 1
 ```
 
 Pass the output tag, layout (`land`/`phone`, `tablet`, or `desktop`), biome ID or `all`,

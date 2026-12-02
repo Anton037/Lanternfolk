@@ -51,7 +51,7 @@ const SoundEngine = class {
     this.placeSt = null;
     this.last = Object.create(null);
     this.mode = "off";
-    this.biome = "lanternYard";
+    this.biome = "stormCourt";
     this.step = 0;
     this.nextT = 0;
     this.timer = null;
@@ -90,7 +90,7 @@ const SoundEngine = class {
     // 3.1.0: the music tracks: what plays now, the boss heat (0 calm, 1 after a phase change,
     // 2 enraged), the stage buses and the counters of the voice budget
     this.playKind = "off";
-    this.playBiome = "lanternYard";
+    this.playBiome = "stormCourt";
     this.heat = 0;
     this.jump = false;
     this.fade = null;
@@ -484,7 +484,7 @@ const SoundEngine = class {
     return this.mode;
   }
   wantBiome() {
-    return scoreBiomes.includes(this.biome) ? this.biome : "lanternYard";
+    return scoreBiomes.includes(this.biome) ? this.biome : "stormCourt";
   }
   /* Called when the wanted track changes: restarts the step counter on the spot, cuts the notes that were
      already scheduled for the old track and plays the transition. */

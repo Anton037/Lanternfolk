@@ -92,7 +92,7 @@ export function buildGraph(engine, ctx, opts = {}) {
     let sfxVerb = ctx.createConvolver();
     sfxVerb.buffer = roomImpulse(ctx, 1.4);
     engine.sfxVerbOut = ctx.createGain();
-    engine.sfxVerbOut.gain.value = SFX_ROOM_BIOME.lanternYard;
+    engine.sfxVerbOut.gain.value = SFX_ROOM_BIOME.stormCourt;
     engine.sfxVerbIn.connect(sfxVerb);
     sfxVerb.connect(engine.sfxVerbOut);
     engine.sfxVerbOut.connect(engine.sfx);

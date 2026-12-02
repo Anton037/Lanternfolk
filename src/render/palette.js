@@ -2,27 +2,27 @@
 // Every biome owns a distinct value range, hue triad and key/shadow temperature contrast.
 
 export const GLAZES = {
-  lanternYard: {
-    // Rose clay and bronze at dusk, with a lavender sky and desaturated verdigris.
+  stormCourt: {
+    // High-altitude storm-slate lightning terrace: dark steel-slate flagstones, brushed copper & electric cyan arcs
     style: 5,
-    base: 0x614843,
-    body: 0x536e65,
-    trim: 0xe9a960,
-    accent: 0x71d2b1,
-    light: 0xffcb80,
-    fogColor: 0x302434,
-    skyFill: 0xb9a3cb,
-    groundFill: 0x493333,
-    shadowTint: 0x31233b,
-    rimColor: 0xb3ded0,
-    sun: 0xffdec0,
-    sunDir: [-0.46, 0.72, 0.52],
+    base: 0x223042,
+    body: 0x364d68,
+    trim: 0xe6a656,
+    accent: 0x56d8ff,
+    light: 0x9ceeff,
+    fogColor: 0x162234,
+    skyFill: 0x7ca6d2,
+    groundFill: 0x233146,
+    shadowTint: 0x121c30,
+    rimColor: 0x9ae6ff,
+    sun: 0xdceafb,
+    sunDir: [-0.46, 0.76, 0.46],
     fillDir: [0.62, 0.42, -0.66],
-    hemi: 0.92,
-    sunI: 1.37,
-    fill: [0x9ca8d2, 0.43],
-    fog: [1.5, 3.45],
-    bloom: 0.23,
+    hemi: 0.9,
+    sunI: 1.4,
+    fill: [0x68a8e4, 0.48],
+    fog: [1.46, 3.45],
+    bloom: 0.27,
   },
   snowRidge: {
     // Alpine twilight snowfield: crisp powder blue-silver snow, deep sapphire glacier ponds & emerald-violet aurora

@@ -543,7 +543,7 @@ export function consume(engine, events, listener) {
         break;
       case "spark":
         if (!engine.gate || engine.gate("sfx:spark", 0.055)) {
-          engine.play(RL_BIOME_SPARK[engine.biome] || "sparkLanternYard");
+          engine.play(RL_BIOME_SPARK[engine.biome] || "sparkStormCourt");
         }
         break;
       case "boss":

@@ -8,13 +8,13 @@ const phone = layout === "land" || layout === "phone";
 const out = `verification-output/${tag}-abilities-${phone ? "phone" : "tablet"}`;
 fs.mkdirSync(out, { recursive: true });
 const specs = [
-  ...[0.07, 0.22, 0.5, 0.85].map((time) => ({ kind: "fireBurst", biome: "lanternYard", time })),
-  ...[0.15, 0.55].map((time) => ({ kind: "collapse", biome: "lanternYard", time })),
-  { kind: "surge", biome: "lanternYard", time: 0.16 },
-  ...[0.12, 0.45, 1, 1.65, 2.05, 2.8].map((time) => ({ kind: "gravityBell", biome: "lanternYard", time })),
-  { kind: "searing", biome: "lanternYard", time: 2.4 },
-  { kind: "shield", biome: "lanternYard", time: 0.15 },
-  ...[0.08, 0.32].map((time) => ({ kind: "block", biome: "lanternYard", time })),
+  ...[0.07, 0.22, 0.5, 0.85].map((time) => ({ kind: "fireBurst", biome: "stormCourt", time })),
+  ...[0.15, 0.55].map((time) => ({ kind: "collapse", biome: "stormCourt", time })),
+  { kind: "surge", biome: "stormCourt", time: 0.16 },
+  ...[0.12, 0.45, 1, 1.65, 2.05, 2.8].map((time) => ({ kind: "gravityBell", biome: "stormCourt", time })),
+  { kind: "searing", biome: "stormCourt", time: 2.4 },
+  { kind: "shield", biome: "stormCourt", time: 0.15 },
+  ...[0.08, 0.32].map((time) => ({ kind: "block", biome: "stormCourt", time })),
   { kind: "portal", biome: "starHall", time: 0.4 },
   ...["centre", "north", "south", "east", "west", "northwest", "northeast", "southwest", "southeast"].map(
     (position) => ({ kind: "sky", biome: "snowRidge", position, time: 0.2 }),
@@ -29,7 +29,7 @@ const selected = specs.filter(
     filter === "all" ||
     s.kind === filter ||
     (filter === "before" &&
-      ((s.biome === "lanternYard" &&
+      ((s.biome === "stormCourt" &&
         ["fireBurst", "gravityBell", "shield"].includes(s.kind) &&
         [0.22, 1, 0.15].includes(s.time)) ||
         s.kind === "portal" ||

@@ -306,7 +306,7 @@ const Renderer = class {
         }
       }
     }
-    const look = RL_BIOME_LOOK[biome.id] || RL_BIOME_LOOK.lanternYard;
+    const look = RL_BIOME_LOOK[biome.id] || RL_BIOME_LOOK.stormCourt;
     const s = this.scene;
     s.wakeHalf.x = (layout ? layout.W : 20) + 2;
     s.wakeHalf.y = (layout ? layout.H : 15) + 2;

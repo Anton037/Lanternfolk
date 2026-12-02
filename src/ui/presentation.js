@@ -56,7 +56,7 @@ export function iconSvg(name, cls = "") {
 }
 
 const BIOME_THEME_COLOR = {
-  lanternYard: "#14100d",
+  stormCourt: "#101a28",
   snowRidge: "#0e1a28",
   mossBog: "#0e1a14",
   starHall: "#150e24",
@@ -81,8 +81,8 @@ export function closePauseSettings(ui) {
 }
 
 export const RL_BIOME_CARD = {
-  lanternYard:
-    "A terracotta bell foundry guarded by Lantern Moths, Kettle Guards, and Bell Cannons. Use workshop cover and watch for Sparked oil rings.",
+  stormCourt:
+    "A high-altitude lightning terrace of storm-slate and copper conduits guarded by Lantern Moths, Kettle Guards, and Bell Cannons. Weave around storm pylons and watch for Sparked rings.",
   snowRidge:
     "Slippery glacier ice makes both you and Snow Ridge constructs slide. Watch for Longshot sightlines and Crystal Tower prism beams.",
   mossBog:

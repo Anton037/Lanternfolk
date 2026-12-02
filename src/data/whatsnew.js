@@ -4,12 +4,19 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
-    version: "5.6.3",
-    title: "Lantern Yard bell foundry and sharper dioramas",
+    version: "5.6.4",
+    title: "Storm Court elemental rework, living shadows, and calibrated biome ambience",
     items: [
-      "Explore a dry terracotta courtyard with a casting gantry, tuning rack, kilns, and a mold-maker’s bench.",
-      "Hear hanging bells, kiln drafts, and clay taps as you approach the Yard’s landmarks.",
-      "Read Guardians by their new silhouettes and phase changes, and spot reworked enemies in the Yard, Snow Ridge, Moss Bog, and Star Hall.",
+      "Reworked Biome 1 into Storm Court — a high-altitude storm-slate lightning terrace with copper grounding conduits, lightning-rod pylons, a grand arc gantry, storm dynamo, weather vane, and distant sky lightning flashes.",
+      "Added slowly turning sun/moon lighting so arena shadows gently sweep over time, plus bob-reactive ground shadows under shards, medkits, and orbiting blades.",
+      "Calibrated ambient sound volumes across all six biomes so lava lakes, Dust Devil wind, storm cliffs, alpine wind, marsh water, and astral portals are clearly audible without becoming fatiguing.",
+    ],
+  },
+  {
+    version: "5.6.3",
+    title: "Reworked silhouettes and sharper dioramas",
+    items: [
+      "Read Guardians by their new silhouettes and phase changes, and spot reworked enemies across Storm Court, Snow Ridge, Moss Bog, and Star Hall.",
       "See finer ground and model detail with higher scene resolution on phones and desktop and better anti-aliasing selection for each GPU.",
     ],
   },
@@ -17,9 +24,9 @@ export const WHATS_NEW = [
     version: "5.6.2",
     title: "Unique menu music, biome floor rework, 120 FPS mobile tuning, and Android fullscreen",
     items: [
-      "Composed a cozy G Major acoustic Home Menu theme distinct from Lantern Yard, and paused combat music cleanly on wave clear before resuming on the next wave.",
+      "Composed a cozy G Major acoustic Home Menu theme distinct from Storm Court, and paused combat music cleanly on wave clear before resuming on the next wave.",
       "Removed the separate Ambient slider so Settings stays focused on Master, Effects, and Music while keeping balanced biome ambiences automatically audible whenever sound is on.",
-      "Reworked Sun Dunes into pure sunlit desert sand and sandstone, cleared courtyard rain puddles in Lantern Yard (keeping the calm outer canal river), and smoothed Star Hall tile seams.",
+      "Reworked Sun Dunes into pure sunlit desert sand and sandstone and smoothed Star Hall tile seams.",
       "Boosted 120 FPS mobile smoothness with packed HDR buffers, 60 Hz shadow cadence at 120 Hz, and a lighter 2D overlay canvas, plus added a Fullscreen toggle for Android browsers.",
     ],
   },
@@ -27,7 +34,7 @@ export const WHATS_NEW = [
     version: "5.6.1",
     title: "Dynamic biome ambience, victory & defeat music, sharper resolution, and clearer teleports",
     items: [
-      "Replaced persistent noisy water and background hiss with whisper-soft air and dynamic proximity-reactive ambience across all six biomes — including river flow near Lantern Yard's outer edges and intensifying wind near Sun Dunes Dust Devils.",
+      "Replaced persistent noisy water and background hiss with whisper-soft air and dynamic proximity-reactive ambience across all six biomes.",
       "Added dedicated Victory and Defeat acoustic music themes for end-of-run screens, plus an unmistakable wave-clear chime and golden lantern celebration pulse.",
       "Added departure/arrival rings, warp streaks, underground tremor rings, and leap shadows so enemy teleports, burrows, phase-glides, and boss dives are always clear to read.",
       "Raised desktop and mobile rendering resolution and added Contrast Adaptive Sharpening (CAS) with smart MSAA skipping for crisp visuals at smooth frame rates.",
@@ -41,16 +48,6 @@ export const WHATS_NEW = [
       "Redesigned the HUD, ability tiles, cards, and menus with squared-with-soft-corners framing and a lighter top bar so the arena stays front and center.",
       "Rewrote all seven musical themes (Title and all six biomes, fight and Guardian boss) in cohesive single-key progressions with authored 4-bar melodies and steady rhythmic grooves.",
       "Added CC0 VSCO-2-CE Contrabass Pizzicato and five acoustic groove percussion instruments (bass drum, tumba, woodblock rim, shaker, and forge anvil) to the offline instrument bank.",
-    ],
-  },
-  {
-    version: "5.5.3",
-    title: "Tighter 42-wave pacing, new Master Crafts, and acoustic & relief polish",
-    items: [
-      "Rebalanced late-run waves (25–42 and Endless): bounded swarm counts, lifted Star Hall finale intensity, and converted surplus budget into elite packs.",
-      "Added three late-run Master Craft evolutions (Glacier Break, Astral Chorus, and Blight Bloom) and expanded core stat caps for full 42-wave builds.",
-      "Upgraded the music harmonic bed to a real VSCO-2-CE cello & viola fifth-drone and replaced wildlife and weather accents (birdsong, frogs, raindrops, crickets, gusts) with CC0 field recordings.",
-      "Added world-space surface relief lighting to arena floors so sunlight and dynamic combat point lights graze stone pavers, sand ripples, snow drifts, and volcanic rock.",
     ],
   },
 ];

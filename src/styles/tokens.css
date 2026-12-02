@@ -90,28 +90,28 @@
   color-scheme: dark;
 }
 
-/* Biome 1: Lantern Yard — warm slate-walnut & antique brass lantern glow */
-#app[data-biome="lanternYard"] {
-  --surf-hi: #26201a;
-  --surf-lo: #15110e;
-  --panel: rgba(22, 18, 15, 0.95);
-  --panel2: #1d1814;
-  --panel3: #2b231c;
-  --overlay-bg: rgba(11, 9, 7, 0.88);
-  --hud-fade: rgba(14, 11, 9, 0.36);
-  --hud-pill: rgba(18, 14, 11, 0.78);
-  --hud-btn: rgba(22, 17, 13, 0.82);
-  --hud-border: rgba(224, 180, 110, 0.44);
-  --line: rgba(224, 180, 110, 0.24);
-  --line2: rgba(224, 180, 110, 0.44);
-  --text: #e7ddca;
-  --dim: #c3b6a2;
-  --mute: #a99b86;
-  --cyan: #68d4bc;
-  --amber: #dfba6c;
-  --accent: #dfba6c;
-  --boss-a: #cc5d42;
-  --boss-b: #e6c07e;
+/* Biome 1: Storm Court — dark storm-slate masonry with electric sky-cyan & brushed copper accents */
+#app[data-biome="stormCourt"] {
+  --surf-hi: #182332;
+  --surf-lo: #0e1520;
+  --panel: rgba(15, 22, 33, 0.95);
+  --panel2: #141e2c;
+  --panel3: #1e2c40;
+  --overlay-bg: rgba(8, 12, 20, 0.88);
+  --hud-fade: rgba(10, 16, 26, 0.36);
+  --hud-pill: rgba(13, 20, 32, 0.78);
+  --hud-btn: rgba(16, 25, 38, 0.84);
+  --hud-border: rgba(114, 212, 245, 0.44);
+  --line: rgba(114, 212, 245, 0.24);
+  --line2: rgba(114, 212, 245, 0.44);
+  --text: #e2edf8;
+  --dim: #b4c8dc;
+  --mute: #8ea6be;
+  --cyan: #62dcff;
+  --amber: #e6b468;
+  --accent: #62dcff;
+  --boss-a: #d86446;
+  --boss-b: #68dcff;
 }
 
 /* Biome 2: Snow Ridge — deep midnight-fjord navy with calm frost-sapphire trim */

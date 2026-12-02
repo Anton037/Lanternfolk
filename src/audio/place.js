@@ -1,6 +1,6 @@
 // Spatial soundscapes use their own timers and never consume simulation randomness.
-import { stopSpatialBed, updateSpatialBed } from "./beds.js";
-import { yardLandmarks } from "../data/yard-landmarks.js";
+import { updateSpatialBed } from "./beds.js";
+import { stormLandmarks } from "../data/storm-landmarks.js";
 
 const HEAR = 16; // metres: how far a hazard is heard
 // the level of a hazard at distance d (1 on top of it, 0 at HEAR)
@@ -43,10 +43,10 @@ const PLACE = Object.fromEntries(
     "farBoom",
     "cinderGust",
     "galleryChime",
-    "castingBell",
-    "tuningBell",
-    "kilnDraft",
-    "moldTap",
+    "stormArc",
+    "stormChime",
+    "dynamoHum",
+    "thunderRoll",
     "stoneEcho",
     "lampBuzz",
     "gravityHum",
@@ -64,17 +64,17 @@ const PLACE = Object.fromEntries(
 );
 
 const SCAPE = {
-  lanternYard: {
-    bed: [["bird", 12, 21, 0.26]],
+  stormCourt: {
+    bed: [["wind", 6.5, 12.0, 0.34]],
     far: [
+      { id: "farBoom", every: [15, 28], big: true },
       { id: "stoneEcho", every: [22, 42] },
-      { id: "bird", every: [18, 36] },
     ],
   },
   snowRidge: {
     bed: [
-      ["wind", 6.0, 11.0, 0.3],
-      ["iceTink", 7.5, 13.5, 0.28],
+      ["wind", 6.0, 11.0, 0.34],
+      ["iceTink", 7.5, 13.5, 0.32],
     ],
     far: [
       { id: "icicles", every: [15, 28] },
@@ -85,8 +85,8 @@ const SCAPE = {
   },
   mossBog: {
     bed: [
-      ["drip", 5.2, 9.8, 0.3, 0],
-      ["cricket", 7.0, 13.0, 0.26, 0.35],
+      ["drip", 5.2, 9.8, 0.34, 0],
+      ["cricket", 7.0, 13.0, 0.3, 0.35],
     ],
     far: [
       { id: "frogs", every: [14, 28] },
@@ -97,8 +97,8 @@ const SCAPE = {
   },
   sunDunes: {
     bed: [
-      ["gust", 6.2, 11.5, 0.3],
-      ["glassPing", 9.0, 16.0, 0.22, 0],
+      ["gust", 6.2, 11.5, 0.35],
+      ["glassPing", 9.0, 16.0, 0.26, 0],
     ],
     far: [
       { id: "dustRush", every: [24, 44], big: true },
@@ -108,8 +108,8 @@ const SCAPE = {
   },
   starHall: {
     bed: [
-      ["gravityHum", 6.8, 12.0, 0.32, 0.5],
-      ["shimmer", 8.0, 14.5, 0.28],
+      ["gravityHum", 6.8, 12.0, 0.36, 0.5],
+      ["shimmer", 8.0, 14.5, 0.32],
     ],
     far: [
       { id: "crystals", every: [16, 32] },
@@ -120,14 +120,14 @@ const SCAPE = {
   },
   emberHill: {
     bed: [
-      ["emberPop", 4.8, 9.2, 0.32],
-      ["emberRumble", 7.0, 12.5, 0.32, 0],
+      ["emberPop", 4.6, 8.8, 0.38],
+      ["emberRumble", 6.8, 12.0, 0.38, 0],
     ],
     far: [
-      { id: "fumarole", every: [16, 32] },
-      { id: "rockFall", every: [24, 46] },
-      { id: "cinderGust", every: [26, 48] },
-      { id: "farBoom", every: [40, 70], big: true },
+      { id: "fumarole", every: [15, 30] },
+      { id: "rockFall", every: [24, 44] },
+      { id: "cinderGust", every: [24, 46] },
+      { id: "farBoom", every: [38, 68], big: true },
     ],
   },
 };
@@ -135,7 +135,7 @@ const PLACE_IDS = Object.keys(PLACE);
 
 const PROP_HEAR = 7;
 const COVER_VOICE = {
-  lanternYard: "moldTap",
+  stormCourt: "stormArc",
   snowRidge: "iceTink",
   mossBog: "drip",
   starHall: "gravityHum",
@@ -143,6 +143,7 @@ const COVER_VOICE = {
   sunDunes: "glassPing",
 };
 const CORNER_VOICE = {
+  stormCourt: ["stormChime", 5, 10],
   snowRidge: ["icicles", 4.5, 9],
   mossBog: ["frogChorus", 6, 11],
   starHall: ["shimmer", 5, 10],
@@ -175,9 +176,9 @@ function updateBiomeProximity(engine, world) {
     bossDip = world.boss ? 0.68 : 1;
   let prox = 0,
     pan = 0,
-    maxGain = 0.04,
-    loCut = 600,
-    hiCut = 2100;
+    maxGain = 0.08,
+    loCut = 520,
+    hiCut = 2200;
 
   const samplePoint = (x, y, reach, weight = 1) => {
     const d = Math.hypot(x - player.x, y - player.y);
@@ -188,61 +189,72 @@ function updateBiomeProximity(engine, world) {
     }
   };
 
-  if (biome === "sunDunes") {
-    // Desert wind intensifies dramatically as you get closer to wandering Dust Devils (plus light dune edge breeze)
-    for (const devil of arena.devils || []) samplePoint(devil.x, devil.y, 11.5, 1.0);
-    if (player.inDevil) prox = 1;
-    const edge = edgeProximity(arena, player, 4.5);
-    if (edge.prox * 0.35 > prox) {
-      prox = edge.prox * 0.35;
-      pan = edge.pan;
-    }
-    maxGain = 0.072;
-    loCut = 550;
-    hiCut = 2500;
-  } else if (biome === "emberHill") {
-    // Forge hearth & molten fire intensifies near the magma perimeter and active cinder/lava hazards
-    const edge = edgeProximity(arena, player, 6.2);
-    prox = edge.prox * 0.82;
-    pan = edge.pan;
-    for (const hz of world.hazards || []) samplePoint(hz.x, hz.y, 8.5, 1.0);
-    maxGain = 0.056;
-    loCut = 520;
-    hiCut = 2400;
-  } else if (biome === "snowRidge") {
-    // Alpine mountain wind swells near exposed cliff edges & ice sheets (and sharpens when skating fast)
+  if (biome === "stormCourt") {
+    // High-altitude storm wind swells near the outer cliff edges & lightning landmarks (calm in center)
     const edge = edgeProximity(arena, player, 6.2);
     prox = edge.prox * 0.85;
     pan = edge.pan;
-    for (const patch of arena.ice || []) samplePoint(patch.x, patch.y, (patch.r || 3) + 4.5, 0.72);
+    const spots = stormLandmarks(arena.W, arena.H);
+    samplePoint(spots.lightningGantry.x, spots.lightningGantry.z, 10.5, 1.0);
+    samplePoint(spots.stormDynamo.x, spots.stormDynamo.z, 9.5, 0.92);
+    maxGain = 0.092;
+    loCut = 480;
+    hiCut = 2300;
+  } else if (biome === "sunDunes") {
+    // Desert wind intensifies dramatically as you get closer to wandering Dust Devils (plus light dune edge breeze)
+    for (const devil of arena.devils || []) samplePoint(devil.x, devil.y, 11.5, 1.0);
+    if (player.inDevil) prox = 1;
+    const edge = edgeProximity(arena, player, 4.8);
+    if (edge.prox * 0.4 > prox) {
+      prox = edge.prox * 0.4;
+      pan = edge.pan;
+    }
+    maxGain = 0.11;
+    loCut = 540;
+    hiCut = 2600;
+  } else if (biome === "emberHill") {
+    // Molten lava moat & forge fire roar clearly near the magma perimeter and active lava hazards (calm in center)
+    const edge = edgeProximity(arena, player, 6.8);
+    prox = edge.prox * 0.92;
+    pan = edge.pan;
+    for (const hz of world.hazards || []) samplePoint(hz.x, hz.y, 9.0, 1.0);
+    maxGain = 0.105;
+    loCut = 520;
+    hiCut = 2450;
+  } else if (biome === "snowRidge") {
+    // Alpine mountain wind swells near exposed cliff edges & ice sheets (and sharpens when skating fast)
+    const edge = edgeProximity(arena, player, 6.4);
+    prox = edge.prox * 0.88;
+    pan = edge.pan;
+    for (const patch of arena.ice || []) samplePoint(patch.x, patch.y, (patch.r || 3) + 4.8, 0.78);
     if (player.onIce) {
       const speedBoost = Math.min(0.28, Math.hypot(player.vx, player.vy) * 0.025);
-      prox = Math.min(1, Math.max(prox, 0.45) + speedBoost);
+      prox = Math.min(1, Math.max(prox, 0.48) + speedBoost);
     }
-    maxGain = 0.058;
+    maxGain = 0.095;
     loCut = 480;
-    hiCut = 2250;
+    hiCut = 2350;
   } else if (biome === "mossBog") {
-    // Gentle marsh water swells subtly near acid pools and the soggy bog banks
-    const edge = edgeProximity(arena, player, 5.5);
-    prox = edge.prox * 0.65;
+    // Gentle marsh lagoon water swells cleanly near acid pools and the soggy bog banks
+    const edge = edgeProximity(arena, player, 6.0);
+    prox = edge.prox * 0.78;
     pan = edge.pan;
-    for (const pool of arena.acid || []) samplePoint(pool.x, pool.y, (pool.r || 2.5) + 4.5, 0.9);
-    maxGain = 0.036;
-    loCut = 440;
-    hiCut = 1700;
+    for (const pool of arena.acid || []) samplePoint(pool.x, pool.y, (pool.r || 2.5) + 4.8, 0.95);
+    maxGain = 0.078;
+    loCut = 460;
+    hiCut = 1850;
   } else if (biome === "starHall") {
     // Deep astral observatory resonance swells near warp portals and the outer void edge
-    const edge = edgeProximity(arena, player, 5.2);
-    prox = edge.prox * 0.55;
+    const edge = edgeProximity(arena, player, 5.5);
+    prox = edge.prox * 0.62;
     pan = edge.pan;
     for (const portal of arena.portals || []) {
-      samplePoint(portal.ax, portal.ay, 9.5, 1.0);
-      samplePoint(portal.bx, portal.by, 9.5, 1.0);
+      samplePoint(portal.ax, portal.ay, 10.0, 1.0);
+      samplePoint(portal.bx, portal.by, 10.0, 1.0);
     }
-    maxGain = 0.058;
+    maxGain = 0.098;
     loCut = 420;
-    hiCut = 1950;
+    hiCut = 2050;
   }
 
   const level = prox * maxGain * bossDip;
@@ -273,11 +285,11 @@ function nearestProp(arena, player) {
   return best;
 }
 
-const YARD_ACCENTS = [
-  ["castingGantries", "castingBell", 7, 14, 0.82],
-  ["tuningRack", "tuningBell", 3.8, 8, 0.7],
-  ["kiln", "kilnDraft", 4, 9.5, 0.64],
-  ["moldBench", "moldTap", 4, 8.5, 0.66],
+const STORM_ACCENTS = [
+  ["lightningGantry", "stormArc", 5.5, 11, 0.82],
+  ["chimeRack", "stormChime", 4.0, 8.5, 0.72],
+  ["stormDynamo", "dynamoHum", 4.2, 9.0, 0.68],
+  ["vaneTerrace", "thunderRoll", 6.5, 13, 0.76],
 ];
 
 /* One step of the sounds of the place (called every frame of a running fight). st keeps the timers of each
@@ -285,17 +297,16 @@ const YARD_ACCENTS = [
 function placeTick(e, world, dt) {
   const arena = world.arena,
     player = world.player;
-  const isYard = arena.biome.id === "lanternYard";
-  if (!isYard) updateBiomeProximity(e, world);
+  const isStorm = arena.biome.id === "stormCourt";
+  updateBiomeProximity(e, world);
   let st = e.placeSt;
   if (!st || st.arena !== arena) {
-    if (isYard) stopSpatialBed(e, 0.35);
     st = e.placeSt = {
       arena,
       timers: new Map(),
       featureTimers: new WeakMap(),
       far: null,
-      landmarks: isYard ? yardLandmarks(arena.W, arena.H) : null,
+      landmarks: isStorm ? stormLandmarks(arena.W, arena.H) : null,
     };
   }
   const fight = world.state === "fight",
@@ -347,7 +358,7 @@ function placeTick(e, world, dt) {
     play("portalWhisper", at(portal.ax, portal.ay, 0.5));
   }
   if (st.landmarks) {
-    for (const [station, id, lo, hi, gain] of YARD_ACCENTS) {
+    for (const [station, id, lo, hi, gain] of STORM_ACCENTS) {
       const { x, z } = st.landmarks[station];
       const sound = at(x, z, gain * (world.boss ? 0.5 : 1));
       if (sound.g > 0.08 && due(station, lo, hi, 1.8)) play(id, sound);

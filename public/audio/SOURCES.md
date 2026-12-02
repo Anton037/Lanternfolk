@@ -35,7 +35,7 @@ A 44,100 Hz mono 96 kbps MP3 bank built with `python3 tools/build-ambience.py` (
 Sources (all CC0 1.0 Universal):
 
 - **Six seamless biome room-tone loops & spatial marsh water** (OpenGameArt.org):
-  - **Lantern Yard**: `park_ambience_wind.wav` (hushed twilight breeze)
+  - **Storm Court**: `park_ambience_wind.wav` (hushed twilight breeze)
   - **Snow Ridge**: `wind woosh loop.ogg` (alpine ridge wind, swelling near cliff edges & ice)
   - **Moss Bog**: `park_ambience_wind.wav` (damp twilight marsh air) + `VistulaShort.mp3` (soft marsh water near acid pools & banks)
   - **Ember Hill**: `fire.wav` (hearth & kiln crackling fire, surging near lava & molten perimeter)

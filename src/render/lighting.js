@@ -2,6 +2,7 @@ import { BOSS_EFFECTS } from "../data/combat-effects.js";
 import { goldColor, warnColor } from "./scene-colors.js";
 import { hexColor } from "./materials.js";
 import { weaponDefs } from "../data/weapons.js";
+import { GLAZES } from "./palette.js";
 
 function flashOrder(a, b) {
   return b.i - a.i;
@@ -131,4 +132,34 @@ export function updateLights(renderer, dt, world) {
   }
 
   renderer.scene.darkness = renderer.rlDarkK || 0;
+
+  // Slowly turn the biome's directional sun/moon azimuth over time so cast shadows gently sweep across the arena.
+  const biomeId = renderer.biome?.id;
+  const look = biomeId && GLAZES[biomeId];
+  if (look) {
+    const t = renderer.time || 0;
+    const sweep = Math.sin(t * 0.085) * 0.54;
+    const cs = Math.cos(sweep);
+    const sn = Math.sin(sweep);
+    const bx = look.sunDir[0];
+    const by = look.sunDir[1];
+    const bz = look.sunDir[2];
+    const elev = Math.max(0.42, by + Math.cos(t * 0.055) * 0.05);
+    renderer.scene.sunDir.set(bx * cs - bz * sn, elev, bx * sn + bz * cs).normalize();
+
+    if (biomeId === "stormCourt") {
+      // Subtle, tasteful distant sky sheet-lightning pulse every ~11 seconds (never harsh or blinding).
+      const phase = (t * 0.58) % 6.4;
+      const pulse =
+        (phase < 0.16 ? Math.sin((phase / 0.16) * Math.PI) : 0) +
+        (phase > 0.24 && phase < 0.44 ? Math.sin(((phase - 0.24) / 0.2) * Math.PI) * 0.65 : 0);
+      renderer.scene.sunIntensity = look.sunI + pulse * 0.32;
+      renderer.scene.hemiIntensity = look.hemi + pulse * 0.24;
+      renderer.scene.bloomStrength = look.bloom + pulse * 0.09;
+    } else if (biomeId === "emberHill") {
+      // Subtle breathing volcanic hearth glow synced to the outer molten moat.
+      const magmaBreath = 0.5 + 0.5 * Math.sin(t * 1.65);
+      renderer.scene.fillIntensity = look.fill[1] + magmaBreath * 0.1;
+    }
+  }
 }

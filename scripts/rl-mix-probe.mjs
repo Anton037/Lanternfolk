@@ -72,15 +72,15 @@ const result = await page.evaluate(async (secs) => {
 
   // --- music: the renderOffline scheduling (seeded), at the real volumes ---
   for (const [label, spec] of [
-    ["music-fight-courtyard-09", { music: "fight", biome: "lanternYard", intensity: 0.9 }],
-    ["music-fight-courtyard-05", { music: "fight", biome: "lanternYard", intensity: 0.5 }],
+    ["music-fight-courtyard-09", { music: "fight", biome: "stormCourt", intensity: 0.9 }],
+    ["music-fight-courtyard-05", { music: "fight", biome: "stormCourt", intensity: 0.5 }],
     ["music-fight-core-09", { music: "fight", biome: "starHall", intensity: 0.9 }],
 
     ["music-fight-shelf-09", { music: "fight", biome: "snowRidge", intensity: 0.9 }],
     ["music-fight-marsh-09", { music: "fight", biome: "mossBog", intensity: 0.9 }],
     ["music-fight-caldera-09", { music: "fight", biome: "emberHill", intensity: 0.9 }],
     ["music-fight-flats-09", { music: "fight", biome: "sunDunes", intensity: 0.9 }],
-    ["music-boss-courtyard", { music: "boss", biome: "lanternYard", heat: 0.5 }],
+    ["music-boss-courtyard", { music: "boss", biome: "stormCourt", heat: 0.5 }],
     ["music-boss-core", { music: "boss", biome: "starHall", heat: 0.5 }],
   ]) {
     const r = await E.renderOffline({ ...spec, wav: true, room: false, seed: 5, vol: VOL }, secs);
@@ -115,7 +115,7 @@ const result = await page.evaluate(async (secs) => {
 
   // --- the six biome ambiences (a real wave drives engine.place; the room tone of the
   // biome is on, like in the game; three takes averaged - the far sounds and hazards are random) ---
-  for (const biome of ["lanternYard", "snowRidge", "mossBog", "starHall", "emberHill", "sunDunes"]) {
+  for (const biome of ["stormCourt", "snowRidge", "mossBog", "starHall", "emberHill", "sunDunes"]) {
     const acc = { rms: 0, peak: 0, p95: 0 };
     let takes = 0;
     for (let take = 0; take < 3; take++) {
@@ -150,23 +150,23 @@ const result = await page.evaluate(async (secs) => {
 
   // --- the full courtyard mix: fight music + its bed + the place + the combat stream ---
   await render("mix-fight-courtyard", async (ctx, engine) => {
-    const info = E.trackInfo("fight", "lanternYard"),
+    const info = E.trackInfo("fight", "stormCourt"),
       len = 60 / info.bpm / 4;
     engine.mode = "fight";
-    engine.biome = "lanternYard";
+    engine.biome = "stormCourt";
     engine.playKind = "fight";
-    engine.playBiome = "lanternYard";
+    engine.playBiome = "stormCourt";
     engine.intensity = 0.9;
     engine.heat = 0;
     engine.fade.gain.value = info.gain;
     engine.mixFor("fight");
-    engine.startMusicBed("fight", "lanternYard", 0.05);
+    engine.startMusicBed("fight", "stormCourt", 0.05);
     engine.live = () => true;
-    engine.startTone("lanternYard");
-    engine.stopTone("lanternYard", secs);
+    engine.startTone("stormCourt");
+    engine.stopTone("stormCourt", secs);
     const world = new T.World({ seed: 0x3160, weapon: "lanternGun", threat: 0, ws: {} });
     world.startWave(2);
-    if (world.arena.biome.id !== "lanternYard") throw new Error("Full mix must use the courtyard arena");
+    if (world.arena.biome.id !== "stormCourt") throw new Error("Full mix must use the courtyard arena");
     world.state = "fight";
     let n = 0;
     for (let t = 0.1; t < secs; t += 0.1)
@@ -204,7 +204,7 @@ console.log(rows.join("\n"));
 const m = g("music-fight-courtyard-09"),
   mBoss = g("music-boss-courtyard"),
   s = g("sfx-stream"),
-  a = g("amb-lanternYard"),
+  a = g("amb-stormCourt"),
   mix = g("mix-fight-courtyard");
 console.log("\n--- relations (dB, positive = the first is louder) ---");
 if (m.p95 && s.p95)

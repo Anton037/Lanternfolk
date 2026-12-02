@@ -8,7 +8,7 @@ export const BOSS_EFFECTS = {
     color: 0xd78e67,
     accent: 0xf4cf95,
     surface: "armor",
-    summon: "lanternYard",
+    summon: "stormCourt",
   },
   mossQueen: {
     projectile: "spore",
@@ -130,7 +130,7 @@ export const BEAM_EFFECTS = {
   sun: { warning: "bwFlare" },
 };
 export const SENTINEL_BEAMS = {
-  lanternYard: "laser",
+  stormCourt: "laser",
   snowRidge: "iceShot",
   mossBog: "acid",
   starHall: "rift",

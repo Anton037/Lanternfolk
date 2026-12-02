@@ -8,15 +8,15 @@ import { GLAZES } from "./palette.js";
 import { TAU } from "../core/util.js";
 
 const SKY_GRADIENTS = {
-  lanternYard: {
-    horizon: 0x99717d,
-    mid: 0x51415f,
-    zenith: 0x252238,
-    cloud: 0xa5848b,
-    discColor: 0xfbe0a8,
+  stormCourt: {
+    horizon: 0x466488,
+    mid: 0x22344e,
+    zenith: 0x0e1828,
+    cloud: 0x6a8ab0,
+    discColor: 0xdcf4ff,
     discAz: -2.18,
     discEl: 19.5,
-    discR: 3.1,
+    discR: 2.9,
   },
   snowRidge: {
     horizon: 0x507a98,
@@ -95,8 +95,8 @@ function celestialDisc(azimuth, distance, height, radius) {
 }
 
 export function createSkyBackdrop(biomeId, W, H) {
-  const look = GLAZES[biomeId] || GLAZES.lanternYard;
-  const grad = SKY_GRADIENTS[biomeId] || SKY_GRADIENTS.lanternYard;
+  const look = GLAZES[biomeId] || GLAZES.stormCourt;
+  const grad = SKY_GRADIENTS[biomeId] || SKY_GRADIENTS.stormCourt;
   const cBase = new Color(look.fogColor);
   const cHor = new Color(grad.horizon);
   const cMid = new Color(grad.mid);
@@ -232,7 +232,7 @@ export function createSkyBackdrop(biomeId, W, H) {
   root.add(haloMesh);
 
   // Starfield dome for Star Hall (core) and twilight sparkle for courtyard & marsh
-  const starCount = biomeId === "starHall" ? 84 : biomeId === "lanternYard" || biomeId === "mossBog" ? 32 : 0;
+  const starCount = biomeId === "starHall" ? 84 : biomeId === "stormCourt" || biomeId === "mossBog" ? 32 : 0;
   if (starCount > 0) {
     const starParts = [];
     const starR = radius - 1.2;

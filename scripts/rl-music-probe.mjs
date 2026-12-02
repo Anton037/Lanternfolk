@@ -34,7 +34,7 @@ const chunk = async (name, fn, arg) => {
 };
 
 if (process.env.STAGE && !["budget", "tracks", "bloom"].includes(process.env.STAGE)) throw new Error("Unknown STAGE");
-const BIOMES = ["lanternYard", "snowRidge", "mossBog", "starHall", "emberHill", "sunDunes"];
+const BIOMES = ["stormCourt", "snowRidge", "mossBog", "starHall", "emberHill", "sunDunes"];
 const fail = [];
 const budgetRows = [],
   trackRows = {},

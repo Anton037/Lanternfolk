@@ -8,7 +8,7 @@ export const RL_SFX_VOICES = Object.keys(WEAPON_EFFECTS);
 export const rlShotSfx = (id) => WEAPON_EFFECTS[id]?.shot || "lanternGun";
 
 export const RL_BIOME_SPARK = {
-  lanternYard: "sparkLanternYard",
+  stormCourt: "sparkStormCourt",
   snowRidge: "sparkSnowRidge",
   mossBog: "sparkMossBog",
   starHall: "sparkStarHall",
@@ -210,7 +210,7 @@ export const SFX_ROOM = {
 
 /* How much room each biome gives the sounds: Snow Ridge and Star Hall are vast, Moss Bog damp, Ember Hill a crater bowl. */
 export const SFX_ROOM_BIOME = {
-  lanternYard: 0.28,
+  stormCourt: 0.28,
   snowRidge: 0.5,
   mossBog: 0.2,
   starHall: 0.55,
@@ -219,16 +219,16 @@ export const SFX_ROOM_BIOME = {
 };
 
 export const ROOM_TONE_LEVEL = {
-  lanternYard: 0.015,
-  snowRidge: 0.016,
-  mossBog: 0.014,
-  starHall: 0.016,
-  emberHill: 0.017,
-  sunDunes: 0.015,
+  stormCourt: 0.023,
+  snowRidge: 0.025,
+  mossBog: 0.022,
+  starHall: 0.024,
+  emberHill: 0.027,
+  sunDunes: 0.024,
 };
 
 export const ROOM_TONE_RECIPES = {
-  lanternYard: [238, 2.1, 0.08, 65, 1280],
+  stormCourt: [238, 2.1, 0.08, 65, 1280],
   snowRidge: [940, 1.7, 0.053, 113, 2810],
   mossBog: [387, 1.3, 0.119, 83, 1460],
   starHall: [510, 3.7, 0.072, 94, 1860],

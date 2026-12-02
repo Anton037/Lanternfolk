@@ -64,7 +64,7 @@ Use `tools/prep-audio.py` on any `.wav`, `.mp3`, `.ogg`, `.flac`, or `.m4a` file
 python3 tools/prep-audio.py --mode foley work/raw_bell.mp3 --out tools/audio-sources/brass_plate.wav
 
 # 2. Seamless ambient/music loop -> 44,100 Hz mono equal-power crossfaded WAV
-python3 tools/prep-audio.py --mode loop work/wind_raw.wav --out work/lanternYard.wav --dur 6.4 --xfade 1.0 --rms 0.11
+python3 tools/prep-audio.py --mode loop work/wind_raw.wav --out work/stormCourt.wav --dur 6.4 --xfade 1.0 --rms 0.11
 
 # 3. Single-note instrument sample -> 44,100 Hz mono WAV + automatic pitch (Hz / note) detection
 python3 tools/prep-audio.py --mode instrument work/felt_piano_c4.wav --out work/piano_c4.wav --rms 0.22

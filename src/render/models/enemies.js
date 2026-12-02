@@ -1281,7 +1281,7 @@ function buildEnemyParts(type, accent) {
       );
       break;
     case "lanternMoth":
-      // Lantern Yard brass-filigree moth with warm parchment wings & glowing amber lantern abdomen
+      // Storm Court brass-filigree moth with warm parchment wings & glowing amber lantern abdomen
       body.push(
         part(G_LANTERN, BRASS, { x: -0.28, y: 0.54, rx: Math.PI / 2, sx: 0.38, sy: 0.56, sz: 0.38 }),
         part(G_TOR_SM, COPPER, { x: 0.14, y: 0.56, ry: Math.PI / 2, sx: 0.42, sy: 0.42, sz: 0.42 }),

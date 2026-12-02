@@ -25,34 +25,44 @@ void main() {
   const needCrack = fixedStyle !== 5 && fixedStyle !== 1;
 
   const block5 = `
-    // LANTERN YARD: kiln-fired pavers, brass measuring rings and a dry clay apron.
-    vec2 pavers = p * vec2(0.39, 0.62);
-    pavers.x += mod(floor(pavers.y), 2.0) * 0.5;
-    vec2 paverEdge = 0.5 - abs(fract(pavers) - 0.5);
-    vec2 paverAA = fwidth(p * vec2(0.39, 0.62));
-    vec2 seam = 1.0 - smoothstep(vec2(0.012), max(vec2(0.035), paverAA * 1.25), paverEdge);
-    float tileTone = hash21(floor(pavers));
-    vec3 kilnClay = mix(vec3(0.13, 0.077, 0.060), vec3(0.21, 0.116, 0.079), tileTone);
-    albedo = mix(albedo, kilnClay, 0.64);
-    albedo *= 0.96 + (n2 - 0.5) * 0.14 - max(seam.x, seam.y) * 0.32 * mix(0.43, 1.0, borderRich);
+    // STORM COURT: carved dark storm-slate flagstones, inlaid copper grounding coils, electric conduits & storm-cloud sea
+    float stoneVar = hash21(floor(p * 0.25 + 0.5));
+    float stoneGrain = (n2 - 0.5) * 0.09 * detailAmt;
+    albedo *= 0.90 + stoneVar * 0.16 * detailAmt + stoneGrain;
+    albedo = mix(albedo, albedo * 0.58, gridLine * 0.52 * inside);
     float radius = length(p);
-    float ringWidth = max(0.055, fwidth(radius));
-    float brassRing = (1.0 - smoothstep(0.025, ringWidth, abs(radius - 4.2)))
-                    + (1.0 - smoothstep(0.025, ringWidth, abs(radius - 4.55))) * 0.58;
-    float edgeInlay = 1.0 - smoothstep(0.035, max(0.09, fwidth(edgeMin)), abs(edgeMin - 1.08));
-    albedo = mix(albedo, uFloorTrim * 0.56, clamp(brassRing * 0.32 + edgeInlay * 0.38, 0.0, 0.52));
-    albedo *= 1.0 - wakeTrack * 0.14 * inside;
-    emissive += uFloorTrim * wakeGlow * 0.12 * inside;
-    specBoost = 0.055 + borderRich * 0.045;
+    float ringAA = max(0.055, fwidth(radius) * 1.35);
+    float coilRing = (1.0 - smoothstep(0.02, ringAA, abs(radius - 5.2)))
+                   + (1.0 - smoothstep(0.02, ringAA, abs(radius - 10.4))) * 0.72;
+    float axisLine = (1.0 - smoothstep(0.025, max(0.065, fwidth(p.x) * 1.35), abs(p.x)))
+                   + (1.0 - smoothstep(0.025, max(0.065, fwidth(p.y) * 1.35), abs(p.y)));
+    float conduitMask = clamp((coilRing + axisLine * 0.55) * smoothstep(2.4, 3.6, radius), 0.0, 1.0) * inside;
+    float edgeRail = (1.0 - smoothstep(0.03, max(0.08, fwidth(edgeMin) * 1.35), abs(edgeMin - 1.05))) * inside;
+    float brassDot = (1.0 - smoothstep(0.014, 0.036, max(cell.x, cell.y))) * inside;
+    albedo = mix(albedo, uFloorTrim * 0.50, clamp(conduitMask * 0.42 + edgeRail * 0.45 + brassDot * 0.30, 0.0, 0.58));
+    float arcSurge = pow(0.5 + 0.5 * sin(radius * 1.35 - uTime * 3.1 + n2 * 2.2), 4.0);
+    float boltSpark = step(0.955, hash21(floor(p * 5.2))) * exp(-dot(fract(p * 5.2) - 0.5, fract(p * 5.2) - 0.5) * 28.0) * borderRich;
+    albedo *= 1.0 - wakeTrack * 0.16 * inside;
+    emissive += (uFloorAccent * (conduitMask * (0.16 + 0.34 * arcSurge) + edgeRail * 0.18 + boltSpark * 0.22 + max(0.0, ripWave) * 0.16)
+              + uFloorTrim * wakeGlow * 0.16) * inside;
+    specBoost = mix(0.09, 0.24, clamp(conduitMask * 0.65 + borderRich * 0.45 + wakeRip * 0.3, 0.0, 1.0)) * inside;
 
     if (outMask > 0.001) {
-      vec3 apron = mix(vec3(0.111, 0.059, 0.050), vec3(0.177, 0.101, 0.075), n2);
-      vec3 claySoil = mix(vec3(0.079, 0.050, 0.052), vec3(0.126, 0.078, 0.063), n1);
-      float apronEdge = smoothstep(3.9, 6.0, outDist + (n1 - 0.5) * 1.7);
-      apron *= 1.0 - max(seam.x, seam.y) * 0.24;
-      albedo = mix(albedo, mix(apron, claySoil, apronEdge), outMask);
-      specBoost = mix(specBoost, 0.035, outMask);
-      extScale = 0.96;
+      float cloudDrop = smoothstep(3.4, 5.8, outDist + (n1 - 0.5) * 1.4);
+      float cliffLip = exp(-sq((outDist - 3.6) * 2.2));
+      vec3 terraceSlate = mix(vec3(0.035, 0.055, 0.082), vec3(0.062, 0.092, 0.128), n2);
+      terraceSlate *= 1.0 - gridLine * 0.28;
+      float c1 = fbm(p * 0.09 + vec2(uTime * 0.055, -uTime * 0.032));
+      float c2 = fbm(p * 0.18 - vec2(uTime * 0.075, uTime * 0.045));
+      vec3 stormCloud = mix(vec3(0.018, 0.034, 0.058), vec3(0.068, 0.112, 0.165), smoothstep(0.28, 0.78, c1 * 0.62 + c2 * 0.38));
+      vec3 extCol = mix(terraceSlate, stormCloud, cloudDrop);
+      extCol = mix(extCol, vec3(0.11, 0.15, 0.20), cliffLip * 0.55);
+      albedo = mix(albedo, extCol, outMask);
+      float cellFlash = pow(max(0.0, sin(uTime * 1.35 + p.x * 0.14 - p.y * 0.11 + c1 * 4.8)), 14.0);
+      float sheetGlow = smoothstep(0.42, 0.86, c2) * cellFlash * cloudDrop;
+      extEmissive += uFloorAccent * (sheetGlow * 0.45 + cliffLip * 0.05) * outMask;
+      specBoost = mix(specBoost, mix(0.14, 0.06, cloudDrop), outMask);
+      extScale = 0.92;
     }`;
 
   const block2 = `
@@ -338,7 +348,7 @@ void main() {
   float ripWave = sin(wakeRip * 20.0 - uTime * 9.5) * wakeRip;
 
   int style = ${fixedStyle != null ? `${fixedStyle}` : "int(uStyle + 0.5)"};
-  // Map biome style to terrain atlas tile (0=lanternYard, 1=snowRidge, 2=mossBog, 3=starHall, 4=emberHill, 5=sunDunes)
+  // Map biome style to terrain atlas tile (0=stormCourt, 1=snowRidge, 2=mossBog, 3=starHall, 4=emberHill, 5=sunDunes)
   int tile = (style == 5) ? 0 : (style == 2) ? 1 : (style == 3) ? 2 : (style == 4) ? 3 : (style == 6) ? 4 : 5;
 
   vec3 brush = uFloorBase;

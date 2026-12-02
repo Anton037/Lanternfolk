@@ -2,7 +2,7 @@
 
 Sources (all CC0 1.0 Universal):
   Biome room-tone loops (OpenGameArt.org):
-    - lanternYard : park_ambience_wind.wav (hushed twilight courtyard air)
+    - stormCourt : park_ambience_wind.wav (hushed twilight courtyard air)
     - snowRidge   : wind woosh loop.ogg    (soft alpine mountain breeze)
     - mossBog     : park_ambience_wind.wav (hushed woodland marsh dusk air)
     - emberHill   : fire.wav               (warm distant forge hearth)
@@ -40,7 +40,7 @@ XFADE_S = 1.0
 
 # (biome, filename, skip_s, loop_dur_s, target_rms, ffmpeg_filter)
 BIOMES = [
-    ("lanternYard", "lanternYard.wav", 1.5, 6.4, 0.11, "highpass=f=70,lowpass=f=1450"),
+    ("stormCourt", "stormCourt.wav", 1.5, 6.4, 0.11, "highpass=f=70,lowpass=f=1450"),
     ("snowRidge", "snowRidge.ogg", 0.2, 4.6, 0.11, "highpass=f=90,lowpass=f=1550"),
     ("mossBog", "mossBog.wav", 3.0, 6.4, 0.10, "highpass=f=80,lowpass=f=1350"),
     ("emberHill", "emberHill.wav", 3.0, 6.4, 0.11, "highpass=f=65,lowpass=f=1900"),

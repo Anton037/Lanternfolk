@@ -472,7 +472,7 @@ const World = class {
   }
   championType(biome, wave, rng) {
     // Champions always come strictly from the active biome's exclusive roster.
-    const roster = RL_BIOME_INFO[biome]?.enemies || RL_BIOME_INFO.lanternYard.enemies;
+    const roster = RL_BIOME_INFO[biome]?.enemies || RL_BIOME_INFO.stormCourt.enemies;
     const unlocked = roster.filter((id) => enemyDefs[id] && rlEnemyFrom(id, biome, wave) <= wave);
     const pool = unlocked.length ? unlocked : roster.filter((id) => enemyDefs[id]);
     const preferred = pool.filter((id) => enemyDefs[id].cost >= 3);

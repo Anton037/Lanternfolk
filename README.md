@@ -6,8 +6,8 @@ A **Tactile Cozy Diorama** 3D arena roguelite for desktop (mouse and keyboard) a
 
 Journey across six miniature areas as a cloaked **Lantern Keeper** with seven weapons, Master Crafts, Home progression, and Journal bounties. Each area has its own landmarks, exclusive enemies, boss, and music. Complete the 42-wave expedition across all six areas or venture into Endless Mode. Saves and installed game assets work offline after the first load.
 
-The expedition starts in **Lantern Yard**, a terracotta bell foundry with a casting gantry, tuning
-rack, kilns, and a mold bench. Approach the workshops to hear their bells and tools over the courtyard breeze.
+The expedition starts in **Storm Court**, a high-altitude storm-slate lightning terrace with a lightning gantry,
+copper wind-chime rack, storm dynamo, and weather-vane terrace. Approach the landmarks to hear electric arcs, storm chimes, dynamo hum, and distant thunder over the highland wind.
 
 ## Controls
 

@@ -17,10 +17,10 @@ function clearOfObstacles(obstacles, x, z, pad = 0.85) {
 /** 3D floor edge micro-dressing (maxY <= 0.44 strictly below 0.8) along arena perimeter & corners. */
 function buildEdgeDressing(view, biome, W, H, obstacles, rng) {
   const props = view.sceneryGroup;
-  const look = GLAZES[biome.id] || GLAZES.lanternYard;
+  const look = GLAZES[biome.id] || GLAZES.stormCourt;
   const count = 28;
   const floraMat = worldMaterial({
-    color: biome.id === "mossBog" ? 0x387c54 : biome.id === "lanternYard" ? 0xdca84a : 0x568268,
+    color: biome.id === "mossBog" ? 0x387c54 : biome.id === "stormCourt" ? 0x488284 : 0x568268,
     surface: "organic",
     wakeReact: 1.0,
     doubleSide: true,
@@ -53,13 +53,16 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng) {
     accents.push({ x: px, z: pz });
     const rot = rng.range(0, TAU);
 
-    if (biome.id === "lanternYard") {
-      // Fallen golden gingko leaves, corner moss cushions & brass courtyard medallions (maxY <= 0.22)
+    if (biome.id === "stormCourt") {
+      // Storm Court: copper grounding medallions, slate insulator bolts & glowing cyan nodes (maxY <= 0.24)
       if (i % 3 === 0) {
         place(props, cylinder(0.32, 0.36, 0.05, 8), trimMat, px, 0.025, pz, rot);
+        place(props, octahedron(0.11), glowMat, px, 0.13, pz, rot, 0.9, 1.2, 0.9);
       } else {
-        place(props, octahedron(0.18), floraMat, px, 0.04, pz, rot, 1.4, 0.22, 0.9);
-        place(props, octahedron(0.13), floraMat, px + 0.22, 0.035, pz - 0.14, rot + 0.9, 1.3, 0.2, 0.85);
+        place(props, cylinder(0.24, 0.28, 0.09, 6).toFlatShaded(), stoneMat, px, 0.045, pz, rot);
+        if (i % 2 === 0) {
+          place(props, torus(0.18, 0.03, 5, 10), trimMat, px, 0.1, pz, 0, 1, 1, 1, Math.PI / 2);
+        }
       }
     } else if (biome.id === "snowRidge") {
       // Banked perimeter snowdrifts & tiny sparkling frost-crystal clusters (maxY <= 0.4)
@@ -101,7 +104,7 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng) {
 /** Richly dressed miniature Home/Workshop Home Plinth (maxY <= 0.42) under (0, 0, 0) on the Home screen. */
 function buildMenuPlinth(view, biome) {
   const props = view.sceneryGroup;
-  const look = GLAZES[biome.id] || GLAZES.lanternYard;
+  const look = GLAZES[biome.id] || GLAZES.stormCourt;
   const stoneMat = worldMaterial({ color: look.base, surface: "stone" });
   const trimMat = worldMaterial({ color: FINISH.brass, surface: "metal" });
   const copperMat = worldMaterial({ color: FINISH.copper, surface: "metal" });

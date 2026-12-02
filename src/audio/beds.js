@@ -308,7 +308,7 @@ export function startTone(engine, name) {
         lfo.connect(depthGain);
         depthGain.connect(param);
       };
-    const [air, q, pace, low, high] = ROOM_TONE_RECIPES[name] || ROOM_TONE_RECIPES.lanternYard;
+    const [air, q, pace, low, high] = ROOM_TONE_RECIPES[name] || ROOM_TONE_RECIPES.stormCourt;
     const wash = filter("bandpass", air, q, loop(0.68, "pink"));
     drift(wash.frequency, pace, air * 0.34);
     const washGain = amp(wash, 0.43);

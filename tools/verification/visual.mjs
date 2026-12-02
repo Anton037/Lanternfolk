@@ -130,7 +130,7 @@ try {
             });
           if (scene === "warnings") {
             const source = {
-                lanternYard: "bellKeeper",
+                stormCourt: "bellKeeper",
                 snowRidge: "iceCrystal",
                 mossBog: "mossQueen",
                 starHall: "starHeart",
@@ -138,7 +138,7 @@ try {
                 sunDunes: "sandDragon",
               }[id],
               kinds = {
-                lanternYard: ["stomp", "stomp", "bellCannon", "mine", "bombMaker", "shorted"],
+                stormCourt: ["stomp", "stomp", "bellCannon", "mine", "bombMaker", "shorted"],
                 snowRidge: ["frost", "glacier", "bellCannon", "frost", "glacier", "bellCannon"],
                 mossBog: Array(6).fill("rain"),
                 starHall: Array(6).fill("rain"),
@@ -167,7 +167,7 @@ try {
               warn: 2,
               src: source,
               skin: {
-                lanternYard: "laser",
+                stormCourt: "laser",
                 snowRidge: "iceShot",
                 mossBog: "acid",
                 starHall: "rift",

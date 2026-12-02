@@ -44,7 +44,7 @@ const BOSS_PORTAL = {
 };
 
 const BIOME_ENEMY_DRESS = {
-  lanternYard: [0.99, 0.99, 1.02],
+  stormCourt: [0.99, 0.99, 1.02],
   snowRidge: [0.97, 1.0, 1.04],
   mossBog: [0.97, 1.02, 0.99],
   starHall: [1.02, 0.98, 1.04],
@@ -306,7 +306,7 @@ export function drawWorld(renderer, dt, world) {
       0.2,
     );
     if (player.dashT > 0 && dt > 0) {
-      const wake = BIOME_WAKE_VFX[world.arena?.biome?.id] || BIOME_WAKE_VFX.lanternYard;
+      const wake = BIOME_WAKE_VFX[world.arena?.biome?.id] || BIOME_WAKE_VFX.stormCourt;
       renderer.engine.stampWake(player.x, player.y, 1.05, Math.min(1, dt * 18), 0.72, 0.65, 0.95, 0.42);
       if (Math.random() < dt * 65) {
         renderer.emit(
@@ -323,6 +323,7 @@ export function drawWorld(renderer, dt, world) {
         );
       }
     }
+    const sun = renderer.scene.sunDir;
     const count = world.stats.orbit;
     for (let i = 0; i < count; i++) {
       const angle = world.time * 3.3 + (i * TAU) / count;
@@ -332,16 +333,24 @@ export function drawWorld(renderer, dt, world) {
         renderer.blades.y(bx, 0, bz, angle + Math.PI / 2, 1.2 * world.stats.bladeScale),
         FINISH.brass,
       );
+      renderer.shadows.y(bx - sun.x * 0.14, 0.022, bz - sun.z * 0.14, 0, 0.48 * world.stats.bladeScale);
       renderer.sprites.colHex(renderer.sprites.bb(bx, 0.62, bz, 0.78, basis), FINISH.copper, 0.28);
     }
     for (const wing of player.wings) {
-      renderer.wing.y(wing.x, Math.sin(time * 4 + wing.x) * 0.1, wing.y, wing.a ?? player.aim, 1.3);
+      const wingLift = 0.85 + Math.sin(time * 4 + wing.x) * 0.1;
+      renderer.wing.y(wing.x, wingLift - 0.85, wing.y, wing.a ?? player.aim, 1.3);
       renderer.sprites.colHex(
-        renderer.sprites.bb(wing.x, 0.9, wing.y, 1.05, basis),
+        renderer.sprites.bb(wing.x, wingLift + 0.05, wing.y, 1.05, basis),
         weaponDefs[world.weapon].color,
         0.55,
       );
-      renderer.shadows.y(wing.x, 0.025, wing.y, 0, 0.9);
+      renderer.shadows.y(
+        wing.x - sun.x * 0.22 * wingLift,
+        0.025,
+        wing.y - sun.z * 0.22 * wingLift,
+        0,
+        0.9 * (1 - (wingLift - 0.75) * 0.2),
+      );
     }
   } else if (dying) {
     // Handcrafted player death fall sequence (stays visible instead of vanishing!)
@@ -743,7 +752,14 @@ export function drawWorld(renderer, dt, world) {
       );
 
     const shadowScale = clamp(1 - jumpZ * 0.25 + burrowY * 0.75, 0.35, 1.05);
-    renderer.shadows.y(enemy.x, 0.022, enemy.y, 0, enemy.r * 2.8 * scale * shadowScale);
+    const eSun = renderer.scene.sunDir;
+    renderer.shadows.y(
+      enemy.x - eSun.x * jumpZ * 0.25,
+      0.022,
+      enemy.y - eSun.z * jumpZ * 0.25,
+      0,
+      enemy.r * 2.8 * scale * shadowScale,
+    );
     renderer.sprites.colC(
       renderer.sprites.bb(enemy.x, 0.35 + jumpZ * 0.6, enemy.y, enemy.r * (enemy.elite ? 3.8 : 2.8) * scale, basis),
       enemy.elite ? goldColor : pools.color,
@@ -989,13 +1005,20 @@ export function drawWorld(renderer, dt, world) {
   }
   renderer.attackView.shots(world, dt);
 
+  const sun = renderer.scene.sunDir;
+  const shOffX = -sun.x * 0.22;
+  const shOffZ = -sun.z * 0.22;
   for (const pickup of world.pickups) {
-    const lift = 0.45 + Math.sin(time * 4 + pickup.id) * 0.12;
+    const bob = Math.sin(time * 4 + pickup.id);
+    const pullLift = pickup.pull ? 0.18 : 0;
+    const lift = 0.45 + bob * 0.12 + pullLift;
+    const shScale = Math.max(0.45, 1 - (lift - 0.35) * 0.42);
     if (pickup.kind === "shard") {
       const tier = pickup.v >= 25 ? 25 : pickup.v >= 5 ? 5 : 1;
       const color = shardColors[tier];
       const scale = tier === 25 ? 1.8 : tier === 5 ? 1.35 : 1;
       renderer.shardPool.colC(renderer.shardPool.y(pickup.x, lift, pickup.y, time * 3 + pickup.id, scale), color, 1);
+      renderer.shadows.y(pickup.x + shOffX * lift, 0.022, pickup.y + shOffZ * lift, 0, 0.54 * scale * shScale);
       renderer.sprites.colC(renderer.sprites.bb(pickup.x, lift, pickup.y, 1.05 * scale, basis), color, 0.58);
       if (pickup.v >= 5) {
         renderer.ringPool.colC(
@@ -1013,6 +1036,7 @@ export function drawWorld(renderer, dt, world) {
       if (!pickup.cache && pickup.t > 11 && !pickup.pull && Math.floor(time * (pickup.t > 13 ? 12 : 6)) % 2) continue;
       const color = healColor;
       renderer.healPool.colC(renderer.healPool.y(pickup.x, lift + 0.2, pickup.y, time * 2, 1), color, 1);
+      renderer.shadows.y(pickup.x + shOffX * (lift + 0.2), 0.022, pickup.y + shOffZ * (lift + 0.2), 0, 0.72 * shScale);
       renderer.ringPool.colC(
         renderer.ringPool.y(pickup.x, 0.045, pickup.y, time * 1.5, 0.62 + Math.sin(time * 4) * 0.06),
         color,

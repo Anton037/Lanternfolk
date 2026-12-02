@@ -123,14 +123,14 @@ function rlEnemyFrom(type, biome, wave) {
   return start + Math.max(0, (def.localFrom || 1) - 1);
 }
 
-let RL_BIOME_CUR = "lanternYard";
+let RL_BIOME_CUR = "stormCourt";
 function set_RL_BIOME_CUR(biomeId) {
-  return (RL_BIOME_CUR = biomeId || "lanternYard");
+  return (RL_BIOME_CUR = biomeId || "stormCourt");
 }
 
 function planWave(rng, wave, tm, boss, biomeId = null) {
-  const activeBiome = biomeId || RL_BIOME_CUR || "lanternYard";
-  const info = RL_BIOME_INFO[activeBiome] || RL_BIOME_INFO.lanternYard;
+  const activeBiome = biomeId || RL_BIOME_CUR || "stormCourt";
+  const info = RL_BIOME_INFO[activeBiome] || RL_BIOME_INFO.stormCourt;
   const mix = info.mix || {};
   const localWave = wave > RUN_WAVES ? WAVES_PER_BIOME : rlBiomeLocalWave(wave);
   const bossTier = Math.max(0, Math.floor(wave / WAVES_PER_BIOME) - 1);

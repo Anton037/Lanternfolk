@@ -213,8 +213,8 @@ test("explicit attack sources override ambient context and matching surfaces dri
     ["rain", "starHeart", "rift", "aRift"],
   ];
   for (const [kind, source, surface, voice] of cases) {
-    assert.equal(attackSurface(kind, source, "lanternYard"), surface);
-    assert.equal(attackVoice(kind, source, "lanternYard"), voice);
+    assert.equal(attackSurface(kind, source, "stormCourt"), surface);
+    assert.equal(attackVoice(kind, source, "stormCourt"), voice);
   }
   assert.equal(attackSurface("bellCannon", "bellCannon", "snowRidge", true), "frost");
   assert.equal(attackVoice("bellCannon", "bellCannon", "snowRidge", true), "aIce");
@@ -378,7 +378,7 @@ test("biome map geometry and 6-biome run routes remain deterministic across all 
   for (const seed of [101, 202, 303, 404]) {
     const route = planBiomeRoute(makeRng(hashString(seed + ":route")));
     assert.equal(route.length, 6);
-    assert.equal(route[0], "lanternYard");
+    assert.equal(route[0], "stormCourt");
     assert.equal(route[5], "starHall");
     assert.equal(new Set(route).size, 6);
   }

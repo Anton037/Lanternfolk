@@ -59,8 +59,8 @@ test("every biome has a boss and the normal run visits all six places", () => {
   const reached = new Set();
   for (let wave = 1; wave <= 42; wave++) reached.add(w.biomeFor(wave).id);
   assert.deepEqual([...reached].sort(), biomeList.map((b) => b.id).sort());
-  assert.equal(w.biomeFor(1).id, "lanternYard");
-  assert.equal(w.biomeFor(7).id, "lanternYard");
+  assert.equal(w.biomeFor(1).id, "stormCourt");
+  assert.equal(w.biomeFor(7).id, "stormCourt");
   assert.equal(w.bossFor(7), "bellKeeper");
   assert.equal(w.biomeFor(36).id, "starHall");
   assert.equal(w.biomeFor(42).id, "starHall");
@@ -273,7 +273,7 @@ test("Masterwork evolutions validate prerequisites and Bomb Maker lobs kegs onto
 test("regression: Bellkeeper sealgrid corridor beams span the arena and damage the player", async () => {
   const { updateBoss } = await import("../src/core/boss-ai.js");
   const w = new World({ seed: 701, weapon: "lanternGun", threat: 0, ws: {} });
-  w.route = ["lanternYard"];
+  w.route = ["stormCourt"];
   w.startWave(5);
   w.arena.obs = [];
   w.enemies.length = 0;
@@ -376,7 +376,7 @@ test("regression: shardfield splinters and fang lances pierce across kills", asy
 
 test("Boss Waves offer a guaranteed Relic as a bonus slot", () => {
   const w = new World({ seed: 706, weapon: "lanternGun", threat: 0, ws: {} });
-  w.route = ["lanternYard"];
+  w.route = ["stormCourt"];
   w.startWave(7);
   w.offerBoss = true;
   w.beginChoice();
@@ -384,7 +384,7 @@ test("Boss Waves offer a guaranteed Relic as a bonus slot", () => {
   assert.ok(w.offerExclusive && w.offer[0] === w.offerExclusive, "Relic occupies dedicated slot 0");
   // With Workshop Insight, Boss Wave grants 4 regular + 1 Relic = 5 cards
   const wInsight = new World({ seed: 706, weapon: "lanternGun", threat: 0, ws: { extraChoice: 1 } });
-  wInsight.route = ["lanternYard"];
+  wInsight.route = ["stormCourt"];
   wInsight.startWave(7);
   wInsight.offerBoss = true;
   wInsight.beginChoice();
@@ -490,7 +490,7 @@ test("Wave pacing shortens downtime and keeps uncollected clear rewards", async 
   const { planWave } = await import("../src/core/waves.js");
   const { makeRng } = await import("../src/core/util.js");
   const w = new World({ seed: 925, weapon: "lanternGun", threat: 0 });
-  const plan = planWave(makeRng(925), 20, w.tm, false, "lanternYard");
+  const plan = planWave(makeRng(925), 20, w.tm, false, "stormCourt");
   assert.ok(plan.length > 1);
   assert.ok(plan.every((group) => group.gap < 2.55));
   w.state = "cleared";

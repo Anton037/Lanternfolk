@@ -45,11 +45,11 @@ const times = {
 };
 const specs = [];
 for (const weapon of Object.keys(WEAPON_EFFECTS))
-  specs.push({ kind: "weapon", weapon, biome: "lanternYard", time: weapon === "starSpear" ? 0.06 : 0.12 });
+  specs.push({ kind: "weapon", weapon, biome: "stormCourt", time: weapon === "starSpear" ? 0.06 : 0.12 });
 specs.push(
-  { kind: "weapon", weapon: "sparkWand", biome: "lanternYard", time: 0.28, extra: "chain" },
-  { kind: "weapon", weapon: "ringBlade", biome: "lanternYard", time: 0.82, extra: "return" },
-  { kind: "weapon", weapon: "fireBellows", biome: "lanternYard", time: 0.38, extra: "stream" },
+  { kind: "weapon", weapon: "sparkWand", biome: "stormCourt", time: 0.28, extra: "chain" },
+  { kind: "weapon", weapon: "ringBlade", biome: "stormCourt", time: 0.82, extra: "return" },
+  { kind: "weapon", weapon: "fireBellows", biome: "stormCourt", time: 0.38, extra: "stream" },
 );
 for (const [boss, attacks] of Object.entries(bossPatterns)) {
   const biome = Object.keys(bossByBiome).find((id) => bossByBiome[id] === boss) || "emberHill";
@@ -67,7 +67,7 @@ for (const [boss, attacks] of Object.entries(bossPatterns)) {
 for (const [biome, skin] of Object.entries(SENTINEL_BEAMS)) specs.push({ kind: "beam", biome, skin, time: 1.3 });
 // Close views check material detail and silhouette on every boss, plus the Ember King's magma lob.
 specs.push(
-  { kind: "boss", boss: "bellKeeper", biome: "lanternYard", attack: "ring", time: 1.45, close: true },
+  { kind: "boss", boss: "bellKeeper", biome: "stormCourt", attack: "ring", time: 1.45, close: true },
   { kind: "boss", boss: "mossQueen", biome: "mossBog", attack: "spiral", time: 1.8, close: true },
   { kind: "boss", boss: "iceCrystal", biome: "snowRidge", attack: "icelances", time: 1.3, close: true },
   { kind: "boss", boss: "starHeart", biome: "starHall", attack: "spiral", time: 1.8, close: true },

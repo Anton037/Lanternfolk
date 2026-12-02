@@ -90,7 +90,7 @@ const enemyDefs = {
   lanternMoth: {
     id: "lanternMoth",
     name: "Lantern Moth",
-    biome: "lanternYard",
+    biome: "stormCourt",
     localFrom: 1,
     hp: 9,
     speed: 5.4,
@@ -120,7 +120,7 @@ const enemyDefs = {
   kettleGuard: {
     id: "kettleGuard",
     name: "Kettle Guard",
-    biome: "lanternYard",
+    biome: "stormCourt",
     localFrom: 1,
     hp: 24,
     speed: 3.3,
@@ -135,7 +135,7 @@ const enemyDefs = {
   brassGuard: {
     id: "brassGuard",
     name: "Brass Guard",
-    biome: "lanternYard",
+    biome: "stormCourt",
     localFrom: 2,
     hp: 20,
     speed: 2.9,
@@ -270,7 +270,7 @@ const enemyDefs = {
   bellCannon: {
     id: "bellCannon",
     name: "Bell Cannon",
-    biome: "lanternYard",
+    biome: "stormCourt",
     localFrom: 3,
     hp: 46,
     speed: 1.6,
@@ -405,7 +405,7 @@ const enemyDefs = {
   supplyKite: {
     id: "supplyKite",
     name: "Supply Kite",
-    biome: "lanternYard",
+    biome: "stormCourt",
     localFrom: 4,
     hp: 72,
     speed: 2.2,
@@ -555,7 +555,7 @@ const enemyDefs = {
 };
 
 const biomeVariants = {
-  lanternYard: {
+  stormCourt: {
     id: "shorted",
     name: "Sparked",
     types: ["kettleGuard", "brassGuard", "bellCannon"],
@@ -613,7 +613,7 @@ const bossDefs = {
   bellKeeper: {
     id: "bellKeeper",
     name: "Bell Keeper",
-    title: "Boss of Lantern Yard",
+    title: "Boss of Storm Court",
     hp: 1500,
     r: 2,
     speed: 2.4,
@@ -679,7 +679,7 @@ const bossDefs = {
 };
 
 const bossByBiome = {
-  lanternYard: "bellKeeper",
+  stormCourt: "bellKeeper",
   snowRidge: "iceCrystal",
   mossBog: "mossQueen",
   starHall: "starHeart",
