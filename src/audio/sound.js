@@ -1,6 +1,7 @@
 // Web Audio lifecycle, track transitions and the score scheduler.
 import { preloadPhysicalAudio } from "./physical-voices.js";
 import { preloadInstrumentAudio } from "./instrument-sampler.js";
+import { preloadAmbienceAudio } from "./ambience-sampler.js";
 import {
   AMB_REF,
   BOSS_WARNING_VOICES,
@@ -36,6 +37,7 @@ const SoundEngine = class {
   constructor() {
     preloadPhysicalAudio();
     preloadInstrumentAudio();
+    preloadAmbienceAudio();
     this.ctx = null;
     this.ok = typeof window < "u" && !!(window.AudioContext || window.webkitAudioContext);
     this.sfxVol = 0.8;

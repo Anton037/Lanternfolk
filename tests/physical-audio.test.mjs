@@ -365,3 +365,91 @@ test("multi-sampled acoustic instrument bank covers all eight instruments and ch
   assert.ok(Math.abs(started[0].rate - 1) < 1e-4, "exact root pitch plays at 1.0x playbackRate");
   assert.equal(started[1].offset, PERCUSSION_CLIPS.claves.start);
 });
+
+test("six-biome CC0 ambience loop bank covers all biomes and drives seamless sampled room tones", async () => {
+  const { AMBIENCE_CLIPS } = await import("../src/audio/ambience-bank.js");
+  const { getAmbienceClip } = await import("../src/audio/ambience-sampler.js");
+  const { startTone, syncTone } = await import("../src/audio/beds.js");
+
+  const mp3 = fs.readFileSync(new URL("../public/audio/ambience.mp3", import.meta.url));
+  assert.ok(mp3.length > 200_000, "ambience.mp3 must contain the encoded 6-biome loop bank");
+
+  const expectedBiomes = ["lanternYard", "snowRidge", "mossBog", "emberHill", "sunDunes", "starHall"];
+  assert.deepEqual(Object.keys(AMBIENCE_CLIPS).sort(), expectedBiomes.sort());
+  for (const id of expectedBiomes) {
+    const clip = getAmbienceClip(id);
+    assert.ok(clip && clip.start >= 0 && clip.duration >= 4.0, `${id}: expected valid seamless loop clip`);
+  }
+  assert.equal(getAmbienceClip("nonexistent"), AMBIENCE_CLIPS.lanternYard);
+
+  const startedLoops = [];
+  const makeParam = () => ({
+    value: 0,
+    setValueAtTime() {},
+    setTargetAtTime() {},
+    cancelAndHoldAtTime() {},
+    cancelScheduledValues() {},
+  });
+  const mockCtx = {
+    currentTime: 2,
+    sampleRate: 44100,
+    createBufferSource() {
+      const node = {
+        buffer: null,
+        loop: false,
+        loopStart: 0,
+        loopEnd: 0,
+        connect() {},
+        start(when, offset) {
+          startedLoops.push({ when, offset, loop: this.loop, loopStart: this.loopStart, loopEnd: this.loopEnd });
+        },
+        stop() {},
+        disconnect() {},
+      };
+      return node;
+    },
+    createGain() {
+      return { gain: makeParam(), connect() {}, disconnect() {} };
+    },
+    createBiquadFilter() {
+      return { type: "lowpass", frequency: makeParam(), Q: makeParam(), connect() {}, disconnect() {} };
+    },
+  };
+  let stopped = 0;
+  const mockEngine = {
+    ctx: mockCtx,
+    offline: true,
+    mode: "fight",
+    playKind: "fight",
+    ambVol: 1,
+    ambOut: {},
+    ambience: { buffer: { duration: 40 } },
+    toneBed: null,
+    deadTone: {},
+    wantBiome: () => "emberHill",
+    startTone(name) {
+      startTone(this, name);
+    },
+    stopTone() {
+      stopped++;
+      this.toneBed = null;
+    },
+    fail(err) {
+      throw err;
+    },
+  };
+  startTone(mockEngine, "emberHill");
+  assert.equal(mockEngine.toneBed.sampled, true);
+  assert.equal(startedLoops.length, 1);
+  assert.equal(startedLoops[0].loop, true);
+  assert.equal(startedLoops[0].loopStart, AMBIENCE_CLIPS.emberHill.start);
+  assert.ok(
+    Math.abs(startedLoops[0].loopEnd - (AMBIENCE_CLIPS.emberHill.start + AMBIENCE_CLIPS.emberHill.duration)) < 1e-6,
+  );
+
+  // If a procedural fallback bed is running when ambience finishes decoding, syncTone upgrades it to the sampled loop.
+  mockEngine.toneBed = { name: "emberHill", sampled: false, boss: false, gain: mockCtx.createGain(), nodes: [] };
+  syncTone(mockEngine);
+  assert.equal(stopped, 1);
+  assert.equal(mockEngine.toneBed.sampled, true);
+});

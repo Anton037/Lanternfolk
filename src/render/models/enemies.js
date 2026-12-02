@@ -1317,124 +1317,152 @@ function buildEnemyParts(type, accent) {
       );
       break;
     case "frostSkater":
-      // Snow Ridge crystalline blade-skater with twin glacier runners and sweeping ice cowl
+      // Snow Ridge crystalline blade-skater with twin cobalt glacier runners, ice cowl & frost-plume cape
       body.push(
-        part(G_BEV, 0x3b6894, { x: 0, y: 0.12, z: -0.34, sx: 1.05, sy: 0.1, sz: 0.12 }),
-        part(G_BEV, 0x3b6894, { x: 0, y: 0.12, z: 0.34, sx: 1.05, sy: 0.1, sz: 0.12 }),
-        part(G_ROBE, NAVY_ROBE, { x: -0.04, y: 0.62, sx: 0.62, sy: 0.74, sz: 0.58, anim: [4, 0.58, 0, -0.7] }),
-        part(G_OCT, accent, { x: 0.12, y: 0.84, sx: 0.54, sy: 0.48, sz: 0.44 }),
-        part(G_HOOD, IVORY, { x: 0.18, y: 1.12, sx: 0.42, sy: 0.42, sz: 0.42 }),
-        part(G_CONE6, accent, { x: -0.38, y: 0.96, rz: 0.65, sx: 0.22, sy: 0.64, sz: 0.22 }),
+        part(G_BEV, 0x244970, { x: 0.02, y: 0.12, z: -0.36, sx: 1.18, sy: 0.12, sz: 0.15 }),
+        part(G_BEV, 0x244970, { x: 0.02, y: 0.12, z: 0.36, sx: 1.18, sy: 0.12, sz: 0.15 }),
+        part(G_CONE6, 0x244970, { x: 0.64, y: 0.2, z: -0.36, rz: -0.95, sx: 0.13, sy: 0.28, sz: 0.13 }),
+        part(G_CONE6, 0x244970, { x: 0.64, y: 0.2, z: 0.36, rz: -0.95, sx: 0.13, sy: 0.28, sz: 0.13 }),
+        part(G_ROBE, NAVY_ROBE, { x: -0.04, y: 0.62, sx: 0.68, sy: 0.78, sz: 0.64, anim: [4, 0.58, 0, -0.7] }),
+        part(G_TOR_SM, accent, { x: 0.08, y: 0.96, rx: Math.PI / 2, sx: 0.62, sy: 0.62, sz: 0.62 }),
+        part(G_OCT, accent, { x: 0.14, y: 0.84, sx: 0.54, sy: 0.46, sz: 0.48 }),
+        part(G_HOOD, IVORY, { x: 0.2, y: 1.16, sx: 0.44, sy: 0.44, sz: 0.44 }),
+        part(G_CONE6, 0x2c5c8a, { x: -0.44, y: 0.98, z: -0.14, rz: 0.72, sx: 0.22, sy: 0.72, sz: 0.22 }),
+        part(G_CONE6, accent, { x: -0.44, y: 0.98, z: 0.14, rz: 0.72, sx: 0.22, sy: 0.72, sz: 0.22 }),
       );
       glow.push(
-        part(G_OCT, 0xffffff, { x: 0.4, y: 1.04, sx: 0.16, sy: 0.16, sz: 0.2 }),
-        part(G_BEV, 0xffffff, { x: 0.12, y: 0.14, z: -0.34, sx: 0.72, sy: 0.06, sz: 0.06 }),
-        part(G_BEV, 0xffffff, { x: 0.12, y: 0.14, z: 0.34, sx: 0.72, sy: 0.06, sz: 0.06 }),
+        part(G_OCT, 0xffffff, { x: 0.44, y: 1.08, sx: 0.17, sy: 0.17, sz: 0.22 }),
+        part(G_BEV, 0xffffff, { x: 0.14, y: 0.15, z: -0.36, sx: 0.82, sy: 0.07, sz: 0.07 }),
+        part(G_BEV, 0xffffff, { x: 0.14, y: 0.15, z: 0.36, sx: 0.82, sy: 0.07, sz: 0.07 }),
       );
       break;
     case "cinderSlinger":
-      // Ember Hill soot-robed forge skirmisher with glowing brazier sling & copper collar
+      // Ember Hill soot-robed forge skirmisher with hammered copper pauldrons, brass collar & molten brazier sling
       body.push(
-        part(G_ROBE, IRON, { x: 0, y: 0.52, sx: 0.68, sy: 0.88, sz: 0.68, anim: [4, 0.52, 0, -0.7] }),
-        part(G_TOR_SM, COPPER, { x: 0, y: 0.96, rx: Math.PI / 2, sx: 0.64, sy: 0.64, sz: 0.64 }),
-        part(G_HOOD, CHITIN_DARK, { x: 0.04, y: 1.24, sx: 0.48, sy: 0.5, sz: 0.48 }),
-        part(G_POT, BRONZE, { x: 0.48, y: 0.84, z: 0.34, sx: 0.34, sy: 0.34, sz: 0.34, anim: [3, 0.84, 0.25, 1.0] }),
-        part(G_CYL6, IRON, { x: 0.62, y: 0.86, z: 0.34, rz: Math.PI / 2, sx: 0.16, sy: 0.44, sz: 0.16 }),
+        part(G_ROBE, IRON, { x: 0, y: 0.52, sx: 0.72, sy: 0.9, sz: 0.72, anim: [4, 0.52, 0, -0.7] }),
+        part(G_TOR_SM, BRASS, { x: 0, y: 0.98, rx: Math.PI / 2, sx: 0.7, sy: 0.7, sz: 0.7 }),
+        part(G_DOME, COPPER, { x: -0.02, y: 0.96, z: -0.42, rx: -0.35, sx: 0.34, sy: 0.26, sz: 0.34 }),
+        part(G_DOME, COPPER, { x: -0.02, y: 0.96, z: 0.42, rx: 0.35, sx: 0.34, sy: 0.26, sz: 0.34 }),
+        part(G_HOOD, CHITIN_DARK, { x: 0.04, y: 1.26, sx: 0.5, sy: 0.52, sz: 0.5 }),
+        part(G_TOR_SM, COPPER, { x: 0.16, y: 1.22, ry: Math.PI / 2, sx: 0.44, sy: 0.44, sz: 0.44 }),
+        part(G_POT, COPPER, { x: 0.48, y: 0.86, z: 0.36, sx: 0.38, sy: 0.38, sz: 0.38, anim: [4, 0.86, 0, 0.0] }),
+        part(G_CYL6, BRASS, {
+          x: 0.64,
+          y: 0.88,
+          z: 0.36,
+          rz: Math.PI / 2,
+          sx: 0.16,
+          sy: 0.48,
+          sz: 0.16,
+          anim: [4, 0.86, 0, 0.0],
+        }),
       );
       glow.push(
-        part(G_OCT, 0xffffff, { x: 0.24, y: 1.18, sx: 0.16, sy: 0.14, sz: 0.24 }),
-        part(G_SPH, 0xffffff, { x: 0.78, y: 0.86, z: 0.34, sx: 0.22, sy: 0.22, sz: 0.22 }),
+        part(G_OCT, 0xffffff, { x: 0.28, y: 1.2, sx: 0.18, sy: 0.15, sz: 0.28 }),
+        part(G_OCT, 0xffffff, { x: 0.32, y: 0.78, sx: 0.16, sy: 0.16, sz: 0.18 }),
+        part(G_SPH, 0xffffff, { x: 0.82, y: 0.88, z: 0.36, sx: 0.26, sy: 0.26, sz: 0.26, anim: [4, 0.86, 0, 0.0] }),
       );
       break;
     case "sandScarab":
-      // Sun Dunes gilded sunglass scarab with faceted carapace, brass mandibles & skittering legs
+      // Sun Dunes armored bronze-and-sunglass scarab with rhinoceros horn, dorsal ridge & hip-pivoted tripod legs
       body.push(
-        part(G_DOME, accent, { x: -0.06, y: 0.36, sx: 0.74, sy: 0.46, sz: 0.62, anim: [4, 0.36, 0, -0.8] }),
-        part(G_OCT, BRASS, { x: -0.14, y: 0.52, sx: 0.52, sy: 0.28, sz: 0.48 }),
-        part(G_DOME, BRONZE, { x: 0.42, y: 0.32, sx: 0.36, sy: 0.28, sz: 0.4 }),
-        part(G_CONE6, IVORY, { x: 0.64, y: 0.3, z: -0.18, rz: -Math.PI / 2 + 0.22, sx: 0.12, sy: 0.34, sz: 0.12 }),
-        part(G_CONE6, IVORY, { x: 0.64, y: 0.3, z: 0.18, rz: -Math.PI / 2 - 0.22, sx: 0.12, sy: 0.34, sz: 0.12 }),
+        part(G_DOME, CHITIN_DARK, { x: -0.04, y: 0.3, sx: 0.92, sy: 0.44, sz: 0.78, anim: [4, 0.3, 0, -0.8] }),
+        part(G_DOME, accent, { x: -0.08, y: 0.46, sx: 0.8, sy: 0.48, sz: 0.68, anim: [4, 0.46, 0, -0.8] }),
+        part(G_BEV, BRASS, { x: -0.1, y: 0.72, sx: 0.68, sy: 0.14, sz: 0.16 }),
+        part(G_DOME, BRONZE, { x: 0.48, y: 0.36, sx: 0.44, sy: 0.36, sz: 0.48 }),
+        part(G_CONE6, BRONZE, { x: 0.78, y: 0.52, rz: -0.58, sx: 0.16, sy: 0.48, sz: 0.16 }),
+        part(G_CONE6, IVORY, { x: 0.74, y: 0.3, z: -0.22, rz: -Math.PI / 2 + 0.26, sx: 0.14, sy: 0.4, sz: 0.14 }),
+        part(G_CONE6, IVORY, { x: 0.74, y: 0.3, z: 0.22, rz: -Math.PI / 2 - 0.26, sx: 0.14, sy: 0.4, sz: 0.14 }),
         ...Array.from({ length: 6 }, (_, i) => {
           const side = i < 3 ? -1 : 1;
           const idx = i % 3;
-          return part(G_CYL6, LEATHER, {
-            x: 0.22 - idx * 0.26,
-            y: 0.18,
-            z: side * 0.5,
-            rx: side * 0.55,
-            sx: 0.09,
-            sy: 0.36,
-            sz: 0.09,
+          const lx = 0.28 - idx * 0.3;
+          return part(G_CYL6, BRONZE, {
+            x: lx,
+            y: 0.22,
+            z: side * 0.56,
+            rx: side * 0.62,
+            sx: 0.13,
+            sy: 0.44,
+            sz: 0.13,
+            anim: [2, 0.32, lx, ((idx + (side > 0 ? 1 : 0)) % 2) * Math.PI],
           });
         }),
       );
       glow.push(
-        part(G_OCT, 0xffffff, { x: 0.48, y: 0.42, sx: 0.14, sy: 0.14, sz: 0.22 }),
-        part(G_OCT, 0xffffff, { x: -0.16, y: 0.66, sx: 0.2, sy: 0.12, sz: 0.2 }),
+        part(G_OCT, 0xffffff, { x: 0.56, y: 0.46, sx: 0.16, sy: 0.16, sz: 0.26 }),
+        part(G_OCT, 0xffffff, { x: -0.16, y: 0.8, sx: 0.24, sy: 0.14, sz: 0.22 }),
       );
       break;
     case "sunLancer":
-      // Sun Dunes hovering sunglass prism-knight with twin golden mirror-lances
+      // Sun Dunes desert-indigo prism-knight with brass sun-disc halo, bronze pauldrons & twin solar lances
       body.push(
-        part(G_ROBE, PARCHMENT, { x: 0, y: 0.62, sx: 0.58, sy: 0.86, sz: 0.58, anim: [4, 0.62, 0, -0.7] }),
-        part(G_OCT, BRASS, { x: 0, y: 1.06, sx: 0.54, sy: 0.44, sz: 0.62 }),
-        part(G_CONE6, accent, { x: 0.02, y: 1.44, sx: 0.38, sy: 0.46, sz: 0.38 }),
+        part(G_ROBE, NAVY_ROBE, { x: 0, y: 0.62, sx: 0.66, sy: 0.9, sz: 0.66, anim: [4, 0.62, 0, -0.7] }),
+        part(G_TOR_SM, VERMILION, { x: 0, y: 0.72, rx: Math.PI / 2, sx: 0.64, sy: 0.64, sz: 0.64 }),
+        part(G_OCT, BRONZE, { x: 0, y: 1.08, sx: 0.58, sy: 0.46, sz: 0.66 }),
+        part(G_DOME, BRASS, { x: -0.02, y: 1.14, z: -0.44, rx: -0.35, sx: 0.32, sy: 0.24, sz: 0.32 }),
+        part(G_DOME, BRASS, { x: -0.02, y: 1.14, z: 0.44, rx: 0.35, sx: 0.32, sy: 0.24, sz: 0.32 }),
+        part(G_TOR_SM, BRASS, { x: -0.18, y: 1.46, ry: Math.PI / 2, sx: 0.74, sy: 0.74, sz: 0.74 }),
+        part(G_CONE6, accent, { x: 0.04, y: 1.48, sx: 0.4, sy: 0.48, sz: 0.4 }),
         part(G_CONE6, BRASS, {
-          x: 0.58,
-          y: 0.92,
-          z: -0.42,
+          x: 0.64,
+          y: 0.94,
+          z: -0.46,
           rz: -Math.PI / 2,
-          sx: 0.14,
-          sy: 0.84,
-          sz: 0.14,
-          anim: [3, 0.92, -0.42, 0.8],
+          sx: 0.17,
+          sy: 0.98,
+          sz: 0.17,
+          anim: [4, 0.94, 0, 0.0],
         }),
         part(G_CONE6, BRASS, {
-          x: 0.58,
-          y: 0.92,
-          z: 0.42,
+          x: 0.64,
+          y: 0.94,
+          z: 0.46,
           rz: -Math.PI / 2,
-          sx: 0.14,
-          sy: 0.84,
-          sz: 0.14,
-          anim: [3, 0.92, 0.42, -0.8],
+          sx: 0.17,
+          sy: 0.98,
+          sz: 0.17,
+          anim: [4, 0.94, 0, 0.0],
         }),
       );
       glow.push(
-        part(G_OCT, 0xffffff, { x: 0.26, y: 1.24, sx: 0.16, sy: 0.16, sz: 0.2 }),
-        part(G_OCT, 0xffffff, { x: 0.98, y: 0.92, z: -0.42, sx: 0.14, sy: 0.14, sz: 0.14 }),
-        part(G_OCT, 0xffffff, { x: 0.98, y: 0.92, z: 0.42, sx: 0.14, sy: 0.14, sz: 0.14 }),
+        part(G_OCT, 0xffffff, { x: 0.3, y: 1.28, sx: 0.18, sy: 0.18, sz: 0.22 }),
+        part(G_OCT, 0xffffff, { x: 1.12, y: 0.94, z: -0.46, sx: 0.17, sy: 0.17, sz: 0.17, anim: [4, 0.94, 0, 0.0] }),
+        part(G_OCT, 0xffffff, { x: 1.12, y: 0.94, z: 0.46, sx: 0.17, sy: 0.17, sz: 0.17, anim: [4, 0.94, 0, 0.0] }),
       );
       break;
     case "astralOrb":
-      // Star Hall floating astrolabe sphere encircled by counter-rotating starlight rings
+      // Star Hall floating astrolabe sphere encircled by counter-rotating starlight rings & gilded orbital pips
       body.push(
-        part(G_SPH, PLUM_ROBE, { x: 0, y: 1.08, sx: 0.62, sy: 0.62, sz: 0.62 }),
-        part(G_TOR, BRASS, { x: 0, y: 1.08, rx: 0.45, sx: 0.98, sy: 0.98, sz: 0.98, anim: [5, 1.08, 0, 2.4] }),
+        part(G_SPH, PLUM_ROBE, { x: 0, y: 1.08, sx: 0.64, sy: 0.64, sz: 0.64 }),
+        part(G_TOR, BRASS, { x: 0, y: 1.08, rx: 0.45, sx: 1.02, sy: 1.02, sz: 1.02, anim: [5, 1.08, 0, 2.4] }),
         part(G_TOR, IVORY, {
           x: 0,
           y: 1.08,
           rz: Math.PI / 2,
           rx: -0.45,
-          sx: 0.86,
-          sy: 0.86,
-          sz: 0.86,
+          sx: 0.88,
+          sy: 0.88,
+          sz: 0.88,
           anim: [5, 1.08, 0, -3.1],
         }),
-        part(G_CONE6, NAVY_ROBE, { x: 0, y: 0.44, rx: Math.PI, sx: 0.28, sy: 0.42, sz: 0.28 }),
-        part(G_CONE6, NAVY_ROBE, { x: 0, y: 1.72, sx: 0.28, sy: 0.42, sz: 0.28 }),
+        part(G_OCT, BRASS, { x: 0, y: 1.08, z: 0.98, sx: 0.18, sy: 0.18, sz: 0.18, anim: [5, 1.08, 0, 2.4] }),
+        part(G_OCT, BRASS, { x: 0, y: 1.08, z: -0.98, sx: 0.18, sy: 0.18, sz: 0.18, anim: [5, 1.08, 0, 2.4] }),
+        part(G_CONE6, NAVY_ROBE, { x: 0, y: 0.42, rx: Math.PI, sx: 0.3, sy: 0.44, sz: 0.3 }),
+        part(G_CONE6, NAVY_ROBE, { x: 0, y: 1.74, sx: 0.3, sy: 0.44, sz: 0.3 }),
       );
       glow.push(
-        part(G_OCT, 0xffffff, { x: 0, y: 1.08, sx: 0.42, sy: 0.42, sz: 0.42 }),
+        part(G_OCT, 0xffffff, { x: 0, y: 1.08, sx: 0.44, sy: 0.44, sz: 0.44 }),
         part(G_TOR_SM, 0xffffff, {
           x: 0,
           y: 1.08,
           rx: Math.PI / 2,
-          sx: 1.06,
-          sy: 1.06,
-          sz: 1.06,
+          sx: 1.08,
+          sy: 1.08,
+          sz: 1.08,
           anim: [5, 1.08, 0, 4.0],
         }),
+        part(G_OCT, 0xffffff, { x: 0, y: 1.88, sx: 0.15, sy: 0.15, sz: 0.15 }),
       );
       break;
     default:

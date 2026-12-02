@@ -1,6 +1,6 @@
 # Riftline audio
 
-Riftline ships two offline-cached CC0 acoustic audio banks:
+Riftline ships three offline-cached CC0 acoustic audio banks:
 
 ## 1. Foley & material bank (`public/audio/physical-bank.wav`)
 
@@ -27,4 +27,16 @@ Source (CC0 1.0 Universal):
   - Clarinet & Flute (`Woodwinds/Clarinet/susLong`, `Woodwinds/Flute/susvib`)
   - Timpani, Conga, Claves, Tambourine (`Percussion/`)
 
-All music arrangements, chimes, and spatial biome soundscapes play these banks locally and offline via Web Audio (`src/audio/instrument-sampler.js`, `src/audio/physical-voices.js`, `src/audio/voice-pool.js`, and `src/audio/score.js`).
+## 3. Six-biome ambient soundscape bank (`public/audio/ambience.mp3`)
+
+A 44,100 Hz mono 96 kbps MP3 bank containing six equal-power crossfaded seamless room-tone loops (one per biome), built with `python3 tools/build-ambience.py` (which generates `src/audio/ambience-bank.js`) and streamed via `src/audio/ambience-sampler.js` and `src/audio/beds.js`.
+
+Sources (all CC0 1.0 Universal, OpenGameArt.org):
+- **Lantern Yard**: `rain-gutter-loop_0.mp3` (courtyard rain in a stone gutter)
+- **Snow Ridge**: `wind woosh loop.ogg` (alpine ridge wind)
+- **Moss Bog**: `crickets-oneloop.mp3` (twilight marsh crickets)
+- **Ember Hill**: `fire.wav` (hearth & kiln crackling fire)
+- **Sun Dunes**: `wind1.wav` (warm desert wind)
+- **Star Hall**: `dungeon_ambient_1.ogg` (deep resonant observatory air)
+
+All music arrangements, chimes, room-tone beds, and spatial biome soundscapes play these banks locally and offline via Web Audio (`src/audio/instrument-sampler.js`, `src/audio/ambience-sampler.js`, `src/audio/beds.js`, `src/audio/physical-voices.js`, `src/audio/voice-pool.js`, and `src/audio/score.js`).

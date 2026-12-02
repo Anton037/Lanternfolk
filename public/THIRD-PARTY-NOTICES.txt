@@ -1,4 +1,5 @@
-Riftline includes third-party fonts and CC0 sound recordings.
+Riftline includes third-party fonts, CC0 sound recordings, and CC0 surface
+material maps.
 
 ===============================================================================
 fonts/baskervville-latin-400-normal.woff2, from @fontsource/baskervville 5.3.0.
@@ -21,4 +22,19 @@ Chamber Orchestra 2: Community Edition (VSCO-2-CE), recorded by Sam Gossner &
 Simon Dalzell, edited and included in audio/instruments.mp3 and
 audio/physical-bank.wav.
 Source: https://github.com/sgossner/VSCO-2-CE
+License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+
+===============================================================================
+Selected ambient field recordings (rain, alpine wind, marsh crickets, fire,
+desert wind, and resonant chamber air) sourced from OpenGameArt.org, edited
+into seamless loops and included in audio/ambience.mp3.
+Source: https://opengameart.org/
+License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+
+===============================================================================
+Selected seamless PBR material maps (monastery_stone_floor, snow_02,
+forest_floor, marble_01, volcanic_rock_tiles, coast_sand_02, blue_metal_plate,
+clay_plaster, bark_bluegum, ash_veneer) from Poly Haven, downsampled and
+blended into textures/terrain-atlas.webp and textures/surface-atlas.webp.
+Source: https://polyhaven.com/textures
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).

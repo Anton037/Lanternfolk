@@ -4,6 +4,15 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.5.2",
+    title: "Real biome ambiences, tactile materials, and enemy polish",
+    items: [
+      "Every biome now plays a genuine seamless CC0 field recording underneath the music: courtyard rain, alpine wind, marsh crickets, forge fire, desert wind, and deep observatory air.",
+      "Blended 10 seamless CC0 Poly Haven material and roughness maps into the terrain and surface atlases for richer stone, snow, moss, volcanic rock, sand, marble, metal, and wood grain.",
+      "Refined silhouettes, figure-ground contrast, and animated rigs for Frost Skater, Cinder Slinger, Sand Scarab, Sun Lancer, and Astral Orb.",
+    ],
+  },
+  {
     version: "5.5.1",
     title: "Real acoustic instruments and recorded foley",
     items: [
@@ -44,18 +53,6 @@ export const WHATS_NEW = [
       "Gold Carts glide over obstacles, offer a bigger jackpot, and can leave without holding up a wave.",
       "Lethal burns end attacks on time, beams follow changing cover, and landings sound like the ground underneath them.",
       "Crystal Towers have split prism emitters. Chip damage has gentler feedback, and Second Chance has its own sound.",
-    ],
-  },
-  {
-    version: "5.4.7",
-    title: "Refined Guardians and clearer encounters",
-    items: [
-      "Ember King is now a walking kiln, with a timed hammer strike, readable charge warning, and slag that ignites after its warning.",
-      "Ice Crystal, Moss Queen, Star Heart, Sand Dragon, and several constructs have more distinct silhouettes.",
-      "Snow Wind, Fireflies, and Sandstorm have their own ambience during play.",
-      "Older shards collect smoothly, and attack effects clear when arena layouts change.",
-      "The Journal loads the panel you open, with keyboard navigation and a complete area guide.",
-      "Reduced Motion softens combat camera effects and boss defeat flashes.",
     ],
   },
 ];

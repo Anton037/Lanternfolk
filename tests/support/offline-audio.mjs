@@ -261,7 +261,7 @@ async function renderOffline(spec, seconds = 2) {
     }
   };
   seeded(() => engine.attach(ctx, { room: spec.room !== false }));
-  await Promise.all([engine.physical.ready, engine.instruments.ready]);
+  await Promise.all([engine.physical.ready, engine.instruments.ready, engine.ambience.ready]);
   engine.sfxVol = 1;
   if (spec.vol) engine.setVolumes(spec.vol.sfx ?? 1, spec.vol.mus ?? engine.musVol, spec.vol.amb ?? engine.ambVol);
   if (spec.burst)

@@ -82,45 +82,63 @@ def brush_strokes(size, count, seed, angle_deg, spread_deg, length_range, width_
     return (arr - 128.0) / 120.0
 
 
+TEX_SOURCES = Path(__file__).resolve().parent / "texture-sources"
+
+
+def load_material_map(name, kind, size):
+    """Load a seamless CC0 Poly Haven material map as a zero-mean [-1..1] float32 tile."""
+    p = TEX_SOURCES / f"{name}_{kind}.webp"
+    if not p.exists():
+        return np.zeros((size, size), dtype=np.float32)
+    im = Image.open(p).convert("L").resize((size, size), Image.Resampling.BICUBIC)
+    arr = np.asarray(im, dtype=np.float32) / 255.0
+    return (arr - float(arr.mean())) * 2.0
+
+
 def make_terrain_atlas():
     """3x2 seamless painterly storybook gouache terrain atlas (512x512 per biome tile).
     Order: 0=courtyard, 1=shelf, 2=marsh, 3=core, 4=caldera, 5=flats.
-    Calm mid-frequency gouache brushwork so walkable combat floors stay readable while retaining tactile craft.
+    Combines calm mid-frequency gouache brushwork with CC0 Poly Haven real material grain.
     """
     size = ATLAS_TILE - 2 * ATLAS_GUTTER
     atlas = Image.new("RGB", (ATLAS_TILE * 3, ATLAS_TILE * 2))
     specs = [
-        # (base_rgb, warm_tint, cool_tint, angle, spread, seed)
-        ((34, 50, 64), (52, 70, 84), (22, 32, 46), 18, 22, 101),          # courtyard: calm rain-washed courtyard flagstones
-        ((96, 128, 154), (126, 156, 178), (66, 94, 124), -22, 16, 202),   # shelf: velvety blue-hour alpine snowfield
-        ((30, 58, 48), (58, 92, 68), (18, 38, 36), 10, 42, 303),          # marsh: soft velvety moss turf & twilight bog
-        ((30, 24, 56), (50, 40, 84), (18, 14, 36), 45, 28, 404),          # core: calm carved midnight-obsidian flagstones
-        ((38, 27, 29), (58, 39, 36), (22, 15, 19), -12, 34, 505),         # caldera: warm-charred volcanic basalt plates
-        ((134, 98, 66), (162, 124, 84), (98, 70, 50), 6, 14, 606),        # flats: calm golden-hour terracotta sandstone
+        # (base_rgb, warm_tint, cool_tint, angle, spread, seed, polyhaven_asset, grain_weight)
+        ((34, 50, 64), (52, 70, 84), (22, 32, 46), 18, 22, 101, "monastery_stone_floor", 0.24),
+        ((96, 128, 154), (126, 156, 178), (66, 94, 124), -22, 16, 202, "snow_02", 0.26),
+        ((30, 58, 48), (58, 92, 68), (18, 38, 36), 10, 42, 303, "forest_floor", 0.22),
+        ((30, 24, 56), (50, 40, 84), (18, 14, 36), 45, 28, 404, "marble_01", 0.24),
+        ((38, 27, 29), (58, 39, 36), (22, 15, 19), -12, 34, 505, "volcanic_rock_tiles", 0.26),
+        ((134, 98, 66), (162, 124, 84), (98, 70, 50), 6, 14, 606, "coast_sand_02", 0.28),
     ]
     y, x = np.mgrid[0:size, 0:size] / size
-    for idx, (base, warm, cool, angle, spread, seed) in enumerate(specs):
+    for idx, (base, warm, cool, angle, spread, seed, ph_asset, grain_w) in enumerate(specs):
         fbm = periodic_fbm(size, 4, seed, anisotropy=(1.2, 0.9))
         fine = periodic_fbm(size, 3, seed + 17, anisotropy=(2.0, 2.0))
         strokes = brush_strokes(size, 420, seed + 33, angle, spread, (0.07, 0.24), (0.012, 0.032), 0.84)
+        real_grain = load_material_map(ph_asset, "diffuse", size)
         # Soft gouache watercolor paper tooth (low-noise so floors never sparkle/shimmer)
-        tooth = np.random.default_rng(seed + 99).normal(0, 0.020, (size, size)).astype(np.float32)
+        tooth = np.random.default_rng(seed + 99).normal(0, 0.016, (size, size)).astype(np.float32)
         # Gentle biome-specific handcrafted motif baked cleanly into the brushwork (no ghost grid seams)
         motif = np.zeros((size, size), dtype=np.float32)
         if idx == 0:  # courtyard soft rain-glazed slate brush wash (flagstone mortar comes cleanly from floor shader)
-            motif = 0.13 * np.cos(TAU * (x * 2.0 + y * 1.0 + fbm * 0.32))
+            motif = 0.11 * np.cos(TAU * (x * 2.0 + y * 1.0 + fbm * 0.32))
         elif idx == 1:  # shelf gentle wind-carved snow drifts
-            motif = 0.16 * np.sin(TAU * (x * 2.0 + y * 1.0 + fbm * 0.30))
+            motif = 0.14 * np.sin(TAU * (x * 2.0 + y * 1.0 + fbm * 0.30))
         elif idx == 2:  # marsh soft mossy hummocks
-            motif = 0.15 * np.sin(TAU * (x * 3.0 - y * 2.0 + fbm * 0.5))
+            motif = 0.13 * np.sin(TAU * (x * 3.0 - y * 2.0 + fbm * 0.5))
         elif idx == 3:  # core subtle carved sanctuary flagstones
-            motif = 0.11 * (np.abs(np.cos(TAU * (x * 3 + y * 2))) - 0.5)
+            motif = 0.10 * (np.abs(np.cos(TAU * (x * 3 + y * 2))) - 0.5)
         elif idx == 4:  # caldera cooled basalt crust ripples
-            motif = 0.16 * np.cos(TAU * (x * 3 - y * 3 + fbm * 0.40))
+            motif = 0.13 * np.cos(TAU * (x * 3 - y * 3 + fbm * 0.40))
         elif idx == 5:  # flats wind-brushed sandstone ripples
-            motif = 0.15 * np.sin(TAU * (y * 6.0 + fbm * 0.25))
+            motif = 0.13 * np.sin(TAU * (y * 6.0 + fbm * 0.25))
 
-        t = np.clip(0.5 + fbm * 0.28 + strokes * 0.19 + fine * 0.08 + motif * 0.28 + tooth, 0.0, 1.0)
+        t = np.clip(
+            0.5 + fbm * 0.22 + strokes * 0.15 + fine * 0.06 + motif * 0.22 + real_grain * grain_w + tooth,
+            0.0,
+            1.0,
+        )
         base_v = np.array(base, dtype=np.float32)[None, None, :]
         warm_v = np.array(warm, dtype=np.float32)[None, None, :]
         cool_v = np.array(cool, dtype=np.float32)[None, None, :]
@@ -138,31 +156,34 @@ def make_surface_atlas():
       (0,0) metal      (1,0) armor       (2,0) organic
       (0,1) basalt     (1,1) stone/wood  (2,1) ice/crystal
     R = painterly value/brush height, G = stylized micro-roughness, B = edge/ridge glint accent.
+    Blends CC0 Poly Haven real material diffuse & roughness maps with directional gouache strokes.
     Saved as lossless WebP so linear R/G/B data channels never suffer YUV chroma subsampling bleed.
     """
     size = ATLAS_TILE - 2 * ATLAS_GUTTER
     tile_size = ATLAS_TILE // 2
     atlas = Image.new("RGB", (tile_size * 3, tile_size * 2))
     configs = [
-        # (angle, spread, stroke_count, ridge_freq, roughness_base, seed)
-        (0, 8, 520, 10, 0.24, 701),     # metal: crisp directional brushed brass/iron grain
-        (32, 24, 360, 5, 0.32, 702),    # armor: smooth glazed porcelain-ceramic & enamel brushwork
-        (74, 38, 440, 7, 0.66, 703),    # organic: velvety chitin / mushroom cap / moss bark
-        (-18, 50, 480, 5, 0.82, 704),   # basalt/rubber: matte hand-carved volcanic stone
-        (8, 18, 460, 7, 0.70, 705),     # stone/wood/sandstone: clean directional masonry & timber gouache
-        (-45, 16, 360, 11, 0.14, 706),  # ice/crystal: gleaming faceted storybook crystal streaks
+        # (angle, spread, stroke_count, ridge_freq, roughness_base, seed, polyhaven_asset)
+        (0, 8, 520, 10, 0.24, 701, "blue_metal_plate"),     # metal: brushed brass/iron grain
+        (32, 24, 360, 5, 0.32, 702, "clay_plaster"),        # armor: glazed ceramic & enamel brushwork
+        (74, 38, 440, 7, 0.66, 703, "bark_bluegum"),        # organic: velvety chitin / mushroom cap / bark
+        (-18, 50, 480, 5, 0.82, 704, "volcanic_rock_tiles"),  # basalt/rubber: matte carved volcanic stone
+        (8, 18, 460, 7, 0.70, 705, "ash_veneer"),           # stone/wood/sandstone: masonry & timber gouache
+        (-45, 16, 360, 11, 0.14, 706, "marble_01"),         # ice/crystal: faceted crystalline veining
     ]
     y, x = np.mgrid[0:size, 0:size] / size
-    for idx, (ang, spread, count, rfreq, rough_base, seed) in enumerate(configs):
+    for idx, (ang, spread, count, rfreq, rough_base, seed, ph_asset) in enumerate(configs):
         fbm = periodic_fbm(size, 4, seed)
         strokes = brush_strokes(size, count, seed + 11, ang, spread, (0.06, 0.24), (0.008, 0.024), 0.92)
-        tooth = np.random.default_rng(seed + 29).normal(0, 0.022, (size, size)).astype(np.float32)
-        val = np.clip(0.50 + fbm * 0.16 + strokes * 0.19 + tooth, 0.0, 1.0)
-        rough = np.clip(rough_base + fbm * 0.11 - strokes * 0.09, 0.05, 0.98)
+        real_val = load_material_map(ph_asset, "diffuse", size)
+        real_rough = load_material_map(ph_asset, "rough", size)
+        tooth = np.random.default_rng(seed + 29).normal(0, 0.018, (size, size)).astype(np.float32)
+        val = np.clip(0.50 + fbm * 0.12 + strokes * 0.16 + real_val * 0.18 + tooth, 0.0, 1.0)
+        rough = np.clip(rough_base + fbm * 0.08 - strokes * 0.07 + real_rough * 0.14, 0.05, 0.98)
         bins_x = round(rfreq * math.cos(math.radians(ang)))
         bins_y = round(rfreq * math.sin(math.radians(ang)))
         band = np.abs(np.cos(TAU * (x * bins_x + y * bins_y + fbm * 0.35)))
-        glint = np.clip((band ** 7) * 0.42 + np.maximum(0.0, strokes) * 0.28, 0.0, 1.0)
+        glint = np.clip((band ** 7) * 0.36 + np.maximum(0.0, strokes) * 0.24 + np.maximum(0.0, real_val) * 0.16, 0.0, 1.0)
         rgb = np.dstack([val * 255.0, rough * 255.0, glint * 255.0])
         # Bake the first mip level while keeping the periodic gutter around each tile.
         tile = add_gutter(rgb).resize((tile_size, tile_size), Image.Resampling.BOX)

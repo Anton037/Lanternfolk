@@ -1,5 +1,6 @@
 import { ROOM_TONE_LEVEL, ROOM_TONE_RECIPES } from "./sound-data.js";
 import { setNaturalWave } from "./physical-voices.js";
+import { getAmbienceClip } from "./ambience-sampler.js";
 import { holdParam, stopSources } from "./audio-effects.js";
 import { scoreOrigin, musicTrack, scoreBed } from "./score.js";
 
@@ -155,8 +156,8 @@ export function stopMusicBed(engine, fade = 0.8) {
   } catch {}
 }
 
-/* 3.43.0: the room tone - the quiet, steady bed of a biome. It sits on the ambience bus under the
-     place and the music and takes no voice of the budget. */
+/* 3.43.0: the room tone - the quiet, steady bed of a biome. Plays the recorded CC0 biome ambience loop when
+     decoded, falling back seamlessly to a gentle sculpted air bed before decode finishes. */
 export function startTone(engine, name) {
   let ctx = engine.ctx;
   if (!ctx || engine.toneBed) return;
@@ -165,12 +166,26 @@ export function startTone(engine, name) {
   let now = ctx.currentTime,
     gain = ctx.createGain(),
     nodes = [],
-    level = ROOM_TONE_LEVEL[name] || 0.028;
-  engine.toneBed = { name, gain, nodes, boss: false };
+    ambBuf = engine.ambience?.buffer,
+    ambClip = ambBuf ? getAmbienceClip(name) : null,
+    baseLevel = ROOM_TONE_LEVEL[name] || 0.028,
+    level = ambClip ? baseLevel * 1.45 : baseLevel;
+  engine.toneBed = { name, gain, nodes, boss: false, sampled: !!ambClip, level };
   try {
     gain.gain.setValueAtTime(1e-4, now);
     gain.gain.setTargetAtTime(level, now, 1.2);
     gain.connect(engine.ambBus);
+    if (ambClip) {
+      const src = ctx.createBufferSource();
+      src.buffer = ambBuf;
+      src.loop = true;
+      src.loopStart = ambClip.start;
+      src.loopEnd = ambClip.start + ambClip.duration;
+      src.connect(gain);
+      src.start(now, ambClip.start);
+      nodes.push(src);
+      return;
+    }
     let osc = (type, freq) => {
         let node = ctx.createOscillator();
         node.type = type;
@@ -241,7 +256,8 @@ export function syncTone(engine) {
   let ctx = engine.ctx;
   if (!ctx) return;
   let want = engine.mode !== "off" && engine.ambVol > 0 ? engine.wantBiome() : null;
-  if (engine.toneBed && (!want || engine.toneBed.name !== want)) engine.stopTone();
+  let upgradeToSample = engine.toneBed && !engine.toneBed.sampled && !!engine.ambience?.buffer;
+  if (engine.toneBed && (!want || engine.toneBed.name !== want || upgradeToSample)) engine.stopTone();
   if (want && !engine.toneBed) {
     let dead = engine.deadTone[want];
     if (dead == null || ctx.currentTime - dead >= 10) engine.startTone(want);
@@ -252,7 +268,7 @@ export function syncTone(engine) {
       engine.toneBed.boss = boss;
       try {
         let now = ctx.currentTime,
-          level = ROOM_TONE_LEVEL[engine.toneBed.name] || 0.028;
+          level = engine.toneBed.level || ROOM_TONE_LEVEL[engine.toneBed.name] || 0.028;
         engine.toneBed.gain.gain.setTargetAtTime(boss ? level * 0.55 : level, now, 0.9);
       } catch {}
     }

@@ -23,19 +23,24 @@ Save compatibility and stable seeded layouts have active regression fixtures in 
 These fixtures protect existing progress and world generation.
 
 The painterly terrain, surface and VFX atlases (`terrain-atlas.webp`, `surface-atlas.webp`, `vfx-atlas.webp`) and
-install icons are generated with `python tools/build-art.py` using Python 3, Pillow and NumPy. Arena biomes, bespoke
-perimeter architecture, corner landmarks, sculpted cover, exterior dioramas, articulated hero & weapon rigs, 31 GPU-animated
-enemies with 3D variant/elite attachments, 6 multi-phase bosses and combat VFX are assembled in `src/render/` on top
-of `src/engine/` and respect the existing simulation footprints.
+install icons are generated with `python tools/build-art.py` using Python 3, Pillow, NumPy, and 10 seamless CC0
+Poly Haven material maps stored in `tools/texture-sources/` for tactile stone, snow, forest, volcanic, sand,
+marble, plaster, metal, bark, and wood grain. Arena biomes, bespoke perimeter architecture, corner landmarks,
+sculpted cover, exterior dioramas, articulated hero & weapon rigs, 31 GPU-animated enemies with 3D variant/elite
+attachments, 6 multi-phase bosses and combat VFX are assembled in `src/render/` on top of `src/engine/` and
+respect the existing simulation footprints.
 
 The foley bank (`public/audio/physical-bank.wav`) combines 29 trimmed CC0 recordings from `tools/audio-sources/`
 (Kenney Impact/RPG Audio and VSCO-2-CE Percussion), rebuilt with `python3 tools/build-audio-bank.py`. The multi-sampled
 acoustic orchestra & chamber percussion bank (`public/audio/instruments.mp3`) packs 30 pitch-verified CC0 recordings
-from VSCO-2-CE, rebuilt with `python3 tools/build-instruments.py`. `src/audio/score.js` defines the cozy title theme
-and six distinct per-biome fight/boss musical arrangements played via `src/audio/instrument-sampler.js`, while
-`src/audio/physical-voices.js` and `src/audio/sound.js` drive 6-biome tactile surface foley, enemy/construct material
-voices, acoustic chamber reverb, and scale-keyed UI/reward chimes, and `src/audio/place.js` drives spatial landmark
-and hazard soundscapes. Asset credits and third-party notices ship under `public/`.
+from VSCO-2-CE, rebuilt with `python3 tools/build-instruments.py`. The six-biome seamless ambient soundscape bank
+(`public/audio/ambience.mp3`) packs six equal-power crossfaded CC0 field recordings from OpenGameArt.org, rebuilt with
+`python3 tools/build-ambience.py` and played via `src/audio/ambience-sampler.js` and `src/audio/beds.js`.
+`src/audio/score.js` defines the cozy title theme and six distinct per-biome fight/boss musical arrangements played
+via `src/audio/instrument-sampler.js`, while `src/audio/physical-voices.js` and `src/audio/sound.js` drive 6-biome
+tactile surface foley, enemy/construct material voices, acoustic chamber reverb, and scale-keyed UI/reward chimes,
+and `src/audio/place.js` drives spatial landmark and hazard soundscapes. Asset credits and third-party notices ship
+under `public/`.
 
 ## Verification
 
