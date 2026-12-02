@@ -220,7 +220,7 @@ export function firestorm(game, boss, dt, aim, dist, shotDmg) {
     boss.n = 1;
     const activeAdds = game.enemies.filter((e) => !e.dead && !e.boss).length + game.markers.length;
     const count = activeAdds >= 4 ? 0 : Math.min(2, 4 - activeAdds),
-      crew = ["brassGuard", "firePot"];
+      crew = ["cinderSlinger", "firePot"];
     for (let k = 0; k < count; k++) {
       const angle = (k / Math.max(1, count)) * TAU + boss.spin,
         kid = game.spawnEnemy(crew[k % 2], boss.x + Math.cos(angle) * 2.6, boss.y + Math.sin(angle) * 2.6, {});

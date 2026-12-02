@@ -1,8 +1,8 @@
 // Enemy arrivals, spawn clearance and pickups.
 import { enemyDefs, biomeVariants, bossDefs, BOSS_SLOT_HP } from "../data/enemies.js";
+import { WAVES_PER_BIOME, RUN_WAVES } from "../data/biomes.js";
 import { TAU, hashString, dampFactor } from "./util.js";
 import { initBoss } from "./boss-ai.js";
-import { NECTAR_DURATION } from "./waves.js";
 
 // Leave space in the shard mesh pool for spawn telegraphs and special pickups.
 const SHARD_DROP_LIMIT = 180;
@@ -88,7 +88,7 @@ export function spawnEnemy(world, type, x, y, opts = {}) {
     enemy.guardDown = 0;
     enemy.guardFlash = 0;
   }
-  if (elite && world.wave >= 10 && type !== "littlePod" && !opts.champion) {
+  if (elite && world.wave >= WAVES_PER_BIOME + 3 && type !== "littlePod" && !opts.champion) {
     enemy.affix = world.rng.pick(["shielded", "hasted", "volatile"]);
     if (enemy.affix === "shielded") {
       enemy.shield = enemy.shieldMax = hp * 0.45;
@@ -121,17 +121,18 @@ export function spawnBoss(world, id) {
     arena.nearbyPoint(0, preferredY, def.r + 0.4, 7.5, reserved) ||
     arena.freePoint(world.rng, player.x, player.y, 9, def.r, reserved);
   if (!spot) return null;
-  // 2.8.1: an Endless boss starts from the wave-20 hull (it used to start from its own base hull, so the
-  // Bellkeeper at wave 30 had less than the boss at wave 20) and grows like the regular enemies, plus 10%
-  // for every Endless boss so far
-  const hpCurve = (wave) => 1 + 0.085 * (wave - 1) + 0.0058 * (wave - 1) * (wave - 1);
+  const hpCurve = (wave) => {
+    const s = (Math.max(1, wave) - 1) * 0.56;
+    return 1 + 0.085 * s + 0.0058 * s * s;
+  };
+  const finalSlotHp = BOSS_SLOT_HP[BOSS_SLOT_HP.length - 1];
   const hp = world.endless
-      ? BOSS_SLOT_HP[3] *
+      ? finalSlotHp *
         world.tm.boss *
         0.9 *
-        (hpCurve(world.wave) / hpCurve(20)) *
-        (1 + 0.1 * Math.max(0, Math.floor((world.wave - 20) / 5)))
-      : def.hp * world.tm.boss * 0.9 * (1 + (world.wave > 20 ? (world.wave - 20) * 0.08 : 0)),
+        (hpCurve(world.wave) / hpCurve(RUN_WAVES)) *
+        (1 + 0.1 * Math.max(0, Math.floor((world.wave - RUN_WAVES) / WAVES_PER_BIOME)))
+      : def.hp * world.tm.boss * 0.9 * (1 + (world.wave > RUN_WAVES ? (world.wave - RUN_WAVES) * 0.08 : 0)),
     boss = {
       id: world.nextId++,
       type: id,
@@ -174,26 +175,20 @@ export function spawnBoss(world, id) {
       pattern: 0,
     };
   initBoss(world, boss);
-  // 3.3.0: the tier of a boss is the number of bosses before it in this run (wave 5: 0, wave 10: 1 …); a higher
-  // tier rests less between its attacks (down to 60 %)
-  boss.tier = Math.max(0, Math.floor(world.wave / 5) - 1);
-  boss.pace = Math.max(0.6, 1 - 0.08 * boss.tier);
-  // and more hull: the bot of the balance bench killed the bosses of waves 5-15 in 16-38 s, before their enrage
-  // mattered; +25% per tier, at most twice the hull (the first boss stays as it was)
+  boss.tier = Math.max(0, Math.floor(world.wave / WAVES_PER_BIOME) - 1);
+  boss.pace = Math.max(0.6, 1 - 0.07 * boss.tier);
   world.enemies.push(boss);
   world.boss = boss;
-  // 3.24.0: the start of the fight and the damage taken so far (the medal of the kill, see core/medals.js)
   world.bossT0 = world.time;
   world.bossDmg0 = world.runStats.dmgTaken;
   world.emit("boss", { id: id, name: def.name, title: def.title });
-  // 2.4.6: in waves 5–20 the hull follows the slot (see bossFor)
-  const slot = world.wave / 5 - 1;
-  if (boss && !world.endless && world.wave <= 20 && Number.isInteger(slot) && BOSS_SLOT_HP[slot]) {
+  const slot = world.wave / WAVES_PER_BIOME - 1;
+  if (boss && !world.endless && world.wave <= RUN_WAVES && Number.isInteger(slot) && BOSS_SLOT_HP[slot]) {
     const hpScale = BOSS_SLOT_HP[slot] / boss.def.hp;
     boss.hp *= hpScale;
     boss.maxHp *= hpScale;
   }
-  const tierHull = Math.min(2, 1 + 0.25 * boss.tier);
+  const tierHull = Math.min(2, 1 + 0.16 * boss.tier);
   boss.hp *= tierHull;
   boss.maxHp *= tierHull;
   return boss;
@@ -260,7 +255,7 @@ export function updatePickups(world, dt) {
     let dx = player.x - pickup.x,
       dy = player.y - pickup.y,
       dist = Math.hypot(dx, dy) || 0.001,
-      skip = pickup.kind === "heal" && !pickup.nectar && player.hp >= stats.maxHp - 0.5 && world.state === "fight";
+      skip = pickup.kind === "heal" && player.hp >= stats.maxHp - 0.5 && world.state === "fight";
     if (skip && pickup.pull && !vacuum) {
       pickup.pull = false;
     }
@@ -290,14 +285,10 @@ export function updatePickups(world, dt) {
       } else if (pickup.kind === "heal") {
         let before = player.hp;
         player.hp = Math.min(stats.maxHp, player.hp + pickup.v);
-        if (pickup.nectar) {
-          player.hopT = NECTAR_DURATION;
-          world.emit("bountyPulse", { x: player.x, y: player.y, label: "Nectar · +30% speed" });
-        }
         world.emit("heal", { x: player.x, y: player.y, v: Math.round(player.hp - before) });
       }
     }
-    if (pickup.kind === "heal" && !pickup.cache && !pickup.nectar && pickup.t > 14 && !pickup.pull) {
+    if (pickup.kind === "heal" && !pickup.cache && pickup.t > 14 && !pickup.pull) {
       pickup.dead = true;
     }
   }
@@ -307,10 +298,9 @@ export function placementReservations(world) {
   return [
     ...world.markers.filter((marker) => !marker.done).map((marker) => ({ ...marker, r: enemySpawnRadius(marker) })),
     ...world.pickups
-      .filter((pickup) => !pickup.dead && (pickup.cache || pickup.nectar))
+      .filter((pickup) => !pickup.dead && pickup.cache)
       .map((pickup) => ({ x: pickup.x, y: pickup.y, r: 0.8 })),
     ...world.burnPools.filter((pool) => pool.hostile && pool.life > 0),
-    ...(world.bioEv?.lanterns || []),
   ];
 }
 
@@ -376,35 +366,6 @@ export function updateSpawns(world, dt) {
     if (world.stragglerT > 6.5) for (let enemy of world.enemies) enemy.hunt = true;
   } else world.stragglerT = 0;
   if (world.bossPending && world.waveT > 1.6 && world.spawnBoss(world.bossPending)) world.bossPending = null;
-  // The airborne treasure cart can cross a crowded layout without getting stuck in cover.
-  if (
-    world.event === "goldCart" &&
-    !world.caravan &&
-    !world.bossPending &&
-    !world.boss &&
-    world.waveT >= world.caravanTryAt
-  ) {
-    world.caravanTryAt = world.waveT + 0.5;
-    const { arena, rng } = world;
-    const reserved = world.enemySpawnReservations();
-    const r = enemySpawnRadius({ type: "supplyKite", elite: true }) + 0.4;
-    const dir = rng.chance(0.5) ? 1 : -1;
-    const cx = -dir * (arena.W - 2.2);
-    const exitX = dir * (arena.W - 1.5);
-    for (let attempt = 0; attempt < 12; attempt++) {
-      const cy = rng.range(-arena.H * 0.75, arena.H * 0.75);
-      if (!arena.clearForPlacement(cx, cy, r, reserved)) continue;
-      const auto = world.spawnEnemy("supplyKite", cx, cy, { elite: true, hpF: 0.7, noVariant: true });
-      auto.caravan = true;
-      auto.leaping = true;
-      auto.jumpZ = 0.9;
-      auto.spawnT = 0.4;
-      auto.spawnDur = 0.4;
-      world.caravan = { enemy: auto, dir, dropT: 0.9, timeLeft: (Math.abs(exitX - cx) / 2.55) * 1.5 + 2, done: false };
-      world.emit("spawn", { x: cx, y: cy, type: "supplyKite", elite: true });
-      break;
-    }
-  }
   if (world.championPending && world.waveT > 5 && !world.hold) {
     if (world.queueEnemySpawn(world.championPending, { elite: true, champion: true, dur: 1.6 })) {
       world.championPending = null;

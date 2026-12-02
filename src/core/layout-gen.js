@@ -607,8 +607,6 @@ function rlHazardTaken250(features) {
   for (const portal of features.portals || []) {
     taken.push({ x: portal.ax, y: portal.ay, r: 1.4 });
     taken.push({ x: portal.bx, y: portal.by, r: 1.4 });
-    if (portal.next)
-      taken.push({ x: portal.next.ax, y: portal.next.ay, r: 1.4 }, { x: portal.next.bx, y: portal.next.by, r: 1.4 });
   }
   return taken;
 }

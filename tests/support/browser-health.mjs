@@ -11,7 +11,6 @@ import { store, game, safeAreaInsets, input, renderer } from "../../src/main.js"
 import { BUILD_ID, GAME_VERSION } from "../../src/core/util.js";
 import { biomesById, biomeList } from "../../src/data/biomes.js";
 import { weaponOrder, weaponDefs } from "../../src/data/weapons.js";
-import { waveEvents } from "../../src/core/waves.js";
 import { World } from "../../src/core/world.js";
 import { threatMods, workshopModules } from "../../src/data/progression.js";
 import { upgradeList, upgradesById } from "../../src/data/upgrades.js";

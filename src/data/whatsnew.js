@@ -4,6 +4,17 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.5.0",
+    title: "Six-biome runs and distinct biome rosters",
+    items: [
+      "Normal runs now span all six areas across 42 waves: Lantern Yard first, the four wild regions in random order, and Star Hall as the finale before Endless.",
+      "Every biome lasts 7 waves (with its Guardian on wave 7) and has its own 5 exclusive enemy types with zero overlap between biomes.",
+      "Added six new area-native enemies: Lantern Moth, Frost Skater, Cinder Slinger, Sand Scarab, Sun Lancer, and Astral Orb.",
+      "Removed wave events so every fight stays focused on each biome's own terrain, hazards, and foes.",
+      "Biome hazards stay strictly in their home region, and the Endless Sand Winds mutator is now Swift Volleys.",
+    ],
+  },
+  {
     version: "5.4.9",
     title: "Portal and combat fixes",
     items: [
@@ -49,18 +60,6 @@ export const WHATS_NEW = [
       "The Lantern Gun accents every fourth shot, and hits, blocks, and heavy impacts have distinct sounds.",
       "Locked weapons stay browseable, craft effects fit on short screens, and some defeats show an enemy counter.",
       "Reduced Motion steadies the camera, and the Journal and save import are easier to use with a keyboard.",
-    ],
-  },
-  {
-    version: "5.4.5",
-    title: "Cleaner arenas and more reliable controls",
-    items: [
-      "Arena traps and timed floor vents are gone, and enemy bombs can still be shot to detonate them.",
-      "Older saves receive a one-time refund for Trap Power purchases.",
-      "Fixed shielded boss hits, Sand Dragon warnings, and burn damage getting weaker after a Wisp hit.",
-      "Reward screens resume more reliably, and Emergency Shield keeps its remaining time while paused.",
-      "Tablets support hardware keyboards, and touch layouts are edited in landscape.",
-      "Music transitions are smoother, and important attack warnings are easier to hear in busy fights.",
     ],
   },
 ];

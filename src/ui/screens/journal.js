@@ -183,7 +183,8 @@ export function renderCodex(ui) {
       .map(([id, e]) => {
         const seen = !!save.seen["tip_enemy_" + id];
         const tip = RL_ENEMY_TIPS[id] || "Hostile construct roaming the areas.";
-        return `<div class="codex-card${seen ? "" : " undiscovered"}"><div class="codex-head"><b>${escapeHtml(e.name)}</b><span class="codex-tag">Enemy</span></div><p>${escapeHtml(tip)}</p></div>`;
+        const area = e.biome && biomeList.find((b) => b.id === e.biome)?.name;
+        return `<div class="codex-card${seen ? "" : " undiscovered"}"><div class="codex-head"><b>${escapeHtml(e.name)}</b><span class="codex-tag">${escapeHtml(area || "Enemy")}</span></div><p>${escapeHtml(tip)}</p></div>`;
       })
       .join("");
     box.innerHTML = bossCards + foeCards;

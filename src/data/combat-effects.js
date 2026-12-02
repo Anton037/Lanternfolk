@@ -64,6 +64,7 @@ export const BOSS_EFFECTS = {
 
 // Melee/support actors deliberately have no projectile. Every ranged actor has an explicit identity.
 export const ENEMY_EFFECTS = {
+  lanternMoth: { motion: "scuttle" },
   smallBug: { motion: "scuttle" },
   kettleGuard: { motion: "tread" },
   brassGuard: { projectile: "bolt", shot: "eshotGunner", height: 1.0 },
@@ -89,6 +90,11 @@ export const ENEMY_EFFECTS = {
   burrowMole: { motion: "drill" },
   healingStone: { motion: "heal" },
   starSpider: { projectile: "starSpider", shot: "eshotWeaver", height: 1.2 },
+  frostSkater: { motion: "ram" },
+  cinderSlinger: { projectile: "cinderBolt", shot: "eshotGunner", height: 1.02 },
+  sandScarab: { motion: "scuttle" },
+  sunLancer: { projectile: "sunBolt", shot: "eshotDrone", height: 1.08 },
+  astralOrb: { projectile: "astralPulse", shot: "eshotWeaver", height: 1.38 },
 };
 
 // Barrel openings in model space, with +X pointing forward and +Z to the side.

@@ -2,7 +2,7 @@ import { getById } from "./dom.js";
 import { setBiomeTheme } from "./presentation.js";
 import { clamp, formatCount, formatTime } from "../core/util.js";
 import { enemyDefs, bossDefs } from "../data/enemies.js";
-import { GILD_DURATION, NECTAR_DURATION, STAR_BOOST_DURATION, waveEvents } from "../core/waves.js";
+import { RUN_WAVES } from "../data/biomes.js";
 import { MUTATORS } from "../core/mutators.js";
 
 export function showHud(ui, on) {
@@ -95,7 +95,7 @@ export function hud(ui, world) {
     }
     cache.shardsSeen = true;
   });
-  let waveMax = world.endless ? "" : "/" + 20;
+  let waveMax = world.endless ? "" : "/" + RUN_WAVES;
   update("wave", world.wave + waveMax, () => {
     getById("waveLabel").textContent = `Wave ${world.wave}${waveMax}`;
   });
@@ -288,11 +288,6 @@ export function buffs(ui, world) {
   if (world.barrierT > 0) {
     chips.push(["barrier", "SHIELD", "#b5dcdc", world.barrierT / Math.max(1, stats.barrierT || 1)]);
   }
-  if (world.event && world.state === "fight") {
-    const event = world.bioEv;
-    const text = event?.lanterns ? `Lanterns ${event.lit}/${event.lanterns.length}` : waveEvents[world.event].name;
-    chips.push(["event", text, world.event === "goldCart" || event?.lanterns ? "#ffc84a" : "#a7d1bf", -1]);
-  }
   for (const [id, level] of Object.entries(world.mods || {}))
     if (MUTATORS[id])
       chips.push(["mut-" + id, MUTATORS[id].name + (level > 1 ? " " + "I".repeat(level) : ""), MUTATORS[id].color, -1]);
@@ -302,18 +297,6 @@ export function buffs(ui, world) {
   }
   if (on && player.tributeT > 0) {
     chips.push(["ingot", "POWER+", "#ffb86c", player.tributeT / 4.0]);
-  }
-  if (on && player.leylineT > 0) {
-    chips.push(["leyline", "STAR PATH", "#d6b8ff", -1]);
-  }
-  if (on && player.hopT > 0) {
-    chips.push(["spore", "NECTAR SPEED", "#9cf8ae", player.hopT / NECTAR_DURATION]);
-  }
-  if (on && player.gildT > 0) {
-    chips.push(["gild", "GOLD RUSH", "#ffd872", player.gildT / GILD_DURATION]);
-  }
-  if (on && player.starBoostT > 0) {
-    chips.push(["starBoost", "STAR BOOST", "#e0b4ff", player.starBoostT / STAR_BOOST_DURATION]);
   }
   const row = (ui.buffRow ??= getById("buffs"));
   const nodes = ui.buffNodes;

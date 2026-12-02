@@ -34,7 +34,6 @@ const IMPACT_KINDS = new Set([
   "firePot",
   "shorted",
   "brimlit",
-  "starfall",
   "crucible",
 ]);
 const LAVA = new Color(0xff6a1f);
@@ -59,6 +58,9 @@ const SHOT = {
   dartSprite: new Color(0xf06b62),
   starSpider: new Color(0xd684ff),
   supplyKite: new Color(0xf48658),
+  cinderBolt: new Color(0xff7e30),
+  sunBolt: new Color(0xffe07a),
+  astralPulse: new Color(0xc89cff),
   ...Object.fromEntries(Object.values(BOSS_EFFECTS).map((effect) => [effect.projectile, new Color(effect.color)])),
 };
 
@@ -485,7 +487,7 @@ export class AttackView {
       if (seed == null) this.seeds.set(hazard, (seed = Math.random()));
       r.shadows.y(x, 0.03, z, 0, rr * 2.4);
       const idx = pool.y(x, 0.045, z, 0, rr);
-      const dangerous = hazard.dmg > 0 && !hazard.friendly && hazard.kind !== "starfall";
+      const dangerous = hazard.dmg > 0 && !hazard.friendly;
       const state = practice || dangerous ? CUE.warning : CUE.friendly;
       pool.col(idx, k, state, look / 8);
       this.zoneDetail(hazard, look, k, seed, dt, time, biome);
@@ -524,43 +526,6 @@ export class AttackView {
           Math.random() < 0.4 ? WHITE : RIFT_PINK,
           { spark: true, drag: 1.5 },
         );
-      }
-      return;
-    }
-
-    if (hazard.kind === "starfall") {
-      // Falling golden star-comet descending into the gilded harvest ring
-      const hy = 0.28 + Math.pow(1 - k, 1.35) * 14.0;
-      const sx = x + (1 - k) * 2.2;
-      const sz = z - (1 - k) * 1.4;
-      const cometCol = FIRE_HOT;
-      r.ringPool.colC(
-        r.ringPool.y(x, 0.07, z, time * 2.4 + seed * TAU, rr * (0.35 + k * 0.68)),
-        cometCol,
-        0.65 + k * 0.35,
-      );
-      r.ringPool.colC(r.ringPool.y(x, 0.08, z, -time * 3.1, rr * Math.max(0.22, 1 - k * 0.78)), WHITE, 0.52 + k * 0.42);
-      const P = this.get("glasshot");
-      const sc = 0.48 + k * 0.22;
-      P.glow.colC(P.glow.yr(sx, hy, sz, time * 6, sc, sc, sc, 0.8, time * 8), cometCol, 1.45);
-      r.sprites.colC(r.sprites.bb(sx, hy, sz, 1.45, r.B), cometCol, 0.78);
-      // Tapered diagonal descending comet tail aligned with the actual fall trajectory
-      for (let ti = 1; ti <= 4; ti++) {
-        const tf = ti * 0.24;
-        const tx = sx + tf * 0.92;
-        const ty = hy + tf * 2.15;
-        const tz = sz - tf * 0.58;
-        r.sprites.colC(
-          r.sprites.bb(tx, ty, tz, 1.12 * (1 - tf * 0.58), r.B),
-          ti === 1 ? WHITE : cometCol,
-          0.68 - tf * 0.42,
-        );
-      }
-      if (Math.random() < dt * q * (18 + k * 24)) {
-        r.emit(sx, hy, sz, (Math.random() - 0.5) * 1.6, 1.4, (Math.random() - 0.5) * 1.6, 0.4, 0.15, cometCol, {
-          spark: true,
-          drag: 1.6,
-        });
       }
       return;
     }
@@ -829,16 +794,6 @@ export class AttackView {
       return false;
     }
     const shake = (amount) => r.addShake(amount * shakeK);
-    if (kind === "starfall") {
-      this.pillar(x, z, rr * 0.24, 9.5, FIRE_HOT, 0.38);
-      r.burst(x, z, 0.4, 24, 6.5, FIRE_HOT, 0.55, 0.26, { up: 5.5, spark: true, drag: 1.8 });
-      r.burst(x, z, 0.4, 12, 4.5, WHITE, 0.38, 0.18, { up: 6.5, spark: true, drag: 2.2 });
-      r.ring(x, z, rr * 0.2, rr * 1.25, FIRE_HOT, 0.42);
-      r.flash(x, z, rr * 2.0, 1.1, FIRE_HOT, 4.5);
-      this.mark(x, z, rr * 0.85, M.burn);
-      shake(0.14);
-      return true;
-    }
     if (kind === "shorted" || kind === "brimlit") {
       r.burst(x, z, 0.3, 22, 6, WHITE, 0.3, 0.26, { up: 6, spark: true, drag: 1 });
       r.burst(x, z, 0.3, 12, 3.5, ARC, 0.45, 0.3, { up: 3, spark: true });
@@ -1040,17 +995,19 @@ export class AttackView {
           P.glow.colC(P.glow.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), FROST_SHOT, 0.9);
           break;
         }
-        case "starSpider": {
+        case "starSpider":
+        case "astralPulse": {
           const P = this.get("weavershot"),
             s = shot.r * 1.3;
           P.glow.colC(P.glow.yr(shot.x, h, shot.y, angle, s, s, s, 0, time * 8), color, 1.15);
           halo = 3;
           break;
         }
-        case "dartSprite": {
+        case "dartSprite":
+        case "sunBolt": {
           const P = this.get("dart"),
             s = shot.r * 1.2;
-          P.glow.colC(P.glow.y(shot.x, h, shot.y, angle, s, s, s), color, 0.9);
+          P.glow.colC(P.glow.y(shot.x, h, shot.y, angle, s, s, s), color, 0.95);
           break;
         }
         case "supplyKite": {
@@ -1063,7 +1020,8 @@ export class AttackView {
             r.emit(shot.x - ca * 0.3, h - 0.08, shot.y - sa * 0.3, 0, -0.2, 0, 0.3, 0.12, color, { grav: 2 });
           break;
         }
-        case "cinder": {
+        case "cinder":
+        case "cinderBolt": {
           const P = this.get("cinder"),
             s = shot.r * 1.4,
             roll = time * 3 + shot.x;

@@ -40,10 +40,6 @@ import { biomeList } from "../data/biomes.js";
 import { drawMenuPlayer, drawWorld, aimLine, chargeLine } from "./actors-view.js";
 import { drawBoss } from "./boss-view.js";
 
-const RL_AURORA_SPARK = new Color(0x88f8e4);
-
-const RL_FESTIVAL_EMBER = new Color(0xffcf72);
-
 function loadImageTexture(url, onReady, maxMipLevel) {
   const tex = new Texture2D({ wrap: "repeat", filter: "linear", flipY: false, maxMipLevel });
   if (typeof Image === "undefined") return tex;
@@ -410,52 +406,12 @@ const Renderer = class {
   frame(dt, world, opts = {}) {
     if (this.disposed) return;
     this.abilityView.useWorld(opts.menu ? null : world);
-    const wantAurora =
-      !opts.menu &&
-      world &&
-      world.event === "snowWind" &&
-      world.state === "fight" &&
-      world.arena?.biome?.id === "snowRidge"
-        ? 1
-        : 0;
-    this.rlAuroraK = clamp((this.rlAuroraK || 0) + (wantAurora ? 0.8 : -0.6) * (dt || 0), 0, 1);
-
-    const warm =
-      !opts.menu &&
-      world &&
-      world.state === "fight" &&
-      ((world.event === "festival" && world.arena?.biome?.id === "lanternYard") ||
-        (world.event === "hotWind" && world.arena?.biome?.id === "emberHill"));
-    this.rlWarmK = clamp((this.rlWarmK || 0) + (warm ? 0.65 : -0.8) * (dt || 0), 0, 1);
 
     // Subtle cohesive dusk deepening during enraged Guardian crescendos so lanterns & glows pop
     const wantDark = !opts.menu && world?.boss && !world.boss.dead && world.boss.enraged ? 0.14 : 0;
     this.rlDarkK = clamp((this.rlDarkK || 0) + (wantDark - (this.rlDarkK || 0)) * dampFactor(2.2, dt || 0), 0, 0.25);
     this.scene.darkness = this.rlDarkK;
     this.arena.uniforms.uDark.value = this.rlDarkK;
-
-    if ((this.rlAuroraK > 0.02 || this.rlWarmK > 0.02) && world?.arena && dt > 0 && dt < 0.25) {
-      const isAurora = this.rlAuroraK >= this.rlWarmK;
-      const density = Math.min(1, this.maxParticles / 1400) * (isAurora ? this.rlAuroraK : this.rlWarmK);
-      const amount = (isAurora ? 38 : 28) * dt * density;
-      const count = Math.floor(amount) + (Math.random() < amount - Math.floor(amount) ? 1 : 0);
-      const W = world.arena.W,
-        H = world.arena.H;
-      for (let j = 0; j < count; j++) {
-        this.emit(
-          clamp(this.camX + (Math.random() * 2 - 1) * 18, -W - 2, W + 2),
-          isAurora ? 0.8 + Math.random() * 4.5 : 0.4 + Math.random() * 2.5,
-          clamp(this.camZ + (Math.random() * 2 - 1) * 14 - 2, -H - 2, H + 2),
-          isAurora ? 3.8 + Math.random() * 2.4 : (Math.random() - 0.5) * 1.1,
-          isAurora ? -0.6 - Math.random() * 0.5 : 1.1 + Math.random() * 0.9,
-          isAurora ? 0.6 + Math.random() * 0.8 : (Math.random() - 0.5) * 1.1,
-          2.0,
-          0.24 + Math.random() * 0.12,
-          isAurora ? RL_AURORA_SPARK : RL_FESTIVAL_EMBER,
-          { drag: 0.4, spark: true, ambient: true },
-        );
-      }
-    }
 
     try {
       if (!opts.menu) rlSkinParticles(this, dt, world);
@@ -491,8 +447,7 @@ const Renderer = class {
     this.wavePulse = Math.max(0, (this.wavePulse || 0) - dt * 1.5);
     const px = menu ? 0 : world.player.x,
       pz = menu ? 0 : world.player.y;
-    const festivalGlow = !menu && world.bioEv?.lanterns?.length ? world.bioEv.lit / world.bioEv.lanterns.length : 0;
-    this.arena.update(dt, px, pz, this.wavePulse, festivalGlow);
+    this.arena.update(dt, px, pz, this.wavePulse);
 
     const pools = this.allPools();
     for (const pool of pools) pool.begin();

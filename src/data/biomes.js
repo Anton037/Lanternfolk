@@ -132,9 +132,14 @@ const biomeList = [
   },
 ];
 const biomesById = Object.fromEntries(biomeList.map((biome) => [biome.id, biome]));
-// 2.4.6: Star Hall is always the fourth biome (waves 16–20), so Star Heart stays the final
-// boss. Snow Ridge, the Moss Bog, the Ember Hill and the Sun Dunes are shuffled: two
-// of them in waves 6–15, the third from wave 21 and the fourth from wave 26 in Endless (3.53.0).
+const WAVES_PER_BIOME = 7;
+const RUN_BIOMES = 6;
+const RUN_WAVES = WAVES_PER_BIOME * RUN_BIOMES;
+
+// All 6 biomes appear in the normal 42-wave run (7 waves each):
+// 1. Lantern Yard (waves 1–7, Bell Keeper)
+// 2–5. Snow Ridge, Moss Bog, Ember Hill, and Sun Dunes in random order (waves 8–35)
+// 6. Star Hall (waves 36–42, Star Heart final boss). Endless begins at wave 43.
 function planBiomeRoute(rng) {
   let ids = biomeList
     .slice(1)
@@ -144,69 +149,53 @@ function planBiomeRoute(rng) {
     let j = Math.floor(rng.next() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
-  return ["lanternYard", ids[0], ids[1], "starHall", ...ids.slice(2)];
+  return ["lanternYard", ...ids, "starHall"];
 }
 
-// Enemy mixes and the mechanics that distinguish each biome.
+// Strict per-biome exclusive enemy rosters (5 unique enemies per biome, zero overlap)
+// and the mechanics that distinguish each biome.
 const RL_BIOME_INFO = {
-  lanternYard: { tag: "Brass courtyard", mix: { brassGuard: 2.2, firePot: 1.8, kettleGuard: 1.5, smallBug: 0.6 } },
+  lanternYard: {
+    tag: "Brass courtyard",
+    enemies: ["lanternMoth", "kettleGuard", "brassGuard", "bellCannon", "supplyKite"],
+    introEnemies: ["lanternMoth", "kettleGuard", "brassGuard"],
+    mix: { lanternMoth: 2.2, kettleGuard: 2.0, brassGuard: 1.9, bellCannon: 1.5, supplyKite: 1.3 },
+  },
   snowRidge: {
-    introEnemies: ["shieldGuard", "longshot", "crystalTower"],
     tag: "Glacier drift",
     grip: 6.5,
-    mix: {
-      shieldGuard: 2.2,
-      longshot: 2,
-      brassGuard: 1.8,
-      watchTower: 2,
-      crystalTower: 1.8,
-      smallBug: 0.6,
-      sporePod: 0.6,
-    },
+    enemies: ["frostSkater", "longshot", "shieldGuard", "watchTower", "crystalTower"],
+    introEnemies: ["frostSkater", "longshot", "shieldGuard"],
+    mix: { frostSkater: 2.2, longshot: 1.9, shieldGuard: 1.9, watchTower: 1.7, crystalTower: 1.6 },
   },
   mossBog: {
-    introEnemies: ["mossHealer", "bogHopper", "mushroomNest"],
     tag: "Firefly tide",
     grip: 24,
     mud: 0.92,
-    mix: {
-      smallBug: 1.6,
-      sporePod: 2.2,
-      bogHopper: 1.8,
-      mushroomNest: 2.1,
-      mossHealer: 1.8,
-      bombMaker: 1.6,
-      supplyKite: 1.4,
-      brassGuard: 0.6,
-      healingStone: 1.2,
-    },
+    enemies: ["smallBug", "sporePod", "bogHopper", "mossHealer", "mushroomNest"],
+    introEnemies: ["smallBug", "sporePod", "bogHopper"],
+    mix: { smallBug: 2.1, sporePod: 2.0, bogHopper: 1.9, mossHealer: 1.6, mushroomNest: 1.7 },
   },
   starHall: {
-    introEnemies: ["starSpider", "blinkBlade", "starGhost"],
     tag: "Astral portals",
-    mix: { blinkBlade: 2.2, starGhost: 2.4, starSpider: 2.2, crystalTower: 1.8, dartSprite: 1.8, longshot: 0.6 },
+    enemies: ["dartSprite", "blinkBlade", "starGhost", "starSpider", "astralOrb"],
+    introEnemies: ["dartSprite", "blinkBlade", "starGhost"],
+    mix: { dartSprite: 2.0, blinkBlade: 2.1, starGhost: 1.9, starSpider: 1.9, astralOrb: 1.6 },
   },
   sunDunes: {
-    introEnemies: ["wildBoar", "burrowMole", "bellCannon"],
     tag: "Sunglass whirls",
-    mix: { brassGuard: 2, wildBoar: 2, burrowMole: 1.6, bellCannon: 1.4, longshot: 1.4, ironGolem: 1.2, smallBug: 0.6 },
+    enemies: ["sandScarab", "sunLancer", "wildBoar", "burrowMole", "healingStone"],
+    introEnemies: ["sandScarab", "sunLancer", "wildBoar"],
+    mix: { sandScarab: 2.2, sunLancer: 2.0, wildBoar: 1.9, burrowMole: 1.7, healingStone: 1.4 },
   },
   emberHill: {
-    introEnemies: ["ironGolem", "mineCart", "firePot"],
     tag: "Basalt forge",
-    mix: {
-      brassGuard: 2.2,
-      ironGolem: 2,
-      firePot: 1.8,
-      wildBoar: 1.4,
-      bellCannon: 1.6,
-      mineCart: 1.4,
-      burrowMole: 1.2,
-      bombMaker: 1.2,
-      smallBug: 0.6,
-    },
+    enemies: ["firePot", "cinderSlinger", "bombMaker", "mineCart", "ironGolem"],
+    introEnemies: ["firePot", "cinderSlinger", "bombMaker"],
+    mix: { firePot: 2.2, cinderSlinger: 2.0, bombMaker: 1.7, mineCart: 1.7, ironGolem: 1.8 },
   },
 };
+const BIOME_ENEMY_OWNER = {};
 for (const [id, info] of Object.entries(RL_BIOME_INFO)) {
   if (biomesById[id]) {
     biomesById[id].tag = info.tag;
@@ -218,6 +207,18 @@ for (const [id, info] of Object.entries(RL_BIOME_INFO)) {
       biomesById[id].mud = info.mud;
     }
   }
+  for (const enemyId of info.enemies || []) BIOME_ENEMY_OWNER[enemyId] = id;
 }
+BIOME_ENEMY_OWNER.littlePod = "mossBog";
 
-export { RL_BIOME_HAZARD, RL_BIOME_INFO, biomesById, planBiomeRoute, biomeList };
+export {
+  WAVES_PER_BIOME,
+  RUN_BIOMES,
+  RUN_WAVES,
+  RL_BIOME_HAZARD,
+  RL_BIOME_INFO,
+  BIOME_ENEMY_OWNER,
+  biomesById,
+  planBiomeRoute,
+  biomeList,
+};

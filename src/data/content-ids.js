@@ -127,7 +127,6 @@ const BIOMES = {
   marsh: "mossBog",
   flats: "sunDunes",
 };
-const EVENTS = { forgewind: "hotWind" };
 const LAYOUT_SEED_IDS = Object.fromEntries(Object.entries(BIOMES).map(([old, current]) => [current, old]));
 const BIOME_SEED_IDS = {
   lanternYard: "pavilion",
@@ -137,27 +136,13 @@ const BIOME_SEED_IDS = {
   mossBog: "marsh",
   sunDunes: "flats",
 };
-const EVENT_SEED_IDS = {
-  goldCart: "elite",
-  starfall: "rain",
-  festival: "duskfall",
-  snowWind: "whiteout",
-  fireflies: "bloom",
-  starPaths: "riftstorm",
-  hotWind: "cinder",
-  sandstorm: "devils",
-  ashfall: "cinder",
-  forgewind: "cinder",
-};
 
 const rename = (id, map) => (typeof id === "string" && Object.hasOwn(map, id) ? map[id] : id);
 const object = (value) => value && typeof value === "object" && !Array.isArray(value);
 
 export const currentBiomeId = (id) => rename(id, BIOMES);
-export const currentEventId = (id) => rename(id, EVENTS);
 export const layoutBiomeSeedId = (id) => rename(id, LAYOUT_SEED_IDS);
 export const biomeSeedId = (id) => rename(id, BIOME_SEED_IDS);
-export const eventSeedId = (id) => rename(id, EVENT_SEED_IDS);
 export const weaponId = (id) => rename(id, WEAPONS);
 export const workshopId = (id) => rename(id, WORKSHOP);
 const craftId = (id) => rename(id, CRAFTS);

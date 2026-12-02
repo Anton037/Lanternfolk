@@ -1,19 +1,17 @@
-import { EVENT_AMBIENCE, ROOM_TONE_LEVEL, ROOM_TONE_RECIPES } from "./sound-data.js";
+import { ROOM_TONE_LEVEL, ROOM_TONE_RECIPES } from "./sound-data.js";
 import { setNaturalWave } from "./physical-voices.js";
 import { holdParam, stopSources } from "./audio-effects.js";
 import { scoreOrigin, musicTrack, scoreBed } from "./score.js";
 
 /* Called every frame of a running world: `speed` (0..1, null: no lantern-craft hum) drives the lantern-craft
-     hum, `ambience` is the id of the biome event that is on (or null), and optional `state` drives muffle warmth.
-     Everything here stops by itself when this is not called for 0.8 s (pause, menus) or the music mode is not a fight. */
-export function setState(engine, speed, ambience, state) {
+   hum, and optional `state` drives muffle warmth.
+   Everything here stops by itself when this is not called for 0.8 s (pause, menus) or the music mode is not a fight. */
+export function setState(engine, speed, _ambience, state) {
   if (state !== undefined) engine.setMuffleState(state);
   if (!engine.ctx) return;
   engine.liveT = engine.ctx.currentTime;
   engine.speed = speed;
-  const event = Object.hasOwn(EVENT_AMBIENCE, ambience) ? ambience : null;
-  if (event !== engine.amb) engine.accentT = engine.ctx.currentTime + 1.2;
-  engine.amb = event;
+  engine.amb = null;
   engine._syncMuffle();
   let hum = engine.beds.hum;
   if (hum && speed != null && Math.abs(speed - (engine._humSpeed ?? -1)) > 0.018) {
@@ -25,19 +23,17 @@ export function setState(engine, speed, ambience, state) {
   }
 }
 
-/* Beds are the quiet loops: the lantern-craft hum and the biome event ambience. */
+/* Beds are the quiet loops (the lantern-craft hum). */
 export function startBed(engine, name) {
-  if (engine.beds[name]) return;
-  const event = EVENT_AMBIENCE[name];
+  if (engine.beds[name] || name !== "hum") return;
   let ctx = engine.ctx,
     now = ctx.currentTime,
     gain = ctx.createGain(),
     nodes = [],
-    parts = {},
-    level = name === "hum" ? 0.02 : event.level;
+    parts = {};
   gain.gain.setValueAtTime(1e-4, now);
-  gain.gain.setTargetAtTime(level, now, event?.attack ?? 0.35);
-  gain.connect(name === "hum" ? engine.sfx : engine.ambBus);
+  gain.gain.setTargetAtTime(0.02, now, 0.35);
+  gain.connect(engine.sfx);
   let bed = { name, gain, nodes, parts };
   engine.beds[name] = bed;
   let osc = (type, freq) => {
@@ -45,11 +41,6 @@ export function startBed(engine, name) {
       node.type = type;
       node.frequency.value = freq;
       node.start(now);
-      nodes.push(node);
-      return node;
-    },
-    loop = (rate, color) => {
-      let node = engine.noiseLoop(rate, color, now);
       nodes.push(node);
       return node;
     },
@@ -62,43 +53,22 @@ export function startBed(engine, name) {
       return node;
     };
   try {
-    if (name === "hum") {
-      engine._humSpeed = -1;
-      parts.a = osc("sine", 76);
-      parts.b = osc("sine", 152);
-      setNaturalWave(ctx, parts.b, "bow");
-      parts.lp = filter("lowpass", 270, 0.9, parts.a);
-      const trim = ctx.createGain();
-      trim.gain.value = 0.22;
-      parts.b.connect(trim);
-      trim.connect(gain);
-      parts.lp.connect(gain);
-    } else {
-      const [center, q, pace, pitch, rate] = event.bed;
-      const air = filter("bandpass", center, q, loop(rate, "pink"));
-      const depth = ctx.createGain(),
-        wet = ctx.createGain(),
-        wire = ctx.createGain();
-      depth.gain.value = center * 0.24;
-      wet.gain.value = 0.72;
-      wire.gain.value = 0.21;
-      const sweep = osc("sine", pace);
-      sweep.connect(depth);
-      depth.connect(air.frequency);
-      air.connect(wet);
-      wet.connect(gain);
-      osc("sine", pitch).connect(wire);
-      osc("sine", pitch * 1.014).connect(wire);
-      wire.connect(gain);
-    }
+    engine._humSpeed = -1;
+    parts.a = osc("sine", 76);
+    parts.b = osc("sine", 152);
+    setNaturalWave(ctx, parts.b, "bow");
+    parts.lp = filter("lowpass", 270, 0.9, parts.a);
+    const trim = ctx.createGain();
+    trim.gain.value = 0.22;
+    parts.b.connect(trim);
+    trim.connect(gain);
+    parts.lp.connect(gain);
   } catch (err) {
     engine.stopBed(name, 0, 0.02);
     engine.deadBeds[name] = now;
     engine.fail(err);
     return;
   }
-  // Continuous ambient beds are tracked in this.beds (and cleaned up by stopBed) rather than
-  // consuming the 24-slot transient combat SFX voice pool.
 }
 
 export function stopBed(engine, name, at = 0, rel) {
@@ -106,7 +76,7 @@ export function stopBed(engine, name, at = 0, rel) {
   if (!bed) return;
   let ctx = engine.ctx,
     now = ctx.currentTime + at,
-    fade = rel ?? EVENT_AMBIENCE[name]?.release ?? 0.08,
+    fade = rel ?? 0.08,
     end = now + Math.max(0.4, fade * 3);
   try {
     holdParam(bed.gain.gain, now);
@@ -291,24 +261,19 @@ export function syncTone(engine) {
   }
 }
 
-/* Runs with the scheduler: starts and stops the beds by the state set with setState and plays the
-     periodic accents of the biome events. */
+/* Runs with the scheduler: starts and stops the lantern-craft hum bed by state. */
 export function syncAudio(engine) {
   let ctx = engine.ctx,
     now = ctx.currentTime,
     live = now - engine.liveT < 0.8 && (engine.mode === "fight" || engine.mode === "boss"),
-    hum = live && engine.sfxVol > 0 && engine.speed != null,
-    amb = live && engine.ambVol > 0 ? engine.amb : null;
+    hum = live && engine.sfxVol > 0 && engine.speed != null;
   if (hum !== !!engine.beds.hum) {
     if (hum) engine.startBed("hum");
     else engine.stopBed("hum");
   }
   for (let name of Object.keys(engine.beds)) {
-    if (name !== "hum" && name !== amb) engine.stopBed(name);
+    if (name !== "hum") engine.stopBed(name);
   }
-  let dead = amb ? engine.deadBeds[amb] : null;
-  if (amb && !engine.beds[amb] && (dead == null || now - dead >= 10)) engine.startBed(amb);
-  if (amb && now >= engine.accentT) engine.accent(amb, now);
   if (engine.voices.length > 8) {
     for (let i = engine.voices.length - 1; i >= 0; i--)
       if (engine.voices[i].end < now) {
@@ -317,33 +282,4 @@ export function syncAudio(engine) {
         engine.voices.pop();
       }
   }
-}
-
-export function accent(engine, name, now) {
-  engine.curPri = 0.5;
-  engine.curBus = engine.ambBus;
-  try {
-    engine.accentOf(name, now);
-  } finally {
-    engine.curPri = 1;
-    engine.curBus = null;
-  }
-}
-
-export function accentOf(engine, name, now) {
-  engine.accentT = now + 4.3 + Math.random() * 5.1;
-  const recipe = EVENT_AMBIENCE[name]?.accent;
-  if (!recipe) return;
-  const [start, end, dur, wave, vol] = recipe;
-  const drift = 0.91 + Math.random() * 0.18;
-  const pan = (Math.random() - 0.5) * 1.05;
-  engine.tone(start * drift, dur, wave, vol, { to: end * drift, attack: dur * 0.19, pan, lp: 2200 });
-  engine.noise(dur * 1.2, vol * 0.6, {
-    f: start * 2.4,
-    to: end * 2.4,
-    type: "bandpass",
-    color: "pink",
-    attack: dur * 0.41,
-    pan: -pan,
-  });
 }

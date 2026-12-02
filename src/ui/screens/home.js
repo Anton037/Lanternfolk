@@ -4,6 +4,7 @@ import { weaponOrder, weaponDefs } from "../../data/weapons.js";
 import { iconSvg } from "../presentation.js";
 import { weaponRange } from "../../core/stats.js";
 import { threatLevels, workshopModules } from "../../data/progression.js";
+import { RUN_WAVES } from "../../data/biomes.js";
 
 export function renderHome(ui) {
   let save = ui.save;
@@ -123,7 +124,7 @@ export function renderThreat(ui) {
   getById("tName").textContent = threat.name;
   getById("tName").classList.toggle("hot", ui.viewThreat > 0);
   getById("tDesc").textContent = locked
-    ? `Clear all ${20} waves on ${threatLevels[ui.viewThreat - 1].name} to unlock`
+    ? `Clear all ${RUN_WAVES} waves on ${threatLevels[ui.viewThreat - 1].name} to unlock`
     : threat.desc;
   getById("tPrev").disabled = ui.viewThreat <= 0;
   getById("tNext").disabled = ui.viewThreat >= Math.min(5, save.threatMax + 1);

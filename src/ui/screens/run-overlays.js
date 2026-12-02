@@ -1,9 +1,8 @@
 import { enemyDefs, bossDefs, bossByBiome } from "../../data/enemies.js";
-import { biomeList, biomesById } from "../../data/biomes.js";
+import { biomeList, biomesById, RUN_WAVES } from "../../data/biomes.js";
 import { RL_BIOME_CARD, iconSvg, closePauseSettings } from "../presentation.js";
 import { getById, escapeHtml } from "../dom.js";
 import { clamp, formatCount, formatTime } from "../../core/util.js";
-import { waveEvents } from "../../core/waves.js";
 import { MUTATORS } from "../../core/mutators.js";
 import { touchInput } from "../input.js";
 import { upgradesById, rarityNames, upgradeList } from "../../data/upgrades.js";
@@ -166,7 +165,6 @@ export function renderNextWave(ui, world) {
     chips = [[`Wave ${next.wave}`, ""]];
   if (next.newBiome) chips.push([`Entering ${biomesById[next.biome].name}`, "biome"]);
   if (next.boss) chips.push([`Boss \u00b7 ${bossDefs[next.boss] ? bossDefs[next.boss].name : next.boss}`, "boss"]);
-  if (next.event && waveEvents[next.event]) chips.push([waveEvents[next.event].name, "event"]);
   if (next.mutator && MUTATORS[next.mutator]) chips.push([`Modifier \u00b7 ${MUTATORS[next.mutator].name}`, "mut"]);
   box.innerHTML = chips.map(([text, cls]) => `<span class="nw ${cls}">${escapeHtml(text)}</span>`).join("");
 }
@@ -413,7 +411,7 @@ export function showOver(ui, result) {
   overEl.classList.toggle("is-lose", !result.win);
   const rules = threatLevels[result.threat].name;
   getById("overEyebrow").textContent = result.win
-    ? `${rules} · All ${20} Waves`
+    ? `${rules} · All ${RUN_WAVES} Waves`
     : `${result.endless ? "Endless · " : ""}${weaponDefs[result.weapon].name} · ${rules}`;
   let title = getById("overTitle");
   title.textContent = result.win ? "Victory" : result.abandoned ? "Expedition Ended" : "Fallen";

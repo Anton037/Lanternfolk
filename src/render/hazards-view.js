@@ -12,7 +12,7 @@ import {
 } from "../engine/geometry.js";
 import { Material } from "../engine/scene.js";
 import { worldMaterial, emissiveMaterial } from "./materials.js";
-import { clamp, TAU, makeRng } from "../core/util.js";
+import { TAU, makeRng } from "../core/util.js";
 import { FINISH } from "./palette.js";
 
 const WHITE = new Color(0xffffff);
@@ -24,26 +24,11 @@ const ACID_LITE = new Color(0xc8ffe0);
 const COAT = new Color(0x52ecff);
 const PORTAL_A = new Color(FINISH.lavender);
 const PORTAL_B = new Color(FINISH.jade);
-const LANTERN_LIGHT = new Color(0xffc867);
-const LANTERN_READY = new Color(0xfff0b4);
 
 const fac = (color, r, p) => meshPart(octahedron(r), color, p);
 const baseDisk = (color, r, h, y, segs = 12) => meshPart(cylinder(r * 0.91, r, h, segs), color, { y });
 
 const MODELS = {
-  lantern: () => ({
-    body: [
-      baseDisk(0x33404a, 0.57, 0.16, 0.08, 8),
-      baseDisk(FINISH.brass, 0.43, 0.1, 0.22, 8),
-      baseDisk(FINISH.copper, 0.4, 0.13, 1.04, 8),
-      fac(FINISH.brass, 0.16, { y: 1.16, sy: 0.8 }),
-      ...Array.from({ length: 4 }, (_, i) => {
-        const a = (i * TAU) / 4 + Math.PI / 4;
-        return baseDisk(0x745a42, 0.062, 0.78, 0.62, 6).translate(Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36);
-      }),
-    ],
-    glow: [fac(0xffffff, 0.29, { y: 0.62, sy: 1.3, ry: Math.PI / 4 })],
-  }),
   // Shelf: beveled glacier crystals & slate-ice rim stones
   shard: () => ({
     body: [
@@ -189,20 +174,6 @@ export class HazardView {
     if (arena.acid.length) this.acid(dt, world, quality);
     if (arena.portals.length) this.portals(dt, world, quality);
     if (arena.devils?.length) this.devils(dt, world, quality);
-    if (world.bioEv?.lanterns?.length) this.lanterns(world.bioEv.lanterns, world.state === "fight");
-  }
-  lanterns(lanterns, active) {
-    const r = this.r;
-    const model = this.get("lantern", 3);
-    for (const { x, y, r: radius, lit } of lanterns) {
-      model.body.y(x, 0, y, 0, 1);
-      model.glow.colC(model.glow.y(x, 0, y, 0, 1), LANTERN_LIGHT, lit ? 1 : 0.32);
-      if (lit) r.sprites.colC(r.sprites.bb(x, 0.62, y, 1.85, r.B), LANTERN_LIGHT, 0.48);
-      else if (active) {
-        r.ringPool.colC(r.ringPool.y(x, 0.06, y, 0, radius), LANTERN_READY, 0.88);
-        r.ringPool.colC(r.ringPool.y(x, 0.07, y, 0, radius * 0.76), LANTERN_LIGHT, 0.46);
-      }
-    }
   }
   devils(dt, world, quality) {
     const r = this.r;
@@ -210,7 +181,6 @@ export class HazardView {
     const funnel = this.get("funnel");
     const dust = this.surf("dust", 24);
     for (const devil of world.arena.devils) {
-      if (devil.dispersed) continue;
       const x = devil.x,
         z = devil.y,
         rr = devil.r,
@@ -248,9 +218,6 @@ export class HazardView {
         rr = patch.r;
       const seed = seedOf(x, z);
       this.put(sheet, x, 0.03, z, seed * TAU, rr * 1.1, 1, seed);
-      if (world.event === "snowWind" && world.state === "fight" && !patch.drained) {
-        r.ringPool.colC(r.ringPool.y(x, 0.065, z, 0, rr), LANTERN_READY, 0.85);
-      }
       let list = this.shards.get(patch);
       if (!list) this.shards.set(patch, (list = shardsOf(rr, seed)));
       for (const s of list) {
@@ -339,45 +306,6 @@ export class HazardView {
             },
           );
         }
-      }
-      if (world.event === "starPaths" && world.state === "fight") {
-        // Empowering harmonic leyline connecting the portal pair
-        const pulse = 0.75 + 0.25 * Math.sin(time * 5.2);
-        r.beams.colC(r.beams.seg(portal.ax, portal.ay, portal.bx, portal.by, 0.14, 0.42, 0.04), PORTAL_A, 0.26 * pulse);
-        r.beams.colC(r.beams.seg(portal.ax, portal.ay, portal.bx, portal.by, 0.18, 0.14, 0.04), PORTAL_B, 0.56 * pulse);
-        r.beams.colC(r.beams.seg(portal.ax, portal.ay, portal.bx, portal.by, 0.22, 0.045, 0.03), WHITE, 0.7 * pulse);
-        if (Math.random() < dt * 12 * quality) {
-          const f = Math.random();
-          r.emit(
-            portal.ax + (portal.bx - portal.ax) * f,
-            0.22,
-            portal.ay + (portal.by - portal.ay) * f,
-            0,
-            1.1,
-            0,
-            0.48,
-            0.16,
-            f < 0.5 ? PORTAL_A : PORTAL_B,
-            { spark: true, drag: 1.5 },
-          );
-        }
-      }
-    }
-    for (const portal of world.arena.portals) {
-      const next = portal.next;
-      if (!next) continue;
-      const k = clamp((portal.moveIn || 0) / 1.6, 0, 1);
-      const blink = 0.5 + (Math.floor(time * 10) % 2) * 0.35;
-      for (let blue = 0; blue < 2; blue++) {
-        const x = blue ? next.bx : next.ax;
-        const y = blue ? next.by : next.ay;
-        const ox = blue ? portal.bx : portal.ax;
-        const oy = blue ? portal.by : portal.ay;
-        const col = blue ? PORTAL_B : PORTAL_A;
-        r.ringPool.colC(r.ringPool.y(x, 0.06, y, time * 3, 1.05 + k * 1.3), col, blink);
-        r.ringPool.colC(r.ringPool.y(x, 0.05, y, -time * 2, 0.6), col, 0.55);
-        r.discs.colC(r.discs.y(x, 0.03, y, 0, 1.05), col, 0.14 + (1 - k) * 0.22);
-        r.beams.colC(r.beams.seg(ox, oy, x, y, 0.08, 0.05, 0.05), col, 0.22 + (1 - k) * 0.22);
       }
     }
   }

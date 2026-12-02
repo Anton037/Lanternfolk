@@ -503,9 +503,6 @@ export function consume(engine, events, listener) {
       case "comboEnd":
         engine.play("comboEnd");
         break;
-      case "bountyPulse":
-        engine.play("bounty");
-        break;
       case "hatch":
         engine.play("hatch", { src: ev.src, big: !!ev.big });
         break;

@@ -1,7 +1,6 @@
 // Damage, ongoing statuses, knockback, kills and combat rewards.
 import { bossCardBossHit, bossCardKill } from "./boss-cards.js";
 import { burstFraction, BURST_WINDOW } from "./difficulty.js";
-import { GILD_DURATION, waveEvents } from "./waves.js";
 import { TAU } from "./util.js";
 import { rlCacheShards } from "./world-rules.js";
 
@@ -415,16 +414,8 @@ export function killEnemy(world, enemy) {
       }
     }
   }
-  // Gold Cart Treasure Automaton jackpot
-  if (enemy.caravan && alive) {
-    world.dropShards(enemy.x, enemy.y, 25);
-    world.pickups.push(world.mkPickup("heal", enemy.x, enemy.y, Math.ceil(world.stats.maxHp * 0.3)));
-    world.emit("bountyPulse", { x: enemy.x, y: enemy.y, amount: 25, label: "Cart caught" });
-  }
   if (!enemy.noDrop && alive) {
-    let shards =
-      (enemy.boss ? def.shards : def.shards * (enemy.elite ? 4 : 1) * 0.4) *
-      (world.event ? waveEvents[world.event].shardMul : 1);
+    let shards = enemy.boss ? def.shards : def.shards * (enemy.elite ? 4 : 1) * 0.4;
     world.dropShards(enemy.x, enemy.y, shards);
     let hpFrac = world.player.hp / world.stats.maxHp,
       healChance = enemy.boss ? 1 : enemy.elite ? 0.5 : hpFrac < 0.5 ? 0.045 : 0.02;
@@ -495,11 +486,6 @@ export function killEnemy(world, enemy) {
       }
     });
     world.emit("championDown", { x: enemy.x, y: enemy.y, type: enemy.type });
-  }
-  if (world.event === "goldCart" && enemy.elite) {
-    world.player.gildT = GILD_DURATION;
-    world.dropShards(enemy.x, enemy.y, 2);
-    world.emit("bountyPulse", { x: enemy.x, y: enemy.y, amount: 2 });
   }
   if (enemy.affix === "volatile") {
     let src = world._src;

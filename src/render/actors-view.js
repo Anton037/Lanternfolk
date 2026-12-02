@@ -18,7 +18,17 @@ const variantColors = Object.fromEntries(Object.values(biomeVariants).map((v) =>
 
 const RECOIL_BARREL_TYPES = new Set(["brassGuard", "longshot", "bellCannon", "watchTower"]);
 
-const WINDUP_GLOW_TYPES = new Set(["brassGuard", "longshot", "wildBoar", "burrowMole", "starSpider", "crystalTower"]);
+const WINDUP_GLOW_TYPES = new Set([
+  "brassGuard",
+  "longshot",
+  "wildBoar",
+  "burrowMole",
+  "starSpider",
+  "crystalTower",
+  "cinderSlinger",
+  "sunLancer",
+  "astralOrb",
+]);
 
 const CHIME_VULN_COLOR = hexColor(0x88f4d4);
 
@@ -43,6 +53,7 @@ const BIOME_ENEMY_DRESS = {
 };
 
 const RL_MOTION = {
+  lanternMoth: { ref: 7, f: 2.0, roll: 0.16, lean: 0.14, bounce: 0, hover: 0.14, hf: 7.4, breath: 0.03, bf: 6 },
   smallBug: { ref: 7, f: 2.2, roll: 0.18, lean: 0.14, bounce: 0.12, hover: 0.08, hf: 7, breath: 0.03, bf: 6 },
   littlePod: { ref: 7, f: 2.8, roll: 0.22, lean: 0.12, bounce: 0.14, hover: 0, hf: 0, breath: 0.04, bf: 8 },
   kettleGuard: { ref: 5, f: 1.6, roll: 0.1, lean: 0.12, bounce: 0.1, hover: 0, hf: 0, breath: 0.025, bf: 3 },
@@ -68,6 +79,11 @@ const RL_MOTION = {
   burrowMole: { ref: 5, f: 1.5, roll: 0.1, lean: 0.14, bounce: 0.08, hover: 0, hf: 0, breath: 0.02, bf: 3 },
   healingStone: { ref: 3, f: 0.8, roll: 0.04, lean: 0.04, bounce: 0, hover: 0.12, hf: 2.6, breath: 0.03, bf: 2.8 },
   starSpider: { ref: 4.5, f: 1.1, roll: 0.08, lean: 0.1, bounce: 0, hover: 0.16, hf: 3.8, breath: 0.03, bf: 3.4 },
+  frostSkater: { ref: 6, f: 1.4, roll: 0.18, lean: 0.16, bounce: 0.02, hover: 0, hf: 0, breath: 0.02, bf: 3.4 },
+  cinderSlinger: { ref: 4.5, f: 1.3, roll: 0.08, lean: 0.1, bounce: 0.06, hover: 0, hf: 0, breath: 0.025, bf: 3 },
+  sandScarab: { ref: 6.5, f: 2.4, roll: 0.15, lean: 0.14, bounce: 0.1, hover: 0, hf: 0, breath: 0.03, bf: 5 },
+  sunLancer: { ref: 4.5, f: 1.2, roll: 0.1, lean: 0.1, bounce: 0, hover: 0.15, hf: 3.6, breath: 0.025, bf: 3.2 },
+  astralOrb: { ref: 3.5, f: 0.9, roll: 0.06, lean: 0.06, bounce: 0, hover: 0.18, hf: 2.6, breath: 0.035, bf: 2.8 },
 };
 
 const RL_MOTION_NONE = { ref: 5, f: 1, roll: 0.06, lean: 0.06, bounce: 0.06, hover: 0, hf: 0, breath: 0.02, bf: 2 };
@@ -698,34 +714,6 @@ export function drawWorld(renderer, dt, world) {
         1,
       );
     }
-    if (enemy.caravan) {
-      // Gold Cart treasure automaton: shimmering gold ground halo + rotating crown ring + gold sparkles
-      const glint = 0.72 + 0.28 * Math.sin(time * 7);
-      renderer.ringPool.colC(
-        renderer.ringPool.y(enemy.x, 0.07, enemy.y, time * 2.2, enemy.r * 2.1),
-        goldColor,
-        0.85 * glint,
-      );
-      renderer.ringPool.colC(
-        renderer.ringPool.y(enemy.x, lift + 1.55 + enemy.r * 0.6, enemy.y, -time * 3.5, enemy.r * 0.88),
-        whiteColor,
-        0.72 * glint,
-      );
-      if (Math.random() < dt * 16) {
-        renderer.emit(
-          enemy.x + (Math.random() - 0.5) * enemy.r * 1.2,
-          0.5 + Math.random() * 0.6,
-          enemy.y + (Math.random() - 0.5) * enemy.r * 1.2,
-          0,
-          1.4,
-          0,
-          0.48,
-          0.2,
-          goldColor,
-          { spark: true, drag: 1.5 },
-        );
-      }
-    }
     if (enemy.wardedT > 0) {
       renderer.ringPool.colC(renderer.ringPool.y(enemy.x, 0.72, enemy.y, time * 2.8, enemy.r * 1.35), goldColor, 0.55);
     }
@@ -978,30 +966,13 @@ export function drawWorld(renderer, dt, world) {
           });
       }
     } else {
-      if (
-        !pickup.cache &&
-        !pickup.nectar &&
-        pickup.t > 11 &&
-        !pickup.pull &&
-        Math.floor(time * (pickup.t > 13 ? 12 : 6)) % 2
-      )
-        continue;
-      const color = pickup.nectar ? hexColor(0xe4ff86) : healColor;
-      renderer.healPool.colC(
-        renderer.healPool.y(pickup.x, lift + 0.2, pickup.y, time * 2, pickup.nectar ? 1.35 : 1),
-        color,
-        1,
-      );
+      if (!pickup.cache && pickup.t > 11 && !pickup.pull && Math.floor(time * (pickup.t > 13 ? 12 : 6)) % 2) continue;
+      const color = healColor;
+      renderer.healPool.colC(renderer.healPool.y(pickup.x, lift + 0.2, pickup.y, time * 2, 1), color, 1);
       renderer.ringPool.colC(
-        renderer.ringPool.y(
-          pickup.x,
-          0.045,
-          pickup.y,
-          time * 1.5,
-          (pickup.nectar ? 0.94 : 0.62) + Math.sin(time * 4) * 0.06,
-        ),
+        renderer.ringPool.y(pickup.x, 0.045, pickup.y, time * 1.5, 0.62 + Math.sin(time * 4) * 0.06),
         color,
-        pickup.nectar ? 0.8 : 0.38,
+        0.38,
       );
       renderer.sprites.colC(
         renderer.sprites.bb(pickup.x, lift + 0.2, pickup.y, 1.75, basis),

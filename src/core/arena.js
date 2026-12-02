@@ -186,14 +186,9 @@ export const Arena = class {
     };
     for (let patch of this.ice) if (near(patch.x, patch.y, patch.r, 0.45)) return true;
     for (const puddle of this.acid) if (near(puddle.x, puddle.y, featureRadius(puddle), 0.55)) return true;
-    for (const devil of this.devils) if (!devil.dispersed && near(devil.x, devil.y, devil.r, 0.55)) return true;
+    for (const devil of this.devils) if (near(devil.x, devil.y, devil.r, 0.55)) return true;
     for (const portal of this.portals) {
       if (near(portal.ax, portal.ay, 1, 0.45) || near(portal.bx, portal.by, 1, 0.45)) return true;
-      if (
-        portal.next &&
-        (near(portal.next.ax, portal.next.ay, 1, 0.45) || near(portal.next.bx, portal.next.by, 1, 0.45))
-      )
-        return true;
     }
     return false;
   }

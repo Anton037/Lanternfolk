@@ -17,6 +17,9 @@ const RL_KITERS = new Set([
   "dartSprite",
   "healingStone",
   "starSpider",
+  "cinderSlinger",
+  "sunLancer",
+  "astralOrb",
 ]);
 
 function updateSwarmer(game, enemy, dt, ctx) {
@@ -867,13 +870,13 @@ function updateCarrier(game, enemy, dt, ctx) {
     if (enemy.escorts.length < 2 && game.enemies.length < 75) {
       const launchAng = ang + (enemy.escorts.length === 0 ? -0.65 : 0.65);
       const skiff = game.spawnEnemy(
-        "littlePod",
+        "lanternMoth",
         enemy.x + Math.cos(launchAng) * (enemy.r + 0.45),
         enemy.y + Math.sin(launchAng) * (enemy.r + 0.45),
         {
           parent: enemy.id,
           parentRef: enemy,
-          hpF: 1.15,
+          hpF: 1.0,
           noVariant: true,
         },
       );
@@ -1102,7 +1105,193 @@ function updateWeaver(game, enemy, dt, ctx) {
   return true;
 }
 
+function updateSkater(game, enemy, dt, ctx) {
+  const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
+  if (enemy.st === 1) {
+    // Icy lunge glide along locked heading
+    enemy.vx = Math.cos(enemy.ta) * speed * 1.85;
+    enemy.vy = Math.sin(enemy.ta) * speed * 1.85;
+    enemy.face = enemy.ta;
+    enemy.t -= dt;
+    if (enemy.t <= 0 || enemy.hitWall) {
+      enemy.st = 0;
+      enemy.t = 1.6 + game.rng.next() * 0.9;
+    }
+    return true;
+  }
+  const carve = Math.sin(enemy.age * 3.2 + enemy.phase) * 0.52;
+  const tx = cdx - cdy * carve;
+  const ty = cdy + cdx * carve;
+  const n = Math.hypot(tx, ty) || 1;
+  enemy.vx = (tx / n) * speed;
+  enemy.vy = (ty / n) * speed;
+  enemy.t -= dt;
+  if (alive && dist < 8.5 && dist > 2.2 && enemy.t <= 0 && enemy.los) {
+    enemy.st = 1;
+    enemy.ta = Math.atan2(dy, dx);
+    enemy.t = 0.55;
+    game.emit("edash", { x: enemy.x, y: enemy.y, type: "frostSkater" });
+  }
+  enemy.face = turnToward(enemy.face, ang, 10 * dt);
+  return true;
+}
+
+function updateCinderSlinger(game, enemy, dt, ctx) {
+  const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
+  if (enemy.st === 1) {
+    dampVelocity(enemy, 10, dt);
+    enemy.face = turnToward(enemy.face, ang, 10 * dt);
+    enemy.t -= dt;
+    if (enemy.t <= 0) {
+      enemy.st = 0;
+      enemy.t = 1.7 + game.rng.next() * 0.7;
+      if (alive) {
+        const aim = Math.atan2(dy, dx);
+        const spread = enemy.elite ? [-0.14, 0, 0.14] : [0];
+        for (const off of spread) {
+          game.shoot(enemy.x, enemy.y, aim + off, 18.5, enemy.dmg, {
+            kind: "cinderBolt",
+            r: 0.2,
+            life: 2.6,
+            burn: true,
+          });
+        }
+        game.emit("eshot", { x: enemy.x, y: enemy.y, type: "cinderSlinger" });
+      }
+    }
+    return true;
+  }
+  if (dist < 5.5) {
+    enemy.vx = (-dx / dist) * speed;
+    enemy.vy = (-dy / dist) * speed;
+  } else if (dist > 11.5) {
+    enemy.vx = cdx * speed;
+    enemy.vy = cdy * speed;
+  } else {
+    const side = Math.sin(enemy.age * 2.1 + enemy.phase);
+    enemy.vx = Math.cos(ang + Math.PI / 2) * side * speed;
+    enemy.vy = Math.sin(ang + Math.PI / 2) * side * speed;
+  }
+  enemy.face = turnToward(enemy.face, ang, 8 * dt);
+  enemy.t -= dt;
+  if (alive && dist < 13.5 && enemy.t <= 0 && enemy.los) {
+    enemy.st = 1;
+    enemy.t = 0.36;
+  }
+  return true;
+}
+
+function updateScarab(game, enemy, dt, ctx) {
+  const { dist, cdx, cdy, speed } = ctx;
+  enemy.t -= dt;
+  if (enemy.st === 1) {
+    enemy.vx = cdx * speed * 1.65;
+    enemy.vy = cdy * speed * 1.65;
+    if (enemy.t <= 0) {
+      enemy.st = 0;
+      enemy.t = 1.1 + game.rng.next() * 0.6;
+    }
+    return;
+  }
+  const skitter = Math.sin(enemy.age * 8 + enemy.phase) * 0.38;
+  enemy.vx = (cdx - cdy * skitter) * speed * 0.92;
+  enemy.vy = (cdy + cdx * skitter) * speed * 0.92;
+  if (dist < 8 && enemy.t <= 0) {
+    enemy.st = 1;
+    enemy.t = 0.42;
+  }
+}
+
+function updateSunLancer(game, enemy, dt, ctx) {
+  const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
+  if (enemy.st === 1) {
+    dampVelocity(enemy, 10, dt);
+    enemy.face = turnToward(enemy.face, ang, 10 * dt);
+    enemy.t -= dt;
+    if (enemy.t <= 0) {
+      enemy.st = 0;
+      enemy.t = 1.85 + game.rng.next() * 0.7;
+      if (alive) {
+        const aim = Math.atan2(dy, dx);
+        for (const off of [-0.11, 0.11]) {
+          game.shoot(enemy.x, enemy.y, aim + off, 20.5, enemy.dmg * 0.85, {
+            kind: "sunBolt",
+            r: 0.18,
+            life: 2.5,
+          });
+        }
+        game.emit("eshot", { x: enemy.x, y: enemy.y, type: "sunLancer" });
+      }
+    }
+    return true;
+  }
+  if (dist < 6.5) {
+    enemy.vx = (-dx / dist) * speed;
+    enemy.vy = (-dy / dist) * speed;
+  } else if (dist > 12.5) {
+    enemy.vx = cdx * speed;
+    enemy.vy = cdy * speed;
+  } else {
+    const side = Math.cos(enemy.age * 1.9 + enemy.phase);
+    enemy.vx = Math.cos(ang + Math.PI / 2) * side * speed;
+    enemy.vy = Math.sin(ang + Math.PI / 2) * side * speed;
+  }
+  enemy.face = turnToward(enemy.face, ang, 8 * dt);
+  enemy.t -= dt;
+  if (alive && dist < 14.5 && enemy.t <= 0 && enemy.los) {
+    enemy.st = 1;
+    enemy.t = 0.4;
+  }
+  return true;
+}
+
+function updateAstralOrb(game, enemy, dt, ctx) {
+  const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
+  if (enemy.st === 1) {
+    dampVelocity(enemy, 8, dt);
+    enemy.face += dt * 3.6;
+    enemy.t -= dt;
+    if (enemy.t <= 0) {
+      enemy.st = 0;
+      enemy.t = 2.6 + game.rng.next() * 0.9;
+      if (alive) {
+        const count = enemy.elite ? 10 : 8;
+        const base = enemy.phase + enemy.age * 0.7;
+        for (let i = 0; i < count; i++) {
+          game.shoot(enemy.x, enemy.y, base + (i / count) * TAU, 13.5, enemy.dmg * 0.82, {
+            kind: "astralPulse",
+            r: 0.22,
+            life: 3.1,
+          });
+        }
+        game.emit("eshot", { x: enemy.x, y: enemy.y, type: "astralOrb" });
+      }
+    }
+    return true;
+  }
+  if (dist < 6) {
+    enemy.vx = (-dx / dist) * speed;
+    enemy.vy = (-dy / dist) * speed;
+  } else if (dist > 12) {
+    enemy.vx = cdx * speed;
+    enemy.vy = cdy * speed;
+  } else {
+    const side = Math.sin(enemy.age * 1.2 + enemy.phase);
+    enemy.vx = Math.cos(ang + Math.PI / 2) * side * speed;
+    enemy.vy = Math.sin(ang + Math.PI / 2) * side * speed;
+  }
+  enemy.face = turnToward(enemy.face, ang, 5 * dt);
+  enemy.t -= dt;
+  if (alive && dist < 14.5 && enemy.t <= 0) {
+    enemy.st = 1;
+    enemy.t = 0.62;
+    game.emit("aim", { x: enemy.x, y: enemy.y, type: "astralOrb" });
+  }
+  return true;
+}
+
 const ENEMY_HANDLERS = {
+  lanternMoth: updateSwarmer,
   smallBug: updateSwarmer,
   littlePod: updateSwarmer,
   kettleGuard: updateWalker,
@@ -1128,10 +1317,14 @@ const ENEMY_HANDLERS = {
   burrowMole: updateDriller,
   healingStone: updateBeacon,
   starSpider: updateWeaver,
+  frostSkater: updateSkater,
+  cinderSlinger: updateCinderSlinger,
+  sandScarab: updateScarab,
+  sunLancer: updateSunLancer,
+  astralOrb: updateAstralOrb,
 };
 
 function updateEnemy(game, enemy, dt) {
-  if (enemy.caravan) return;
   const baseSpeed = enemy.speed;
   if (enemy.sunT > 0) {
     enemy.sunT = Math.max(0, enemy.sunT - dt);

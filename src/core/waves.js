@@ -1,80 +1,9 @@
-// Wave planning: spawn plans, wave events and upgrade offers.
+// Wave planning: strictly per-biome spawn plans and upgrade offers.
 
-import { enemyDefs, enemyOrder, spawnWeights, heavyEnemies } from "../data/enemies.js";
+import { enemyDefs, spawnWeights, heavyEnemies } from "../data/enemies.js";
 import { clamp, weightedPick } from "./util.js";
 import { rarityWeights, bossRarityWeights, upgradeList } from "../data/upgrades.js";
-import { RL_BIOME_INFO } from "../data/biomes.js";
-
-const waveEvents = {
-  goldCart: {
-    id: "goldCart",
-    name: "Gold Cart",
-    desc: "Catch the cart for 25 shards and a repair. Elites boost speed and fire rate. Shard drops +50%.",
-    shardMul: 1.5,
-    plan: { budget: 0.6, elite: 0.5 },
-  },
-  starfall: {
-    id: "starfall",
-    name: "Falling Stars",
-    desc: "Lure packs into falling stars. Impacts damage enemies and scatter 5–7 shards.",
-    shardMul: 1,
-    plan: { weights: { smallBug: 3, firePot: 1.6 } },
-  },
-  snowWind: {
-    id: "snowWind",
-    name: "Snow Wind",
-    desc: "Cross each ice patch once to refill your dashes and gain 20% Fire Burst. Grip improves on ice.",
-    shardMul: 1.25,
-    biome: "snowRidge",
-    plan: {},
-  },
-  sandstorm: {
-    id: "sandstorm",
-    name: "Sandstorm",
-    desc: "Dash through a whirlwind to disperse it for the wave and earn 8 shards and 20% Fire Burst.",
-    shardMul: 1.25,
-    biome: "sunDunes",
-    plan: {},
-  },
-  fireflies: {
-    id: "fireflies",
-    name: "Fireflies",
-    desc: "Collect bright nectar to repair 20% hull and fly through mud at +30% speed for 6 seconds.",
-    shardMul: 1.25,
-    biome: "mossBog",
-    plan: {},
-  },
-  festival: {
-    id: "festival",
-    name: "Lantern Festival",
-    desc: "Run through each lantern ring for 8 shards and 30% Fire Burst. Light them all to repair 25% hull.",
-    shardMul: 1.25,
-    biome: "lanternYard",
-    plan: {},
-  },
-  starPaths: {
-    id: "starPaths",
-    name: "Star Paths",
-    desc: "Warp for +40% fire rate and 20% Fire Burst when Star Boost is ready. Warped shots deal +60% damage.",
-    shardMul: 1.25,
-    biome: "starHall",
-    plan: {},
-  },
-  hotWind: {
-    id: "hotWind",
-    name: "Hot Wind",
-    desc: "Fire Burst gains 5% charge per second and reaches 35% farther.",
-    shardMul: 1.25,
-    biome: "emberHill",
-    plan: {},
-  },
-};
-
-const NECTAR_DURATION = 6;
-const STAR_BOOST_DURATION = 5;
-const GILD_DURATION = 6;
-
-const EVENT_CHANCE = 0.2;
+import { RL_BIOME_INFO, WAVES_PER_BIOME, RUN_WAVES } from "../data/biomes.js";
 
 // Cards that do nothing for the active weapon are excluded from offers.
 function deadForWeapon(id, weapon, owned) {
@@ -100,8 +29,8 @@ function rollUpgradeOffer(rng, owned, wave, hpFrac, count, boss, exclude = [], w
     weightOf = (upgrade) => {
       let weight = (boss ? bossRarityWeights : rarityWeights)[upgrade.rarity] || 1;
       if (!boss) {
-        if (upgrade.rarity === 3) weight += wave * 0.35;
-        if (upgrade.rarity === 4) weight += wave * 0.15;
+        if (upgrade.rarity === 3) weight += wave * 0.25;
+        if (upgrade.rarity === 4) weight += wave * 0.12;
       }
       if (upgrade.id === "heal") {
         weight *= hpFrac < 0.35 ? 3 : 1.2;
@@ -171,136 +100,109 @@ function countRarity(list, rarity) {
 }
 
 function waveBudget(wave, tm) {
-  return (16 + 8 * wave + 0.3 * wave * wave) * tm.budget;
+  const scaled = 1 + (Math.max(1, wave) - 1) * 0.56;
+  return (16 + 8 * scaled + 0.3 * scaled * scaled) * tm.budget;
 }
 
-function planWave(rng, wave, tm, boss, plan = {}) {
-  const mix = RL_BIOME_MIX_CUR;
-  let early = [],
-    saved = [];
-  if (mix) {
-    early =
-      rlBiomeStart(wave) > 1
-        ? Object.keys(mix).filter((id) => mix[id] >= 1 && enemyDefs[id] && enemyDefs[id].from > wave)
-        : [];
-    const weights = { ...(plan.weights || {}) };
-    if (early.length) {
-      saved = early.map((id) => enemyDefs[id].from);
-      for (const id of early) weights[id] = (weights[id] || 1) * RL_EARLY_WEIGHT_250;
-    }
-    for (const [id, mul] of Object.entries(mix)) weights[id] = (weights[id] || 1) * mul;
-    plan = { ...plan, weights };
-  }
-  try {
-    const start = rlBiomeStart(wave);
-    for (const id of early) enemyDefs[id].from = start;
-    let budget =
-      waveBudget(wave, tm) * (boss ? 0.18 + 0.025 * Math.min(6, Math.floor(wave / 5) - 1) : 1) * (plan.budget || 1);
-    const types = enemyOrder.filter((type) => enemyDefs[type].from <= wave && (!boss || !heavyEnemies[type])),
-      caps = {
-        mushroomNest: 1 + Math.floor(wave / 8),
-        ironGolem: 2 + Math.floor(wave / 4),
-        longshot: 2 + Math.floor(wave / 4),
-        sporePod: 3 + Math.floor(wave / 3),
-        shieldGuard: 1 + Math.floor(wave / 6),
-        bellCannon: 1 + Math.floor(wave / 6),
-        blinkBlade: 2 + Math.floor(wave / 5),
-        mossHealer: 1 + Math.floor(wave / 10),
-        bogHopper: 2 + Math.floor(wave / 5),
-        watchTower: 1 + Math.floor(wave / 8),
-        wildBoar: 2 + Math.floor(wave / 6),
-        mineCart: 2 + Math.floor(wave / 8),
-        bombMaker: 1 + Math.floor(wave / 7),
-        starGhost: 1 + Math.floor(wave / 8),
-        crystalTower: 1 + Math.floor(wave / 9),
-        supplyKite: 1 + Math.floor(wave / 10),
-        dartSprite: 2 + Math.floor(wave / 6),
-        burrowMole: 1 + Math.floor(wave / 8),
-        healingStone: 1 + Math.floor(wave / 14),
-        starSpider: 1 + Math.floor(wave / 8),
-      },
-      counts = {},
-      spawns = [],
-      eliteChance = plan.elite != null ? plan.elite : wave >= 6 ? 0.035 + 0.006 * wave + tm.elite : 0;
-    let tries = 0;
-    for (; budget >= 1 && tries++ < 500;) {
-      const fits = types.filter((type) => enemyDefs[type].cost <= budget && (counts[type] || 0) < (caps[type] ?? 999));
-      if (!fits.length) break;
-      const type = weightedPick(
-        rng,
-        fits,
-        fits.map((type) => spawnWeights[type] * ((plan.weights && plan.weights[type]) || 1)),
-      );
-      counts[type] = (counts[type] || 0) + 1;
-      budget -= enemyDefs[type].cost;
-      spawns.push({ type, elite: type !== "smallBug" && rng.chance(eliteChance) });
-    }
-    for (let i = spawns.length - 1; i > 0; i--) {
-      const j = Math.floor(rng.next() * (i + 1));
-      [spawns[i], spawns[j]] = [spawns[j], spawns[i]];
-    }
-    const quarter = Math.floor(spawns.length / 4),
-      head = spawns.slice(0, quarter),
-      tail = spawns.slice(quarter),
-      heavyHead = head.filter((spawn) => heavyEnemies[spawn.type] || spawn.elite),
-      order = head.filter((spawn) => !(heavyEnemies[spawn.type] || spawn.elite)).concat(tail, heavyHead),
-      groups = [],
-      groupSize = clamp(4 + Math.floor(wave / 2.5), 4, 12),
-      gap = boss ? 6.1 : Math.max(1.4, 2.85 - wave * 0.055);
-    let next = 0;
-    for (; next < order.length;) {
-      const size = groupSize + rng.int(-1, 1),
-        members = [];
-      let weight = 0;
-      for (; next < order.length && weight < size;) {
-        const spawn = order[next++];
-        members.push(spawn);
-        weight += spawn.type === "smallBug" ? 0.5 : 1;
-      }
-      groups.push({ gap: gap * rng.range(0.85, 1.15), members });
-    }
-    return groups;
-  } finally {
-    early.forEach((id, k) => (enemyDefs[id].from = saved[k]));
-  }
-}
-
-let RL_BIOME_MIX_CUR = null;
-function set_RL_BIOME_MIX_CUR(mix) {
-  return (RL_BIOME_MIX_CUR = mix);
-}
-
-const RL_BIOME_EVENT = {
-  lanternYard: "festival",
-  snowRidge: "snowWind",
-  mossBog: "fireflies",
-  starHall: "starPaths",
-  emberHill: "hotWind",
-  sunDunes: "sandstorm",
-};
-
-const RL_EARLY_WEIGHT_250 = 0.5;
 function rlBiomeStart(wave) {
-  return Math.floor((Math.max(1, wave) - 1) / 5) * 5 + 1;
+  return Math.floor((Math.max(1, wave) - 1) / WAVES_PER_BIOME) * WAVES_PER_BIOME + 1;
+}
+
+function rlBiomeLocalWave(wave) {
+  return ((Math.max(1, wave) - 1) % WAVES_PER_BIOME) + 1;
 }
 
 function rlEnemyFrom(type, biome, wave) {
   const def = enemyDefs[type];
-  if (!def) return 99;
-  const mix = RL_BIOME_INFO[biome]?.mix;
-  return mix && mix[type] >= 1 && rlBiomeStart(wave) > 1 ? Math.min(def.from, rlBiomeStart(wave)) : def.from;
+  const info = RL_BIOME_INFO[biome];
+  if (!def || !info || !info.enemies.includes(type)) return 999;
+  const start = rlBiomeStart(wave);
+  if (wave > RUN_WAVES) return start;
+  return start + Math.max(0, (def.localFrom || 1) - 1);
 }
 
-export {
-  NECTAR_DURATION,
-  STAR_BOOST_DURATION,
-  GILD_DURATION,
-  waveEvents,
-  EVENT_CHANCE,
-  planWave,
-  rollUpgradeOffer,
-  set_RL_BIOME_MIX_CUR,
-  RL_BIOME_EVENT,
-  rlEnemyFrom,
-  rlBiomeStart,
-};
+let RL_BIOME_CUR = "lanternYard";
+function set_RL_BIOME_CUR(biomeId) {
+  return (RL_BIOME_CUR = biomeId || "lanternYard");
+}
+
+function planWave(rng, wave, tm, boss, biomeId = null) {
+  const activeBiome = biomeId || RL_BIOME_CUR || "lanternYard";
+  const info = RL_BIOME_INFO[activeBiome] || RL_BIOME_INFO.lanternYard;
+  const mix = info.mix || {};
+  const localWave = wave > RUN_WAVES ? WAVES_PER_BIOME : rlBiomeLocalWave(wave);
+  const bossTier = Math.max(0, Math.floor(wave / WAVES_PER_BIOME) - 1);
+  let budget = waveBudget(wave, tm) * (boss ? 0.18 + 0.025 * Math.min(6, bossTier) : 1);
+  const types = info.enemies.filter(
+    (type) => enemyDefs[type] && (enemyDefs[type].localFrom || 1) <= localWave && (!boss || !heavyEnemies[type]),
+  );
+  const caps = {
+      mushroomNest: 1 + Math.floor(wave / 10),
+      ironGolem: 2 + Math.floor(wave / 6),
+      longshot: 2 + Math.floor(wave / 6),
+      sporePod: 3 + Math.floor(wave / 5),
+      shieldGuard: 2 + Math.floor(wave / 8),
+      bellCannon: 2 + Math.floor(wave / 8),
+      blinkBlade: 3 + Math.floor(wave / 6),
+      mossHealer: 1 + Math.floor(wave / 12),
+      bogHopper: 2 + Math.floor(wave / 7),
+      watchTower: 1 + Math.floor(wave / 10),
+      wildBoar: 2 + Math.floor(wave / 8),
+      mineCart: 2 + Math.floor(wave / 10),
+      bombMaker: 2 + Math.floor(wave / 9),
+      starGhost: 2 + Math.floor(wave / 10),
+      crystalTower: 1 + Math.floor(wave / 11),
+      supplyKite: 1 + Math.floor(wave / 12),
+      dartSprite: 3 + Math.floor(wave / 7),
+      burrowMole: 2 + Math.floor(wave / 10),
+      healingStone: 1 + Math.floor(wave / 14),
+      starSpider: 2 + Math.floor(wave / 10),
+      astralOrb: 1 + Math.floor(wave / 11),
+    },
+    counts = {},
+    spawns = [],
+    eliteChance = wave >= WAVES_PER_BIOME + 1 ? 0.035 + 0.004 * wave + tm.elite : 0;
+  let tries = 0;
+  for (; budget >= 1 && tries++ < 500;) {
+    const fits = types.filter((type) => enemyDefs[type].cost <= budget && (counts[type] || 0) < (caps[type] ?? 999));
+    if (!fits.length) break;
+    const type = weightedPick(
+      rng,
+      fits,
+      fits.map((type) => (spawnWeights[type] || 1) * (mix[type] || 1)),
+    );
+    counts[type] = (counts[type] || 0) + 1;
+    budget -= enemyDefs[type].cost;
+    spawns.push({
+      type,
+      elite: type !== "smallBug" && type !== "lanternMoth" && rng.chance(eliteChance),
+    });
+  }
+  for (let i = spawns.length - 1; i > 0; i--) {
+    const j = Math.floor(rng.next() * (i + 1));
+    [spawns[i], spawns[j]] = [spawns[j], spawns[i]];
+  }
+  const quarter = Math.floor(spawns.length / 4),
+    head = spawns.slice(0, quarter),
+    tail = spawns.slice(quarter),
+    heavyHead = head.filter((spawn) => heavyEnemies[spawn.type] || spawn.elite),
+    order = head.filter((spawn) => !(heavyEnemies[spawn.type] || spawn.elite)).concat(tail, heavyHead),
+    groups = [],
+    groupSize = clamp(4 + Math.floor(wave / 4), 4, 12),
+    gap = boss ? 6.1 : Math.max(1.4, 2.85 - wave * 0.035);
+  let next = 0;
+  for (; next < order.length;) {
+    const size = groupSize + rng.int(-1, 1),
+      members = [];
+    let weight = 0;
+    for (; next < order.length && weight < size;) {
+      const spawn = order[next++];
+      members.push(spawn);
+      weight += spawn.type === "smallBug" || spawn.type === "lanternMoth" ? 0.5 : 1;
+    }
+    groups.push({ gap: gap * rng.range(0.85, 1.15), members });
+  }
+  return groups;
+}
+
+export { planWave, rollUpgradeOffer, set_RL_BIOME_CUR, rlEnemyFrom, rlBiomeStart, rlBiomeLocalWave };

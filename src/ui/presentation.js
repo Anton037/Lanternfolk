@@ -80,13 +80,15 @@ export function closePauseSettings(ui) {
 
 export const RL_BIOME_CARD = {
   lanternYard:
-    "Use pillars for cover. During Lantern Festival, run through lantern rings for shards, Fire Burst charge, and a hull repair.",
+    "Brass courtyard guarded by clockwork moths, kettle guards, and artillery. Use pillars for cover and watch for Sparked oil rings.",
   snowRidge:
-    "Ice is slippery. During Snow Wind, cross the glowing patches to refill dash charges and charge Fire Burst.",
+    "Slippery glacier ice makes both you and Snow Ridge constructs slide. Watch for Longshot sightlines and Crystal Tower prism beams.",
   mossBog:
-    "Acid weakens enemies and hurts you. During Fireflies, collect bright nectar for repairs and a speed boost through mud.",
-  starHall: "Portals carry you and your shots. During Star Paths, warping boosts fire rate and shots deal more damage.",
+    "Heavy mud drags your stride and acid pools burn, but enemies in acid take 25% more damage. Focus Moss Healers and Mushroom Nests early.",
+  starHall:
+    "Astral portals warp you, enemies, and your shots (dealing +20% damage through portals). Stay mobile against teleporting Star Hall hunters.",
   emberHill:
-    "Shoot Forge Bombs to turn them against Ember King. Hot Wind makes Fire Burst charge faster and reach farther.",
-  sunDunes: "Whirlwinds pull you off course. During Sandstorm, dash through them to disperse them and collect rewards.",
+    "A volcanic forge of Iron Golems, Mine Carts, and Cinder Slingers. Shoot dropped bombs to detonate them against enemies and Ember King.",
+  sunDunes:
+    "Wandering dust devils pull you off course and bend shots across the glass sands. Watch for burrowing ambushers and charging Wild Boars.",
 };

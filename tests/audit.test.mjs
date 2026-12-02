@@ -310,134 +310,18 @@ test("the dash landing uses the ground under the Keeper and does not count as a 
   );
 });
 
-function eventWorld(event, biome, wave = 4) {
-  const w = world();
-  w.route = [biome];
-  w.eventFor = () => event;
-  w.startWave(wave);
-  w.player.fireBurst = 0;
-  return w;
-}
-
-test("Snow Wind recharges dash on fresh ice, and Sandstorm rewards a whirlwind once", () => {
-  const snow = eventWorld("snowWind", "snowRidge");
-  const ice = snow.arena.ice[0];
-  Object.assign(snow.player, { x: ice.x, y: ice.y, dashN: 0, dashCdT: 3 });
-  snow.updateFeatures(1 / 60);
-  assert.equal(ice.drained, true);
-  assert.equal(snow.player.dashN, 1);
-  assert.equal(snow.player.dashCdT, 0);
-  assert.equal(snow.player.fireBurst, 20);
-  snow.updateFeatures(1 / 60);
-  assert.equal(snow.player.fireBurst, 20);
-
-  const sand = eventWorld("sandstorm", "sunDunes");
-  const devil = sand.arena.devils[0];
-  Object.assign(sand.player, { x: devil.x, y: devil.y, dashT: 0.15 });
-  sand.updateFeatures(1 / 60);
-  assert.equal(devil.dispersed, true);
-  assert.equal(sand.player.inDevil, false);
-  assert.equal(sand.player.fireBurst, 20);
-  sand.updateFeatures(1 / 60);
-  assert.deepEqual(
-    sand.fx.filter((event) => event.label === "Whirlwind dispersed").map((event) => event.amount),
-    [8],
-  );
-});
-
-test("Fireflies nectar still appears at the acid cap and repairs the hull with a lasting speed boost", () => {
-  const w = eventWorld("fireflies", "mossBog");
-  w.arena.acid = Array.from({ length: 10 }, () => ({ x: -7, y: -7, r: 0.75 }));
-  w.updateFeatures(1.6);
-  const nectar = w.pickups.find((pickup) => pickup.nectar);
-  assert.ok(nectar);
-  w.updatePickups(15);
-  assert.equal(nectar.dead, false);
-  Object.assign(w.player, { x: nectar.x, y: nectar.y, hp: 5 });
-  w.updatePickups(1 / 60);
-  assert.equal(w.player.hp, 5 + Math.ceil(w.stats.maxHp * 0.2));
-  assert.equal(w.player.hopT, 6);
-});
-
-test("Hot Wind expands the real blast and Star Paths rewards warps without charging every crossing", () => {
-  const hot = eventWorld("hotWind", "emberHill");
-  hot.updateFeatures(4);
-  assert.equal(hot.player.fireBurst, 20);
-  hot.player.fireBurst = 100;
-  const x = hot.player.x + hot.stats.novaR * 1.15;
-  const foe = hot.spawnEnemy("ironGolem", x, hot.player.y, { noVariant: true });
-  const hp = foe.hp;
-  hot.hash.build(hot.enemies);
-  hot.fireBurst();
-  assert.ok(foe.hp < hp);
-
-  const stars = eventWorld("starPaths", "starHall");
-  const { ax, ay } = stars.arena.portals[0];
-  Object.assign(stars.player, { x: ax, y: ay, portalT: 0 });
-  stars.updateFeatures(1 / 60);
-  assert.equal(stars.player.fireBurst, 20);
-  assert.equal(stars.player.starBoostT, 5);
-  Object.assign(stars.player, { x: ax, y: ay, portalT: 0 });
-  stars.updateFeatures(1 / 60);
-  assert.equal(stars.player.fireBurst, 20);
-});
-
-test("the optional Gold Cart clears cover, offers a jackpot, and cannot block a wave clear", () => {
-  const w = eventWorld("goldCart", "lanternYard");
-  w.waveT = 2.2;
-  w.updateSpawns(1 / 60);
-  assert.ok(w.caravan);
-  const { enemy } = w.caravan;
-  assert.ok(w.arena.clearForPlacement(enemy.x, enemy.y, enemy.r));
-  w.arena.obs = [{ t: "b", x: 0, y: enemy.y, w: 1, h: 2 }];
-  for (let i = 0; i < 10 * 60 && !w.caravan.done; i++) {
-    w.hold = true;
-    w.god = true;
-    w.step(1 / 60, {});
-    w.fx.length = 0;
+test("no wave events exist and Star Hall portals boost Ember Launcher splash without stacking", () => {
+  const probe = world();
+  probe.endless = true;
+  for (let wave = 1; wave <= 60; wave++) {
+    probe.startWave(wave);
+    assert.equal(probe.event, undefined, `wave ${wave} must not start a wave event`);
+    assert.equal(probe.bioEv, undefined, `wave ${wave} must not create a biome event`);
+    assert.equal(probe.previewWave(wave).event, undefined, `previewWave(${wave}) must not include an event`);
   }
-  assert.ok(w.caravan.dir * enemy.x > 1, "the cart must cross the blocker");
 
-  w.startWave(4);
-  w.waveT = 2.2;
-  w.updateSpawns(1 / 60);
-  const last = w.caravan.enemy;
-  w.plan = [];
-  w.markers = [];
-  w.enemies = [last];
-  w.step(1 / 60, {});
-  assert.equal(w.state, "cleared");
-  assert.equal(w.enemies.length, 0);
-
-  const caught = eventWorld("goldCart", "lanternYard");
-  caught.waveT = 2.2;
-  caught.updateSpawns(1 / 60);
-  caught.killEnemy(caught.caravan.enemy);
-  assert.ok(caught.fx.some((event) => event.label === "Cart caught" && event.amount === 25));
-  assert.ok(
-    caught.pickups.some((pickup) => pickup.kind === "heal" && pickup.v === Math.ceil(caught.stats.maxHp * 0.3)),
-  );
-});
-
-test("Falling Stars hit a real enemy pack, spare the Keeper, and drop shards", () => {
-  const w = eventWorld("starfall", "lanternYard", 24);
-  const foe = w.spawnEnemy("ironGolem", 0, 0, { noVariant: true });
-  foe.spawnT = 0;
-  Object.assign(w.player, { x: 0, y: 0, iT: 0 });
-  w.hash.build(w.enemies);
-  const hp = [w.player.hp, foe.hp];
-  w.starfallHarvest(2);
-  assert.equal(w.hazards[0].kind, "starfall");
-  w.updateHazards(1.2);
-  assert.equal(w.player.hp, hp[0]);
-  assert.ok(foe.hp < hp[1] - 100);
-  assert.ok(w.pickups.filter((pickup) => pickup.kind === "shard").reduce((sum, pickup) => sum + pickup.v, 0) >= 5);
-});
-
-test("Star Paths boosts the Ember Launcher's splash and does not stack on a second warp", () => {
   function blast(warp) {
     const w = new World({ seed: 42, weapon: "emberLauncher" });
-    w.event = "starPaths";
     w.arena.obs = [];
     w.arena.portals = [{ ax: -4, ay: 0, bx: 4, by: 0 }];
     w.stats.crit = 0;
@@ -450,7 +334,7 @@ test("Star Paths boosts the Ember Launcher's splash and does not stack on a seco
         Object.assign(rocket, { x: -4, y: 0 });
         w.updateFeatures(1 / 60);
       }
-      assert.equal(rocket.dmg, direct * 1.6);
+      assert.equal(rocket.dmg, direct * 1.2);
     }
     const foe = w.spawnEnemy("ironGolem", 6.8, 0, { noVariant: true });
     const hp = foe.hp;
@@ -459,7 +343,71 @@ test("Star Paths boosts the Ember Launcher's splash and does not stack on a seco
     w.bulletBurst(rocket, null);
     return hp - foe.hp;
   }
-  assert.ok(Math.abs(blast(true) - blast(false) * 1.6) < 1e-8);
+  assert.ok(Math.abs(blast(true) - blast(false) * 1.2) < 1e-8);
+});
+
+test("every biome owns exclusive hazards and exclusive enemies across standard and Endless waves", async () => {
+  const { RL_BIOME_INFO, WAVES_PER_BIOME, RUN_WAVES } = await import("../src/data/biomes.js");
+  const { biomeVariants, enemyDefs, RL_ENEMY_TIPS } = await import("../src/data/enemies.js");
+  const { updateEnemy } = await import("../src/core/boss-ai.js");
+  const { makeRng } = await import("../src/core/util.js");
+
+  // 1. All 6 biome rosters are strictly pairwise disjoint (5 enemies each = 30 total)
+  const seen = new Map();
+  for (const [biomeId, info] of Object.entries(RL_BIOME_INFO)) {
+    assert.equal(info.enemies.length, 5, `${biomeId} must have 5 exclusive enemies`);
+    for (const enemyId of info.enemies) {
+      assert.ok(!seen.has(enemyId), `${enemyId} appears in both ${seen.get(enemyId)} and ${biomeId}`);
+      seen.set(enemyId, biomeId);
+      assert.equal(enemyDefs[enemyId]?.biome, biomeId, `${enemyId} biome metadata must match ${biomeId}`);
+      assert.ok(RL_ENEMY_TIPS[enemyId], `${enemyId} must have a codex tip`);
+    }
+    for (const variantEnemy of biomeVariants[biomeId].types) {
+      assert.ok(info.enemies.includes(variantEnemy), `${biomeId} variant ${variantEnemy} must belong to ${biomeId}`);
+    }
+  }
+
+  // 2. Across waves 1..84 (normal + Endless with all mutators active), hazards and enemies never leak across biomes
+  for (const seed of [17, 42, 731]) {
+    const w = new World({ seed, weapon: "lanternGun", threat: 0, ws: {} });
+    assert.equal(w.route.length, 6);
+    assert.equal(w.route[0], "lanternYard");
+    assert.equal(w.route[5], "starHall");
+    assert.equal(WAVES_PER_BIOME, 7);
+    assert.equal(RUN_WAVES, 42);
+    w.endless = true;
+    for (let wave = 1; wave <= 84; wave++) {
+      w.startWave(wave);
+      const biomeId = w.biomeFor(wave).id;
+      const allowed = new Set(RL_BIOME_INFO[biomeId].enemies);
+      if (biomeId !== "sunDunes") assert.equal(w.arena.devils.length, 0, `${biomeId} wave ${wave} has dust devils`);
+      if (biomeId !== "snowRidge") assert.equal(w.arena.ice.length, 0, `${biomeId} wave ${wave} has ice`);
+      if (biomeId !== "mossBog") assert.equal(w.arena.acid.length, 0, `${biomeId} wave ${wave} has acid`);
+      if (biomeId !== "starHall") assert.equal(w.arena.portals.length, 0, `${biomeId} wave ${wave} has portals`);
+      for (const group of w.plan) {
+        for (const member of group.members) {
+          assert.ok(allowed.has(member.type), `off-biome enemy ${member.type} planned in ${biomeId} wave ${wave}`);
+        }
+      }
+      if (w.championPending) {
+        assert.ok(allowed.has(w.championPending), `off-biome champion ${w.championPending} in ${biomeId} wave ${wave}`);
+      }
+      const champ = w.championType(biomeId, wave, makeRng(wave));
+      assert.ok(allowed.has(champ), `championType returned off-biome ${champ} for ${biomeId}`);
+    }
+  }
+
+  // 3. All 6 new biome-native enemies step cleanly and produce finite state
+  const aiWorld = world();
+  aiWorld.arena.obs = [];
+  for (const type of ["lanternMoth", "frostSkater", "cinderSlinger", "sandScarab", "sunLancer", "astralOrb"]) {
+    const foe = aiWorld.spawnEnemy(type, 8, 2, { noVariant: true });
+    foe.spawnT = 0;
+    foe.t = 0;
+    foe.los = true;
+    for (let i = 0; i < 45; i++) updateEnemy(aiWorld, foe, 1 / 60);
+    assert.ok(Number.isFinite(foe.vx) && Number.isFinite(foe.vy), `${type} velocity must stay finite`);
+  }
 });
 
 test("a portal-triggered Ring Blade return can hit an enemy from its outbound pass", () => {

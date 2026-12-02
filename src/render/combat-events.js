@@ -633,10 +633,6 @@ export function consume(renderer, events, world, opts) {
         renderer.burst(ev.x, ev.y, 0.9, 10, 4.5, goldColor, 0.4, 0.2, { up: 3, spark: true, drag: 2 });
         renderer.flash(ev.x, ev.y, 3.5, 1.2, goldColor, 4);
         break;
-      case "bountyPulse":
-        renderer.ring(ev.x, ev.y, 0.3, 1.4, goldColor, 0.28, 0.12);
-        renderer.burst(ev.x, ev.y, 1, 5, 2.5, goldColor, 0.32, 0.14, { up: 3.5, spark: true });
-        break;
       case "shortArm":
         renderer.ring(ev.x, ev.y, 0.25, ev.r || 1.4, hexColor(FINISH.brass), 0.32);
         renderer.burst(ev.x, ev.y, 0.6, 7, 4, goldColor, 0.28, 0.12, { spark: true, drag: 4 });

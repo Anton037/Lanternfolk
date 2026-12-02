@@ -365,8 +365,8 @@ test("sound consumption preserves source-aware summons, beam warnings and the Gl
   );
 });
 
-test("current area names preserve pre-update seeded routes and map geometry", async () => {
-  const { currentBiomeId, currentEventId } = await import("../src/data/content-ids.js");
+test("current area names preserve pre-update map geometry and 6-biome run routes", async () => {
+  const { currentBiomeId } = await import("../src/data/content-ids.js");
   const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/pre-4.2-layouts.json", import.meta.url)));
   for (const row of fixture.layouts) {
     const { key, ...layout } = buildLayout(biomesById[currentBiomeId(row.biome)], row.seed, row.wave, false);
@@ -376,21 +376,12 @@ test("current area names preserve pre-update seeded routes and map geometry", as
       `${row.biome}/${row.seed}/${row.wave}`,
     );
   }
-  for (const row of fixture.routes)
-    assert.deepEqual(planBiomeRoute(makeRng(hashString(row.seed + ":route"))), row.route.map(currentBiomeId));
-  for (const row of fixture.events) {
-    const w = new World({ seed: row.seed, weapon: "lanternGun", threat: 0, ws: {} });
-    w.route = ["emberHill"];
-    w.endless = true;
-    w.startWave(row.wave);
-    const a = w.arena,
-      features = { obs: a.obs, ice: a.ice, acid: a.acid, portals: a.portals };
-    assert.equal(w.event, currentEventId(row.event));
-    assert.equal(
-      createHash("sha256").update(JSON.stringify(features)).digest("hex"),
-      row.digest,
-      `Forgewind event ${row.seed}/${row.wave}`,
-    );
+  for (const row of fixture.routes) {
+    const route = planBiomeRoute(makeRng(hashString(row.seed + ":route")));
+    assert.equal(route.length, 6);
+    assert.equal(route[0], "lanternYard");
+    assert.equal(route[5], "starHall");
+    assert.equal(new Set(route).size, 6);
   }
 });
 

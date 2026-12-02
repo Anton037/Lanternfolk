@@ -6,16 +6,9 @@ globalThis.__RL_VERSION__ = pkg.version;
 globalThis.__RL_BUILD__ = pkg.riftline.build;
 const { World } = await import("../src/core/world.js");
 const { enemyDefs } = await import("../src/data/enemies.js");
+const { biomeList, RUN_WAVES } = await import("../src/data/biomes.js");
 
 const world = (seed = 731) => new World({ seed, weapon: "lanternGun", threat: 0, ws: {} });
-const events = {
-  lanternYard: "festival",
-  snowRidge: "snowWind",
-  mossBog: "fireflies",
-  starHall: "starPaths",
-  emberHill: "hotWind",
-  sunDunes: "sandstorm",
-};
 
 function checkPlacement(arena, circles, label) {
   for (let i = 0; i < circles.length; i++) {
@@ -29,14 +22,13 @@ function checkPlacement(arena, circles, label) {
   }
 }
 
-test("seeded supply caches leave room around cover and biome event hazards", () => {
-  for (const [biome, event] of Object.entries(events)) {
+test("seeded supply caches leave room around cover and biome hazards", () => {
+  for (const { id: biome } of biomeList) {
     for (const seed of [42, 731]) {
       const w = world(seed);
       w.route = [biome];
       w.endless = true;
-      w.eventFor = () => event;
-      for (const wave of [4, 8, 23, 46, 65]) {
+      for (const wave of [4, 10, 23, 46, 65]) {
         w.startWave(wave);
         const label = `${biome}, seed ${seed}, wave ${wave}`;
         const sites = w.pickups.filter(({ cache }) => cache).map(({ x, y }) => ({ x, y, r: 0.35 }));
@@ -68,8 +60,8 @@ test("a wave waits for space and then places all its enemies at distinct arrival
   assert.equal(w.markers.length, 0);
 
   arena.obs = [{ t: "b", x: -8, y: -8, w: 1.2, h: 3 }];
-  arena.acid = [{ x: -8, y: 8, r: 0.3, grow: { to: 3.1 } }];
-  arena.portals = [{ ax: 8, ay: -9, bx: -9, by: 1, next: { ax: 11, ay: -5, bx: -12, by: 7 } }];
+  arena.acid = [{ x: -8, y: 8, r: 1.8 }];
+  arena.portals = [{ ax: 8, ay: -9, bx: -9, by: 1 }];
   assert.ok(w.queueEnemySpawn("kettleGuard", { elite: true, champion: true }));
   w.updateSpawns(0.5);
   assert.equal(w.planIdx, 1);
@@ -86,8 +78,7 @@ test("a wave waits for space and then places all its enemies at distinct arrival
 
 test("Star Heart's arrival clears the portal and keeps the boss facing the arena", () => {
   const w = world();
-  w.route = ["lanternYard", "mossBog", "snowRidge", "starHall"];
-  w.startWave(20);
+  w.startWave(RUN_WAVES);
   assert.equal(w.bossPending, "starHeart");
   w.waveT = 2;
   w.updateSpawns(0);
@@ -95,35 +86,4 @@ test("Star Heart's arrival clears the portal and keeps the boss facing the arena
   assert.equal(w.boss.type, "starHeart");
   checkPlacement(w.arena, [w.boss], "boss arrival");
   assert.ok(w.boss.y < w.player.y);
-});
-
-test("Lantern Festival rewards three traversable checkpoints once and rebuilds them on a wave resume", () => {
-  for (const seed of [1, 42, 731, 917, 65535]) {
-    const w = world(seed);
-    const wave = w.biomeEventWave(1);
-    w.startWave(wave);
-    const { lanterns } = w.bioEv;
-    assert.equal(lanterns.length, 3);
-    checkPlacement(w.arena, lanterns, "festival lantern");
-    w.player.hp = 5;
-    w.player.fireBurst = 0;
-    for (const { x, y } of lanterns) {
-      Object.assign(w.player, { x, y });
-      w.updateFeatures(1 / 60);
-      w.updateFeatures(1 / 60);
-    }
-    assert.equal(w.bioEv.lit, 3);
-    assert.equal(w.player.fireBurst, 90);
-    assert.equal(w.player.hp, 5 + Math.ceil(w.stats.maxHp * 0.25));
-    assert.deepEqual(
-      w.fx.filter((event) => event.label === "Lantern lit").map((event) => event.amount),
-      [8, 8, 8],
-    );
-    w.startWave(wave, 0, true);
-    assert.equal(w.bioEv.lit, 0);
-    assert.deepEqual(
-      w.bioEv.lanterns,
-      lanterns.map((lantern) => ({ ...lantern, lit: false })),
-    );
-  }
 });

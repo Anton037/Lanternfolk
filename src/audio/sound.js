@@ -29,8 +29,6 @@ import {
   stopTone,
   syncTone,
   syncAudio,
-  accent,
-  accentOf,
 } from "./beds.js";
 
 const SoundEngine = class {
@@ -654,14 +652,6 @@ const SoundEngine = class {
 
   syncAudio() {
     return syncAudio(this);
-  }
-
-  accent(name, now) {
-    return accent(this, name, now);
-  }
-
-  accentOf(name, now) {
-    return accentOf(this, name, now);
   }
 
   startScheduler() {

@@ -2,7 +2,6 @@
 import { biomeVariants, eliteAffixes, RL_ENEMY_TIPS, enemyDefs, bossDefs } from "../data/enemies.js";
 import { MUTATORS } from "../core/mutators.js";
 import { upgradesById } from "../data/upgrades.js";
-import { waveEvents } from "../core/waves.js";
 import { rlBiomeTitle } from "./ui.js";
 import { touchInput } from "./input.js";
 import { logError } from "../core/error-log.js";
@@ -40,8 +39,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
   }
 
   let cardWave = 0,
-    cardEvent = null,
-    // 3.3.0: an Endless mutator gained on a biome's first wave is announced after the card (and after its event)
+    // Endless mutator gained on a biome's first wave is announced after the title card
     cardMutator = null;
   /* the banner and the cue of an Endless mutator */
   const waveAnnouncements = [];
@@ -67,16 +65,11 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
       lowWard: !!lowWard,
     });
   }
-  /* 2.7.0: what the sound engine needs every frame of a running world: the artificer speed for movement
- foley (null: idle, e.g. between waves and while the boss card shows) and the biome event that is on
- for its ambience. The engine switches both off by itself when this stops (pause, menus). */
+  /* What the sound engine needs every frame of a running world: artificer speed for movement foley. */
   function rlAudioState(world) {
     const fight = world.state === "fight" && !game.intro,
       player = world.player;
-    sound.setState(
-      fight ? Math.min(1, Math.hypot(player.vx, player.vy) / Math.max(1, world.stats.speed)) : null,
-      fight ? world.event : null,
-    );
+    sound.setState(fight ? Math.min(1, Math.hypot(player.vx, player.vy) / Math.max(1, world.stats.speed)) : null, null);
     syncSoundMuffle();
   }
   function handleWorldEvents(world) {
@@ -114,20 +107,12 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
             if (newBiome) renderer.clearTransient();
             renderer.resetCamera();
           }
-          if (ev.event) {
-            let event = waveEvents[ev.event];
-            ui.banner(event.name, `Wave ${ev.n} \xB7 ${event.desc}`, "good", 2600);
-            // 2.7.0: on the first wave of a biome the banner (and its cue) comes after the title card, see below
-            if (!newBiome) {
-              sound.play("event", ev.event);
-            }
-          } else
-            ui.banner(
-              ev.boss ? "Boss" : `Wave ${ev.n}`,
-              ev.boss ? "Boss incoming" : newBiome ? rlBiomeTitle(biome) : world.endless ? "Endless" : "",
-              ev.boss ? "boss" : "",
-              ev.boss ? 3e3 : 2e3,
-            );
+          ui.banner(
+            ev.boss ? "Boss" : `Wave ${ev.n}`,
+            ev.boss ? "Boss incoming" : newBiome ? rlBiomeTitle(biome) : world.endless ? "Endless" : "",
+            ev.boss ? "boss" : "",
+            ev.boss ? 3e3 : 2e3,
+          );
           if (!ev.boss && world.arena.ice.length) {
             showTipOnce("ice", "Snow Ridge: the floor is icy and slippery \u2014 enemies slide on it too.");
           }
@@ -233,10 +218,6 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
         case "combo":
           ui.comboPop(ev.n, ev.bonus);
           break;
-        case "bountyPulse":
-          if (ev.amount > 0) ui.toast(`${ev.label || "Bonus"} · +${ev.amount} shards`, "good hint", 1800);
-          else if (ev.label) ui.toast(ev.label, "good hint", 1800);
-          break;
         case "pick":
           if (ev.evo) {
             ui.banner("Master Craft", upgradesById[ev.id].name, "good", 1800);
@@ -278,13 +259,12 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
       if (card) {
         ui.biomeCard(world.biomeFor(card.n), card.n);
         cardWave = card.n;
-        cardEvent = (card.event && waveEvents[card.event]) || null;
       }
       if (boss) {
         ui.bossCard(boss.id, world.biomeFor(world.wave));
       }
       // the biome card stays for the first BIOME_CARD_TIME s of its wave (game time), the boss card for the
-      // camera pan; then they fade. An event of the biome's first wave is announced after the card.
+      // camera pan; then they fade. An Endless mutator gained on a biome's first wave is announced after the card.
       const hold = ui.cardHold;
       if (
         hold &&
@@ -293,15 +273,10 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
           : world.wave !== cardWave || world.state !== "fight" || world.waveT >= BIOME_CARD_TIME)
       ) {
         ui.releaseTitleCard();
-        const ev = hold.kind === "biome" && world.wave === cardWave && world.state === "fight" && cardEvent;
         const wave = cardWave;
         const mut = hold.kind === "biome" && cardMutator && cardMutator.wave === world.wave ? cardMutator : null;
         if (hold.kind === "biome") cardMutator = null;
-        if (ev) waveAnnouncements.push({ world, wave, at: world.waveT + 0.45, event: ev });
-        if (mut) waveAnnouncements.push({ world, wave, at: world.waveT + (ev ? 3.1 : 0.45), mutator: mut });
-        if (hold.kind === "biome") {
-          cardEvent = null;
-        }
+        if (mut) waveAnnouncements.push({ world, wave, at: world.waveT + 0.45, mutator: mut });
       }
       while (waveAnnouncements.length) {
         const notice = waveAnnouncements[0];
@@ -312,11 +287,6 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
         if (game.paused || world.waveT < notice.at) break;
         waveAnnouncements.shift();
         if (notice.mutator) announceMutator(notice.mutator);
-        else {
-          const { event } = notice;
-          ui.banner(event.name, `Wave ${world.wave} · ${event.desc}`, "good", 2600);
-          sound.play("event", event.id);
-        }
       }
     } catch (err) {
       logError("titlecard", err);
@@ -428,7 +398,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
     RL_INTRO.queue.length = 0;
     RL_INTRO.last = 0;
     cardWave = heartbeatTimer = 0;
-    cardEvent = cardMutator = null;
+    cardMutator = null;
     waveAnnouncements.length = 0;
   }
   return {

@@ -18,9 +18,15 @@ const RL_THAW_PERIOD = 20;
 
 const RL_THAW_K = 0.4;
 
-const RL_THAW_AURORA = 1.35;
-
-const RL_RUSHERS = new Set(["firePot", "wildBoar", "blinkBlade", "bogHopper", "bombMaker"]);
+const RL_RUSHERS = new Set([
+  "firePot",
+  "wildBoar",
+  "blinkBlade",
+  "bogHopper",
+  "bombMaker",
+  "frostSkater",
+  "sandScarab",
+]);
 
 const SING_DAMAGE = 90;
 
@@ -34,9 +40,7 @@ export function idle(world, dt) {
   if (world.chronoT > 0) world.chronoT = Math.max(0, world.chronoT - dt);
   let player = world.player;
   if (player.slipT > 0) player.slipT = Math.max(0, player.slipT - dt);
-  if (player.gildT > 0) player.gildT = Math.max(0, player.gildT - dt);
   if (player.tributeT > 0) player.tributeT = Math.max(0, player.tributeT - dt);
-  if (player.leylineT > 0) player.leylineT = Math.max(0, player.leylineT - dt);
   if (player.chronoCd > 0) player.chronoCd = Math.max(0, player.chronoCd - dt);
   if (player.reactiveGrazeCd > 0) player.reactiveGrazeCd = Math.max(0, player.reactiveGrazeCd - dt);
   if (player.grazeT > 0) player.grazeT = Math.max(0, player.grazeT - dt);
@@ -72,8 +76,6 @@ export function updatePlayer(world, dt, input) {
     }
   }
   player.hurtT = Math.max(0, player.hurtT - dt);
-  if (player.hopT > 0) player.hopT = Math.max(0, player.hopT - dt);
-  if (player.gildT > 0) player.gildT = Math.max(0, player.gildT - dt);
   if (player.corrodeT > 0) player.corrodeT = Math.max(0, player.corrodeT - dt);
   if (player.dazeT > 0) player.dazeT = Math.max(0, player.dazeT - dt);
   if (player.singeT > 0) {
@@ -177,15 +179,12 @@ export function updatePlayer(world, dt, input) {
       player.slowT -= dt;
     }
     let baseGrip = onIce ? 2.4 : world.arena.biome.grip || 16;
-    if (onIce && world.event === "snowWind") baseGrip = Math.max(baseGrip, 18);
     if (!onIce && world.arena.biome.id === "snowRidge") {
-      const auroraBoost = world.bioEv && world.bioEv.id === "snowWind" ? RL_THAW_AURORA : 1;
-      baseGrip *= 1 + RL_THAW_K * auroraBoost * (0.5 - 0.5 * Math.cos((world.time / RL_THAW_PERIOD) * Math.PI * 2));
+      baseGrip *= 1 + RL_THAW_K * (0.5 - 0.5 * Math.cos((world.time / RL_THAW_PERIOD) * Math.PI * 2));
     }
-    const mudMul = player.hopT > 0 ? 1 : world.arena.biome.mud || 1;
-    const hopMul = (player.hopT > 0 ? 1.3 : 1) * (player.gildT > 0 ? 1.25 : 1) * (player.leylineT > 0 ? 1.25 : 1);
+    const mudMul = world.arena.biome.mud || 1;
     let grip = dampFactor(baseGrip, dt),
-      speed = stats.speed * (onIce ? 1.14 : 1) * mudMul * hopMul * (player.slowT > 0 ? 0.65 : 1);
+      speed = stats.speed * (onIce ? 1.14 : 1) * mudMul * (player.slowT > 0 ? 0.65 : 1);
     player.vx += (mx * speed - player.vx) * grip;
     player.vy += (my * speed - player.vy) * grip;
   }
@@ -228,12 +227,7 @@ export function updatePlayer(world, dt, input) {
   }
   player.firing = firing;
   player.manual = manual;
-  let rate =
-    stats.weapon.rate *
-    stats.rateMul *
-    (1 + (stats.killStreak ? 0.04 * player.rushN : 0)) *
-    (player.gildT > 0 ? 1.35 : 1) *
-    (player.starBoostT > 0 ? 1.4 : 1);
+  let rate = stats.weapon.rate * stats.rateMul * (1 + (stats.killStreak ? 0.04 * player.rushN : 0));
   player.fireT -= dt;
   if (firing && aim != null) {
     let shots = 0;
@@ -676,7 +670,7 @@ export function fireBurst(world) {
     world.emit("gravityBell", { x: player.x, y: player.y, tx: target.x, ty: target.y, dur: 0.14 });
   }
   // 3.15.0: with Event Collapse the blast comes after the pull (boss-cards.js)
-  const radius = stats.novaR * (world.event === "hotWind" ? 1.35 : 1);
+  const radius = stats.novaR;
   if (bossCardNova(world, radius)) return;
   novaBlast(world, radius);
 }

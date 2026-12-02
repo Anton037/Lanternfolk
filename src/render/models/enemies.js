@@ -36,6 +36,7 @@ import { ENEMY_MUZZLES } from "../../data/combat-effects.js";
 import { enemyDefs } from "../../data/enemies.js";
 
 export const RL_MESH_TYPES = [
+  "lanternMoth",
   "smallBug",
   "kettleGuard",
   "brassGuard",
@@ -61,6 +62,11 @@ export const RL_MESH_TYPES = [
   "burrowMole",
   "healingStone",
   "starSpider",
+  "frostSkater",
+  "cinderSlinger",
+  "sandScarab",
+  "sunLancer",
+  "astralOrb",
 ];
 
 const enemyGeoCache = new Map();
@@ -1271,6 +1277,163 @@ function buildEnemyParts(type, accent) {
             sz: 0.13,
             anim: [5, 1.04, 0, 2.8],
           });
+        }),
+      );
+      break;
+    case "lanternMoth":
+      // Lantern Yard brass-filigree moth with warm parchment wings & glowing amber lantern abdomen
+      body.push(
+        part(G_LANTERN, BRASS, { x: -0.28, y: 0.54, rx: Math.PI / 2, sx: 0.38, sy: 0.56, sz: 0.38 }),
+        part(G_TOR_SM, COPPER, { x: 0.14, y: 0.56, ry: Math.PI / 2, sx: 0.42, sy: 0.42, sz: 0.42 }),
+        part(G_DOME, BRONZE, { x: 0.32, y: 0.48, sx: 0.32, sy: 0.28, sz: 0.34 }),
+        part(G_OCT, PARCHMENT, {
+          x: -0.02,
+          y: 0.68,
+          z: -0.52,
+          ry: 0.46,
+          rx: -0.18,
+          sx: 0.78,
+          sy: 0.065,
+          sz: 0.52,
+          anim: [1, 0.64, -0.18, 0.0],
+        }),
+        part(G_OCT, PARCHMENT, {
+          x: -0.02,
+          y: 0.68,
+          z: 0.52,
+          ry: -0.46,
+          rx: 0.18,
+          sx: 0.78,
+          sy: 0.065,
+          sz: 0.52,
+          anim: [1, 0.64, 0.18, 0.0],
+        }),
+        part(G_OCT, BRASS, { x: -0.22, y: 0.58, z: -0.34, ry: 0.7, sx: 0.44, sy: 0.06, sz: 0.28 }),
+        part(G_OCT, BRASS, { x: -0.22, y: 0.58, z: 0.34, ry: -0.7, sx: 0.44, sy: 0.06, sz: 0.28 }),
+      );
+      glow.push(
+        part(G_OCT, 0xffffff, { x: -0.28, y: 0.54, sx: 0.26, sy: 0.26, sz: 0.26 }),
+        part(G_OCT, 0xffffff, { x: 0.44, y: 0.56, sx: 0.14, sy: 0.14, sz: 0.16 }),
+      );
+      break;
+    case "frostSkater":
+      // Snow Ridge crystalline blade-skater with twin glacier runners and sweeping ice cowl
+      body.push(
+        part(G_BEV, 0x3b6894, { x: 0, y: 0.12, z: -0.34, sx: 1.05, sy: 0.1, sz: 0.12 }),
+        part(G_BEV, 0x3b6894, { x: 0, y: 0.12, z: 0.34, sx: 1.05, sy: 0.1, sz: 0.12 }),
+        part(G_ROBE, NAVY_ROBE, { x: -0.04, y: 0.62, sx: 0.62, sy: 0.74, sz: 0.58, anim: [4, 0.58, 0, -0.7] }),
+        part(G_OCT, accent, { x: 0.12, y: 0.84, sx: 0.54, sy: 0.48, sz: 0.44 }),
+        part(G_HOOD, IVORY, { x: 0.18, y: 1.12, sx: 0.42, sy: 0.42, sz: 0.42 }),
+        part(G_CONE6, accent, { x: -0.38, y: 0.96, rz: 0.65, sx: 0.22, sy: 0.64, sz: 0.22 }),
+      );
+      glow.push(
+        part(G_OCT, 0xffffff, { x: 0.4, y: 1.04, sx: 0.16, sy: 0.16, sz: 0.2 }),
+        part(G_BEV, 0xffffff, { x: 0.12, y: 0.14, z: -0.34, sx: 0.72, sy: 0.06, sz: 0.06 }),
+        part(G_BEV, 0xffffff, { x: 0.12, y: 0.14, z: 0.34, sx: 0.72, sy: 0.06, sz: 0.06 }),
+      );
+      break;
+    case "cinderSlinger":
+      // Ember Hill soot-robed forge skirmisher with glowing brazier sling & copper collar
+      body.push(
+        part(G_ROBE, IRON, { x: 0, y: 0.52, sx: 0.68, sy: 0.88, sz: 0.68, anim: [4, 0.52, 0, -0.7] }),
+        part(G_TOR_SM, COPPER, { x: 0, y: 0.96, rx: Math.PI / 2, sx: 0.64, sy: 0.64, sz: 0.64 }),
+        part(G_HOOD, CHITIN_DARK, { x: 0.04, y: 1.24, sx: 0.48, sy: 0.5, sz: 0.48 }),
+        part(G_POT, BRONZE, { x: 0.48, y: 0.84, z: 0.34, sx: 0.34, sy: 0.34, sz: 0.34, anim: [3, 0.84, 0.25, 1.0] }),
+        part(G_CYL6, IRON, { x: 0.62, y: 0.86, z: 0.34, rz: Math.PI / 2, sx: 0.16, sy: 0.44, sz: 0.16 }),
+      );
+      glow.push(
+        part(G_OCT, 0xffffff, { x: 0.24, y: 1.18, sx: 0.16, sy: 0.14, sz: 0.24 }),
+        part(G_SPH, 0xffffff, { x: 0.78, y: 0.86, z: 0.34, sx: 0.22, sy: 0.22, sz: 0.22 }),
+      );
+      break;
+    case "sandScarab":
+      // Sun Dunes gilded sunglass scarab with faceted carapace, brass mandibles & skittering legs
+      body.push(
+        part(G_DOME, accent, { x: -0.06, y: 0.36, sx: 0.74, sy: 0.46, sz: 0.62, anim: [4, 0.36, 0, -0.8] }),
+        part(G_OCT, BRASS, { x: -0.14, y: 0.52, sx: 0.52, sy: 0.28, sz: 0.48 }),
+        part(G_DOME, BRONZE, { x: 0.42, y: 0.32, sx: 0.36, sy: 0.28, sz: 0.4 }),
+        part(G_CONE6, IVORY, { x: 0.64, y: 0.3, z: -0.18, rz: -Math.PI / 2 + 0.22, sx: 0.12, sy: 0.34, sz: 0.12 }),
+        part(G_CONE6, IVORY, { x: 0.64, y: 0.3, z: 0.18, rz: -Math.PI / 2 - 0.22, sx: 0.12, sy: 0.34, sz: 0.12 }),
+        ...Array.from({ length: 6 }, (_, i) => {
+          const side = i < 3 ? -1 : 1;
+          const idx = i % 3;
+          return part(G_CYL6, LEATHER, {
+            x: 0.22 - idx * 0.26,
+            y: 0.18,
+            z: side * 0.5,
+            rx: side * 0.55,
+            sx: 0.09,
+            sy: 0.36,
+            sz: 0.09,
+          });
+        }),
+      );
+      glow.push(
+        part(G_OCT, 0xffffff, { x: 0.48, y: 0.42, sx: 0.14, sy: 0.14, sz: 0.22 }),
+        part(G_OCT, 0xffffff, { x: -0.16, y: 0.66, sx: 0.2, sy: 0.12, sz: 0.2 }),
+      );
+      break;
+    case "sunLancer":
+      // Sun Dunes hovering sunglass prism-knight with twin golden mirror-lances
+      body.push(
+        part(G_ROBE, PARCHMENT, { x: 0, y: 0.62, sx: 0.58, sy: 0.86, sz: 0.58, anim: [4, 0.62, 0, -0.7] }),
+        part(G_OCT, BRASS, { x: 0, y: 1.06, sx: 0.54, sy: 0.44, sz: 0.62 }),
+        part(G_CONE6, accent, { x: 0.02, y: 1.44, sx: 0.38, sy: 0.46, sz: 0.38 }),
+        part(G_CONE6, BRASS, {
+          x: 0.58,
+          y: 0.92,
+          z: -0.42,
+          rz: -Math.PI / 2,
+          sx: 0.14,
+          sy: 0.84,
+          sz: 0.14,
+          anim: [3, 0.92, -0.42, 0.8],
+        }),
+        part(G_CONE6, BRASS, {
+          x: 0.58,
+          y: 0.92,
+          z: 0.42,
+          rz: -Math.PI / 2,
+          sx: 0.14,
+          sy: 0.84,
+          sz: 0.14,
+          anim: [3, 0.92, 0.42, -0.8],
+        }),
+      );
+      glow.push(
+        part(G_OCT, 0xffffff, { x: 0.26, y: 1.24, sx: 0.16, sy: 0.16, sz: 0.2 }),
+        part(G_OCT, 0xffffff, { x: 0.98, y: 0.92, z: -0.42, sx: 0.14, sy: 0.14, sz: 0.14 }),
+        part(G_OCT, 0xffffff, { x: 0.98, y: 0.92, z: 0.42, sx: 0.14, sy: 0.14, sz: 0.14 }),
+      );
+      break;
+    case "astralOrb":
+      // Star Hall floating astrolabe sphere encircled by counter-rotating starlight rings
+      body.push(
+        part(G_SPH, PLUM_ROBE, { x: 0, y: 1.08, sx: 0.62, sy: 0.62, sz: 0.62 }),
+        part(G_TOR, BRASS, { x: 0, y: 1.08, rx: 0.45, sx: 0.98, sy: 0.98, sz: 0.98, anim: [5, 1.08, 0, 2.4] }),
+        part(G_TOR, IVORY, {
+          x: 0,
+          y: 1.08,
+          rz: Math.PI / 2,
+          rx: -0.45,
+          sx: 0.86,
+          sy: 0.86,
+          sz: 0.86,
+          anim: [5, 1.08, 0, -3.1],
+        }),
+        part(G_CONE6, NAVY_ROBE, { x: 0, y: 0.44, rx: Math.PI, sx: 0.28, sy: 0.42, sz: 0.28 }),
+        part(G_CONE6, NAVY_ROBE, { x: 0, y: 1.72, sx: 0.28, sy: 0.42, sz: 0.28 }),
+      );
+      glow.push(
+        part(G_OCT, 0xffffff, { x: 0, y: 1.08, sx: 0.42, sy: 0.42, sz: 0.42 }),
+        part(G_TOR_SM, 0xffffff, {
+          x: 0,
+          y: 1.08,
+          rx: Math.PI / 2,
+          sx: 1.06,
+          sy: 1.06,
+          sz: 1.06,
+          anim: [5, 1.08, 0, 4.0],
         }),
       );
       break;

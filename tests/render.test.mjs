@@ -85,7 +85,7 @@ test("static batching preserves transformed bounds and moving/transparent meshes
   assert.ok(Math.hypot(before.max.x - after.max.x, before.max.y - after.max.y, before.max.z - after.max.z) < 1e-5);
 });
 
-test("all 25 enemy kits, 7 player weapon rigs and 6 bosses produce finite bounded geometry within mobile budgets", async () => {
+test("all 31 enemy kits, 7 player weapon rigs and 6 bosses produce finite bounded geometry within mobile budgets", async () => {
   const { enemyGeometry, buildPlayerModel, buildBossModel, RL_MESH_TYPES } = await import("../src/render/models.js");
   const { enemyDefs, bossDefs } = await import("../src/data/enemies.js");
   const { weaponDefs } = await import("../src/data/weapons.js");

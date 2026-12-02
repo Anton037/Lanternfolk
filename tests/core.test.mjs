@@ -53,12 +53,18 @@ test("same seed and inputs give the same state; run snapshots restore progress",
   assert.equal(resumed.shardFrac, 0.4);
 });
 
-test("every biome has a boss and the route reaches all six places", () => {
+test("every biome has a boss and the normal run visits all six places", () => {
   assert.equal(biomeList.length, 6);
   const w = new World({ seed: 42, weapon: "lanternGun", threat: 0, ws: {} });
   const reached = new Set();
-  for (let wave = 1; wave <= 30; wave++) reached.add(w.biomeFor(wave).id);
+  for (let wave = 1; wave <= 42; wave++) reached.add(w.biomeFor(wave).id);
   assert.deepEqual([...reached].sort(), biomeList.map((b) => b.id).sort());
+  assert.equal(w.biomeFor(1).id, "lanternYard");
+  assert.equal(w.biomeFor(7).id, "lanternYard");
+  assert.equal(w.bossFor(7), "bellKeeper");
+  assert.equal(w.biomeFor(36).id, "starHall");
+  assert.equal(w.biomeFor(42).id, "starHall");
+  assert.equal(w.bossFor(42), "starHeart");
   for (const b of biomeList) assert.ok(bossDefs[bossByBiome[b.id]], `${b.id}: boss`);
   assert.deepEqual(RL_BIOME_HAZARD, { snowRidge: "ice", starHall: "portals", mossBog: "acid", sunDunes: "devils" });
 });
@@ -97,7 +103,7 @@ test("saved choices preserve rerolls and banishes, including after another resum
 test("reroll keeps the last craft and its charge if there is nothing new to offer", () => {
   const initial = new World({ seed: 1, weapon: "lanternGun", threat: 0 });
   const snap = initial.snapshot();
-  snap.wave = 42;
+  snap.wave = 43;
   snap.endless = true;
   snap.up = Object.fromEntries(upgradeList.map(({ id, max }) => [id, max]));
   snap.up.hp--;
@@ -117,7 +123,7 @@ test("reroll keeps the last craft and its charge if there is nothing new to offe
   assert.equal(resumed.rerolls, 1);
   assert.deepEqual(resumed.offer, ["heal"]);
   assert.equal(resumed.choose("heal"), true);
-  assert.equal(resumed.wave, 43);
+  assert.equal(resumed.wave, 44);
 });
 
 test("an empty craft offer pays shards and reports only the HP it actually restores", () => {
@@ -169,25 +175,15 @@ test("damage events retain the target type for material-specific hit feedback", 
   assert.equal(w.fx.find((e) => e.k === "dmg")?.shield, true);
 });
 
-test("Gold Cart rewards and Star Paths shot boosts are deterministic and functional", () => {
+test("Star Hall portals boost warped player shots deterministically without wave events", () => {
   const random = Math.random;
   Math.random = () => {
     throw new Error("simulation touched Math.random");
   };
   try {
-    // 1. Gold Cart grants Gilded Haste on elite defeat
-    const wg = new World({ seed: 101, weapon: "lanternGun", threat: 0, ws: {} });
-    wg.event = "goldCart";
-    const elite = wg.spawnEnemy("kettleGuard", 3, 2, { elite: true });
-    wg.killEnemy(elite);
-    assert.ok(wg.player.gildT >= 3.0, "Gold Cart grants Gilded Haste on elite defeat");
-
-    // 2. Astral Convergence empowers shots warped through portals
     const wc = new World({ seed: 202, weapon: "lanternGun", threat: 0, ws: {} });
     wc.route = ["starHall"];
-    wc.startWave(17);
-    wc.event = "starPaths";
-    wc.startBiomeEvent("starPaths", 17);
+    wc.startWave(37);
     assert.ok(wc.arena.portals.length >= 1);
     const p = wc.arena.portals[0];
     wc.pb.push({
@@ -206,24 +202,13 @@ test("Gold Cart rewards and Star Paths shot boosts are deterministic and functio
       w: "lanternGun",
     });
     wc.updateFeatures(1 / 60);
-    assert.equal(wc.pb[0].dmg, 32, "Star Paths boosts portal-warped player shots by 60%");
+    assert.equal(wc.pb[0].dmg, 24, "Star Hall portals boost warped player shots by 20%");
   } finally {
     Math.random = random;
   }
 });
 
-test("bountyPulse amounts and Frost Prism splinter damage attribution stay accurate", async () => {
-  const wGild = new World({ seed: 503, weapon: "lanternGun", threat: 0, ws: {} });
-  wGild.event = "goldCart";
-  wGild.fx.length = 0;
-  const elite = wGild.spawnEnemy("kettleGuard", 2, 0, { elite: true });
-  wGild.killEnemy(elite);
-  const lanternGun = wGild.fx.find((e) => e.k === "bountyPulse");
-  assert.ok(
-    lanternGun && typeof lanternGun.amount === "number" && lanternGun.amount > 0,
-    "bountyPulse must carry numeric amount",
-  );
-
+test("Frost Prism splinter damage attribution stays accurate", async () => {
   // Frost Prism splinters credit 'shard', not Glasswyrm 'fang'
   const { updateBossCards } = await import("../src/core/boss-cards.js");
   const wShard = new World({ seed: 504, weapon: "lanternGun", threat: 0, ws: {} });
@@ -388,7 +373,7 @@ test("regression: shardfield splinters and fang lances pierce across kills", asy
 test("Boss Waves offer a guaranteed Relic as a bonus slot", () => {
   const w = new World({ seed: 706, weapon: "lanternGun", threat: 0, ws: {} });
   w.route = ["lanternYard"];
-  w.startWave(5);
+  w.startWave(7);
   w.offerBoss = true;
   w.beginChoice();
   assert.equal(w.offer.length, 4, "Boss Wave must grant 3 regular upgrades + 1 guaranteed bonus Relic slot");
@@ -396,7 +381,7 @@ test("Boss Waves offer a guaranteed Relic as a bonus slot", () => {
   // With Workshop Insight, Boss Wave grants 4 regular + 1 Relic = 5 cards
   const wInsight = new World({ seed: 706, weapon: "lanternGun", threat: 0, ws: { extraChoice: 1 } });
   wInsight.route = ["lanternYard"];
-  wInsight.startWave(5);
+  wInsight.startWave(7);
   wInsight.offerBoss = true;
   wInsight.beginChoice();
   assert.equal(wInsight.offer.length, 5, "Boss Wave with Insight must grant 4 regular + 1 bonus Relic = 5 cards");
@@ -501,7 +486,7 @@ test("Wave pacing shortens downtime and keeps uncollected clear rewards", async 
   const { planWave } = await import("../src/core/waves.js");
   const { makeRng } = await import("../src/core/util.js");
   const w = new World({ seed: 925, weapon: "lanternGun", threat: 0 });
-  const plan = planWave(makeRng(925), 12, w.tm, false);
+  const plan = planWave(makeRng(925), 20, w.tm, false, "lanternYard");
   assert.ok(plan.length > 1);
   assert.ok(plan.every((group) => group.gap < 2.55));
   w.state = "cleared";
@@ -525,15 +510,15 @@ test("A Masterwork favors the active arm and deweights a prior offer while respe
   assert.equal(roll(0.99, [], ["halo"]), "sunGun");
 });
 
-test("Endless burst cap eases in at wave 40, refills after its window and exempts Fire Burst", async () => {
+test("Endless burst cap eases in at wave 60, refills after its window and exempts Fire Burst", async () => {
   const { burstFraction, BURST_WINDOW } = await import("../src/core/difficulty.js");
-  assert.equal(burstFraction(39), 1);
-  assert.equal(burstFraction(40), 0.97);
-  assert.ok(burstFraction(100) > 0.6);
-  assert.equal(burstFraction(400), 0.28);
+  assert.equal(burstFraction(59), 1);
+  assert.equal(burstFraction(60), 0.97);
+  assert.ok(burstFraction(120) > 0.6);
+  assert.equal(burstFraction(420), 0.28);
   const w = new World({ seed: 926, weapon: "lanternGun", threat: 0 });
   w.endless = true;
-  w.startWave(40);
+  w.startWave(60);
   const e = w.spawnEnemy("kettleGuard", 4, 5, {});
   e.hp = e.maxHp = 100;
   w.hurtEnemy(e, 1000, 1, 0, 0, false);
@@ -552,7 +537,7 @@ test("Endless burst cap eases in at wave 40, refills after its window and exempt
 
 test("Anvil purchases persist with the route, cost, and cargo after a sanitized checkpoint", () => {
   const w = new World({ seed: 927, weapon: "lanternGun", threat: 0 });
-  w.startWave(5);
+  w.startWave(7);
   w.state = "choose";
   w.offer = ["rate"];
   w.shards = 52;
@@ -570,7 +555,7 @@ test("Anvil purchases persist with the route, cost, and cargo after a sanitized 
   assert.equal(restored.rerolls, rerolls + 1);
   assert.equal(restored.buyAnvil(2), false);
   assert.ok(restored.leaveAnvil());
-  assert.equal(restored.wave, 6);
+  assert.equal(restored.wave, 8);
   assert.equal(restored.state, "fight");
   assert.equal(restored.leaveAnvil(), false);
   assert.equal(restored.snapshot().anvil, undefined);

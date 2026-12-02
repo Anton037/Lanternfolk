@@ -4,24 +4,15 @@ import { upgradeList, upgradesById } from "../data/upgrades.js";
 import { weaponDefs } from "../data/weapons.js";
 import { threatMods, anvilGoods } from "../data/progression.js";
 import { BOSS_CARD_CHANCE, resetBossCards, bossCardOffer, updateBossCards } from "./boss-cards.js";
-import { planBiomeRoute, RL_BIOME_INFO, biomesById, biomeList } from "../data/biomes.js";
+import { planBiomeRoute, RL_BIOME_INFO, biomesById, biomeList, WAVES_PER_BIOME, RUN_WAVES } from "../data/biomes.js";
 import { computeStats } from "./stats.js";
-import {
-  set_RL_BIOME_MIX_CUR,
-  waveEvents,
-  planWave,
-  rlEnemyFrom,
-  RL_BIOME_EVENT,
-  EVENT_CHANCE,
-  rlBiomeStart,
-  rollUpgradeOffer,
-} from "./waves.js";
-import { buildLayout, Arena, SpatialHash, rlAddHazard250 } from "./arena.js";
+import { set_RL_BIOME_CUR, planWave, rlEnemyFrom, rlBiomeLocalWave, rollUpgradeOffer } from "./waves.js";
+import { buildLayout, Arena, SpatialHash } from "./arena.js";
 import { rlMutatorsFor } from "./mutators.js";
 import { endlessHpBoost } from "./difficulty.js";
 import { rlCacheShards } from "./world-rules.js";
 import { enemyDefs, bossByBiome, bossOrder } from "../data/enemies.js";
-import { updateCaravan, starfallHarvest, updateFeatures, updateHazards, startBiomeEvent } from "./world-hazards.js";
+import { updateFeatures, updateHazards } from "./world-hazards.js";
 import { updateBoss, updateEnemy } from "./boss-ai.js";
 import {
   variantTick,
@@ -249,14 +240,10 @@ const World = class {
       mossHelpers: [],
       stride: 0,
       air: false,
-      hopT: 0,
-      gildT: 0,
-      starBoostT: 0,
       chronoCd: 0,
       reactiveGrazeCd: 0,
       kilnAcc: 0,
       tributeT: 0,
-      leylineT: 0,
       echoQueue: [],
       bossHits: 0,
     };
@@ -300,7 +287,6 @@ const World = class {
   // `fireBurst`: the saved charge of a resumed run (null for a new wave); `resumed`: the wave is rebuilt
   // from a snapshot of its start, so it gets the same caches and bonus group as the first time
   startWave(wave, fireBurst, resumed = false, settled = false) {
-    this.bioEv = null;
     // 2.5.0 B: a fresh run (not a resumed one: that passes its saved Nova charge) gets its Starter
     // Kit before the first wave is set up, so shield or HP upgrades from the kit count from the start
     const kit = (this.ws.starterKit || 0) | 0;
@@ -317,15 +303,12 @@ const World = class {
     this.barrierT = 0;
     this.barrierOwnShield = false;
     this.barrierShieldT = 0;
-    // 2.4.0: the biome's enemy mix weights the spawn plan (planWave reads it while the wave is set up)
-    set_RL_BIOME_MIX_CUR(RL_BIOME_INFO[this.biomeFor(wave).id]?.mix || null);
+    const biome = this.biomeFor(wave);
+    set_RL_BIOME_CUR(biome.id);
     try {
       this.wave = wave;
       this.rng = makeRng(hashString(this.seed + ":" + wave));
-      let biome = this.biomeFor(wave),
-        // 3.30.0: built ahead while the upgrade choice was open (prefetchLayout), else now.
-        // 5.1.1: the prefetch carries the Arena and SpatialHash built from this exact layout.
-        ahead = this.nextLayout && this.nextLayout.wave === wave ? this.nextLayout : null,
+      let ahead = this.nextLayout && this.nextLayout.wave === wave ? this.nextLayout : null,
         layout = ahead ? ahead.layout : buildLayout(biome, this.seed, wave, wave === 1 || !!this.bossFor(wave));
       this.nextLayout = null;
       this.arena = ahead ? ahead.arena : new Arena(biome, layout);
@@ -360,9 +343,6 @@ const World = class {
       player.gadgetT = 0;
       this.singularities = [];
       player.shieldT = 0;
-      player.hopT = 0;
-      player.gildT = 0;
-      player.starBoostT = 0;
       player.devilT = 0;
       player.chronoCd = 0;
       player.reactiveGrazeCd = 0;
@@ -374,21 +354,19 @@ const World = class {
       this.impactAt = -Infinity;
       player.kilnAcc = 0;
       player.tributeT = 0;
-      player.leylineT = 0;
       player.echoQueue = [];
       player.bossHits = 0;
-      this.caravan = null;
-      this.caravanTryAt = 2;
       let novaFloor = 25 * (this.ws.fireBurst || 0);
       player.fireBurst = fireBurst ?? Math.max(player.fireBurst, novaFloor);
       this.waveT = 0;
       this.waveDmg = 0;
-      // 3.3.0: the Endless mutators of this wave (see mutators.js)
+      // Endless mutators (see mutators.js)
       const mutators = rlMutatorsFor(this.seed, wave);
       this.mods = mutators.mods;
-      this.hpMul = (1 + 0.085 * (wave - 1) + 0.0058 * (wave - 1) * (wave - 1)) * this.tm.hp * endlessHpBoost(wave);
-      this.dmgMul = (1 + 0.035 * (wave - 1)) * this.tm.dmg;
-      this.shotMul = 1;
+      const scaled = (Math.max(1, wave) - 1) * 0.56;
+      this.hpMul = (1 + 0.085 * scaled + 0.0058 * scaled * scaled) * this.tm.hp * endlessHpBoost(wave);
+      this.dmgMul = (1 + 0.022 * (wave - 1)) * this.tm.dmg;
+      this.shotMul = 1 + 0.14 * (this.mods.barrage || 0);
       this.stragglerT = 0;
       let boss = this.bossFor(wave);
       const director = this.arena?.director,
@@ -396,39 +374,19 @@ const World = class {
       this.waveMode = mode;
       this.waveIntensity = director?.intensity || 0;
       if (settled) {
-        this.event = this.eventFor(wave);
         this.plan = [];
         this.planIdx = this.planTotal = 0;
         this.bossPending = this.championPending = null;
         return;
       }
-      // Sand Winds Endless Omen: spawns wandering sunlit dust devils scaled by omen level on non-boss waves
-      if (this.mods.barrage && !boss && this.arena) {
-        if (!this.arena.devils) this.arena.devils = [];
-        const devilRng = makeRng(hashString(this.seed + ":mirage-omen:" + wave));
-        for (let d = 0; d < this.mods.barrage; d++) {
-          rlAddHazard250(this.arena, "devils", devilRng, this.arena.obs, this.arena.W, this.arena.H, {
-            avoid: [{ x: player.x, y: player.y, r: 4 }],
-            cap: 9,
-            tries: 40,
-          });
-        }
-      }
-      this.event = this.eventFor(wave);
-      const eventDef = this.event && waveEvents[this.event];
-      if (!boss && eventDef?.biome === biome.id) this.startBiomeEvent(this.event, wave);
-      this.rainT = 1.5;
       this.champion = null;
       let champRng = makeRng(hashString(this.seed + ":champ:" + wave));
       this.championPending =
-        !boss && !this.event && wave >= 3 && (wave - 1) % 5 >= 2 && champRng.chance(0.4)
+        !boss && wave >= 4 && rlBiomeLocalWave(wave) >= 4 && champRng.chance(0.4)
           ? this.championType(biome.id, wave, champRng)
           : null;
-      this.plan =
-        boss === "sandDragon"
-          ? []
-          : planWave(this.rng, wave, this.tm, !!boss, this.event ? waveEvents[this.event].plan : {});
-      if (wave > 1 && wave <= 26 && wave % 5 === 1) {
+      this.plan = boss === "sandDragon" ? [] : planWave(this.rng, wave, this.tm, !!boss, biome.id);
+      if (wave > 1 && wave <= RUN_WAVES && rlBiomeLocalWave(wave) === 1) {
         const local = RL_BIOME_INFO[biome.id]?.introEnemies;
         const opener = this.plan[0]?.members;
         if (local && opener?.length && !opener.some((member) => local.includes(member.type))) {
@@ -447,7 +405,7 @@ const World = class {
       this.bossPending = boss;
       this.state = "fight";
       this.stateT = 0;
-      this.emit("wave", { n: wave, boss: boss, biome: biome.id, event: this.event });
+      this.emit("wave", { n: wave, boss: boss, biome: biome.id });
       if (mutators.gained && !resumed)
         this.emit("mutator", { id: mutators.gained, level: this.mods[mutators.gained], x: player.x, y: player.y });
       const fresh = fireBurst == null || resumed;
@@ -493,83 +451,36 @@ const World = class {
           this.pickups.push(pickup);
           reserved.push({ ...spot, r: 0.8 });
         }
-        const bonusPool =
-          {
-            barricade: ["wildBoar", "ironGolem"],
-            crossfire: ["crystalTower", "watchTower", "dartSprite"],
-            "cache-run": ["supplyKite", "mossHealer", "healingStone"],
-            riftwalk: ["starGhost", "blinkBlade", "starSpider"],
-            gauntlet: ["supplyKite", "bogHopper", "burrowMole"],
-            shatter: ["starGhost", "sporePod", "burrowMole"],
-            deadzone: ["bombMaker", "ironGolem", "healingStone"],
-            minefield: ["bombMaker", "dartSprite"],
-            zigzag: ["starSpider", "blinkBlade"],
-            salvage: ["supplyKite", "healingStone"],
-            turbulence: ["crystalTower", "dartSprite", "starSpider"],
-            fortress: ["burrowMole", "shieldGuard", "healingStone"],
-          }[mode] || [];
-        const avail = bonusPool.filter((id) => enemyDefs[id] && rlEnemyFrom(id, biome.id, wave) <= wave);
+        // Director bonus reinforcements draw strictly from the current biome's unlocked enemies.
+        const biomeRoster = RL_BIOME_INFO[biome.id]?.enemies || [];
+        const avail = biomeRoster.filter(
+          (id) => enemyDefs[id] && rlEnemyFrom(id, biome.id, wave) <= wave && (enemyDefs[id].localFrom || 1) >= 2,
+        );
         if (wave >= 12 && avail.length) {
           const members = [{ type: cacheRng.pick(avail), elite: false }];
-          if (wave >= 24 && cacheRng.chance(0.45)) members.push({ type: cacheRng.pick(avail), elite: false });
+          if (wave >= 28 && cacheRng.chance(0.45)) members.push({ type: cacheRng.pick(avail), elite: false });
           this.plan.push({ gap: 2.35, members });
           this.planTotal += members.length;
         }
       }
     } finally {
-      set_RL_BIOME_MIX_CUR(null);
+      set_RL_BIOME_CUR(null);
     }
     if (given && given.length) {
       this.emit("kit", { ids: given });
     }
   }
   championType(biome, wave, rng) {
-    // 2.4.0: the pack biomes are gone; the five biomes also draw champions from the later enemies
-    // Lantern Yard has its own clockwork garrison pool for Endless returns
-    const special = {
-      lanternYard: ["brassGuard", "firePot", "ironGolem", "longshot", "crystalTower"],
-      snowRidge: ["shieldGuard", "brassGuard", "crystalTower", "watchTower"],
-      starHall: ["blinkBlade", "ironGolem", "starGhost", "starSpider"],
-      mossBog: ["sporePod", "ironGolem", "bombMaker", "supplyKite"],
-      // 3.49.0: the Caldera's champions: the burning dead the Tyrant calls up
-      emberHill: ["brassGuard", "ironGolem", "firePot", "bombMaker", "wildBoar"],
-      sunDunes: ["brassGuard", "wildBoar", "burrowMole", "bellCannon", "longshot", "ironGolem"],
-    }[biome];
-    if (special) {
-      const valid = special.filter((id) => enemyDefs[id] && enemyDefs[id].from <= wave);
-      if (valid.length) return rng.pick(valid);
-    }
-    let pool = (
-      {
-        lanternYard: ["kettleGuard", "brassGuard"],
-        snowRidge: ["shieldGuard", "brassGuard"],
-        starHall: ["blinkBlade", "ironGolem"],
-        mossBog: ["sporePod", "ironGolem"],
-        emberHill: ["kettleGuard", "brassGuard"],
-        sunDunes: ["brassGuard", "wildBoar"],
-      }[biome] || ["kettleGuard"]
-    ).filter((type) => enemyDefs[type].from <= wave);
-    return pool.length ? rng.pick(pool) : "kettleGuard";
+    // Champions always come strictly from the active biome's exclusive roster.
+    const roster = RL_BIOME_INFO[biome]?.enemies || RL_BIOME_INFO.lanternYard.enemies;
+    const unlocked = roster.filter((id) => enemyDefs[id] && rlEnemyFrom(id, biome, wave) <= wave);
+    const pool = unlocked.length ? unlocked : roster.filter((id) => enemyDefs[id]);
+    const preferred = pool.filter((id) => enemyDefs[id].cost >= 3);
+    const choices = preferred.length ? preferred : pool;
+    return choices.length ? rng.pick(choices) : roster[0];
   }
-  eventFor(wave) {
-    // 2.5.0 C: a hazard biome's visit gets its biome event, and no other event right next to it
-    const eventWave = this.biomeEventWave(wave);
-    if (eventWave && eventWave === wave) return RL_BIOME_EVENT[this.biomeFor(wave).id];
-    if (eventWave && Math.abs(eventWave - wave) === 1) return null;
-    let eligible = (waveNo) => waveNo >= 3 && !this.bossFor(waveNo) && (waveNo - 1) % 5 !== 0,
-      eventRng = (waveNo) => makeRng(hashString(this.seed + ":event:" + waveNo));
-    if (
-      !eligible(wave) ||
-      eventRng(wave).next() >= EVENT_CHANCE ||
-      (eligible(wave - 1) && eventRng(wave - 1).next() < EVENT_CHANCE)
-    )
-      return null;
-    let rng = eventRng(wave);
-    rng.next();
-    return ["goldCart", "starfall"][Math.floor(rng.next() * 2)];
-  }
-  /* 3.22.0: what the next wave brings (a look ahead for the upgrade choice; it changes nothing): the biome and whether
-       it is a new one, the boss, the wave event, the mutator that joins in Endless */
+  /* What the next wave brings (a look ahead for the upgrade choice; it changes nothing): the biome and whether
+     it is a new one, the boss, and the Endless mutator if one joins. */
   previewWave(n) {
     const biome = this.biomeFor(n),
       boss = this.bossFor(n),
@@ -579,34 +490,25 @@ const World = class {
       biome: biome.id,
       newBiome: n > 1 && this.biomeFor(n - 1).id !== biome.id,
       boss: boss || null,
-      event: boss ? null : this.eventFor(n),
       mutator: mutators.gained || null,
     };
   }
   biomeFor(wave) {
-    const cycle = Math.floor((Math.max(1, wave) - 1) / 5);
+    const cycle = Math.floor((Math.max(1, wave) - 1) / WAVES_PER_BIOME);
     return biomesById[this.route[cycle % this.route.length]] || biomeList[0];
   }
   bossFor(wave) {
-    if (wave % 5 !== 0) return null;
+    if (wave % WAVES_PER_BIOME !== 0) return null;
     const byBiome = bossByBiome[this.biomeFor(wave).id];
     if (byBiome) return byBiome;
-    return bossOrder[(wave / 5 - 1) % bossOrder.length];
+    return bossOrder[(wave / WAVES_PER_BIOME - 1) % bossOrder.length];
   }
-  // 2.5.0 C: the wave of the current biome visit that gets its biome event (0: none)
-  biomeEventWave(wave) {
-    const id = RL_BIOME_EVENT[this.biomeFor(wave).id];
-    if (!id) return 0;
-    const start = rlBiomeStart(wave),
-      eventWave = start + 1 + Math.floor(makeRng(hashString(this.seed + ":biome-event:" + start)).next() * 3);
-    return this.bossFor(eventWave) ? 0 : eventWave;
-  }
-  // 2.5.0 C: the wave from which an enemy type can spawn in this run's biome at `wave`
+  // The wave from which an enemy type can spawn in this run's biome at `wave`
   enemyFrom(type, wave) {
     return rlEnemyFrom(type, this.biomeFor(wave).id, wave);
   }
   isFinalWave() {
-    return !this.endless && this.wave >= 20;
+    return !this.endless && this.wave >= RUN_WAVES;
   }
   snapshot() {
     let snap = {
@@ -889,9 +791,7 @@ const World = class {
         if (player.grazeT > 0) player.grazeT = Math.max(0, player.grazeT - dt);
         if (player.reactiveGrazeCd > 0) player.reactiveGrazeCd = Math.max(0, player.reactiveGrazeCd - dt);
         if (player.tributeT > 0) player.tributeT = Math.max(0, player.tributeT - dt);
-        if (player.leylineT > 0) player.leylineT = Math.max(0, player.leylineT - dt);
         if (player.slipT > 0) player.slipT = Math.max(0, player.slipT - dt);
-        if (player.starBoostT > 0) player.starBoostT = Math.max(0, player.starBoostT - dt);
         if (this.comboT > 0) {
           this.comboT -= dt;
           if (this.comboT <= 0) {
@@ -923,7 +823,6 @@ const World = class {
         this.hash.build(this.enemies);
         if (this.state === "fight") {
           this.updateSpawns(dt);
-          updateCaravan(this, dt);
         }
         this.arena.flow.update(this.player.x, this.player.y);
         let slowDt = dt * slow;
@@ -966,9 +865,6 @@ const World = class {
         this.updatePickups(dt);
         this.updateMarkers(dt);
         this.updateFeatures(dt);
-        if (this.event === "starfall" && this.state === "fight") {
-          this.starfallHarvest(dt);
-        }
         this.sweep();
         this.checkWaveEnd();
       }
@@ -981,9 +877,6 @@ const World = class {
     return variantTick(this, enemy, dt);
   }
 
-  starfallHarvest(dt) {
-    starfallHarvest(this, dt);
-  }
   updateFeatures(dt) {
     updateFeatures(this, dt);
   }
@@ -1330,9 +1223,6 @@ const World = class {
         this.beginChoice();
       }
     }
-  }
-  startBiomeEvent(id, wave) {
-    startBiomeEvent(this, id, wave);
   }
 };
 

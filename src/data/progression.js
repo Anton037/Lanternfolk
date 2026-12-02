@@ -1,6 +1,6 @@
 // Home Workshop crafts, Normal Achievements, and Trial levels.
 
-import { biomeList } from "./biomes.js";
+import { biomeList, WAVES_PER_BIOME, RUN_WAVES } from "./biomes.js";
 import { weaponOrder } from "./weapons.js";
 
 const threatMods = (threat) => ({
@@ -209,7 +209,7 @@ const milestones = [
   {
     id: "clear",
     name: "Run Complete",
-    desc: "Clear all 20 waves",
+    desc: `Clear all ${RUN_WAVES} waves`,
     reward: 400,
     test: (save) => save.stats.clears > 0,
   },
@@ -384,9 +384,9 @@ const milestones = [
   {
     id: "allbiomes",
     name: "All Six Areas",
-    desc: "Reach wave 26 \u2014 visit all six areas in one run",
+    desc: `Reach wave ${WAVES_PER_BIOME * (biomeList.length - 1) + 1} \u2014 visit all six areas in one run`,
     reward: 1100,
-    test: (save) => save.stats.bestWave >= 5 * (biomeList.length - 1) + 1,
+    test: (save) => save.stats.bestWave >= WAVES_PER_BIOME * (biomeList.length - 1) + 1,
   },
   {
     id: "weaponClear10",

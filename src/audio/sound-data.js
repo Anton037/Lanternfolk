@@ -20,6 +20,7 @@ export const RL_BIOME_SPARK = {
    clockwork kettle-kin (dClockwork) and arcane constructs (dConstruct) stand apart from armour, flesh,
    electric drones and ghosts. Bosses and champions keep "bigkill". */
 export const RL_DEATH_FAMILY = {
+  lanternMoth: "dClockwork",
   smallBug: "dPop",
   littlePod: "dPop",
   sporePod: "dSquelch",
@@ -45,6 +46,11 @@ export const RL_DEATH_FAMILY = {
   mineCart: "dClockwork",
   longshot: "dClang",
   healingStone: "dConstruct",
+  frostSkater: "dConstruct",
+  cinderSlinger: "dClang",
+  sandScarab: "dPop",
+  sunLancer: "dConstruct",
+  astralOrb: "dGhost",
 };
 
 /* wind-up voices of the "charge" event (enemy types and the bosses that charge) */
@@ -60,7 +66,13 @@ export const RL_CHARGE_VOICE = {
 };
 
 /* the "edash" event: the lunge itself */
-export const RL_DASH_VOICE = { wildBoar: "ram", blinkBlade: "ram", burrowMole: "ramDrill", starGhost: "blink" };
+export const RL_DASH_VOICE = {
+  wildBoar: "ram",
+  blinkBlade: "ram",
+  burrowMole: "ramDrill",
+  starGhost: "blink",
+  frostSkater: "ram",
+};
 
 /* boss attack telegraphs (event "bossAtk"); null: another event of the same attack already sounds
    (charge, beamWarn, blinkWarn, lob, thud) */
@@ -209,53 +221,6 @@ export const ROOM_TONE_LEVEL = {
   starHall: 0.024,
   emberHill: 0.026,
   sunDunes: 0.024,
-};
-
-/* 3.43.0: the event beds gather and pass instead of snapping on and off - a soundscape builds over about
-   three seconds and dies away over about four, while the room tone stays underneath. */
-export const EVENT_AMBIENCE = {
-  snowWind: {
-    level: 0.036,
-    attack: 1.1,
-    release: 1.2,
-    bed: [1120, 2.8, 0.14, 330, 0.62],
-    accent: [880, 1320, 1.15, "celesta", 0.024],
-  },
-  fireflies: {
-    level: 0.034,
-    attack: 0.8,
-    release: 0.7,
-    bed: [460, 2.4, 0.28, 174, 0.58],
-    accent: [349, 523, 0.48, "kalimba", 0.022],
-  },
-  festival: {
-    level: 0.032,
-    attack: 0.6,
-    release: 0.6,
-    bed: [360, 2, 0.12, 196, 0.68],
-    accent: [294, 440, 0.78, "harp", 0.03],
-  },
-  starPaths: {
-    level: 0.032,
-    attack: 1.1,
-    release: 1,
-    bed: [880, 3.8, 0.22, 220, 0.69],
-    accent: [330, 494, 0.92, "celesta", 0.024],
-  },
-  hotWind: {
-    level: 0.038,
-    attack: 0.9,
-    release: 0.9,
-    bed: [640, 1.7, 0.18, 98, 0.56],
-    accent: [196, 294, 0.72, "brass", 0.028],
-  },
-  sandstorm: {
-    level: 0.031,
-    attack: 1.1,
-    release: 1,
-    bed: [545, 1.4, 0.24, 132, 0.72],
-    accent: [392, 330, 0.96, "harp", 0.018],
-  },
 };
 
 export const ROOM_TONE_RECIPES = {

@@ -10,7 +10,6 @@ import { rlSoundCatalog } from "./support/offline-audio.mjs";
 import { SOURCE_CLIPS } from "../src/audio/source-bank.js";
 import { setState } from "../src/audio/beds.js";
 import { consume } from "../src/audio/event-router.js";
-const { waveEvents } = await import("../src/core/waves.js");
 
 test("chip damage and revivals have distinct voices, with one Fire Burst on a revive", () => {
   const voices = [];
@@ -34,25 +33,14 @@ test("the audio verification catalog gives each sound a unique name", () => {
   const names = rlSoundCatalog().map(({ name }) => name);
   assert.ok(names.length > 0);
   assert.equal(new Set(names).size, names.length);
-  assert.deepEqual(
-    names.filter((name) => name.startsWith("event:")).sort(),
-    Object.keys(waveEvents)
-      .map((id) => "event:" + id)
-      .sort(),
-  );
+  assert.equal(names.filter((name) => name.startsWith("event:")).length, 0);
 });
 
-test("live biome wave events select their ambient beds and restart the accent clock on transitions", () => {
+test("setState keeps ambient event bed cleared while tracking movement state", () => {
   const engine = { ctx: { currentTime: 10 }, beds: {}, _syncMuffle() {} };
-  for (const { id, biome } of Object.values(waveEvents)) {
-    if (!biome) continue;
-    setState(engine, 0, id);
-    assert.equal(engine.amb, id);
-    assert.equal(engine.accentT, engine.ctx.currentTime + 1.2);
-    engine.ctx.currentTime++;
-    setState(engine, 0, id);
-    assert.equal(engine.accentT, engine.ctx.currentTime + 0.2);
-  }
+  setState(engine, 0.5, null);
+  assert.equal(engine.amb, null);
+  assert.equal(engine.speed, 0.5);
   setState(engine, null, null);
   assert.equal(engine.amb, null);
 });

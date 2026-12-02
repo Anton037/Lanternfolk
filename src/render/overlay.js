@@ -74,6 +74,11 @@ const healthBarTypes = {
     burrowMole: 1,
     healingStone: 1,
     starSpider: 1,
+    frostSkater: 1,
+    cinderSlinger: 1,
+    sandScarab: 1,
+    sunLancer: 1,
+    astralOrb: 1,
   },
   bossAttackNames = {
     charge: "BELL CHARGE",
@@ -256,7 +261,7 @@ const healthBarTypes = {
         if (world.enemies.length <= 6 || (world.state === "fight" && world.stragglerT > 3)) return true;
         for (let i = 0; i < world.enemies.length; i++) {
           const e = world.enemies[i];
-          if (e.boss || e.caravan || e.st === 1) return true;
+          if (e.boss || e.st === 1) return true;
           if ((e.elite || healthBarTypes[e.type]) && (e.hp < e.maxHp || (e.shieldMax > 0 && e.shield < e.shieldMax))) {
             return true;
           }
@@ -363,12 +368,12 @@ const healthBarTypes = {
       for (let enemy of world.enemies) {
         if (
           enemy.boss ||
-          (!enemy.caravan && enemy.hp >= enemy.maxHp && !(enemy.shieldMax > 0 && enemy.shield < enemy.shieldMax)) ||
-          !(enemy.elite || enemy.caravan || healthBarTypes[enemy.type]) ||
+          (enemy.hp >= enemy.maxHp && !(enemy.shieldMax > 0 && enemy.shield < enemy.shieldMax)) ||
+          !(enemy.elite || healthBarTypes[enemy.type]) ||
           !renderer.project(enemy.x, 1.2 + enemy.r * 1.4, enemy.y, pos).vis
         )
           continue;
-        let width = (enemy.caravan ? 32 : 24) + enemy.r * 16,
+        let width = 24 + enemy.r * 16,
           hpFrac = clamp(enemy.maxHp > 0 ? enemy.hp / enemy.maxHp : 0, 0, 1),
           x0 = pos.x - width / 2;
         // Smooth hit-drain catchup bar (kept in WeakMap so simulation entities remain pure)
@@ -382,7 +387,7 @@ const healthBarTypes = {
           ctx.fillStyle = "rgba(255,236,192,0.88)";
           fillPill(ctx, x0, pos.y, Math.max(4, width * prev), 4.5);
         }
-        ctx.fillStyle = enemy.caravan ? "#ffd85a" : enemy.elite ? "#ffd26e" : "#e86458";
+        ctx.fillStyle = enemy.elite ? "#ffd26e" : "#e86458";
         fillPill(ctx, x0, pos.y, Math.max(4, width * hpFrac), 4.5);
         if (enemy.shieldMax > 0 && enemy.shield > 0) {
           ctx.fillStyle = "rgba(14,10,22,0.84)";
@@ -555,26 +560,21 @@ const healthBarTypes = {
             enemy.type === "bombMaker" ||
             enemy.type === "burrowMole" ||
             enemy.type === "crystalTower" ||
-            enemy.type === "starSpider");
+            enemy.type === "starSpider" ||
+            enemy.type === "astralOrb");
         if (
-          (!enemy.boss &&
-            !enemy.caravan &&
-            !fewEnemies &&
-            !windingUp &&
-            !(world.state === "fight" && world.stragglerT > 3)) ||
+          (!enemy.boss && !fewEnemies && !windingUp && !(world.state === "fight" && world.stragglerT > 3)) ||
           pointInView(renderer, enemy.x, 0.6, enemy.y, pos, this.w, this.h) ||
           !placeMarker(pos, cx, cy, left, right, top, bottom)
         )
           continue;
         const color = windingUp
           ? "#e85448"
-          : enemy.caravan
-            ? "#ffd85a"
-            : enemy.boss
-              ? cssColor(bossDefs[enemy.type].color)
-              : enemy.elite
-                ? "#ffc84a"
-                : cssColor(enemyDefs[enemy.type].color);
+          : enemy.boss
+            ? cssColor(bossDefs[enemy.type].color)
+            : enemy.elite
+              ? "#ffc84a"
+              : cssColor(enemyDefs[enemy.type].color);
         ctx.save();
         ctx.translate(pos.x, pos.y);
         ctx.rotate(pos.angle);
@@ -584,7 +584,7 @@ const healthBarTypes = {
         ctx.lineJoin = "round";
         ctx.globalAlpha = windingUp ? (Math.floor(this.time * 10) % 2 ? 1 : 0.48) : 0.92;
         ctx.beginPath();
-        let scale = enemy.boss ? 1.5 : enemy.caravan ? 1.25 : 1;
+        let scale = enemy.boss ? 1.5 : 1;
         ctx.moveTo(10 * scale, 0);
         ctx.lineTo(-6 * scale, -7 * scale);
         ctx.lineTo(-3 * scale, 0);

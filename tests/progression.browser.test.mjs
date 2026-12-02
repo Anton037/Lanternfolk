@@ -76,7 +76,7 @@ test("entering Endless writes the exact reward checkpoint before the next frame"
   await press("#playBtn");
   await page.evaluate(() => {
     const { world } = window.__riftTest.game;
-    world.startWave(20);
+    world.startWave(42);
     world.state = "cleared";
     world.stateT = 3;
     world.shards = 40;
@@ -259,7 +259,7 @@ test("a short phone shows each first craft effect without scrolling", { timeout 
   });
   const effects = page.locator("#cards .craft-effect");
   await effects.first().waitFor();
-  await page.getByText("Lantern Festival", { exact: true }).waitFor();
+  assert.equal(await effects.count(), 3);
   await page.evaluate(() => document.fonts.ready);
   const clipped = await effects.evaluateAll((elements) => {
     const cards = document.getElementById("cards");
@@ -282,7 +282,7 @@ test("a short phone can browse, reroll and resume a five-card boss offer", { tim
   await page.evaluate(() => {
     const w = window.__riftTest.game.world;
     w.seed = 706;
-    w.startWave(5);
+    w.startWave(7);
     w.state = "cleared";
     w.stateT = 2.8;
     w.offerBoss = true;
@@ -577,7 +577,7 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
   await page.evaluate(() => {
     const { game, ui } = window.__riftTest;
     const w = game.world;
-    w.startWave(5);
+    w.startWave(7);
     w.state = "cleared";
     w.stateT = 1.3;
     w.shards = 55;
@@ -602,7 +602,7 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
   await page.locator("#anvil").waitFor({ state: "visible" });
   assert.equal(await page.locator("#anvilOffers [data-anvil]").count(), 3);
   await press('#anvilOffers [data-anvil="0"]');
-  assert.equal(await page.locator("#anvilShards").textContent(), "38");
+  assert.equal(await page.locator("#anvilShards").textContent(), "36");
   assert.match(await page.locator("#anvilHpNum").textContent(), /^89\/110$/);
   assert.ok(await page.locator('#anvilOffers [data-anvil="0"]').isDisabled());
   await press("#anvilPauseBtn");
@@ -614,7 +614,7 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
   assert.equal(await page.locator("#continueNote").isVisible(), false);
   await press("#continueBtn");
   await page.locator("#anvil").waitFor({ state: "visible" });
-  assert.equal(await page.locator("#anvilShards").textContent(), "38");
+  assert.equal(await page.locator("#anvilShards").textContent(), "36");
   assert.ok(await page.locator('#anvilOffers [data-anvil="0"]').isDisabled());
   // A compatibility click can be retargeted to the Forge after the old duplicate-click window.
   const reroll = page.locator('#anvilOffers [data-anvil="2"]');
@@ -631,16 +631,16 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
       }),
     );
   });
-  assert.equal(await page.locator("#anvilShards").textContent(), "38");
+  assert.equal(await page.locator("#anvilShards").textContent(), "36");
   assert.equal(await reroll.isEnabled(), true);
   await reroll.tap();
-  assert.equal(await page.locator("#anvilShards").textContent(), "17");
+  assert.equal(await page.locator("#anvilShards").textContent(), "13");
   assert.equal(await reroll.isDisabled(), true);
   await page.setViewportSize({ width: 720, height: 320 });
   await page.waitForFunction(() => window.innerHeight === 320);
   const continueBox = await page.locator("#anvilContinueBtn").boundingBox();
   assert.ok(continueBox.y >= 0 && continueBox.y + continueBox.height <= 320);
   await press("#anvilContinueBtn");
-  await page.waitForFunction(() => window.__riftTest.game.world?.wave === 6);
+  await page.waitForFunction(() => window.__riftTest.game.world?.wave === 8);
   assert.deepEqual(errors, []);
 });

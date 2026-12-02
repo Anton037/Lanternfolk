@@ -7,6 +7,7 @@ import { bossOrder } from "../data/enemies.js";
 import { runContentIds, saveContentIds, weaponId, workshopId } from "../data/content-ids.js";
 import { weaponDefs } from "../data/weapons.js";
 import { anvilGoods, milestones, workshopModules } from "../data/progression.js";
+import { RUN_WAVES } from "../data/biomes.js";
 import { LEGACY_WEAPONS, LEGACY_MODULES, legacyWeapon, legacyUpgrade } from "./save-compat.js";
 import { upgradeList, upgradesById } from "../data/upgrades.js";
 import { BOSS_CARD_CHANCE } from "./boss-cards.js";
@@ -121,7 +122,7 @@ function rlRecordRun(data, world, payout, win, abandoned) {
     t: Date.now(),
     weapon: world.weapon,
     threat: world.threat,
-    wave: win && !world.endless ? 20 : world.wave,
+    wave: win && !world.endless ? RUN_WAVES : world.wave,
     outcome: win ? "win" : abandoned ? "quit" : "dead",
     endless: !!world.endless,
     time: Math.round(world.time),

@@ -2,6 +2,7 @@
 // the run; the order is shuffled deterministically per seed.
 
 import { makeRng, hashString } from "./util.js";
+import { RUN_WAVES } from "../data/biomes.js";
 
 const MUTATORS = {
     fireBurstFoes: {
@@ -25,13 +26,13 @@ const MUTATORS = {
       color: "#d9a75a",
     },
     barrage: {
-      name: "Sand Winds",
-      desc: "Wandering sunglass whirlwinds roam the arena and bend nearby shots",
+      name: "Swift Volleys",
+      desc: "Enemy shots fly faster across the arena",
       color: "#e5b878",
     },
   },
   MUTATOR_IDS = Object.keys(MUTATORS),
-  MUTATOR_FROM = 21,
+  MUTATOR_FROM = RUN_WAVES + 1,
   MUTATOR_EVERY = 10,
   MUTATOR_MAX_LEVEL = 3;
 
