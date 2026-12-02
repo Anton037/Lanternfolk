@@ -1,4 +1,4 @@
-// Fixed-seed visual matrix: every biome, regular encounter and boss, on a tablet or landscape phone.
+// Fixed-seed visual matrix: every biome, regular encounter and boss, on desktop, tablet or landscape phone.
 import { chromium } from "playwright";
 import fs from "node:fs";
 import assert from "node:assert/strict";
@@ -7,11 +7,18 @@ import { RL_BIOME_INFO, RUN_WAVES, WAVES_PER_BIOME } from "../../src/data/biomes
 
 const url = process.argv[2] || "http://localhost:8124/index.html";
 const tag = process.argv[3] || "current";
-const mobile = ["land", "phone"].includes(process.argv[4]);
+const desktop = process.argv[4] === "desktop";
+const phone = ["land", "phone"].includes(process.argv[4]);
+const deviceScaleFactor = +(process.argv[8] ?? 1);
+assert.ok(Number.isFinite(deviceScaleFactor) && deviceScaleFactor >= 1, "Invalid device scale factor");
 const requestedBiome = process.argv[5] && process.argv[5] !== "all" ? process.argv[5] : null;
 const frameRate = +(process.argv[6] || 60);
 assert.ok([30, 60, 120].includes(frameRate), `Unknown frame rate: ${frameRate}`);
-if (process.argv[7]) assert.ok(["map", "overview", "boss"].includes(process.argv[7]), "Unknown visual review mode");
+if (process.argv[7])
+  assert.ok(
+    ["map", "overview", "boss", "overdrive", "encounter"].includes(process.argv[7]),
+    "Unknown visual review mode",
+  );
 const mapReview = ["map", "overview"].includes(process.argv[7]);
 const mapPositions = {
   centre: [0, 0],
@@ -28,18 +35,22 @@ const scenes = mapReview
   ? process.argv[7] === "overview"
     ? ["centre"]
     : Object.keys(mapPositions)
-  : process.argv[7] === "boss"
-    ? ["boss"]
+  : process.argv[7]
+    ? [process.argv[7]]
     : ["encounter", "boss", "warnings", "telegraphs"];
-const out = `verification-output/${tag}-${mobile ? "land" : "tablet"}-${frameRate}fps`;
+const out = `verification-output/${tag}-${desktop ? "desktop" : phone ? "land" : "tablet"}-${frameRate}fps`;
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch(launchOptions());
 try {
   const page = await browser.newPage({
-    viewport: mobile ? { width: 844, height: 390 } : { width: 1024, height: 768 },
-    isMobile: true,
-    hasTouch: true,
-    deviceScaleFactor: 1,
+    viewport: desktop
+      ? { width: 1280, height: 800 }
+      : phone
+        ? { width: 844, height: 390 }
+        : { width: 1024, height: 768 },
+    isMobile: !desktop,
+    hasTouch: !desktop,
+    deviceScaleFactor,
   });
   page.setDefaultTimeout(120000);
   const errors = [];
@@ -72,7 +83,7 @@ try {
   for (const id of ids) {
     const roster = RL_BIOME_INFO[id]?.enemies || [];
     for (const scene of scenes) {
-      const boss = scene === "boss";
+      const boss = scene === "boss" || scene === "overdrive";
       const row = await page.evaluate(
         ({ id, boss, scene, frameRate, position, roster, wavesPerBiome, runWaves }) => {
           const T = window.__riftTest;
@@ -90,7 +101,6 @@ try {
             w = g.world,
             r = T.renderer;
           g.paused = true;
-          w.route = T.biomeList.map((b) => b.id);
           const n = w.route.indexOf(id) * wavesPerBiome + (boss ? wavesPerBiome : 2);
           w.endless = n > runWaves;
           w.startWave(n);
@@ -106,6 +116,11 @@ try {
             w.boss.x = 0;
             w.boss.y = -1.5;
             w.boss.spawnT = 0;
+            if (scene === "overdrive") {
+              w.boss.phaseN = 2;
+              w.boss.enraged = true;
+              w.boss.hp = Math.floor(w.boss.maxHp * 0.4);
+            }
           }
           if (!boss)
             roster.forEach((t, i) => {
@@ -214,6 +229,12 @@ try {
             triangles: r.renderer.info.render.triangles,
             particles: r.P.n,
             bossMeshes,
+            deviceDpr: window.devicePixelRatio,
+            renderDpr: r.dpr,
+            sceneSize: [r.engine.rtWidth, r.engine.rtHeight],
+            canvasSize: [r.canvas.width, r.canvas.height],
+            msaaSamples: r.engine.msaaTarget?.samples ?? 0,
+            glError: r.engine.gl.getError(),
           };
         },
         {
@@ -231,8 +252,9 @@ try {
       assert.equal(row.actual, id);
       assert.equal(row.atlasReady, true);
       assert.equal(row.shadows, true);
+      assert.equal(row.glError, 0, `${id}/${scene}: WebGL error`);
       if (boss) assert.ok(row.bossType, `${id}: missing boss`);
-      if (mobile && boss) {
+      if (phone && boss) {
         const placement = await page.evaluate(() => {
           const bar = document.getElementById("bossBar").getBoundingClientRect();
           return { top: bar.top, bottom: bar.bottom, width: bar.width, w: innerWidth, h: innerHeight };

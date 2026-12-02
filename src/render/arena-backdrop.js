@@ -9,10 +9,10 @@ import { TAU } from "../core/util.js";
 
 const SKY_GRADIENTS = {
   lanternYard: {
-    horizon: 0x3f4e5e,
-    mid: 0x1e2c3e,
-    zenith: 0x0b1322,
-    cloud: 0x5c6878,
+    horizon: 0x99717d,
+    mid: 0x51415f,
+    zenith: 0x252238,
+    cloud: 0xa5848b,
     discColor: 0xfbe0a8,
     discAz: -2.18,
     discEl: 19.5,

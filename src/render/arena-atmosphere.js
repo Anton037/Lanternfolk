@@ -3,7 +3,6 @@ import { Geometry, mergeGeometries } from "../engine/geometry.js";
 import { emissiveMaterial, hexColor } from "./materials.js";
 import { octahedron, RL_BIOME_TINT } from "./arena-kit.js";
 import { biomeAtmosphere, atmosphereDensity } from "../data/atmosphere.js";
-import { FINISH } from "./palette.js";
 
 export function createAurora(W, H) {
   const group = new Node();
@@ -91,18 +90,10 @@ export function rlAmbient(renderer, dt, world, opts = {}) {
     const z = Math.max(-H - 10, Math.min(H + 8, cz + (Math.random() * 2 - 1) * 16));
     switch (biome.id) {
       case "lanternYard":
-        if (Math.random() < 0.72) {
-          renderer.emit(x, 4 + Math.random() * 4, z, -1.2, -10, 0.8, 0.55, 0.14, hexColor(0x88dce8), {
-            ambient: true,
-            spark: true,
-            drag: 0,
-          });
-        } else {
-          renderer.emit(x, 0.4 + Math.random() * 2.2, z, 0.2, 0.4, 0.1, 2.2, 0.18, hexColor(FINISH.brass), {
-            ambient: true,
-            drag: 1,
-          });
-        }
+        renderer.emit(x, 0.6 + Math.random() * 2.8, z, 0.34, 0.24, 0.12, 2.4, 0.11, hexColor(0xe4c49e), {
+          ambient: true,
+          drag: 0.65,
+        });
         break;
       case "snowRidge":
         renderer.emit(

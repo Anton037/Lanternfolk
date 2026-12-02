@@ -156,7 +156,7 @@ def main():
         bank.extend(pcm)
         bank.extend([0] * round(RATE * GAP_S))
 
-    # Spatial flowing river loop (Lantern Yard canal edges & Moss Bog marsh water)
+    # Spatial flowing water loop for Moss Bog
     rfname, rskip, rdur, rrms, raf = RIVER_SPEC
     rsamples = load_mono(src_dir / rfname, raf)
     rpcm, rpad = make_seamless_loop(rsamples, rskip, rdur, rrms)

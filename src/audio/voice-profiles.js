@@ -812,6 +812,47 @@ const P = {
   frog: { dur: 0.46, model: "frog", body: 330, gain: 0.17, gate: 0 },
   galleryChime: { dur: 0.88, model: "ceramic", body: 430, gain: 0.15, gate: 0 },
   kilnResonance: { dur: 1.19, model: "ceramic", body: 126, gain: 0.24, gate: 0 },
+  castingBell: {
+    dur: 1.75,
+    sample: "plate",
+    body: 142,
+    modal: "brass",
+    air: 0.03,
+    grain: 0.04,
+    gain: 0.32,
+    gate: 0,
+    place: true,
+  },
+  tuningBell: {
+    dur: 1.1,
+    sample: "metal",
+    body: 475,
+    modal: "brass",
+    air: 0.035,
+    grain: 0.04,
+    gain: 0.22,
+    gate: 0,
+    place: true,
+  },
+  kilnDraft: {
+    dur: 1.3,
+    model: "air",
+    body: 130,
+    gain: 0.24,
+    gate: 0,
+    place: true,
+  },
+  moldTap: {
+    dur: 0.36,
+    sample: "heavy",
+    body: 254,
+    modal: "wood",
+    air: 0.03,
+    grain: 0.055,
+    gain: 0.25,
+    gate: 0,
+    place: true,
+  },
   stoneEcho: { dur: 0.67, model: "ceramic", body: 209, gain: 0.18, gate: 0 },
   buzz: { dur: 0.65, model: "buzz", body: 60, gain: 0.14, gate: 0 },
   heavyHit: {
@@ -1044,7 +1085,10 @@ export function physicalProfile(id, arg, place = false) {
     return out;
   }
   if (place) {
-    family = P[id]?.model === "ceramic" ? id : (PLACE_FAMILIES.find(([names]) => names.test(id))?.[1] ?? "room");
+    family =
+      P[id]?.place || P[id]?.model === "ceramic"
+        ? id
+        : (PLACE_FAMILIES.find(([names]) => names.test(id))?.[1] ?? "room");
   } else if (!P[id]) {
     if (/^bw|warn|wind|\block\b|servo|fuse|bWind|bOverdrive|^beam(?:Small)?$/i.test(id)) family = "warning";
     else if (/boom|nova$|slam|thud|quake|collapse|bigkill|die|bRain/i.test(id)) family = "boom";
@@ -1242,6 +1286,10 @@ export function physicalProfile(id, arg, place = false) {
       p.sample = "cinder";
       p.body = 146;
       p.lowpass = 2400;
+    } else if (ground === "terracotta") {
+      p.sample = "stone";
+      p.body = 229;
+      p.lowpass = 3400;
     } else if (/flagstone/.test(ground)) {
       p.sample = "slate";
       p.body = 168;

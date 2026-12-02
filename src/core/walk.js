@@ -10,7 +10,7 @@ const STEP_LEN = 1,
 
 // the ground under the drone: the sheets of ice and the pools of acid of the arena, else the floor of the biome
 const FLOOR = {
-  lanternYard: "flagstone",
+  lanternYard: "terracotta",
   snowRidge: "frost",
   mossBog: "mud",
   starHall: "glass",

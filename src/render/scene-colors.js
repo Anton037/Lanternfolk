@@ -10,7 +10,7 @@ export const warnColor = hexColor(FINISH.vermilion);
 export const healColor = hexColor(0x5effa8);
 
 export const BIOME_WAKE_VFX = {
-  lanternYard: { color: hexColor(0x98c4dc), up: 1.1, life: 0.3, size: 0.14, grav: 4.5, spark: false, ring: true },
+  lanternYard: { color: hexColor(0xc89171), up: 0.86, life: 0.31, size: 0.15, grav: 4.1, spark: false, ring: false },
   snowRidge: { color: hexColor(0xe6f9ff), up: 1.45, life: 0.38, size: 0.16, grav: 2.4, spark: true, ring: false },
   mossBog: { color: hexColor(0x7effbe), up: 1.15, life: 0.48, size: 0.17, grav: -0.6, spark: false, ring: true },
   starHall: { color: hexColor(0xffe094), up: 1.5, life: 0.36, size: 0.15, grav: -0.4, spark: true, ring: false },

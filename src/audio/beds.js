@@ -173,11 +173,9 @@ export function stopMusicBed(engine, fade = 0.8) {
   } catch {}
 }
 
-/* Dynamic proximity-reactive spatial ambience loop (Lantern Yard canal river at edges, Sun Dunes wind near
-   Dust Devils, Ember Hill forge fire near molten perimeter/lava, Snow Ridge alpine wind near cliffs/ice,
-   Moss Bog marsh water near pools/edges, Star Hall resonance near warp portals/void). Silent when far away. */
+/* Proximity-reactive biome loops for wind, fire, marsh water and rift resonance. */
 function spatialClipFor(biome) {
-  if (biome === "lanternYard" || biome === "mossBog") return getRiverClip();
+  if (biome === "mossBog") return getRiverClip();
   return getAmbienceClip(biome);
 }
 

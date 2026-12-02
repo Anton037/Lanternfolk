@@ -7,12 +7,9 @@ import {
   sculptedRock,
   sculptedCrystal,
   octahedron,
-  icosahedron,
 } from "../../engine/geometry.js";
 import {
   part,
-  G_ROBE,
-  G_POT,
   G_DOME,
   IVORY,
   G_BEV,
@@ -23,6 +20,8 @@ import {
   G_CYL8,
   G_SPH,
   G_BELL,
+  G_CAST_BELL,
+  G_BOX,
   IRON,
   G_CYL6,
   G_OCT,
@@ -76,25 +75,56 @@ export function buildBossModel(type, accentHex = 0xff6644) {
   group.add(phase2);
 
   if (type === "bellKeeper") {
-    // LANTERN YARD — Lantern-Shrine Ironclad Bellkeeper (articulated walking legs + bell-mortar arms + overdrive lantern halo)
-    const hull = mergeGeometries([
-      part(G_ROBE, 0x223444, { y: 0.62, sx: 2.04, sy: 1.0, sz: 2.32 }),
-      part(G_POT, 0x355064, { x: 0.08, y: 1.32, sx: 2.26, sy: 1.46, sz: 2.76 }),
-      part(G_DOME, IVORY, { x: 0.94, y: 1.56, rz: -0.2, sx: 0.66, sy: 0.98, sz: 1.52 }),
-      part(G_BEV, BRASS, { x: 1.2, y: 2.05, sx: 0.24, sy: 1.0, sz: 0.26 }),
-      part(G_TOR_SM, BRASS, { x: 0.08, y: 1.32, rx: Math.PI / 2, sx: 2.28, sy: 2.68, sz: 2.28 }),
-      // Pagoda-eaved shoulder lantern bastions
-      part(G_DOME, 0x243b4c, { y: 2.28, z: -1.62, rx: 0.22, sx: 1.54, sy: 0.86, sz: 1.04 }),
-      part(G_DOME, 0x243b4c, { y: 2.28, z: 1.62, rx: -0.22, sx: 1.54, sy: 0.86, sz: 1.04 }),
-      part(G_CONE6, BRASS, { y: 3.14, z: -1.62, sx: 1.16, sy: 0.46, sz: 1.16 }),
-      part(G_CONE6, BRASS, { y: 3.14, z: 1.62, sx: 1.16, sy: 0.46, sz: 1.16 }),
-      // Crested sentinel porcelain helm + bronze brow ridge + brass pagoda finial
-      part(G_DOME, IVORY, { x: 0.24, y: 2.66, sx: 1.1, sy: 0.8, sz: 1.14 }),
-      part(G_BEV, BRONZE, { x: 0.68, y: 3.04, sx: 0.28, sy: 0.1, sz: 0.78 }),
-      part(G_CONE6, 0x1e3242, { x: 0.22, y: 3.5, sx: 0.88, sy: 0.44, sz: 0.88 }),
-      part(G_CONE6, BRASS, { x: 0.22, y: 3.88, sx: 0.24, sy: 0.48, sz: 0.24 }),
-    ]);
-    group.add(new MeshNode(hull, bodyMat));
+    // A mobile casting frame with a bell that swings as the Keeper tolls.
+    const hull = [
+      part(G_BEV, IRON, { y: 0.7, sx: 1.65, sy: 0.44, sz: 2.82 }),
+      part(G_BEV, BRONZE, { x: -0.27, y: 3.61, sx: 1.14, sy: 0.35, sz: 3.26 }),
+      part(G_BEV, COPPER, { x: -0.27, y: 3.81, sx: 0.92, sy: 0.14, sz: 3.04 }),
+      part(G_BEV, IVORY, { x: 0.23, y: 3.59, sx: 0.33, sy: 0.38, sz: 1.12 }),
+      part(G_DOME, IRON, { x: -0.26, y: 3.79, sx: 0.84, sy: 0.42, sz: 0.85 }),
+    ];
+    for (const side of [-1, 1]) {
+      hull.push(
+        part(G_BEV, BRONZE, {
+          x: -0.52,
+          y: 2.21,
+          z: side * 1.33,
+          rz: 0.18,
+          rx: side * 0.09,
+          sx: 0.46,
+          sy: 2.8,
+          sz: 0.35,
+        }),
+        part(G_BOX, COPPER, { x: -0.72, y: 1.15, z: side * 1.48, sx: 0.59, sy: 0.48, sz: 0.49 }),
+        part(G_CYL6, BRASS, { x: 0.19, y: 3.61, z: side * 1.24, rz: Math.PI / 2, sx: 0.23, sy: 0.1, sz: 0.23 }),
+      );
+    }
+    group.add(new MeshNode(mergeGeometries(hull), bodyMat));
+
+    const casting = new Node();
+    casting.position.set(0, 3.38, 0);
+    casting.add(
+      new MeshNode(
+        mergeGeometries([
+          part(G_CAST_BELL, 0xb38957, { y: -2.02, sx: 1.98, sy: 2.15, sz: 2.08 }),
+          part(G_TOR_SM, COPPER, { y: -1.96, rx: Math.PI / 2, sx: 2.29, sy: 2.4, sz: 0.66 }),
+          part(G_CYL6, IRON, { y: -1.63, sx: 0.16, sy: 1.03, sz: 0.16 }),
+          part(G_OCT, BRONZE, { y: -2.21, sx: 0.42, sy: 0.42, sz: 0.42 }),
+        ]),
+        bodyMat,
+      ),
+    );
+    casting.add(
+      new MeshNode(
+        mergeGeometries([
+          part(G_OCT, 0xffffff, { x: 0.94, y: -1.53, sx: 0.28, sy: 0.49, sz: 0.46 }),
+          part(G_OCT, 0xffffff, { y: -2.22, sx: 0.38, sy: 0.24, sz: 0.35 }),
+        ]),
+        glowMat,
+      ),
+    );
+    group.add(casting);
+    pose.casting = casting;
 
     const makeBellLeg = (side) => {
       const leg = new Node();
@@ -140,42 +170,34 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     pose.armL = makeArm(-1);
     pose.armR = makeArm(1);
 
-    const glowGeo = mergeGeometries([
-      part(G_BEV, 0xffffff, { x: 0.68, y: 2.91, sx: 0.22, sy: 0.16, sz: 0.68 }),
-      part(G_OCT, 0xffffff, { x: 1.3, y: 1.96, sx: 0.52, sy: 0.74, sz: 0.78 }),
-      part(G_LANTERN, 0xffffff, { y: 2.74, z: -1.62, sx: 0.56, sy: 0.38, sz: 0.56 }),
-      part(G_LANTERN, 0xffffff, { y: 2.74, z: 1.62, sx: 0.56, sy: 0.38, sz: 0.56 }),
-    ]);
-    group.add(new MeshNode(glowGeo, glowMat));
-
-    const halo = addMesh(group, torus(1.52, 0.08, 6, 20), glowMat, { x: -0.72, y: 3.05, ry: Math.PI / 2 });
-    const brassHalo = addMesh(
-      group,
-      torus(1.9, 0.07, 5, 20),
-      worldMaterial({ color: BRASS, surface: "metal", transparent: false, opacity: 1 }),
-      { x: -0.82, y: 3.05, ry: Math.PI / 2 },
+    group.add(
+      new MeshNode(
+        mergeGeometries([
+          part(G_BEV, 0xffffff, { x: 0.43, y: 3.63, sx: 0.15, sy: 0.115, sz: 0.7 }),
+          part(G_LANTERN, 0xffffff, { x: -0.57, y: 3.84, sx: 0.32, sy: 0.38, sz: 0.32 }),
+        ]),
+        glowMat,
+      ),
     );
-    mats.push(brassHalo.material);
-    fadeMats.push(brassHalo.material);
-    spin.push({ m: halo, ax: "x", v: 1.45 }, { m: brassHalo, ax: "x", v: -0.85 });
 
-    // Phase 2 Overdrive: Unfurling sunburst lantern spires & outer storm ring
-    const p2Parts = [part(torus(2.35, 0.065, 5, 22), 0xffffff, { x: -0.9, y: 3.05, ry: Math.PI / 2 })];
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU;
-      p2Parts.push(
-        part(G_CONE6, 0xffffff, {
-          x: -0.9,
-          y: 3.05 + Math.cos(a) * 2.55,
-          z: Math.sin(a) * 2.55,
-          rx: a,
-          sx: 0.2,
-          sy: 0.54,
-          sz: 0.2,
-        }),
-      );
-    }
-    phase2.add(new MeshNode(mergeGeometries(p2Parts), overdriveMat));
+    // The carillon lights its five bells in overdrive.
+    phase2.position.set(-0.74, 3.42, 0);
+    phase2.add(
+      new MeshNode(
+        mergeGeometries(
+          [-2, -1, 0, 1, 2].map((i) =>
+            part(G_CAST_BELL, 0xffffff, {
+              y: 0.32 + Math.abs(i) * 0.21,
+              z: i * 0.48,
+              sx: 0.29,
+              sy: 0.78 - Math.abs(i) * 0.14,
+              sz: 0.32,
+            }),
+          ),
+        ),
+        overdriveMat,
+      ),
+    );
   } else if (type === "mossQueen") {
     // MOSS BOG — Velvet Toadstool Brood-Empress (articulated 6 skittering legs + throbbing brood sac + sculpted crown)
     const capSpots = [
@@ -191,9 +213,10 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       part(G_DOME, 0x2d5e48, { x: 0.96, y: 0.94, sx: 1.56, sy: 1.08, sz: 1.66 }),
       part(G_CONE6, BRASS, { x: 1.56, y: 1.96, z: -0.44, rz: -0.62, sx: 0.14, sy: 0.72, sz: 0.14 }),
       part(G_CONE6, BRASS, { x: 1.56, y: 1.96, z: 0.44, rz: -0.62, sx: 0.14, sy: 0.72, sz: 0.14 }),
-      part(sculptedCap(2.04, 1.16, 313), 0x4a906d, { x: -0.22, y: 1.76 }),
-      part(sculptedCap(0.64, 0.48, 325), 0x589770, { x: -1.5, y: 1.96, z: -1.16 }),
-      part(sculptedCap(0.76, 0.5, 331), 0x326e5a, { x: -1.28, y: 1.96, z: 1.26 }),
+      part(sculptedCap(2.02, 0.42, 319), 0xd59870, { x: -0.31, y: 1.7, sx: 1.09, sz: 0.89 }),
+      part(sculptedCap(2.04, 1.16, 313), 0x65976b, { x: -0.29, y: 1.84, sx: 1.1, sz: 0.94 }),
+      part(sculptedCap(0.71, 0.55, 325), 0xba9477, { x: -1.59, y: 2.11, z: -1.18 }),
+      part(sculptedCap(0.76, 0.5, 331), 0xc89268, { x: -1.43, y: 2.04, z: 1.31 }),
       ...capSpots.map(([x, z, y, w], i) =>
         part(G_DOME, i % 2 ? 0x9ab886 : 0xc3ca91, { x, y, z, sx: w, sy: 0.12, sz: w * 0.86 }),
       ),
@@ -232,7 +255,19 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         leg.position.set(lx, 0.96, s * 1.06);
         leg.add(
           new MeshNode(
-            part(G_BUG, 0x477664, { y: -0.96, z: s * 0.42, rx: s * 0.56, sx: 0.36, sy: 1.38, sz: 0.36 }),
+            mergeGeometries([
+              part(G_OCT, 0x527e62, { y: -0.12, z: s * 0.52, rx: s * 1.17, sx: 0.43, sy: 1.45, sz: 0.42 }),
+              part(G_CONE6, 0x2d594d, {
+                x: 0.1,
+                y: -0.5,
+                z: s * 0.86,
+                rx: -s * 0.4,
+                rz: Math.PI - 0.2,
+                sx: 0.38,
+                sy: 1.2,
+                sz: 0.34,
+              }),
+            ]),
             bodyMat,
           ),
         );
@@ -310,23 +345,27 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     group.add(crown);
     spin.push({ m: crown, ax: "y", v: 1.45 });
 
-    // Phase 2 Overdrive: Luminous bioluminescent spore-halo & unfurled petal filaments
-    const p2Queen = [part(torus(2.25, 0.06, 5, 22), 0xffffff, { x: -0.22, y: 2.95, rx: Math.PI / 2 })];
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU;
-      p2Queen.push(
-        part(G_OCT, 0xffffff, {
-          x: -0.22 + Math.cos(a) * 1.95,
-          y: 2.95,
-          z: Math.sin(a) * 1.95,
-          ry: -a,
-          sx: 0.36,
-          sy: 0.16,
-          sz: 0.24,
-        }),
-      );
-    }
-    phase2.add(new MeshNode(mergeGeometries(p2Queen), overdriveMat));
+    // Spore fronds open over the back like gills.
+    phase2.position.set(-0.75, 2.04, 0);
+    phase2.add(
+      new MeshNode(
+        mergeGeometries(
+          [-2, -1, 0, 1, 2].map((i) =>
+            part(G_OCT, 0xffffff, {
+              x: -0.97 + Math.abs(i) * 0.13,
+              y: 0.7,
+              z: i * 0.83,
+              rx: i * 0.46,
+              rz: 0.75,
+              sx: 0.2,
+              sy: 1.6 - Math.abs(i) * 0.19,
+              sz: 0.4,
+            }),
+          ),
+        ),
+        overdriveMat,
+      ),
+    );
   } else if (type === "iceCrystal") {
     // Glacial spires suspend a crystal above an engraved, silver-blue plinth.
     const silver = 0xa2c2d0;
@@ -340,9 +379,9 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     const coreCrystal = mergeGeometries([
       part(G_CYL6, 0x315675, { y: 0.58, sx: 2.17, sy: 0.55, sz: 2.17 }),
       part(G_CYL6, silver, { y: 0.91, sx: 1.97, sy: 0.19, sz: 1.97 }),
-      part(sculptedCrystal(1.84, 3.75, 1.84, 411), 0x4399c6, { y: 0.86, rz: -0.1 }),
+      part(sculptedCrystal(1.68, 3.94, 1.66, 411), 0x256b9d, { x: -0.14, y: 0.92, rz: -0.19 }),
       part(sculptedCrystal(1.16, 2.82, 1.16, 417), 0x1e5c92, { x: -0.47, y: 0.86, z: 0.42, rx: 0.1, rz: 0.15 }),
-      part(sculptedCrystal(0.83, 2.16, 1, 418), 0x9eddef, { x: 0.53, y: 0.98, z: -0.52, rx: -0.16, rz: -0.25 }),
+      part(sculptedCrystal(0.92, 3.02, 1, 418), 0xb6e5ec, { x: 0.67, y: 1.18, z: -0.57, rx: -0.28, rz: -0.39 }),
     ]);
     group.add(new MeshNode(coreCrystal, iceMat));
 
@@ -395,22 +434,28 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     addMesh(group, torus(1.07, 0.055, 5, 18), glowMat, { y: 0.92, rx: Math.PI / 2 });
     addMesh(group, octahedron(0.38), glowMat, { x: 0.78, y: 2.58, sx: 0.56, sy: 1.85, sz: 0.92 });
 
-    // Phase 2 Overdrive: Crown of levitating frost-seraph lances
-    const p2Prism = [part(torus(2.65, 0.06, 5, 24), 0xffffff, { y: 3.45, rx: Math.PI / 2 })];
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU;
-      p2Prism.push(
-        part(G_OCT, 0xffffff, {
-          x: Math.cos(a) * 2.65,
-          y: 3.45,
-          z: Math.sin(a) * 2.65,
-          sx: 0.26,
-          sy: 0.72,
-          sz: 0.26,
-        }),
-      );
-    }
-    phase2.add(new MeshNode(mergeGeometries(p2Prism), overdriveMat));
+    // Detached frost lances fan out around the glacier.
+    phase2.position.y = 2.08;
+    phase2.add(
+      new MeshNode(
+        mergeGeometries(
+          Array.from({ length: 5 }, (_, i) => {
+            const a = (i * TAU) / 5 + 0.35;
+            return part(G_OCT, 0xffffff, {
+              x: Math.cos(a) * 2.42,
+              z: Math.sin(a) * 2.42,
+              y: 0.52,
+              ry: -a,
+              rz: -0.61,
+              sx: 0.4,
+              sy: 2.18 - (i % 2) * 0.45,
+              sz: 0.4,
+            });
+          }),
+        ),
+        overdriveMat,
+      ),
+    );
   } else if (type === "starHeart") {
     // STAR HALL — Rift Astrolabe Sovereign (synchronized bobbing plinth + sanctuary pylons + astral rings)
     const coreBody = new Node();
@@ -465,7 +510,19 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     });
     mats.push(heartMat);
     fadeMats.push(heartMat);
-    const heart = addMesh(group, icosahedron(0.98, 1), heartMat, { y: 2.4 });
+    const heart = new Node();
+    heart.position.y = 2.4;
+    heart.add(
+      new MeshNode(
+        mergeGeometries([
+          part(sculptedCrystal(1.47, 1.98, 1.4, 518), 0xffffff, { x: -0.2, y: 0.25, rz: -0.22 }),
+          part(sculptedCrystal(1.26, 1.48, 1.24, 519), 0xffffff, { x: 0.18, y: -0.26, rz: Math.PI - 0.22 }),
+        ]),
+        heartMat,
+      ),
+    );
+    heart.add(new MeshNode(part(G_OCT, 0xffffff, { y: 0.01, sx: 1.28, sy: 0.4, sz: 1.28 }), glowMat));
+    group.add(heart);
     spin.push({ m: heart, ax: "y", v: 1.25 });
 
     const r1 = addMesh(group, torus(1.46, 0.066, 5, 24), glowMat, { y: 2.4, rx: 0.55 });
@@ -478,11 +535,11 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     r2.add(
       new MeshNode(
         mergeGeometries([
-          part(torus(2.4, 0.135, 5, 24), BRASS, {}),
+          part(torus(2.4, 0.115, 5, 24), 0xb996c8, {}),
           ...Array.from({ length: 12 }, (_, i) => {
             const a = (i / 12) * TAU;
             const major = i % 3 === 0;
-            return part(G_OCT, major ? IVORY : BRONZE, {
+            return part(G_OCT, major ? 0xf3bce9 : 0x685a95, {
               x: Math.cos(a) * 2.4,
               y: Math.sin(a) * 2.4,
               rz: a,
@@ -550,7 +607,9 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         part(G_CYL6, BRASS, { x: 1.66, y: 1.39, z, rz: Math.PI / 2, sx: 0.17, sy: 0.07, sz: 0.17 }),
       );
     }
-    const heat = [1.4, 1.65, 1.9].map((y) => part(G_BEV, 0xffffff, { x: 1.5, y, sx: 0.08, sy: 0.117, sz: 2.22 }));
+    const heat = [-0.82, -0.41, 0, 0.41, 0.82].map((z, i) =>
+      part(G_BEV, 0xffffff, { x: 1.5, y: 1.66, z, sx: 0.08, sy: 0.52 + (2 - Math.abs(i - 2)) * 0.085, sz: 0.19 }),
+    );
     for (const { x, y, z, h, w } of stacks) {
       const top = y + h * 0.5;
       shell.push(
@@ -619,8 +678,8 @@ export function buildBossModel(type, accentHex = 0xff6644) {
           part(G_CYL8, COPPER, { rz: -Math.PI / 2, sx: 0.77, sy: 0.58, sz: 0.77 }),
           part(G_BEV, iron, { x: 0.75, sx: 1.48, sy: 0.64, sz: 0.67 }),
           part(G_CYL8, 0x654440, { x: 1.55, y: 0.38, rz: -0.22, sx: 0.37, sy: 1.37, sz: 0.38 }),
-          part(G_BEV, iron, { x: 1.75, y: 0.85, sx: 1.66, sy: 0.66, sz: 1.02 }),
-          part(G_BEV, COPPER, { x: 1.64, y: 1.19, sx: 1.65, sy: 0.21, sz: 1.11 }),
+          part(G_BEV, 0x654340, { x: 1.75, y: 0.85, sx: 1.66, sy: 0.72, sz: 1.22 }),
+          part(G_BEV, COPPER, { x: 1.64, y: 1.23, sx: 1.65, sy: 0.21, sz: 1.3 }),
           part(G_CONE6, COPPER, { x: 2.73, y: 1.12, rz: -Math.PI / 2, sx: 0.47, sy: 0.76, sz: 0.76 }),
           part(G_BEV, 0x5c3c39, { x: 1.7, y: 0.53, sx: 1.46, sy: 0.23, sz: 1.02 }),
         ]),
@@ -647,7 +706,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       addMesh(phase2, mergeGeometries(plumes), overdriveMat, { x, y: y + h * 0.5, z, sy: 0.001 });
     }
   } else {
-    // SUN DUNES — Vitrified Sun-Glass Leviathan (articulated mandibles + 7-segment dragon tail + sun-halo crest)
+    // Sunglass plates, a broad jaw and an articulated seven-segment tail.
     const head = mergeGeometries([
       part(G_DOME, 0x623b24, { x: 0.54, y: 0.62, sx: 1.94, sy: 1.16, sz: 1.58 }),
       part(G_BEV, BRASS, { x: 0.78, y: 1.4, rz: -0.36, sx: 1.42, sy: 0.26, sz: 1.17 }),
@@ -655,7 +714,29 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       part(sculptedCrystal(0.96, 2.02, 0.74, 701), 0x20a498, { x: -0.1, y: 1.35, z: -0.86, rx: -0.48, rz: 0.34 }),
       part(sculptedCrystal(0.96, 2.02, 0.74, 702), 0x20a498, { x: -0.1, y: 1.35, z: 0.86, rx: 0.48, rz: 0.34 }),
       part(sculptedCrystal(0.68, 1.46, 0.56, 703), 0x36c0b2, { x: 0.32, y: 1.56, z: 0, rz: 0.42 }),
-      part(G_CONE6, 0x8e5d32, { x: 1.72, y: 1.06, rz: -Math.PI / 2, sx: 0.88, sy: 1.2, sz: 0.98 }),
+      part(G_BEV, 0xa9704b, { x: 1.63, y: 0.92, rz: -0.3, sx: 1.13, sy: 0.41, sz: 0.97 }),
+      ...[-1, 1].flatMap((side) => [
+        part(G_CONE6, IVORY, {
+          x: 0.19,
+          y: 1.87,
+          z: side * 0.62,
+          rx: side * 0.34,
+          rz: 0.8,
+          sx: 0.34,
+          sy: 1.49,
+          sz: 0.36,
+        }),
+        part(G_OCT, 0x395e62, {
+          x: -0.16,
+          y: 1.27,
+          z: side * 0.96,
+          rx: side * 0.8,
+          rz: 0.3,
+          sx: 1.48,
+          sy: 1.42,
+          sz: 0.31,
+        }),
+      ]),
     ]);
     group.add(new MeshNode(head, bodyMat));
 
@@ -717,23 +798,27 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     }
     group.userData.tail = tail;
 
-    // Phase 2 Overdrive: Radiant sun-crest halo behind dragon brow
-    const p2Wyrm = [part(torus(1.45, 0.07, 5, 20), 0xffffff, { x: 0.2, y: 2.15, ry: Math.PI / 2 })];
-    for (let i = 0; i < 5; i++) {
-      const a = -1.1 + (i / 4) * 2.2;
-      p2Wyrm.push(
-        part(G_CONE6, 0xffffff, {
-          x: 0.2,
-          y: 2.15 + Math.cos(a) * 1.65,
-          z: Math.sin(a) * 1.65,
-          rx: a,
-          sx: 0.18,
-          sy: 0.52,
-          sz: 0.18,
-        }),
-      );
-    }
-    phase2.add(new MeshNode(mergeGeometries(p2Wyrm), overdriveMat));
+    // A fan of glass scales unfolds along the dragon's neck in overdrive.
+    phase2.position.set(-0.4, 1.6, 0);
+    phase2.add(
+      new MeshNode(
+        mergeGeometries(
+          [-2, -1, 0, 1, 2].map((i) =>
+            part(G_OCT, 0xffffff, {
+              x: -0.1 - Math.abs(i) * 0.22,
+              y: 0.74 - Math.abs(i) * 0.19,
+              z: i * 0.57,
+              rx: i * 0.46,
+              rz: 0.49,
+              sx: 0.35,
+              sy: 1.55 - Math.abs(i) * 0.25,
+              sz: 0.26,
+            }),
+          ),
+        ),
+        overdriveMat,
+      ),
+    );
   }
 
   fadeMats.push(overdriveMat);
@@ -800,6 +885,12 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         const bobY = Math.sin(time * 1.5) * 0.15;
         pose.coreBody.position.y = 2.4 + bobY;
         phase2.position.y = bobY;
+      }
+
+      if (pose.casting) {
+        const swing = st === "carillon" && active ? 0.28 : winding ? 0.12 : 0.045;
+        pose.casting.rotation.x = Math.sin(time * (active ? 9 : 3.4)) * swing;
+        pose.casting.rotation.z += ((rushing ? -0.22 : 0) - pose.casting.rotation.z) * k;
       }
 
       // Brood-Empress abdomen heave & pulse on eggs / summon / plague

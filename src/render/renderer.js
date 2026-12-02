@@ -68,7 +68,7 @@ function loadImageTexture(url, onReady, maxMipLevel) {
 const Renderer = class {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
-    this.dprCap = opts.dpr || 2;
+    this.dprCap = Math.max(1, opts.dpr ?? 2.75);
     this.maxParticles = 1400;
     this.numbers = true;
     this.motion = 1;
@@ -253,16 +253,13 @@ const Renderer = class {
     this._canvasRect = null;
     const w = this.canvas.clientWidth || window.innerWidth || 800;
     const h = this.canvas.clientHeight || window.innerHeight || 600;
-    const maxDpr = this.engine.isMobile ? Math.min(this.dprCap || 2, 2.0) : this.dprCap || 2.5;
-    let dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-    if (this.engine.isMobile) {
-      const maxPixels = 2_400_000;
-      const area = Math.max(1, w * h);
-      if (area * dpr * dpr > maxPixels) {
-        dpr = Math.max(1, Math.sqrt(maxPixels / area));
-      }
-      dpr = Math.round(dpr * 20) / 20;
-    }
+    const mobile = this.engine.isMobile;
+    const maxDpr = Math.min(this.dprCap, mobile ? 2.5 : 2.75);
+    const pixelBudget = mobile ? 2_900_000 : 5_200_000;
+    const budgetDpr = Math.max(1, Math.sqrt(pixelBudget / (w * h)));
+    // A small supersample on standard-density monitors keeps fine model edges and ground inlays readable.
+    const nativeDpr = Math.max(mobile ? 1 : 1.15, window.devicePixelRatio || 1);
+    const dpr = Math.floor(Math.min(maxDpr, budgetDpr, nativeDpr) * 100 + 1e-6) / 100;
     if (w === this.w && h === this.h && dpr === this.dpr) return;
     this.w = w;
     this.h = h;

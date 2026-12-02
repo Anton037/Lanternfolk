@@ -10,7 +10,7 @@ const RL_BIOME_HAZARD = {
 };
 const biomeList = [
   {
-    // Teal glaze, brass tile seams and the gallery’s amber lamps.
+    // Rose clay, brass inlays and the bell foundry’s amber lamps.
     id: "lanternYard",
     name: "Lantern Yard",
     W: 18,
@@ -156,7 +156,7 @@ function planBiomeRoute(rng) {
 // and the mechanics that distinguish each biome.
 const RL_BIOME_INFO = {
   lanternYard: {
-    tag: "Brass courtyard",
+    tag: "Bell foundry",
     enemies: ["lanternMoth", "kettleGuard", "brassGuard", "bellCannon", "supplyKite"],
     introEnemies: ["lanternMoth", "kettleGuard", "brassGuard"],
     mix: { lanternMoth: 2.2, kettleGuard: 2.0, brassGuard: 1.9, bellCannon: 1.5, supplyKite: 1.3 },

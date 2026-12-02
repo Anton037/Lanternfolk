@@ -41,6 +41,23 @@ test("prepared arena artwork stays offstage until the matching layout loads", ()
   }
 });
 
+test("Lantern Yard keeps the bell pivots animated inside their exterior gantries", () => {
+  const biome = biomeList.find(({ id }) => id === "lanternYard");
+  const view = new ArenaView(new Node());
+  view.build(biome);
+  try {
+    const bell = view.rlAnim.find(({ k }) => k === "swing").o;
+    view.group.updateWorldMatrix(true);
+    const before = bell.worldMatrix.elements.slice();
+    assert.ok(Math.abs(before[14]) > biome.H);
+    view.update(0.25, 0, 0, 0);
+    view.group.updateWorldMatrix(true);
+    assert.notDeepEqual(bell.worldMatrix.elements, before);
+  } finally {
+    disposeArena(view);
+  }
+});
+
 test("map audit catches triangle crossings even when every vertex is outside", () => {
   const face = [
     [-30, 2, -20],

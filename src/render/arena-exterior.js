@@ -1,4 +1,5 @@
 import { GLAZES, FINISH } from "./palette.js";
+import { buildBellFoundry } from "./arena-bell-foundry.js";
 import { worldMaterial, emissiveMaterial, setWorldShadows } from "./materials.js";
 import {
   place,
@@ -13,26 +14,13 @@ import {
   snowCoat,
   sculptedCap,
 } from "./arena-kit.js";
-import { box, cylinder as rawCylinder, mergeGeometries, plane, cone as rawCone } from "../engine/geometry.js";
+import { box, mergeGeometries, plane, cone as rawCone } from "../engine/geometry.js";
 import { Node, MeshNode, mergeStaticNodes } from "../engine/scene.js";
 import { TAU, makeRng, hashString } from "../core/util.js";
 
 function buildArchitectureAndVistas(view, biome, W, H, rng) {
   const props = view.sceneryGroup;
   const look = GLAZES[biome.id] || GLAZES.lanternYard;
-  const surface =
-    biome.id === "lanternYard"
-      ? "metal"
-      : biome.id === "snowRidge"
-        ? "ice"
-        : biome.id === "mossBog"
-          ? "wood"
-          : biome.id === "emberHill"
-            ? "basalt"
-            : biome.id === "sunDunes"
-              ? "sandstone"
-              : "stone";
-
   const matCache = new Map();
   const mat = (surf, color) => {
     const k = `${surf}:${color}`;
@@ -53,286 +41,18 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
     return m;
   };
 
-  const wallMat = mat(surface, look.body);
+  if (biome.id === "lanternYard") {
+    return buildBellFoundry(view, W, H, mat, glow, look);
+  }
+
   const darkMat = mat("basalt", look.base);
   const trimGlow = glow(look.trim, 0.94);
   const accentGlow = glow(look.accent, 1.1);
 
-  let lampLens = null;
-
-  // =========================================================================
-  // BIOME 1: LANTERN YARD — Wrought-Brass Balustrades, Paper-Screen Pavilions & Canal Viaduct
-  // =========================================================================
-  if (biome.id === "lanternYard") {
-    lampLens = emissiveMaterial({ color: look.light, emissiveIntensity: 1.24 });
-    const lampGeos = [];
-    const addLampGeo = (g) => lampGeos.push(g);
-    const brassMat = mat("metal", FINISH.brass);
-    const quayMat = mat("stone", 0x1d2d3d);
-    const roofSlate = mat("stone", 0x1a2838);
-    const roofCopper = mat("metal", 0x2c5658);
-    const woodMat = mat("wood", 0x483226);
-    const tealWin = glow(look.accent, 1.02);
-    const swayBrass = worldMaterial({ color: FINISH.brass, surface: "metal" });
-
-    // Bespoke Perimeter: Rain-slate stepped plinth + arched brass storm-drain grates + wrought-brass courtyard balustrade
-    for (const sz of [-1, 1]) {
-      const zCurb = sz * (H + 0.72);
-      place(props, beveledBox(W * 2 + 2.2, 0.42, 0.96, 0.08), quayMat, 0, 0.21, zCurb);
-      place(props, beveledBox(W * 2 + 2.1, 0.14, 0.42, 0.04), roofSlate, 0, 0.98, zCurb);
-      place(props, box(W * 2 + 1.8, 0.06, 0.14), brassMat, 0, 1.07, sz * (H + 0.56));
-      const posts = Math.max(8, Math.round(W * 1.1));
-      for (let p = 0; p <= posts; p++) {
-        const px = -W + (p / posts) * (W * 2);
-        place(props, cylinder(0.055, 0.07, 0.54, 6), brassMat, px, 0.68, zCurb);
-        if (p < posts && p % 2 === 0) {
-          // Arched storm-drain grate along the slate curb
-          const gx = px + W / posts;
-          place(props, torus(0.22, 0.035, 5, 10), brassMat, gx, 0.24, sz * (H + 0.3), 0, 1, 1, 1, 0);
-        }
-      }
-    }
-    for (const sx of [-1, 1]) {
-      const xCurb = sx * (W + 0.72);
-      place(props, beveledBox(0.96, 0.42, H * 2 + 0.6, 0.08), quayMat, xCurb, 0.21, 0);
-      place(props, beveledBox(0.42, 0.14, H * 2 + 0.6, 0.04), roofSlate, xCurb, 0.98, 0);
-      place(props, box(0.14, 0.06, H * 2 + 0.4), brassMat, sx * (W + 0.56), 1.07, 0);
-      const posts = Math.max(8, Math.round(H * 1.1));
-      for (let p = 0; p <= posts; p++) {
-        const pz = -H + (p / posts) * (H * 2);
-        place(props, cylinder(0.055, 0.07, 0.54, 6), brassMat, xCurb, 0.68, pz);
-      }
-    }
-
-    // 4 Corner Landmarks: Warm Paper-Screen Gatehouse Corner Pavilions with Gently Swaying Hanging Lanterns
-    for (const sz of [-1, 1]) {
-      for (const sx of [-1, 1]) {
-        const cx = sx * (W + 1.85);
-        const cz = sz * (H + 1.85);
-        place(props, beveledBox(2.35, 0.62, 2.35, 0.12), quayMat, cx, 0.31, cz);
-        place(props, beveledBox(1.76, 1.88, 1.76, 0.1), woodMat, cx, 1.56, cz);
-        // Warm glowing shoji paper-screen panels
-        addLampGeo(box(1.42, 1.24, 1.82).translate(cx, 1.62, cz));
-        addLampGeo(box(1.82, 1.24, 1.42).translate(cx, 1.62, cz));
-        // Double-tiered curved pagoda roof + brass finial
-        place(props, cone(1.92, 0.78, 4).toFlatShaded(), roofSlate, cx, 2.74, cz, Math.PI / 4);
-        place(props, beveledBox(1.18, 0.56, 1.18, 0.08), woodMat, cx, 3.24, cz);
-        addLampGeo(box(0.92, 0.34, 1.22).translate(cx, 3.26, cz));
-        place(props, cone(1.36, 0.72, 4).toFlatShaded(), roofCopper, cx, 3.78, cz, Math.PI / 4);
-        place(props, octahedron(0.18), brassMat, cx, 4.26, cz, 0, 1, 1.5, 1);
-        // Gently swaying hanging brass eave-lanterns outside the arena (pivoted from top hook)
-        const lx = cx + sx * 0.95;
-        const lz = cz + sz * 0.95;
-        const lanternPivot = new Node();
-        lanternPivot.position.set(lx, 2.49, lz);
-        place(lanternPivot, rawCylinder(0.025, 0.025, 0.42, 5), swayBrass, 0, -0.21, 0);
-        place(lanternPivot, octahedron(0.2), swayBrass, 0, -0.53, 0, 0, 0.85, 1.25, 0.85);
-        place(lanternPivot, octahedron(0.16), lampLens, 0, -0.53, 0);
-        props.add(lanternPivot);
-        view.rlAnim.push({ o: lanternPivot, k: "sway", s: 1.45, a: 0.08, ph: sx * 1.1 + sz * 1.7 });
-      }
-    }
-
-    // Distant Northern Elevated Brass-and-Slate Tram Viaduct & Lit Tram Car Silhouette
-    const vz = -(H + 17.8);
-    if (safeExterior(0, vz, 3.0, W, H, 0.6)) {
-      place(props, beveledBox(W * 2.5, 0.56, 1.45, 0.08), quayMat, 0, 6.8, vz);
-      place(props, box(W * 2.5, 0.12, 1.54), brassMat, 0, 7.12, vz);
-      for (let vx = -W * 1.1; vx <= W * 1.1; vx += 6.2) {
-        place(props, beveledBox(1.1, 6.8, 1.2, 0.1), roofSlate, vx, 3.4, vz);
-      }
-      // Cozy lit evening tram car gliding smoothly across the distant northern viaduct
-      const tramNode = new Node();
-      tramNode.position.set(0, 7.82, vz);
-      place(tramNode, beveledBox(4.8, 1.35, 1.18, 0.14), roofCopper, 0, 0, 0);
-      place(tramNode, box(4.2, 0.52, 1.24), lampLens, 0, 0.1, 0);
-      props.add(tramNode);
-      view.rlAnim.push({ o: tramNode, k: "tram", bx: 0, span: W * 0.88, s: 0.22, ph: 0.7 });
-    }
-
-    // Stepped stone canal quay embankments around all 4 sides (maxY <= 0.65)
-    for (const sz of [-1, 1]) {
-      place(props, beveledBox(W * 2 + 4.2, 0.42, 0.95, 0.08), quayMat, 0, 0.21, sz * (H + 1.75));
-      place(props, beveledBox(W * 2 + 16.0, 0.36, 1.2, 0.08), quayMat, 0, 0.18, sz * (H + 7.25));
-    }
-    for (const sx of [-1, 1]) {
-      place(props, beveledBox(0.95, 0.42, H * 2 + 2.4, 0.08), quayMat, sx * (W + 1.75), 0.21, 0);
-      place(props, beveledBox(1.2, 0.36, H * 2 + 13.6, 0.08), quayMat, sx * (W + 7.25), 0.18, 0);
-    }
-
-    // 4 Cardinal Arched Stone-and-Brass Canal Bridges + Courtyard Gateways (N, S, W, E)
-    for (const sz of [-1, 1]) {
-      const bz = sz * (H + 4.4);
-      // Bridge piers & arched stone deck spanning the canal
-      place(props, beveledBox(3.8, 0.52, 5.8, 0.1), quayMat, 0, 0.26, bz);
-      place(props, beveledBox(3.6, 0.56, 2.8, 0.12), quayMat, 0, 0.66, bz);
-      for (const side of [-1.72, 1.72]) {
-        place(props, beveledBox(0.28, 0.62, 5.4, 0.05), wallMat, side, 0.72, bz);
-        place(props, cylinder(0.16, 0.2, 1.45, 6), darkMat, side, 1.15, bz);
-        addLampGeo(box(0.36, 0.3, 0.36).translate(side, 1.98, bz));
-        place(props, cone(0.32, 0.22, 4), roofSlate, side, 2.24, bz, Math.PI / 4);
-      }
-      // Wrought-iron & brass gate arch on inner quay (strictly outside H + 1.8)
-      const az = sz * (H + 2.15);
-      const gateH = sz < 0 ? 4.4 : 3.4;
-      place(props, cylinder(0.22, 0.28, gateH, 8), darkMat, -2.15, gateH * 0.5, az);
-      place(props, cylinder(0.22, 0.28, gateH, 8), darkMat, 2.15, gateH * 0.5, az);
-      place(props, beveledBox(5.0, 0.38, 0.64, 0.09), darkMat, 0, gateH + 0.1, az);
-      place(props, beveledBox(4.1, 0.16, 0.48, 0.05), brassMat, 0, gateH + 0.36, az);
-      addLampGeo(box(0.58, 0.38, 0.58).translate(0, gateH - 0.34, az));
-    }
-    for (const sx of [-1, 1]) {
-      const bx = sx * (W + 4.4);
-      place(props, beveledBox(5.8, 0.52, 3.8, 0.1), quayMat, bx, 0.26, 0);
-      place(props, beveledBox(2.8, 0.56, 3.6, 0.12), quayMat, bx, 0.66, 0);
-      for (const side of [-1.72, 1.72]) {
-        place(props, beveledBox(5.4, 0.62, 0.28, 0.05), wallMat, bx, 0.72, side);
-        place(props, cylinder(0.16, 0.2, 1.45, 6), darkMat, bx, 1.15, side);
-        addLampGeo(box(0.36, 0.3, 0.36).translate(bx, 1.98, side));
-        place(props, cone(0.32, 0.22, 4), roofSlate, bx, 2.24, side, Math.PI / 4);
-      }
-    }
-
-    // Gently bobbing wooden canal skiffs/gondolas floating in the canal moat (maxY <= 0.68)
-    const boatSpots = [
-      [-W * 0.58, -(H + 4.2), 0.08],
-      [W * 0.56, -(H + 4.6), -0.12],
-      [-W * 0.54, H + 4.3, 0.1],
-      [W * 0.58, H + 4.1, -0.06],
-      [-(W + 4.3), -H * 0.52, Math.PI * 0.52],
-      [W + 4.4, H * 0.5, Math.PI * 0.48],
-    ];
-    for (let bi = 0; bi < boatSpots.length; bi++) {
-      const [bx, bz, bry] = boatSpots[bi];
-      const boat = new Node();
-      boat.position.set(bx, 0, bz);
-      boat.rotation.y = bry;
-      place(boat, beveledBox(2.4, 0.28, 0.86, 0.12), woodMat, 0, 0.16, 0);
-      place(boat, beveledBox(1.1, 0.24, 0.66, 0.06), roofSlate, 0, 0.38, 0);
-      place(boat, octahedron(0.14), lampLens, 0.95, 0.38, 0);
-      props.add(boat);
-      view.rlAnim.push({ o: boat, k: "bob", s: 1.45 + bi * 0.18, b: 0, a: 0.055, ph: bi * 1.15, tilt: 0.045 });
-    }
-
-    // Quayside wrought-iron streetlamps ringing both inner & outer canal banks
-    for (const i of [-2, -1, 1, 2]) {
-      for (const sz of [-1, 1]) {
-        const lx = i * (W * 0.38);
-        const lz = sz * (H + 1.8);
-        place(props, cylinder(0.12, 0.2, 3.4, 6), darkMat, lx, 1.7, lz);
-        addLampGeo(box(0.48, 0.32, 0.48).translate(lx, 3.52, lz));
-        place(props, cone(0.48, 0.32, 4), roofSlate, lx, 3.82, lz, Math.PI / 4);
-      }
-      for (const sx of [-1, 1]) {
-        const lx = sx * (W + 1.8);
-        const lz = i * (H * 0.38);
-        place(props, cylinder(0.12, 0.2, 3.4, 6), darkMat, lx, 1.7, lz);
-        addLampGeo(box(0.48, 0.32, 0.48).translate(lx, 3.52, lz));
-        place(props, cone(0.48, 0.32, 4), roofSlate, lx, 3.82, lz, Math.PI / 4);
-      }
-    }
-
-    // Helper: Handcrafted multi-story canal townhouse with pitched roof, chimney, eaves & glowing windows
-    const houseWallCols = [0x24364a, 0x2d3f54, 0x353b52, 0x26404e, 0x3d3848];
-    const buildHouse = (hx, hz, bw, bh, bd, idx) => {
-      const rCheck = Math.hypot(bw * 0.62, bd * 0.62);
-      if (!safeExterior(hx, hz, rCheck, W, H, 0.5)) return;
-      const wallCol = houseWallCols[idx % houseWallCols.length];
-      place(props, beveledBox(bw, 0.6, bd, 0.1), quayMat, hx, 0.3, hz);
-      place(props, beveledBox(bw * 0.94, bh, bd * 0.94, 0.14), mat("stone", wallCol), hx, 0.6 + bh * 0.5, hz);
-      // Timber/brass story band
-      place(props, box(bw * 0.98, 0.14, bd * 0.98), brassMat, hx, 0.6 + bh * 0.52, hz);
-      // Pitched storybook gable/hipped roof + brick chimney
-      const roofH = 1.45 + (idx % 3) * 0.38;
-      const rMat = idx % 4 === 0 ? roofCopper : roofSlate;
-      place(
-        props,
-        cone(Math.max(bw, bd) * 0.78, roofH, 4).toFlatShaded(),
-        rMat,
-        hx,
-        0.6 + bh + roofH * 0.48,
-        hz,
-        Math.PI / 4,
-      );
-      place(
-        props,
-        beveledBox(0.46, 1.25, 0.46, 0.05),
-        darkMat,
-        hx + bw * 0.24,
-        0.6 + bh + roofH * 0.62,
-        hz - bd * 0.18,
-      );
-      // Warm glowing multi-story windows framed by recessed dark timber mullions & sills
-      for (const wy of [0.6 + bh * 0.28, 0.6 + bh * 0.74]) {
-        place(props, box(bw * 0.7, 0.52, bd * 0.96), darkMat, hx, wy, hz);
-        place(props, box(bw * 0.96, 0.52, bd * 0.7), darkMat, hx, wy, hz);
-        place(props, box(bw * 0.74, 0.08, bd * 0.99), brassMat, hx, wy - 0.26, hz);
-        place(props, box(bw * 0.99, 0.08, bd * 0.74), brassMat, hx, wy - 0.26, hz);
-        const wGeo = box(bw * 0.6, 0.36, bd * 0.975).translate(hx, wy, hz);
-        const wGeo2 = box(bw * 0.975, 0.36, bd * 0.6).translate(hx, wy, hz);
-        if ((idx + Math.round(wy)) % 4 === 0) {
-          place(props, box(bw * 0.6, 0.36, bd * 0.975), tealWin, hx, wy, hz);
-        } else {
-          addLampGeo(wGeo);
-          addLampGeo(wGeo2);
-        }
-      }
-    };
-
-    // North Canal Townfront Row + Grand Clocktower
-    let hIdx = 0;
-    for (let x = -W - 9; x <= W + 9; x += 4.35) {
-      if (Math.abs(x) < 2.8) continue; // leave central canal bridge avenue open
-      const bw = rng.range(3.2, 4.1);
-      const bd = rng.range(3.2, 4.0);
-      const bh = rng.range(4.6, 8.2);
-      buildHouse(x + rng.range(-0.25, 0.25), -(H + 10.2 + rng.range(0, 1.8)), bw, bh, bd, hIdx++);
-    }
-    // Grand Northern Canal Clocktower Landmark
-    const cxT = -4.6,
-      czT = -(H + 13.8);
-    if (safeExterior(cxT, czT, 3.2, W, H, 0.5)) {
-      place(props, beveledBox(4.2, 12.8, 4.2, 0.2), mat("stone", 0x223448), cxT, 6.4, czT);
-      place(props, beveledBox(4.6, 0.42, 4.6, 0.08), brassMat, cxT, 9.4, czT);
-      place(props, cylinder(1.25, 1.25, 0.28, 12), lampLens, cxT, 10.8, czT + 2.02, 0, 1, 1, 1, Math.PI / 2);
-      place(props, cone(3.2, 3.8, 4).toFlatShaded(), roofCopper, cxT, 14.6, czT, Math.PI / 4);
-      place(props, cylinder(0.08, 0.16, 1.8, 6), brassMat, cxT, 17.2, czT);
-    }
-
-    // West & East Canal Townfront Rows
-    for (const sx of [-1, 1]) {
-      for (let z = -H - 5; z <= H + 5; z += 4.5) {
-        if (Math.abs(z) < 2.8) continue;
-        const bw = rng.range(3.2, 4.0);
-        const bd = rng.range(3.3, 4.2);
-        const bh = rng.range(4.2, 7.6);
-        buildHouse(sx * (W + 10.2 + rng.range(0, 1.6)), z + rng.range(-0.25, 0.25), bw, bh, bd, hIdx++);
-      }
-    }
-    // South Waterfront Low Boathouses & Lantern Pavilions (kept modest height so camera view stays clear)
-    for (let x = -W - 7; x <= W + 7; x += 5.4) {
-      if (Math.abs(x) < 3.4) continue;
-      buildHouse(x, H + 10.4 + rng.range(0, 1.2), rng.range(3.0, 3.8), rng.range(2.6, 3.8), 3.2, hIdx++);
-    }
-
-    if (lampGeos.length) {
-      // Split lamp geometries into 4 side buckets so each merged mesh has O(1) exterior bounds
-      const lampSides = [[], [], [], []];
-      for (const g of lampGeos) {
-        const b = g.computeBounds();
-        const s = b.max.z <= -H ? 0 : b.min.z >= H ? 1 : b.max.x <= -W ? 2 : 3;
-        lampSides[s].push(g);
-      }
-      for (const list of lampSides) {
-        if (list.length) props.add(new MeshNode(mergeGeometries(list), lampLens));
-      }
-    }
-  }
-
   // =========================================================================
   // BIOME 2: SNOW RIDGE — Nordic Timber Lodges, Pine Groves & Frozen Fjord
   // =========================================================================
-  else if (biome.id === "snowRidge") {
+  if (biome.id === "snowRidge") {
     const iceMat = mat("ice", 0x386e98);
     const snowMat = mat("stone", 0xd0eaf8);
     const spruceDark = mat("organic", 0x1b4248);
@@ -1553,7 +1273,7 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
     }
   }
 
-  return lampLens;
+  return null;
 }
 
 const EXTERIOR_CACHE = new Map();
@@ -1574,7 +1294,10 @@ function cloneExteriorNode(src, nodeMap) {
   dst.frustumCulled = src.frustumCulled;
   nodeMap.set(src, dst);
   for (const ch of src.children) {
-    dst.add(cloneExteriorNode(ch, nodeMap));
+    const child = cloneExteriorNode(ch, nodeMap);
+    dst.add(child);
+    // Sector partitioning may have baked a different local matrix when it reparented this mesh.
+    child._matrixDirty = ch._matrixDirty;
   }
   return dst;
 }

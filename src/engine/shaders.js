@@ -670,7 +670,7 @@ void main() {
   vec3 cE = texture(uScene, vUv + vec2(tx.x, 0.0)).rgb;
   vec3 cW = texture(uScene, vUv - vec2(tx.x, 0.0)).rgb;
   // Fast luma-contrast edge-smoothing fallback when hardware MSAA is skipped
-  if (uAaFallback > 0.5) {
+  if (uAaFallback > 0.0) {
     float lM = hdrLuma(hdr);
     float lN = hdrLuma(cN), lS = hdrLuma(cS), lE = hdrLuma(cE), lW = hdrLuma(cW);
     float lMin = min(lM, min(min(lN, lS), min(lE, lW)));
@@ -680,7 +680,8 @@ void main() {
       vec2 dir = vec2(-(lN - lS), lE - lW);
       float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + max(range * 0.25, 1e-4));
       dir = clamp(dir * rcp, vec2(-1.6), vec2(1.6)) * tx;
-      hdr = 0.5 * (texture(uScene, vUv + dir * 0.42).rgb + texture(uScene, vUv - dir * 0.42).rgb);
+      vec3 alongEdge = 0.5 * (texture(uScene, vUv + dir * 0.42).rgb + texture(uScene, vUv - dir * 0.42).rgb);
+      hdr = mix(hdr, alongEdge, uAaFallback);
     }
   }
   // Contrast Adaptive Sharpening (CAS) reusing the 4 cardinal taps for razor-crisp edges with zero halos

@@ -5,7 +5,7 @@ import fs from "node:fs";
 globalThis.__RL_VERSION__ ??= "test";
 globalThis.__RL_BUILD__ ??= "test";
 import { PhysicalVoices, physicalProfile } from "../src/audio/physical-voices.js";
-import { PLACE_IDS, SCAPE } from "../src/audio/place.js";
+import { PLACE_IDS, SCAPE, placeTick } from "../src/audio/place.js";
 import { rlSoundCatalog } from "./support/offline-audio.mjs";
 import { SOURCE_CLIPS } from "../src/audio/source-bank.js";
 import { setState } from "../src/audio/beds.js";
@@ -215,12 +215,40 @@ test("prefix and place rules map movement, desert/volcanic cues and place accent
   }
 });
 
-test("Lantern Yard ambience uses resonators and leaves illumination to the arena", () => {
-  const lanternYard = SCAPE.lanternYard;
-  for (const { id } of lanternYard.far) assert.ok(PLACE_IDS.includes(id));
-  assert.equal(physicalProfile("galleryChime", null, true).model, "ceramic");
-  assert.equal(physicalProfile("kilnResonance", null, true).model, "ceramic");
-  assert.ok(lanternYard.far.every((cue) => !("light" in cue)));
+test("Lantern Yard casts material sounds at its four visible landmarks", () => {
+  const arena = {
+    biome: { id: "lanternYard" },
+    W: 18,
+    H: 18,
+    obs: [],
+    ice: [],
+    acid: [],
+    portals: [],
+  };
+  const expected = [
+    ["castingBell", -5, -17.25, -1, "plate"],
+    ["tuningBell", 17.25, -5, 1, "metal"],
+    ["kilnDraft", -17.25, 2, -1, undefined],
+    ["moldTap", 5, 17.25, 1, "heavy"],
+  ];
+  for (const [cue, x, y, side, sample] of expected) {
+    const calls = new Map();
+    const engine = { placePlay: (id, arg) => calls.set(id, arg) };
+    const world = { arena, player: { x: 0, y: 0 }, state: "fight" };
+    placeTick(engine, world, 20);
+    assert.ok(
+      expected.every(([id]) => !calls.has(id)),
+      "The court center is outside the landmark sound range",
+    );
+    assert.equal(engine.spatialBed, undefined);
+    world.player.x = x;
+    world.player.y = y;
+    placeTick(engine, world, 20);
+    assert.equal(Math.sign(calls.get(cue)?.pan), side, cue);
+    assert.ok(calls.get(cue).g > 0.2, cue);
+    assert.equal(physicalProfile(cue, null, true).sample, sample, cue);
+  }
+  assert.ok(SCAPE.lanternYard.far.every(({ id }) => PLACE_IDS.includes(id)));
 });
 
 test("regression: physical audio voice lookup maps bOverdrive, bRing, shieldPop and hover cleanly", () => {

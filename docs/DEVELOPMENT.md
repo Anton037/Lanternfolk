@@ -11,10 +11,15 @@ assets and package metadata; rebuilds are serialized to avoid overlapping writes
 sculpted mesh builders with per-vertex `aPartMeta` sub-part animation channels (`geometry.js`), frozen static subtrees,
 48-byte `CompactInstancePool`s, stateless `GpuParticleRing` / `GpuDebrisRing` buffers and static mesh batching
 (`scene.js`), linear-HDR GLSL 300 es diorama shaders (`shaders.js`), and the GPU-First WebGL2 Engine v2 (`webgl2.js`)
-with a shared `std140` `FrameUniforms` UBO, a `256×256` GPU arena wake map (`uWakeMap` for footprints, puddle ripples and
-parting foliage), a texel-snapped 1024×1024 (high-DPR up to 2048) rotated-Poisson hardware-PCF shadow cascade, 2×–4× MSAA HDR offscreen
-rendering (with a 5-tap edge-smoothing fallback), smooth adaptive `renderScale` with 5-tap Contrast Adaptive Sharpening (CAS), 8 dynamic combat point lights,
-2-step Kawase selective bloom, ACES filmic tone mapping and context-loss recovery.
+with a shared `std140` `FrameUniforms` UBO, GPU arena wake maps (128×128 on mobile and 256×256 on desktop),
+texel-snapped rotated-Poisson PCF shadows (1024×1024 on mobile and 2048×2048 on desktop when supported),
+eight dynamic combat lights, Kawase selective bloom, ACES tone mapping and context-loss recovery.
+
+The 3D canvas uses device density up to 2.5× on mobile and 2.75× on desktop, with a 1.15× desktop target
+on standard-density displays. Above one render pixel per CSS pixel, the target backing buffer is limited
+to about 2.9 million pixels on mobile and 5.2 million on desktop. Sustained missed frame deadlines can
+lower the internal scene resolution. The HDR pass requests an MSAA sample count supported by both
+attachments or uses shader edge smoothing. The final pass applies contrast-adaptive sharpening.
 
 Keep gameplay randomness in the seeded simulation. Geometry and placement checks live in
 `src/core/layout-gen.js`, with enemy placement in `src/core/spawning.js`.
@@ -27,21 +32,24 @@ Poly Haven material maps stored in `tools/texture-sources/` for tactile stone, s
 marble, plaster, metal, bark, and wood grain. Arena biomes, bespoke perimeter architecture, corner landmarks,
 sculpted cover, exterior dioramas, articulated hero & weapon rigs, 31 GPU-animated enemies with 3D variant/elite
 attachments, 6 multi-phase bosses and combat VFX are assembled in `src/render/` on top of `src/engine/` and
-respect the existing simulation footprints.
+respect the existing simulation footprints. Lantern Yard's bell foundry is built in
+`src/render/arena-bell-foundry.js`. Its scenery and positional audio share the station coordinates in
+`src/data/yard-landmarks.js`.
 
 The foley bank (`public/audio/physical-bank.wav`) combines 29 trimmed CC0 recordings from `tools/audio-sources/`
 (Kenney Impact/RPG Audio and VSCO-2-CE Percussion), rebuilt with `python3 tools/build-audio-bank.py`. The multi-sampled
 acoustic orchestra & groove percussion bank (`public/audio/instruments.mp3`) packs 38 pitch-verified CC0 recordings
 from VSCO-2-CE (29 melodic zones across 9 instruments including Contrabass Pizzicato plus 9 acoustic percussion hits),
 rebuilt with `python3 tools/build-instruments.py`. The six-biome ambient soundscape bank (`public/audio/ambience.mp3`)
-packs six whisper-soft CC0 field recordings, a spatial river loop, and seven nature accents from OpenGameArt.org plus a
+packs six whisper-soft CC0 field recordings, a spatial water loop for Moss Bog, and seven nature accents from OpenGameArt.org plus a
 VSCO-2-CE studio Cello+Viola string pad, rebuilt with `python3 tools/build-ambience.py` and played via
 `src/audio/ambience-sampler.js`, `src/audio/beds.js`, and `src/audio/physical-voices.js`.
 `src/audio/score.js` defines the Title, Victory, Defeat, and six distinct diatonic groove-driven biome fight/boss arrangements
-played via `src/audio/instrument-sampler.js`, while `src/audio/physical-voices.js` and `src/audio/sound.js` drive
-6-biome tactile surface foley, enemy/construct material voices, acoustic chamber reverb, and scale-keyed UI/reward chimes,
-and `src/audio/place.js` drives dynamic proximity-reactive biome soundscapes (canal river, Dust Devils wind, lava, cliffs, pools, and portals). Asset credits and third-party notices ship
-under `public/`.
+played via `src/audio/instrument-sampler.js`. The physical voice and sound modules drive surface foley,
+enemy material sounds, acoustic chamber reverb, and scale-keyed UI and reward chimes.
+`src/audio/place.js` drives proximity-reactive biome soundscapes. In Lantern Yard, the casting bell,
+tuning rack, kiln draft, and mold taps play from the corresponding workshop stations.
+Asset credits and third-party notices ship under `public/`.
 
 ## Verification
 
@@ -73,4 +81,5 @@ Run the standard gate and the relevant visual/audio checks before merging.
 
 `.github/workflows/test.yml` validates pull requests. `.github/workflows/pages.yml` builds and deploys
 `dist/` when `main` changes. GitHub Pages must use GitHub Actions as its source. The optional verification
-workflow runs manually and retains its output as a temporary artifact.
+workflow runs manually and retains its output as a temporary artifact. After the Pages workflow succeeds,
+check the published `build-info.json` against the release version, build ID and asset identity produced locally.

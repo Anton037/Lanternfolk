@@ -1,13 +1,15 @@
 export function _createMsaaTarget(engine, w, h, useHalf) {
   const gl = engine.gl;
-  // On high-density mobile screens (e.g. 2x Retina phones/tablets), native high pixel density + edge-smoothing
-  // & CAS stays razor-crisp while saving ~45% tile memory & resolve bandwidth for locked 120 FPS.
-  if (engine.isMobile && (engine.dpr >= 1.75 || w * h > 900_000)) return null;
-  const maxSamples = gl.getParameter(gl.MAX_SAMPLES) || 0;
-  const wantSamples = engine.isMobile ? 2 : engine.dpr >= 1.75 ? 2 : 4;
-  const samples = Math.min(wantSamples, maxSamples);
-  if (samples < 2) return null;
+  // At high density, use shader AA on mobile and limit desktop resolve bandwidth.
+  const pixels = w * h;
+  if (engine.isMobile && (engine.dpr >= 1.75 || pixels > 900_000)) return null;
+  const wantSamples = engine.isMobile || engine.dpr >= 1.75 || pixels > 2_400_000 ? 2 : 4;
   const internalFmt = useHalf ? gl.RGBA16F : gl.RGBA8;
+  const colorSamples = gl.getInternalformatParameter(gl.RENDERBUFFER, internalFmt, gl.SAMPLES);
+  const depthSamples = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, gl.SAMPLES);
+  // Request a count that both attachments actually support. Drivers can round 2x up to 4x.
+  const samples = colorSamples.find((count) => count >= 2 && count <= wantSamples && depthSamples.includes(count));
+  if (!samples) return null;
   const fbo = gl.createFramebuffer();
   const colorRb = gl.createRenderbuffer();
   const depthRb = gl.createRenderbuffer();
@@ -92,8 +94,7 @@ export function _initPostTargets(engine) {
   const rh = Math.max(2, Math.round(engine.pixelHeight * engine.renderScale));
   engine.rtWidth = rw;
   engine.rtHeight = rh;
-  let msaa = engine.hdrExt ? engine._createMsaaTarget(rw, rh, true) : null;
-  if (!msaa) msaa = engine._createMsaaTarget(rw, rh, false);
+  let msaa = engine._createMsaaTarget(rw, rh, !!engine.hdrExt);
   let hdr = engine._createColorTarget(rw, rh, !msaa, msaa ? msaa.isHalf : !!engine.hdrExt, !msaa);
   if (!hdr) {
     engine._deleteTarget(msaa);

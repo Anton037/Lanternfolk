@@ -25,39 +25,34 @@ void main() {
   const needCrack = fixedStyle !== 5 && fixedStyle !== 1;
 
   const block5 = `
-    // LANTERN YARD: dry moonlit slate flagstones with warm brass tile inlays, mortar seams & autumn leaves
-    float stoneVar = hash21(floor(p * 0.25 + 0.5));
-    float stoneGrain = (n2 - 0.5) * 0.09 * detailAmt;
-    albedo *= 0.92 + stoneVar * 0.14 * detailAmt + stoneGrain;
-    float mortar = gridLine * inside;
-    albedo = mix(albedo, albedo * 0.62, mortar * 0.48);
-    float brassDot = (1.0 - smoothstep(0.012, 0.034, max(cell.x, cell.y))) * inside;
-    float brassFiligree = exp(-sq((abs(cell.x - cell.y)) * 52.0)) * smoothstep(0.42, 0.49, max(cell.x, cell.y)) * inside;
-    albedo = mix(albedo, uFloorTrim * 0.44, clamp(brassDot * 0.34 + brassFiligree * 0.26 * borderRich, 0.0, 0.48));
-    vec2 lfF = fract(p * 3.4) - 0.5;
-    float leafSpeck = step(0.91, hash21(floor(p * 3.4))) * smoothstep(0.34, 0.14, length(lfF * vec2(1.0, 1.7))) * borderRich;
-    albedo = mix(albedo, vec3(0.36, 0.26, 0.09), leafSpeck * 0.42);
+    // LANTERN YARD: kiln-fired pavers, brass measuring rings and a dry clay apron.
+    vec2 pavers = p * vec2(0.39, 0.62);
+    pavers.x += mod(floor(pavers.y), 2.0) * 0.5;
+    vec2 paverEdge = 0.5 - abs(fract(pavers) - 0.5);
+    vec2 paverAA = fwidth(p * vec2(0.39, 0.62));
+    vec2 seam = 1.0 - smoothstep(vec2(0.012), max(vec2(0.035), paverAA * 1.25), paverEdge);
+    float tileTone = hash21(floor(pavers));
+    vec3 kilnClay = mix(vec3(0.13, 0.077, 0.060), vec3(0.21, 0.116, 0.079), tileTone);
+    albedo = mix(albedo, kilnClay, 0.64);
+    albedo *= 0.96 + (n2 - 0.5) * 0.14 - max(seam.x, seam.y) * 0.32 * mix(0.43, 1.0, borderRich);
+    float radius = length(p);
+    float ringWidth = max(0.055, fwidth(radius));
+    float brassRing = (1.0 - smoothstep(0.025, ringWidth, abs(radius - 4.2)))
+                    + (1.0 - smoothstep(0.025, ringWidth, abs(radius - 4.55))) * 0.58;
+    float edgeInlay = 1.0 - smoothstep(0.035, max(0.09, fwidth(edgeMin)), abs(edgeMin - 1.08));
+    albedo = mix(albedo, uFloorTrim * 0.56, clamp(brassRing * 0.32 + edgeInlay * 0.38, 0.0, 0.52));
     albedo *= 1.0 - wakeTrack * 0.14 * inside;
-    emissive += (uFloorTrim * wakeGlow * 0.14 + uFloorAccent * max(0.0, ripWave) * 0.10) * inside;
-    specBoost = mix(0.06, 0.16, borderRich * 0.6 + wakeRip * 0.3) * inside;
+    emissive += uFloorTrim * wakeGlow * 0.12 * inside;
+    specBoost = 0.055 + borderRich * 0.045;
 
     if (outMask > 0.001) {
-      float canal = smoothstep(1.15, 1.65, outDist) * (1.0 - smoothstep(6.7, 7.25, outDist));
-      float quayCurb = exp(-sq((outDist - 1.35) * 3.8)) + exp(-sq((outDist - 7.05) * 3.8));
-      float wave = sin(p.x * 1.4 + p.y * 1.0 - uTime * 1.35 + n2 * 2.8) * 0.5 + 0.5;
-      vec3 waterCol = mix(vec3(0.012, 0.036, 0.060), vec3(0.024, 0.070, 0.102), wave * 0.52 + n1 * 0.48);
-      vec2 cobbleCell = abs(fract(p * 0.55) - 0.5);
-      float cobbleSeam = 1.0 - smoothstep(0.02, 0.06, min(cobbleCell.x, cobbleCell.y));
-      vec3 quayCol = mix(vec3(0.042, 0.065, 0.092), vec3(0.072, 0.102, 0.136), hash21(floor(p * 0.55)));
-      quayCol *= 1.0 - cobbleSeam * 0.32;
-      vec3 extCol = mix(quayCol, waterCol, canal);
-      extCol = mix(extCol, vec3(0.095, 0.128, 0.162), clamp(quayCurb, 0.0, 1.0) * 0.78);
-      albedo = mix(albedo, extCol, outMask);
-      float bankGlow = smoothstep(4.2, 6.8, outDist) * canal;
-      float amberRefl = (0.35 + 0.65 * smoothstep(0.35, 0.85, sin(p.x * 1.45 + sin(p.y * 2.8 - uTime * 1.8) * 0.5) * 0.5 + 0.5)) * bankGlow;
-      extEmissive += uFloorTrim * 0.15 * amberRefl * outMask;
-      specBoost = mix(specBoost, mix(0.14, 0.56, canal), outMask);
-      extScale = 0.92;
+      vec3 apron = mix(vec3(0.111, 0.059, 0.050), vec3(0.177, 0.101, 0.075), n2);
+      vec3 claySoil = mix(vec3(0.079, 0.050, 0.052), vec3(0.126, 0.078, 0.063), n1);
+      float apronEdge = smoothstep(3.9, 6.0, outDist + (n1 - 0.5) * 1.7);
+      apron *= 1.0 - max(seam.x, seam.y) * 0.24;
+      albedo = mix(albedo, mix(apron, claySoil, apronEdge), outMask);
+      specBoost = mix(specBoost, 0.035, outMask);
+      extScale = 0.96;
     }`;
 
   const block2 = `

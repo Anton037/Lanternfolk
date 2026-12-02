@@ -1,5 +1,6 @@
 // Spatial soundscapes use their own timers and never consume simulation randomness.
-import { updateSpatialBed } from "./beds.js";
+import { stopSpatialBed, updateSpatialBed } from "./beds.js";
+import { yardLandmarks } from "../data/yard-landmarks.js";
 
 const HEAR = 16; // metres: how far a hazard is heard
 // the level of a hazard at distance d (1 on top of it, 0 at HEAR)
@@ -42,7 +43,10 @@ const PLACE = Object.fromEntries(
     "farBoom",
     "cinderGust",
     "galleryChime",
-    "kilnResonance",
+    "castingBell",
+    "tuningBell",
+    "kilnDraft",
+    "moldTap",
     "stoneEcho",
     "lampBuzz",
     "gravityHum",
@@ -61,14 +65,10 @@ const PLACE = Object.fromEntries(
 
 const SCAPE = {
   lanternYard: {
-    bed: [
-      ["galleryChime", 7.5, 13.5, 0.3, 0.35],
-      ["bird", 8.5, 15.5, 0.28],
-    ],
+    bed: [["bird", 12, 21, 0.26]],
     far: [
-      { id: "stoneEcho", every: [18, 34] },
-      { id: "kilnResonance", every: [24, 46], big: true },
-      { id: "bird", every: [16, 30] },
+      { id: "stoneEcho", every: [22, 42] },
+      { id: "bird", every: [18, 36] },
     ],
   },
   snowRidge: {
@@ -135,7 +135,7 @@ const PLACE_IDS = Object.keys(PLACE);
 
 const PROP_HEAR = 7;
 const COVER_VOICE = {
-  lanternYard: "hum",
+  lanternYard: "moldTap",
   snowRidge: "iceTink",
   mossBog: "drip",
   starHall: "gravityHum",
@@ -143,7 +143,6 @@ const COVER_VOICE = {
   sunDunes: "glassPing",
 };
 const CORNER_VOICE = {
-  lanternYard: ["galleryChime", 5, 10],
   snowRidge: ["icicles", 4.5, 9],
   mossBog: ["frogChorus", 6, 11],
   starHall: ["shimmer", 5, 10],
@@ -189,15 +188,7 @@ function updateBiomeProximity(engine, world) {
     }
   };
 
-  if (biome === "lanternYard") {
-    // Flowing stone river canal around the outer walls of Lantern Yard (silent in the middle!)
-    const edge = edgeProximity(arena, player, 6.5);
-    prox = edge.prox;
-    pan = edge.pan;
-    maxGain = 0.044;
-    loCut = 520;
-    hiCut = 2150;
-  } else if (biome === "sunDunes") {
+  if (biome === "sunDunes") {
     // Desert wind intensifies dramatically as you get closer to wandering Dust Devils (plus light dune edge breeze)
     for (const devil of arena.devils || []) samplePoint(devil.x, devil.y, 11.5, 1.0);
     if (player.inDevil) prox = 1;
@@ -279,30 +270,34 @@ function nearestProp(arena, player) {
       }
     }
   }
-  if (biome === "lanternYard") {
-    // The tall lamps sit on every third section of the exterior sill.
-    for (const alongX of [true, false]) {
-      const length = alongX ? arena.W : arena.H;
-      const edge = alongX ? arena.H : arena.W;
-      const along = Math.round((alongX ? player.x : player.y) / 8.4) * 8.4;
-      if (Math.abs(along) > length - 0.9) continue;
-      for (const side of [-1, 1]) {
-        const across = side * (edge + 1.2);
-        take(alongX ? along : across, alongX ? across : along, "lampBuzz", 6, 12);
-      }
-    }
-  }
   return best;
 }
+
+const YARD_ACCENTS = [
+  ["castingGantries", "castingBell", 7, 14, 0.82],
+  ["tuningRack", "tuningBell", 3.8, 8, 0.7],
+  ["kiln", "kilnDraft", 4, 9.5, 0.64],
+  ["moldBench", "moldTap", 4, 8.5, 0.66],
+];
 
 /* One step of the sounds of the place (called every frame of a running fight). st keeps the timers of each
    hazard; they start anew in a new arena. At most three one-shot accents start in one frame. */
 function placeTick(e, world, dt) {
   const arena = world.arena,
     player = world.player;
-  updateBiomeProximity(e, world);
+  const isYard = arena.biome.id === "lanternYard";
+  if (!isYard) updateBiomeProximity(e, world);
   let st = e.placeSt;
-  if (!st || st.arena !== arena) st = e.placeSt = { arena, timers: new Map(), featureTimers: new WeakMap(), far: null };
+  if (!st || st.arena !== arena) {
+    if (isYard) stopSpatialBed(e, 0.35);
+    st = e.placeSt = {
+      arena,
+      timers: new Map(),
+      featureTimers: new WeakMap(),
+      far: null,
+      landmarks: isYard ? yardLandmarks(arena.W, arena.H) : null,
+    };
+  }
   const fight = world.state === "fight",
     budget = { n: 3 },
     play = (id, a) => {
@@ -315,11 +310,11 @@ function placeTick(e, world, dt) {
       return { g: near(d) * g, pan: Math.max(-0.82, Math.min(0.82, (x - player.x) / 16)), d };
     },
     // true when the timer `key` runs out (and it starts again with lo..hi seconds)
-    due = (key, lo, hi) => {
+    due = (key, lo, hi, firstHi = hi) => {
       // Temporary hazards can expire many times during a long fight.
       const timers = typeof key === "string" ? st.timers : st.featureTimers;
       let t = timers.get(key);
-      if (t == null) t = rand(0, hi);
+      if (t == null) t = rand(0, firstHi);
       t -= dt;
       const out = t <= 0;
       timers.set(key, out ? rand(lo, hi) : t);
@@ -351,7 +346,14 @@ function placeTick(e, world, dt) {
     const portal = arena.portals[Math.floor(Math.random() * arena.portals.length)];
     play("portalWhisper", at(portal.ax, portal.ay, 0.5));
   }
-  // Nearby props: lanterns along the edges of Lantern Yard, forge blocks of Ember Hill, obelisks of Star Hall
+  if (st.landmarks) {
+    for (const [station, id, lo, hi, gain] of YARD_ACCENTS) {
+      const { x, z } = st.landmarks[station];
+      const sound = at(x, z, gain * (world.boss ? 0.5 : 1));
+      if (sound.g > 0.08 && due(station, lo, hi, 1.8)) play(id, sound);
+    }
+  }
+  // Nearby cover and corner props add material sounds at close range.
   const prop = nearestProp(arena, player);
   if (prop && due("prop:" + prop.id, prop.lo, prop.hi)) {
     const d = Math.hypot(prop.x - player.x, prop.y - player.y);

@@ -3,26 +3,26 @@
 
 export const GLAZES = {
   lanternYard: {
-    // Rain-dappled dusk courtyard: indigo-slate flagstones bathed in warm lantern amber & cool twilight sky
+    // Rose clay and bronze at dusk, with a lavender sky and desaturated verdigris.
     style: 5,
-    base: 0x24384a,
-    body: 0x345268,
-    trim: 0xe29a4c,
-    accent: 0x54d4ce,
-    light: 0xf6c46e,
-    fogColor: 0x122236,
-    skyFill: 0x6ab8ce,
-    groundFill: 0x30263a,
-    shadowTint: 0x141f38,
-    rimColor: 0x78e2dc,
-    sun: 0xf6d09a,
+    base: 0x614843,
+    body: 0x536e65,
+    trim: 0xe9a960,
+    accent: 0x71d2b1,
+    light: 0xffcb80,
+    fogColor: 0x302434,
+    skyFill: 0xb9a3cb,
+    groundFill: 0x493333,
+    shadowTint: 0x31233b,
+    rimColor: 0xb3ded0,
+    sun: 0xffdec0,
     sunDir: [-0.46, 0.72, 0.52],
     fillDir: [0.62, 0.42, -0.66],
-    hemi: 0.94,
-    sunI: 1.48,
-    fill: [0x50b4ce, 0.56],
-    fog: [1.46, 3.45],
-    bloom: 0.28,
+    hemi: 0.92,
+    sunI: 1.37,
+    fill: [0x9ca8d2, 0.43],
+    fog: [1.5, 3.45],
+    bloom: 0.23,
   },
   snowRidge: {
     // Alpine twilight snowfield: crisp powder blue-silver snow, deep sapphire glacier ponds & emerald-violet aurora

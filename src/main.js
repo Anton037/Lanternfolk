@@ -39,7 +39,7 @@ let store = new SaveStore(),
   sound = new SoundEngine(),
   renderer = null;
 try {
-  renderer = new Renderer(getById("gl"), { dpr: 2.5, antialias: true });
+  renderer = new Renderer(getById("gl"));
   let gl = renderer.renderer.getContext(),
     debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
   setLogContext({ gpu: debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : "n/a" });

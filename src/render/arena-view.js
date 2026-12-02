@@ -158,9 +158,13 @@ export class ArenaView {
     const extInstance = cloneExteriorNode(extTpl.root, nodeMap);
     extInstance.matrixAutoUpdate = false;
     sceneryGroup.add(extInstance);
+    const movingParents = new Set();
     for (const a of extTpl.anims) {
       const mapped = nodeMap.get(a.o);
-      if (mapped) rlAnim.push({ ...a, o: mapped });
+      if (!mapped) continue;
+      rlAnim.push({ ...a, o: mapped });
+      for (let parent = mapped.parent; parent && parent !== extInstance; parent = parent.parent)
+        movingParents.add(parent);
     }
 
     if (biome.id === "snowRidge") {
@@ -174,9 +178,16 @@ export class ArenaView {
     mergeStaticNodes(obsGroup, keep);
 
     extInstance.updateWorldMatrix(true);
-    for (const child of extInstance.children) {
-      if (!keep.has(child)) child.freezeStatic();
-    }
+    const freezeExterior = (node) => {
+      if (keep.has(node)) return;
+      if (movingParents.has(node)) {
+        node.matrixAutoUpdate = false;
+        for (const child of node.children) freezeExterior(child);
+      } else {
+        node.freezeStatic();
+      }
+    };
+    for (const child of extInstance.children) freezeExterior(child);
 
     return { key: layout.key, group, obsGroup, sceneryGroup, rlAnim, lampLens: extTpl.lampLens, groundOcclusion };
   }
@@ -215,8 +226,6 @@ export class ArenaView {
         const wave = Math.sin(time * (anim.s || 1) + anim.ph);
         obj.position.y = anim.b + wave * (anim.a || 0.14);
         if (anim.tilt) obj.rotation.x = Math.cos(time * (anim.s || 1) * 0.8 + anim.ph) * anim.tilt;
-      } else if (anim.k === "tram") {
-        obj.position.x = (anim.bx || 0) + Math.sin(time * (anim.s || 0.22) + (anim.ph || 0)) * (anim.span || 12);
       } else if (anim.k === "swing") {
         obj.rotation.z = Math.sin(time * (anim.s || 1.15) + (anim.ph || 0)) * (anim.a || 0.24);
       } else if (anim.k === "flicker") {

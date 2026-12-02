@@ -82,7 +82,7 @@ export function closePauseSettings(ui) {
 
 export const RL_BIOME_CARD = {
   lanternYard:
-    "Brass courtyard guarded by clockwork moths, kettle guards, and artillery. Use pillars for cover and watch for Sparked oil rings.",
+    "A terracotta bell foundry guarded by Lantern Moths, Kettle Guards, and Bell Cannons. Use workshop cover and watch for Sparked oil rings.",
   snowRidge:
     "Slippery glacier ice makes both you and Snow Ridge constructs slide. Watch for Longshot sightlines and Crystal Tower prism beams.",
   mossBog:

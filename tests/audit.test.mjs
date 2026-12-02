@@ -306,7 +306,7 @@ test("the dash landing uses the ground under the Keeper and does not count as a 
   assert.equal(w.player.stride, 0.9);
   assert.deepEqual(
     w.fx.map(({ k, ground }) => [k, ground]),
-    [["land", "flagstone"]],
+    [["land", "terracotta"]],
   );
 });
 

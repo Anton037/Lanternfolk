@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.6.3",
+    title: "Lantern Yard bell foundry and sharper dioramas",
+    items: [
+      "Explore a dry terracotta courtyard with a casting gantry, tuning rack, kilns, and a mold-maker’s bench.",
+      "Hear hanging bells, kiln drafts, and clay taps as you approach the Yard’s landmarks.",
+      "Read Guardians by their new silhouettes and phase changes, and spot reworked enemies in the Yard, Snow Ridge, Moss Bog, and Star Hall.",
+      "See finer ground and model detail with higher scene resolution on phones and desktop and better anti-aliasing selection for each GPU.",
+    ],
+  },
+  {
     version: "5.6.2",
     title: "Unique menu music, biome floor rework, 120 FPS mobile tuning, and Android fullscreen",
     items: [
@@ -41,15 +51,6 @@ export const WHATS_NEW = [
       "Added three late-run Master Craft evolutions (Glacier Break, Astral Chorus, and Blight Bloom) and expanded core stat caps for full 42-wave builds.",
       "Upgraded the music harmonic bed to a real VSCO-2-CE cello & viola fifth-drone and replaced wildlife and weather accents (birdsong, frogs, raindrops, crickets, gusts) with CC0 field recordings.",
       "Added world-space surface relief lighting to arena floors so sunlight and dynamic combat point lights graze stone pavers, sand ripples, snow drifts, and volcanic rock.",
-    ],
-  },
-  {
-    version: "5.5.2",
-    title: "Real biome ambiences, tactile materials, and enemy polish",
-    items: [
-      "Every biome now plays a genuine seamless CC0 field recording underneath the music: twilight breeze, alpine wind, marsh air, forge fire, desert wind, and deep observatory air.",
-      "Blended 10 seamless CC0 Poly Haven material and roughness maps into the terrain and surface atlases for richer stone, snow, moss, volcanic rock, sand, marble, metal, and wood grain.",
-      "Refined silhouettes, figure-ground contrast, and animated rigs for Frost Skater, Cinder Slinger, Sand Scarab, Sun Lancer, and Astral Orb.",
     ],
   },
 ];

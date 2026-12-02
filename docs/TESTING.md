@@ -22,7 +22,8 @@ The map geometry suite is part of the normal gate. `node --test tests/map-geomet
 252-layout scene audit on its own. It checks transformed triangle faces, collision footprints, exterior
 bounds, animation samples and GPU reed wind extrema. Conservative bounds include maximum wind
 sway, and crossing faces still receive full clipping; a broad solid spanning the arena guards this path.
-Natural cap meshes must be closed and fit their authored envelopes; snow follows real surface faces.
+Natural cap meshes must be closed and fit their authored envelopes. Snow follows real surface faces.
+The Lantern Yard checks cover the position and movement of hanging bells after exterior batching.
 For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet all 60 map` or
 `node tools/verify.js visual <tag> land all 30 map`; each covers nine views in every biome.
 
@@ -86,10 +87,16 @@ node tools/verify.js combat review
 node tools/verify.js combat review land phone-review
 # Recapture just the six biome boss portraits after model changes
 node tools/verify.js visual review tablet all 60 boss
+# Guardian phase changes on a DPR 3 phone and all nine Yard views on desktop
+node tools/verify.js visual review land all 60 overdrive 3
+node tools/verify.js visual review desktop lanternYard 60 map 1
 ```
 
-Arguments after `visual`: output tag, layout (`land`/`phone` or `tablet`), biome ID or `all`, FPS limit
-(`30`, `60`, `120`). Screenshots and metrics go to `verification-output/<tag>-<layout>-<fps>fps/`.
+Pass the output tag, layout (`land`/`phone`, `tablet`, or `desktop`), biome ID or `all`,
+and FPS limit (`30`, `60`, or `120`). The optional fifth argument selects `map`, `overview`,
+`encounter`, `boss`, or `overdrive`. The optional sixth argument sets emulated device pixel ratio.
+Screenshots and metrics go to `verification-output/<tag>-<layout>-<fps>fps/`. Metrics include device
+density, canvas and scene resolution, MSAA samples and WebGL errors.
 All FPS limits retain shadows and the full particle budget. Adaptive resolution can still respond to sustained load.
 Each biome has encounter, boss, warning/projectile and charge/sniper telegraph scenes. These are staged
 encounters. The combat review separately stages each unique current boss pattern, including the Star Heart’s
@@ -133,7 +140,7 @@ shader validity and zero Three.js dependencies.
 The worker fixture observes registration and controller state synchronously; asynchronous identity replies do not
 serialize lifecycle notifications. Failed activation includes the worker states in its error for diagnosis.
 
-`tests/physical-audio.test.mjs` checks source-bank regions, finite faded physical bodies, the 128-entry cache bound, multi-sampled instruments (`instruments.mp3`), and biome ambiences (`ambience.mp3`); weather and wildlife must remain independent of the material recordings.
+`tests/physical-audio.test.mjs` checks source-bank regions, finite faded physical bodies, the 128-entry cache bound, multi-sampled instruments (`instruments.mp3`), and biome ambiences (`ambience.mp3`); weather and wildlife must remain independent of the material recordings. It also checks that the four foundry cues play at the matching landmarks with distance and stereo placement.
 The full audio health suite requires the CC0 acoustic audio banks to decode, then checks samples, tails, mixing, continuous
 fire and voice protection. Its cache includes the binary banks, so changing any bank invalidates previous results.
 Rebuild the banks with `python3 tools/build-audio-bank.py`, `python3 tools/build-instruments.py`, and `python3 tools/build-ambience.py` (Python 3), which also update `src/audio/source-bank.js`, `src/audio/instrument-bank.js`, and `src/audio/ambience-bank.js`.

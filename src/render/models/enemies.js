@@ -31,7 +31,7 @@ import {
   G_TOR,
 } from "./kit.js";
 import { TAU } from "../../core/util.js";
-import { sculptedCap, radialStrideMode, mergeGeometries } from "../../engine/geometry.js";
+import { sculptedCap, sculptedCrystal, radialStrideMode, mergeGeometries } from "../../engine/geometry.js";
 import { ENEMY_MUZZLES } from "../../data/combat-effects.js";
 import { enemyDefs } from "../../data/enemies.js";
 
@@ -342,17 +342,25 @@ function buildEnemyParts(type, accent) {
     // FAMILY B — PORCELAIN & FORGED VANGUARD (Warm porcelain, patinated bronze, wrought iron, marching sabatons)
     // ------------------------------------------------------------------------
     case "kettleGuard":
-      // Porcelain-and-bronze miniature knight-golem with marching sabatons, swinging mace-gauntlets & crested sallet helm
+      // A compact mold guard with a wide porcelain apron and swinging bronze weights.
       body.push(
         part(G_DOME, IRON, { x: 0.04, y: 0.0, z: -0.22, sx: 0.34, sy: 0.28, sz: 0.26, anim: [2, 0.34, 0.04, 0.0] }),
         part(G_DOME, IRON, { x: 0.04, y: 0.0, z: 0.22, sx: 0.34, sy: 0.28, sz: 0.26, anim: [2, 0.34, 0.04, Math.PI] }),
-        part(G_ROBE, BRONZE, { y: 0.26, sx: 0.76, sy: 0.72, sz: 0.84 }),
-        part(G_DOME, IVORY, { x: 0.06, y: 0.62, sx: 0.68, sy: 0.44, sz: 0.78 }),
+        part(G_ROBE, IVORY, { y: 0.26, sx: 0.7, sy: 0.64, sz: 0.96 }),
+        part(G_DOME, BRONZE, { x: 0.06, y: 0.57, sx: 0.73, sy: 0.54, sz: 0.8 }),
         part(G_TOR_SM, BRASS, { x: 0.04, y: 0.6, rx: Math.PI / 2, sx: 0.74, sy: 0.74, sz: 0.74 }),
         part(G_DOME, BRONZE, { x: 0.02, y: 0.78, z: -0.44, rx: 0.28, sx: 0.4, sy: 0.28, sz: 0.34 }),
         part(G_DOME, BRONZE, { x: 0.02, y: 0.78, z: 0.44, rx: -0.28, sx: 0.4, sy: 0.28, sz: 0.34 }),
-        part(G_BEV, IRON, { x: 0.22, y: 0.56, z: -0.46, sx: 0.28, sy: 0.24, sz: 0.2, anim: [2, 0.78, 0.02, Math.PI] }),
-        part(G_BEV, IRON, { x: 0.22, y: 0.56, z: 0.46, sx: 0.28, sy: 0.24, sz: 0.2, anim: [2, 0.78, 0.02, 0.0] }),
+        part(G_OCT, COPPER, {
+          x: 0.22,
+          y: 0.56,
+          z: -0.46,
+          sx: 0.44,
+          sy: 0.39,
+          sz: 0.27,
+          anim: [2, 0.78, 0.02, Math.PI],
+        }),
+        part(G_OCT, COPPER, { x: 0.22, y: 0.56, z: 0.46, sx: 0.44, sy: 0.39, sz: 0.27, anim: [2, 0.78, 0.02, 0.0] }),
         part(G_DOME, IVORY, { x: 0.08, y: 1.0, sx: 0.48, sy: 0.34, sz: 0.46 }),
         part(G_BEV, accent, { x: 0.04, y: 1.32, sx: 0.4, sy: 0.15, sz: 0.1 }),
       );
@@ -822,22 +830,23 @@ function buildEnemyParts(type, accent) {
       break;
     }
     case "crystalTower":
-      // Three orbiting brass-capped rails feed the obelisk's split emitter.
+      // Three floating glacier shards feed a raised ice prism.
       body.push(
-        part(G_BEV, PLUM_ROBE, { y: 1.18, sx: 0.42, sy: 1.56, sz: 0.42 }),
+        part(sculptedCrystal(0.64, 1.95, 0.64, 821), 0x466481, { y: 0.26 }),
         part(G_CONE6, BRASS, { y: 2.12, sx: 0.42, sy: 0.46, sz: 0.42 }),
         part(G_CONE6, BRASS, { y: 0.24, rx: Math.PI, sx: 0.36, sy: 0.38, sz: 0.36 }),
         // Three distinct floating vertical obelisk pillars arranged around the spire
         ...Array.from({ length: 3 }, (_, i) => {
           const a = (i * TAU) / 3 + Math.PI / 6;
-          return part(G_BEV, IVORY, {
+          return part(G_OCT, 0x9ce3ec, {
             x: Math.cos(a) * 0.54,
-            y: 1.12,
+            y: 1.14,
             z: Math.sin(a) * 0.54,
             ry: -a,
-            sx: 0.16,
+            rx: 0.24,
+            sx: 0.34,
             sy: 1.48,
-            sz: 0.22,
+            sz: 0.31,
             anim: [3, 1.12, 0, 1.1],
           });
         }),
@@ -854,13 +863,12 @@ function buildEnemyParts(type, accent) {
           });
         }),
         part(G_TOR_SM, BRASS, { y: 0.68, rx: Math.PI / 2, sx: 1.04, sy: 1.04, sz: 1.04, anim: [3, 0.68, 0, -1.8] }),
-        part(G_TOR_SM, BRASS, { y: 1.62, rx: Math.PI / 2, sx: 0.96, sy: 0.96, sz: 0.96, anim: [3, 1.62, 0, 2.2] }),
         part(G_BEV, 0x70547f, { x: 0.28, y: 1.26, rz: -0.22, sx: 0.19, sy: 0.82, sz: 0.57 }),
       );
       glow.push(
         part(G_OCT, 0xffffff, { x: 0.41, y: 1.15, rz: -0.22, sx: 0.21, sy: 0.36, sz: 0.28 }),
         part(G_OCT, 0xffffff, { x: 0.48, y: 1.48, rz: -0.22, sx: 0.22, sy: 0.42, sz: 0.28 }),
-        part(G_OCT, 0xffffff, { y: 2.48, sx: 0.22, sy: 0.34, sz: 0.22, anim: [3, 2.48, 0, 2.4] }),
+        part(G_OCT, 0xffffff, { y: 2.48, sx: 0.22, sy: 0.34, sz: 0.31, anim: [3, 2.48, 0, 2.4] }),
       );
       break;
 
@@ -983,8 +991,19 @@ function buildEnemyParts(type, accent) {
         part(G_POT, PARCHMENT, { y: 0.34, sx: 0.72, sy: 0.72, sz: 0.72, anim: [4, 0.68, 0, -1.6] }),
         part(G_TOR_SM, LEATHER, { y: 0.68, rx: Math.PI / 2, sx: 0.74, sy: 0.74, sz: 0.74 }),
         part(G_CYL8, IVORY, { y: 1.04, sx: 0.28, sy: 0.44, sz: 0.28 }),
-        part(sculptedCap(0.92, 0.44, 71), 0x32986e, { y: 1.18 }),
-        part(G_TOR_SM, BRASS, { y: 1.2, rx: Math.PI / 2, sx: 1.66, sy: 1.66, sz: 1.0, anim: [3, 1.2, 0, 1.4] }),
+        part(sculptedCap(0.92, 0.44, 71), 0x8dbd65, { y: 1.18 }),
+        ...[-1, 1].map((side) =>
+          part(G_OCT, 0x537a45, {
+            x: -0.12,
+            y: 0.86,
+            z: side * 0.56,
+            rx: side * 0.52,
+            sx: 0.42,
+            sy: 0.18,
+            sz: 0.84,
+            anim: [1, 0.86, side * 0.32, 1.3],
+          }),
+        ),
         part(G_POT, COPPER, { x: -0.34, y: 0.56, z: -0.34, sx: 0.28, sy: 0.36, sz: 0.28 }),
         part(G_POT, COPPER, { x: -0.34, y: 0.56, z: 0.34, sx: 0.28, sy: 0.36, sz: 0.28 }),
       );
@@ -1116,55 +1135,36 @@ function buildEnemyParts(type, accent) {
       );
       break;
     case "dartSprite":
-      // Sleek brass-ringed clockwork dragonfly with tandem filigree wings, segmented tail & spinning gyro ring
+      // A folded rift shard with a narrow arrowhead and a trailing pair of violet splinters.
       body.push(
-        part(G_LANTERN, PARCHMENT, { x: -0.36, y: 0.86, rz: -Math.PI / 2, sx: 0.48, sy: 0.64, sz: 0.48 }),
-        part(G_CONE6, COPPER, { x: -0.56, y: 0.86, rz: Math.PI / 2, sx: 0.18, sy: 0.54, sz: 0.18 }),
-        part(G_OCT, BRASS, {
-          x: 0.04,
-          y: 0.9,
-          z: -0.52,
-          ry: 0.28,
-          sx: 0.48,
-          sy: 0.065,
-          sz: 0.46,
-          anim: [1, 0.88, -0.18, 0.0],
-        }),
-        part(G_OCT, BRASS, {
-          x: 0.04,
-          y: 0.9,
-          z: 0.52,
-          ry: -0.28,
-          sx: 0.48,
-          sy: 0.065,
-          sz: 0.46,
-          anim: [1, 0.88, 0.18, 0.0],
-        }),
-        part(G_OCT, IVORY, {
-          x: -0.26,
-          y: 0.89,
-          z: -0.38,
-          ry: 0.42,
-          sx: 0.34,
-          sy: 0.055,
-          sz: 0.34,
-          anim: [1, 0.88, -0.16, 1.4],
-        }),
-        part(G_OCT, IVORY, {
-          x: -0.26,
-          y: 0.89,
-          z: 0.38,
-          ry: -0.42,
-          sx: 0.34,
-          sy: 0.055,
-          sz: 0.34,
-          anim: [1, 0.88, 0.16, 1.4],
-        }),
-        part(G_TOR_SM, BRASS, { y: 0.88, rx: Math.PI / 2, sx: 0.72, sy: 0.72, sz: 0.72, anim: [3, 0.88, 0, 2.6] }),
+        part(G_OCT, 0x9a78bd, { x: 0.08, y: 0.86, sx: 1.15, sy: 0.52, sz: 0.44 }),
+        ...[-1, 1].flatMap((side) => [
+          part(G_OCT, 0x513f86, {
+            x: -0.22,
+            y: 0.91,
+            z: side * 0.24,
+            ry: side * 0.5,
+            rx: side * 0.32,
+            sx: 0.93,
+            sy: 0.11,
+            sz: 0.45,
+            anim: [1, 0.91, side * 0.1, 0.6],
+          }),
+          part(G_OCT, 0xc98de2, {
+            x: -0.49,
+            y: 0.79,
+            z: side * 0.29,
+            ry: side * 0.28,
+            sx: 0.58,
+            sy: 0.13,
+            sz: 0.17,
+            anim: [1, 0.87, side * 0.24, 1.9],
+          }),
+        ]),
       );
       glow.push(
-        part(G_OCT, 0xffffff, { x: 0.34, y: 0.88, sx: 0.24, sy: 0.22, sz: 0.24 }),
-        part(G_OCT, 0xffffff, { x: -0.44, y: 0.88, sx: 0.16, sy: 0.16, sz: 0.16 }),
+        part(G_OCT, 0xffffff, { x: 0.27, y: 0.98, sx: 0.61, sy: 0.18, sz: 0.19 }),
+        part(G_OCT, 0xffffff, { x: -0.74, y: 0.8, sx: 0.21, sy: 0.12, sz: 0.13, anim: [4, 0.86, -0.6, -0.9] }),
       );
       break;
     case "healingStone":

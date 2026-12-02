@@ -189,7 +189,7 @@ export function rlSoundCatalog() {
       add(`${id}:${source}`, { id, arg: { src: source } });
   for (const source of ["healingStone", "mossHealer"]) add(`mend:${source}`, { id: "mend", arg: source });
   for (const rarity of [1, 2, 3, 4, 5, 6]) ids(["pick"], rarity);
-  for (const ground of ["flagstone", "frost", "ice", "mud", "glass", "acid", "crust", "sandglass"])
+  for (const ground of ["terracotta", "frost", "ice", "mud", "glass", "acid", "crust", "sandglass"])
     add("step:" + ground, { id: "step", arg: { ground } });
   add("land:crust", { id: "land", arg: { ground: "crust" } });
   ids(["sparkLanternYard", "sparkSnowRidge", "sparkMossBog", "sparkStarHall", "sparkEmberHill", "sparkSunDunes"]);

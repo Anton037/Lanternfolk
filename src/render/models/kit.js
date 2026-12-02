@@ -9,6 +9,7 @@ import {
   icosahedron,
   torus,
   closedLathe,
+  lathe,
   meshPart,
 } from "../../engine/geometry.js";
 import { MeshNode } from "../../engine/scene.js";
@@ -71,6 +72,23 @@ const G_BELL = closedLathe(
   ],
   8,
 );
+// The rolled rim doubles back to form a hollow bronze bell with a visible clapper.
+const G_CAST_BELL = lathe(
+  [
+    [0, 0.83],
+    [0.27, 0.8],
+    [0.38, 0.26],
+    [0.51, 0],
+    [0.61, 0],
+    [0.62, 0.04],
+    [0.45, 0.31],
+    [0.34, 0.84],
+    [0.27, 0.94],
+    [0, 0.94],
+  ],
+  16,
+);
+G_CAST_BELL.shared = true;
 const G_ROBE = closedLathe(
   [
     [0.5, 0.0],
@@ -160,6 +178,7 @@ export {
   G_HOOD,
   G_POT,
   G_BELL,
+  G_CAST_BELL,
   G_ROBE,
   G_BUG,
   G_LANTERN,
