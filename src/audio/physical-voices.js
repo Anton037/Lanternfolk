@@ -286,12 +286,13 @@ export class PhysicalVoices {
       const emberCrackle = noise * crackle * p.grain * (isFlame ? envelope : Math.exp(-t * (p.sigh ? 6 : 22)));
 
       let recorded = 0;
-      if (raw && region) {
+      const hasRecorded = !!(raw && region);
+      if (hasRecorded) {
         const position = (region.start + t * (1 + (variant - 1) * 0.035)) * sr;
         const at = Math.floor(position),
           f = position - at;
         if (t * (1 + (variant - 1) * 0.035) < region.duration && at + 1 < raw.length)
-          recorded = (raw[at] * (1 - f) + raw[at + 1] * f) * (p.recordGain ?? (p.warn || p.hold ? 0.11 : 0.64));
+          recorded = (raw[at] * (1 - f) + raw[at + 1] * f) * (p.recordGain ?? (p.warn || p.hold ? 0.18 : 0.94));
       }
       recordedLow += recordedAlpha * (recorded - recordedLow);
       const arc = p.arc
@@ -300,7 +301,12 @@ export class PhysicalVoices {
           (0.2 + 0.8 * Math.max(0, Math.sin(t * 335 + 2 * Math.sin(t * 71))) ** 12) *
           Math.exp(-t / (p.dur * 0.32))
         : 0;
-      data[i] = (recordedLow + modes * envelope + weaponLayer + air + emberCrackle + arc) * attack * tail;
+      const modalMix = hasRecorded
+        ? p.warn || p.hold || p.bellToll || p.ascend || p.sigh || p.critPing
+          ? 0.68
+          : 0.42
+        : 1;
+      data[i] = (recordedLow + modes * envelope * modalMix + weaponLayer + air + emberCrackle + arc) * attack * tail;
     }
     this.buffers.set(key, b);
     if (this.buffers.size > 128) this.buffers.delete(this.buffers.keys().next().value);

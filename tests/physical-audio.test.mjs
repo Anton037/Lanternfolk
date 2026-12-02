@@ -284,3 +284,84 @@ test("a user gesture can resume audio after a background resume request stalls",
   assert.equal(started, 1);
   assert.equal(sound.resumePending, null);
 });
+
+test("multi-sampled acoustic instrument bank covers all eight instruments and chamber percussion", async () => {
+  const { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } = await import("../src/audio/instrument-bank.js");
+  const { pickInstrumentSample, getPercussionClip } = await import("../src/audio/instrument-sampler.js");
+  const { tone, noise } = await import("../src/audio/voice-pool.js");
+
+  const mp3 = fs.readFileSync(new URL("../public/audio/instruments.mp3", import.meta.url));
+  assert.ok(mp3.length > 200_000, "instruments.mp3 must contain the encoded multi-sample bank");
+
+  const expectedInstruments = ["harp", "marimba", "celesta", "kalimba", "ceramic", "brass", "bow", "reed"];
+  assert.deepEqual(Object.keys(INSTRUMENT_CLIPS).sort(), expectedInstruments.sort());
+  for (const name of expectedInstruments) {
+    const zones = INSTRUMENT_CLIPS[name];
+    assert.ok(zones.length >= 3, `${name}: expected at least 3 pitch zones`);
+    for (const z of zones) {
+      assert.ok(z.start >= 0 && z.duration > 0.3 && z.rootHz >= 80 && z.rootHz <= 2000, `${name}: invalid clip`);
+    }
+  }
+  for (const perc of ["kick", "conga", "claves", "tamb"]) {
+    const clip = getPercussionClip(perc);
+    assert.ok(clip && clip.start >= 0 && clip.duration > 0.1, `missing percussion clip ${perc}`);
+  }
+  assert.equal(pickInstrumentSample("harp", 140).rootHz, 130.81);
+  assert.equal(pickInstrumentSample("harp", 310).rootHz, 293.66);
+  assert.equal(pickInstrumentSample("harp", 540).rootHz, 523.25);
+  assert.equal(pickInstrumentSample("sine", 440), null);
+
+  // Verify tone() and noise() route through AudioBufferSourceNode when engine.instruments.buffer is present
+  const started = [];
+  const fakeBuffer = { duration: 40 };
+  const mockCtx = {
+    currentTime: 1,
+    sampleRate: 44100,
+    createBufferSource() {
+      const node = {
+        buffer: null,
+        playbackRate: {
+          value: 1,
+          setValueAtTime(v) {
+            this.value = v;
+          },
+        },
+        detune: { value: 0 },
+        connect() {},
+        start(when, offset, dur) {
+          started.push({ when, offset, dur, rate: this.playbackRate.value });
+        },
+        stop() {},
+      };
+      return node;
+    },
+    createGain() {
+      return {
+        gain: { value: 1, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setValueCurveAtTime() {} },
+        connect() {},
+      };
+    },
+    createBiquadFilter() {
+      return {
+        type: "lowpass",
+        frequency: { value: 1000, setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+        Q: { value: 1 },
+        connect() {},
+      };
+    },
+  };
+  const mockEngine = {
+    ctx: mockCtx,
+    offline: true,
+    instruments: { buffer: fakeBuffer },
+    claim: () => ({ pri: 0, start: 1, end: 2 }),
+    logMusic() {},
+    envelope() {},
+    route() {},
+  };
+  tone(mockEngine, 293.66, 0.5, "harp", 0.08, {});
+  noise(mockEngine, 0.12, 0.06, { perc: "claves" });
+  assert.equal(started.length, 2);
+  assert.ok(Math.abs(started[0].rate - 1) < 1e-4, "exact root pitch plays at 1.0x playbackRate");
+  assert.equal(started[1].offset, PERCUSSION_CLIPS.claves.start);
+});

@@ -1,6 +1,7 @@
 import { MAX_MUSIC_VOICES, MUSIC_RESERVE, MAX_VOICES } from "./sound-data.js";
 import { holdParam } from "./audio-effects.js";
 import { setNaturalWave } from "./physical-voices.js";
+import { pickInstrumentSample, getPercussionClip } from "./instrument-sampler.js";
 
 /* Voice limit: at most MAX_VOICES oscillators/sources are alive. A new voice that finds the list
      full takes the place of the oldest voice of lower (or, for sounds, equal) priority; music (0)
@@ -145,6 +146,48 @@ export function tone(engine, freq, dur, wave, vol, opts = {}) {
   if (!voice) return;
   engine.logMusic(voice, "t", freq, level, opts);
   if (engine.budgetOnly) return;
+  const instBuf = engine.instruments?.buffer;
+  const sample = !opts.to && instBuf ? pickInstrumentSample(wave, freq) : null;
+  if (sample) {
+    const src = ctx.createBufferSource();
+    const amp = ctx.createGain();
+    const rate = Math.max(0.45, Math.min(2.2, freq / sample.rootHz));
+    src.buffer = instBuf;
+    src.playbackRate.setValueAtTime(rate, start);
+    if (opts.detune) src.detune.value = opts.detune;
+    voice.node = src;
+    voice.amp = amp;
+    // Acoustic recordings carry higher crest factor than raw oscillators; lift gently to match mix targets.
+    const isSustained = wave === "bow" || wave === "reed" || wave === "brass";
+    const sampleGain = level * (isSustained ? 1.55 : 1.7);
+    const playDur = Math.min(dur, sample.duration / rate);
+    engine.envelope(amp, start, Math.max(0.03, playDur), sampleGain, {
+      ...opts,
+      attack: Math.min(playDur * 0.45, opts.attack || (isSustained ? 0.02 : 0.003)),
+      hold: opts.hold ?? (isSustained ? playDur * 0.42 : playDur * 0.25),
+    });
+    let target = amp;
+    if (opts.bp || (opts.lp && opts.lp < 2200)) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = opts.bp ? "bandpass" : "lowpass";
+      const baseCut = opts.bp || Math.max(opts.lp, 900);
+      filter.Q.value = opts.q || (opts.bp ? 2.0 : 0.6);
+      if (opts.lpTo > 0) {
+        filter.frequency.setValueAtTime(Math.max(1, baseCut), start);
+        filter.frequency.exponentialRampToValueAtTime(opts.lpTo, start + playDur);
+      } else {
+        filter.frequency.value = baseCut;
+      }
+      filter.connect(amp);
+      voice.filter = filter;
+      target = filter;
+    }
+    src.connect(target);
+    engine.route(amp, opts, voice);
+    if (!engine.offline) src.onended = () => engine._cleanupVoice(voice);
+    src.start(start, sample.start, Math.min(sample.duration, (playDur + 0.03) * rate));
+    return;
+  }
   let osc = ctx.createOscillator(),
     amp = ctx.createGain();
   voice.node = osc;
@@ -261,6 +304,27 @@ export function noise(engine, dur, vol, opts = {}) {
   engine.logMusic(voice, "n", opts.f || 2e3, level, opts);
   if (engine.budgetOnly) {
     Math.random(); // Keep the noise-source offset draw in the reference schedule.
+    return;
+  }
+  const percClip = opts.perc && engine.instruments?.buffer ? getPercussionClip(opts.perc) : null;
+  if (percClip) {
+    const jitter = Math.random(); // Preserve RNG parity with noise fallback
+    const src = ctx.createBufferSource();
+    src.buffer = engine.instruments.buffer;
+    src.playbackRate.setValueAtTime((opts.rate || 1) * (0.97 + jitter * 0.06), start);
+    const amp = ctx.createGain();
+    voice.node = src;
+    voice.amp = amp;
+    const playDur = Math.min(Math.max(dur, 0.16), percClip.duration);
+    engine.envelope(amp, start, playDur, level * 1.85, {
+      ...opts,
+      attack: 0.002,
+      hold: playDur * 0.35,
+    });
+    src.connect(amp);
+    engine.route(amp, opts, voice);
+    if (!engine.offline) src.onended = () => engine._cleanupVoice(voice);
+    src.start(start, percClip.start, percClip.duration);
     return;
   }
   let src = ctx.createBufferSource();

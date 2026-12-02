@@ -293,22 +293,51 @@ export function makeSeeded(seed) {
   };
 }
 
-/* 3.2.0: the impulse of the music reverb: stereo noise that decays exponentially and gets darker as it decays */
+/* Acoustic chamber impulse response: discrete stereo early reflections + two-band air-absorbed late tail
+   (highs decay faster than warm low-mids like real wood & stone, avoiding synthetic white-noise fizz). */
 const impulseCache = Object.create(null);
+const EARLY_TAPS = [
+  [0.0085, 0.36, 0.18],
+  [0.0132, 0.16, 0.34],
+  [0.0191, 0.28, 0.14],
+  [0.0247, 0.13, 0.27],
+  [0.0315, 0.22, 0.12],
+  [0.0384, 0.11, 0.21],
+  [0.0458, 0.17, 0.15],
+];
 export function roomImpulse(ctx, seconds) {
   let key = ctx.sampleRate + ":" + seconds;
   if (impulseCache[key]) return impulseCache[key];
-  let len = Math.round(ctx.sampleRate * seconds),
+  let sr = ctx.sampleRate,
+    len = Math.round(sr * seconds),
+    preDelay = Math.round(sr * 0.006),
     random = makeSeeded(0x2b00 + Math.round(seconds * 100)),
-    buf = (impulseCache[key] = ctx.createBuffer(2, len, ctx.sampleRate));
+    buf = (impulseCache[key] = ctx.createBuffer(2, len, sr));
   for (let ch = 0; ch < 2; ch++) {
     let data = buf.getChannelData(ch),
-      lp = 0;
-    for (let i = 0; i < len; i++) {
-      let t = i / len,
-        a = 0.55 + 0.42 * t;
-      lp = lp * a + (random() * 2 - 1) * (1 - a);
-      data[i] = lp * Math.pow(1 - t, 2.4) * (i < 90 ? i / 90 : 1) * 2.2;
+      warm = 0,
+      air = 0;
+    for (let i = preDelay; i < len; i++) {
+      let t = (i - preDelay) / Math.max(1, len - preDelay),
+        w = random() * 2 - 1;
+      warm = warm * (0.76 + 0.2 * t) + w * (0.24 - 0.2 * t);
+      air = air * (0.35 + 0.55 * t) + w * (0.65 - 0.55 * t);
+      let attack = i - preDelay < 260 ? (i - preDelay) / 260 : 1;
+      let tail = warm * Math.pow(1 - t, 2.15) * 1.65 + (air - warm) * Math.pow(1 - t, 5.2) * 0.55;
+      data[i] = tail * attack;
+    }
+    for (let k = 0; k < EARLY_TAPS.length; k++) {
+      let [sec, gL, gR] = EARLY_TAPS[k],
+        idx = Math.round(sec * sr),
+        g = (ch === 0 ? gL : gR) * (k % 2 ? -0.45 : 0.45);
+      if (idx + 6 < len) {
+        // Softly lowpassed 5-sample reflection tap
+        data[idx] += g * 0.35;
+        data[idx + 1] += g * 0.65;
+        data[idx + 2] += g * 0.5;
+        data[idx + 3] += g * 0.25;
+        data[idx + 4] += g * 0.1;
+      }
     }
   }
   return buf;

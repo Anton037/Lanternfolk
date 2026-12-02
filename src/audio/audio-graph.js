@@ -1,4 +1,5 @@
 import { PhysicalVoices } from "./physical-voices.js";
+import { InstrumentSampler } from "./instrument-sampler.js";
 import { softClipCurve, MUSIC_SCALE, AMB_REF, roomImpulse, SFX_ROOM_BIOME, colorNoise } from "./sound-data.js";
 import { replaceMusicEffects, holdParam } from "./audio-effects.js";
 
@@ -10,6 +11,7 @@ export function buildGraph(engine, ctx, opts = {}) {
   engine.ctx = ctx;
   engine.verbIn = engine.musicImpulse = engine.musicEffects = null;
   engine.physical = new PhysicalVoices(ctx, { decode: !engine.budgetOnly });
+  engine.instruments = new InstrumentSampler(ctx, { decode: !engine.budgetOnly });
   engine.comp = ctx.createDynamicsCompressor();
   engine.comp.threshold.value = -14;
   engine.comp.ratio.value = 4;

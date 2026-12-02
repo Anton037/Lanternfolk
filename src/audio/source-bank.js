@@ -2,118 +2,118 @@
 export const SOURCE_CLIPS = {
   stylus_tap_000: {
     start: 0.0,
-    duration: 0.1900227,
+    duration: 0.1899773,
   },
   stylus_tap_001: {
-    start: 0.2150113,
+    start: 0.214966,
     duration: 0.2099773,
   },
   ceramic_knock_000: {
-    start: 0.4499773,
-    duration: 0.34,
+    start: 0.449932,
+    duration: 0.3,
   },
   ceramic_knock_001: {
-    start: 0.814966,
-    duration: 0.3900227,
+    start: 0.7749206,
+    duration: 0.32,
   },
   brass_plate: {
-    start: 1.2299773,
-    duration: 0.4499773,
-  },
-  porcelain_burst_000: {
-    start: 1.7049433,
-    duration: 0.3699773,
-  },
-  porcelain_burst_001: {
-    start: 2.0999093,
+    start: 1.1199093,
     duration: 0.42,
   },
+  porcelain_burst_000: {
+    start: 1.564898,
+    duration: 0.34,
+  },
+  porcelain_burst_001: {
+    start: 1.9298866,
+    duration: 0.244263,
+  },
   clay_thump: {
-    start: 2.544898,
+    start: 2.1991383,
     duration: 0.24,
   },
   felt_tap: {
-    start: 2.8098866,
-    duration: 0.2,
+    start: 2.464127,
+    duration: 0.1804082,
   },
   wooden_resonator: {
-    start: 3.0348753,
-    duration: 0.2899773,
+    start: 2.6695238,
+    duration: 0.28,
   },
   stone_step_000: {
-    start: 3.3498413,
-    duration: 0.1700227,
+    start: 2.9745125,
+    duration: 0.1030385,
   },
   stone_step_001: {
-    start: 3.5448526,
-    duration: 0.18,
+    start: 3.1025397,
+    duration: 0.1098866,
   },
   frost_step: {
-    start: 3.7498413,
-    duration: 0.26,
-  },
-  ice_skate_step: {
-    start: 4.0348299,
+    start: 3.237415,
     duration: 0.24,
   },
+  ice_skate_step: {
+    start: 3.5024036,
+    duration: 0.2299773,
+  },
   wet_slate_step: {
-    start: 4.2998186,
-    duration: 0.1900227,
+    start: 3.7573696,
+    duration: 0.1114739,
   },
   bog_squelch_step: {
-    start: 4.5148299,
-    duration: 0.2499773,
+    start: 3.8938322,
+    duration: 0.24,
   },
   obsidian_chime_step: {
-    start: 4.7897959,
-    duration: 0.2499773,
+    start: 4.1588209,
+    duration: 0.24,
   },
   cinder_crunch_step: {
-    start: 5.0647619,
+    start: 4.4238095,
     duration: 0.2099773,
   },
   sand_glass_step: {
-    start: 5.2997279,
-    duration: 0.2300227,
+    start: 4.6587755,
+    duration: 0.22,
   },
   reed_step: {
-    start: 5.5547392,
-    duration: 0.24,
+    start: 4.9037642,
+    duration: 0.22,
   },
   panel_step: {
-    start: 5.8197279,
-    duration: 0.2099773,
+    start: 5.1487528,
+    duration: 0.2,
   },
   reed_release: {
-    start: 6.0546939,
-    duration: 0.18,
+    start: 5.3737415,
+    duration: 0.1899773,
   },
   spindle_strike: {
-    start: 6.2596825,
-    duration: 0.36,
+    start: 5.5887075,
+    duration: 0.32,
   },
   compressed_coil: {
-    start: 6.6446712,
-    duration: 0.2099773,
+    start: 5.9336961,
+    duration: 0.22,
   },
   split_reed_release: {
-    start: 6.8796372,
-    duration: 0.26,
+    start: 6.1786848,
+    duration: 0.28,
   },
   foley_metal: {
-    start: 7.1646259,
-    duration: 0.1700227,
+    start: 6.4836735,
+    duration: 0.1699773,
   },
   foley_glass: {
-    start: 7.3596372,
-    duration: 0.145034,
+    start: 6.6786395,
+    duration: 0.1499773,
   },
   foley_wood: {
-    start: 7.5296599,
-    duration: 0.125034,
+    start: 6.8536054,
+    duration: 0.1299773,
   },
   foley_heavy: {
-    start: 7.6796825,
+    start: 7.0085714,
     duration: 0.22,
   },
 };

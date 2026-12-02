@@ -411,7 +411,7 @@ export function playScore(engine, kind, biome, step, at) {
   if (boss) {
     const kick = (f, vol = 0.25, dur = 0.26) => {
       engine.tone(f, dur, "sine", vol, { at, to: f * 0.52, dest: engine.mus });
-      engine.noise(0.1, vol * 0.34, { at, f: 420, to: 140, q: 1.0, color: "pink", dest: engine.mus });
+      engine.noise(0.1, vol * 0.34, { at, f: 420, to: 140, q: 1.0, color: "pink", perc: "kick", dest: engine.mus });
       engine.pumpDip?.(at, 0.26);
     };
     if (id === "lanternYard") {
@@ -428,7 +428,15 @@ export function playScore(engine, kind, biome, step, at) {
           rev: 0.22,
           dest: engine.delay,
         });
-        engine.noise(0.08, 0.055 * energy, { at, f: 2400, type: "bandpass", q: 1.2, color: "pink", dest: engine.mus });
+        engine.noise(0.08, 0.055 * energy, {
+          at,
+          f: 2400,
+          type: "bandpass",
+          q: 1.2,
+          color: "pink",
+          perc: "tamb",
+          dest: engine.mus,
+        });
       } else if (engine.heat >= 1 && (tollBeat === 2 || tollBeat === 5)) {
         tone(note(phrase[step % phrase.length]) + 12, 0.18, "kalimba", 0.044, {
           lp: 2600,
@@ -448,7 +456,15 @@ export function playScore(engine, kind, biome, step, at) {
       });
       if (beat === 0 || beat === 8 || (engine.heat >= 1 && beat === 12)) kick(102, 0.22, 0.22);
       if (beat === 4 || beat === 12) {
-        engine.noise(0.09, 0.065 * energy, { at, f: 3800, type: "bandpass", q: 1.6, color: "pink", dest: engine.mus });
+        engine.noise(0.09, 0.065 * energy, {
+          at,
+          f: 3800,
+          type: "bandpass",
+          q: 1.6,
+          color: "pink",
+          perc: "claves",
+          dest: engine.mus,
+        });
       }
     } else if (id === "mossBog") {
       // Brood-Empress: syncopated log-drum bog polyrhythm + breathy reed turns
@@ -513,7 +529,15 @@ export function playScore(engine, kind, biome, step, at) {
           rev: 0.2,
           dest: engine.delay,
         });
-        engine.noise(0.12, 0.085 * energy, { at, f: 1900, type: "bandpass", q: 1.0, color: "pink", dest: engine.mus });
+        engine.noise(0.12, 0.085 * energy, {
+          at,
+          f: 1900,
+          type: "bandpass",
+          q: 1.0,
+          color: "pink",
+          perc: "conga",
+          dest: engine.mus,
+        });
       }
       if (beat % 4 === 2 && (section !== 3 || engine.heat >= 1)) {
         tone(note(phrase[(beat >> 1) % phrase.length]), 0.18, "marimba", 0.06, { lp: 1650, dest: engine.pump });
@@ -528,7 +552,15 @@ export function playScore(engine, kind, biome, step, at) {
           pan: beat === 3 ? -0.24 : 0.24,
           dest: engine.pump,
         });
-        engine.noise(0.07, 0.06 * energy, { at, f: 3100, type: "bandpass", q: 1.5, color: "pink", dest: engine.mus });
+        engine.noise(0.07, 0.06 * energy, {
+          at,
+          f: 3100,
+          type: "bandpass",
+          q: 1.5,
+          color: "pink",
+          perc: "conga",
+          dest: engine.mus,
+        });
       }
       if (beat === 4 || beat === 12) {
         tone(note((section + (beat === 4 ? 3 : 5)) % 6) + 12, 0.28, "reed", 0.072, {
@@ -565,6 +597,7 @@ export function playScore(engine, kind, biome, step, at) {
         type: "bandpass",
         q: 1.3,
         color: "pink",
+        perc: "claves",
         dest: engine.mus,
       });
     } else if (id === "mossBog" && (beat === 4 || beat === 10 || (hot && beat === 14))) {
@@ -580,6 +613,7 @@ export function playScore(engine, kind, biome, step, at) {
         type: "bandpass",
         q: 1.5,
         color: "pink",
+        perc: "tamb",
         dest: engine.mus,
       });
     } else if ((id === "emberHill" || id === "snowRidge" || id === "starHall") && (beat === 4 || beat === 12)) {

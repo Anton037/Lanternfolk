@@ -1,4 +1,4 @@
-Riftline includes third-party fonts and sound recordings.
+Riftline includes third-party fonts and CC0 sound recordings.
 
 ===============================================================================
 fonts/baskervville-latin-400-normal.woff2, from @fontsource/baskervville 5.3.0.
@@ -8,6 +8,17 @@ fonts/instrument-sans-latin-*.woff2, from @fontsource/instrument-sans 5.3.0.
 License and copyright are in fonts/Instrument-Sans-OFL.txt.
 
 ===============================================================================
-Selected impact recordings by Kenney, edited and included in audio/physical-bank.wav.
-Source pack: https://kenney.nl/assets/impact-sounds
+Selected impact, footstep, and foley recordings by Kenney, edited and included
+in audio/physical-bank.wav.
+Source packs:
+  https://kenney.nl/assets/impact-sounds
+  https://kenney.nl/assets/rpg-audio
+License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+
+===============================================================================
+Selected chamber orchestra and percussion recordings from Versilian Studios
+Chamber Orchestra 2: Community Edition (VSCO-2-CE), recorded by Sam Gossner &
+Simon Dalzell, edited and included in audio/instruments.mp3 and
+audio/physical-bank.wav.
+Source: https://github.com/sgossner/VSCO-2-CE
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).

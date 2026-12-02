@@ -1,24 +1,30 @@
 # Riftline audio
 
-The first 25 mono acoustic transients in `physical-bank.wav` were synthesized for Riftline using warm
-handcrafted modal resonances and tactile surface foley (felted kalimba, rosewood marimba, glazed
-celesta bells, antique brass, clay hand-drums, rain-slicked slate, powdery snow, glacier ice skates,
-mossy bog squelch, astral obsidian chimes, volcanic cinder crunch, desert sand-glass and reeds). The
-source is `tools/build-audio-bank.py`, which also generates the clip offsets in
-`src/audio/source-bank.js`. Run it with Python 3 to rebuild the 22,050 Hz, 16-bit PCM bank.
+Riftline ships two offline-cached CC0 acoustic audio banks:
 
-The bank also includes four edited CC0 recordings from [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds).
-The source filenames below refer to the [CC0 Sounds mirror](https://cc0-sounds.exi.software/collection/kenney_impactsounds/).
-The mono, filtered and faded inputs are kept in `tools/audio-sources/` so the bank can be rebuilt offline.
+## 1. Foley & material bank (`public/audio/physical-bank.wav`)
 
-| Bank clip | Kenney source | Riftline use |
-| --- | --- | --- |
-| `foley_metal` | `impactMetal_light_002.ogg` | Guard blocks |
-| `foley_glass` | `impactGlass_light_002.ogg` | Shield and armor deflections |
-| `foley_wood` | `impactWood_light_001.ogg` | Light hits on organic enemies |
-| `foley_heavy` | `impactWood_heavy_002.ogg` | Heavy weapon hits |
+All 29 mono 22,050 Hz acoustic transients in `physical-bank.wav` are built from trimmed, normalized CC0 recordings stored in `tools/audio-sources/` so the bank can be rebuilt offline with `python3 tools/build-audio-bank.py` (which also updates `src/audio/source-bank.js`).
 
-Weapon, impact, interface and environmental voices combine the bank with warm modal synthesis and
-musical UI/reward chimes in `src/audio/physical-voices.js` and `src/audio/sound.js`. The title,
-biome and boss scores are composed and synthesized in `src/audio/score.js`, with spatial biome
-soundscapes in `src/audio/place.js`. The game plays these assets locally and offline.
+Sources (all CC0 1.0 Universal):
+- **Kenney Impact Sounds** (`https://kenney.nl/assets/impact-sounds`): footsteps on concrete, snow, grass, wood, and carpet; metal, glass, stone/mining, plate, bell, wood, punch, and soft impacts.
+- **Kenney RPG Audio** (`https://kenney.nl/assets/rpg-audio`): mechanical clicks & latches, blade draws & slices, metal pot and timber door impacts.
+- **Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE)** (`https://github.com/sgossner/VSCO-2-CE`): brake drum hammer, wooden log drum, conga, timpani, and triangle shimmer.
+
+## 2. Multi-sampled acoustic orchestra & chamber percussion (`public/audio/instruments.mp3`)
+
+A 44,100 Hz mono MP3 bank of 26 pitch-verified melodic multi-samples (across all 8 score instruments: `harp`, `marimba`, `celesta`, `kalimba`, `ceramic`, `brass`, `bow`, `reed`) plus 4 acoustic chamber percussion hits (`kick` Timpani, `conga`, `claves`, `tamb`), built with `python3 tools/build-instruments.py` (which generates `src/audio/instrument-bank.js`).
+
+Source (CC0 1.0 Universal):
+- **Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2-CE)** — recorded by Sam Gossner & Simon Dalzell:
+  - Concert Harp (`Strings/Harp`)
+  - Rosewood Marimba (`Percussion/Marimba`)
+  - Glockenspiel (`Percussion/Glock`)
+  - Xylophone (`Percussion/Xylo`)
+  - Upright Piano (`Keys/Upright Nr1`)
+  - French Horn (`Brass/F Horn/sus`)
+  - Cello & Viola Sections (`Strings/Cello Section/susvib`, `Strings/Viola Section/susvib`)
+  - Clarinet & Flute (`Woodwinds/Clarinet/susLong`, `Woodwinds/Flute/susvib`)
+  - Timpani, Conga, Claves, Tambourine (`Percussion/`)
+
+All music arrangements, chimes, and spatial biome soundscapes play these banks locally and offline via Web Audio (`src/audio/instrument-sampler.js`, `src/audio/physical-voices.js`, `src/audio/voice-pool.js`, and `src/audio/score.js`).

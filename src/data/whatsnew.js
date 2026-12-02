@@ -4,6 +4,15 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.5.1",
+    title: "Real acoustic instruments and recorded foley",
+    items: [
+      "Music and reward chimes now play real multi-sampled studio instruments (concert harp, rosewood marimba, glockenspiel, upright piano, French horn, cello & viola, clarinet, flute, and chamber percussion).",
+      "Replaced all 25 synthesized foley transients with genuine CC0 material, weapon, impact, and footstep recordings.",
+      "Upgraded room reverb to a warm stereo early-reflection chamber impulse response with natural high-frequency air damping.",
+    ],
+  },
+  {
     version: "5.5.0",
     title: "Six-biome runs and distinct biome rosters",
     items: [
@@ -47,19 +56,6 @@ export const WHATS_NEW = [
       "Older shards collect smoothly, and attack effects clear when arena layouts change.",
       "The Journal loads the panel you open, with keyboard navigation and a complete area guide.",
       "Reduced Motion softens combat camera effects and boss defeat flashes.",
-    ],
-  },
-  {
-    version: "5.4.6",
-    title: "Clearer combat and livelier biomes",
-    items: [
-      "Patterned windups, solid danger edges, and outlined hostile shots make busy fights easier to read.",
-      "Auto-fire keeps the camera steady, and aim assist favors the enemy closest to your crosshair.",
-      "The opening fight starts sooner, with a safe dash exercise and prompts that match your controls.",
-      "Biome openings show local enemies sooner, Festival lamps glow on the clear, and Hot Wind breathes with Fire Burst charge.",
-      "The Lantern Gun accents every fourth shot, and hits, blocks, and heavy impacts have distinct sounds.",
-      "Locked weapons stay browseable, craft effects fit on short screens, and some defeats show an enemy counter.",
-      "Reduced Motion steadies the camera, and the Journal and save import are easier to use with a keyboard.",
     ],
   },
 ];

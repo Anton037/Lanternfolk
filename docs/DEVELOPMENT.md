@@ -28,12 +28,14 @@ perimeter architecture, corner landmarks, sculpted cover, exterior dioramas, art
 enemies with 3D variant/elite attachments, 6 multi-phase bosses and combat VFX are assembled in `src/render/` on top
 of `src/engine/` and respect the existing simulation footprints.
 
-The sound bank combines 25 synthesized clips with four CC0 recordings from `tools/audio-sources/`. The bank and its clip offsets are generated with
-`python tools/build-audio-bank.py` using Python 3. `src/audio/score.js` defines the cozy title theme and six distinct
-per-biome fight/boss musical arrangements plus `scoreScaleMidi`, `src/audio/physical-voices.js` and `src/audio/sound.js`
-define 6-biome tactile surface foley, enemy/construct material voices and scale-keyed UI and reward chimes, and
-`src/audio/place.js` drives spatial landmark and hazard soundscapes. Asset credits and third-party notices ship under
-`public/`.
+The foley bank (`public/audio/physical-bank.wav`) combines 29 trimmed CC0 recordings from `tools/audio-sources/`
+(Kenney Impact/RPG Audio and VSCO-2-CE Percussion), rebuilt with `python3 tools/build-audio-bank.py`. The multi-sampled
+acoustic orchestra & chamber percussion bank (`public/audio/instruments.mp3`) packs 30 pitch-verified CC0 recordings
+from VSCO-2-CE, rebuilt with `python3 tools/build-instruments.py`. `src/audio/score.js` defines the cozy title theme
+and six distinct per-biome fight/boss musical arrangements played via `src/audio/instrument-sampler.js`, while
+`src/audio/physical-voices.js` and `src/audio/sound.js` drive 6-biome tactile surface foley, enemy/construct material
+voices, acoustic chamber reverb, and scale-keyed UI/reward chimes, and `src/audio/place.js` drives spatial landmark
+and hazard soundscapes. Asset credits and third-party notices ship under `public/`.
 
 ## Verification
 
