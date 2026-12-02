@@ -6,9 +6,10 @@ import { hexColor } from "./materials.js";
 
 const SAND = hexColor(0xdcc494);
 const ASH = hexColor(0x786c60);
+const SOIL = hexColor(0x8a6d4f);
 const ICE = hexColor(0xcaf6ff);
 const SHELL = hexColor(0xd8dbc8);
-const EVENTS = new Set(["pop", "blink", "hatch", "lob", "thud", "phase", "enrage", "eshot"]);
+const EVENTS = new Set(["pop", "blink", "blinkWarn", "hatch", "lob", "thud", "phase", "enrage", "eshot"]);
 
 export class ActorEffectsView {
   constructor(renderer) {
@@ -50,19 +51,47 @@ export class ActorEffectsView {
           drag: 5,
         });
         return true;
+      case "blinkWarn": {
+        const isBurrow = source === "burrowMole" || source === "sandDragon";
+        r.ring(ev.x, ev.y, isBurrow ? 0.35 : 1.5, isBurrow ? 1.85 : 0.35, isBurrow ? SAND : color, 0.48, 0.06);
+        r.burst(ev.x, ev.y, isBurrow ? 0.15 : 0.65, 6, 2.6, isBurrow ? SOIL : accent, 0.35, 0.13, {
+          spark: !isBurrow,
+          up: isBurrow ? 1.8 : 1.1,
+          drag: 3,
+        });
+        if (ev.fx != null && ev.fy != null) {
+          r.line(ev.fx, ev.fy, ev.x, ev.y, color, 0.45, 0.045, 0.55, 0.08);
+          r.ring(ev.fx, ev.fy, 0.9, 0.2, accent, 0.35, 0.06);
+        }
+        return true;
+      }
       case "blink": {
         if (ev.leap || motion === "leap") {
-          r.burst(ev.x, ev.y, 0.15, 9, 3.6, hexColor(0x657660), 0.3, 0.18, { up: 1, drag: 3 });
-          r.debrisBurst(ev.x, ev.y, 0.12, 3, hexColor(0x60584b), 0.07, 2.2);
+          r.burst(ev.x, ev.y, 0.15, 11, 3.8, hexColor(0x657660), 0.34, 0.19, { up: 1.4, drag: 3 });
+          r.debrisBurst(ev.x, ev.y, 0.12, 4, hexColor(0x60584b), 0.08, 2.4);
+        } else if (ev.burrow || source === "burrowMole") {
+          r.burst(ev.x, ev.y, 0.18, 12, 4.2, SOIL, 0.42, 0.2, { up: 2.2, grav: 5.5, drag: 2.2 });
+          r.debrisBurst(ev.x, ev.y, 0.15, 5, SOIL, 0.09, 2.8);
+          r.ring(ev.x, ev.y, 0.25, 1.65, SAND, 0.32, 0.05);
         } else if (source === "sandDragon") {
           r.smokeView.emit(ev.x, 0.25, ev.y, 1.35, 0xc2ab84, 0.65);
           r.burst(ev.x, ev.y, 0.3, 16, 5.2, SAND, 0.55, 0.22, { up: 2, drag: 2 });
           r.burst(ev.x, ev.y, 0.6, 10, 5, accent, 0.35, 0.11, { spark: true, grav: 7 });
           r.ring(ev.x, ev.y, 0.3, 2.7, color, 0.28);
+          if (ev.fx != null && ev.fy != null) {
+            const steps = 6;
+            for (let i = 1; i < steps; i++) {
+              const t = i / steps;
+              r.burst(ev.fx + (ev.x - ev.fx) * t, ev.fy + (ev.y - ev.fy) * t, 0.15, 4, 2.4, SAND, 0.45, 0.18, {
+                up: 1.4,
+                drag: 2.5,
+              });
+            }
+          }
         } else {
           const height = ev.small ? 0.9 : 1.8;
-          const count = ev.small ? 10 : 20;
-          r.burst(ev.x, ev.y, height, count, 5.2, color, 0.3, 0.16, { up: 1, drag: 4 });
+          const count = ev.small ? 12 : 22;
+          r.burst(ev.x, ev.y, height, count, 5.4, color, 0.34, 0.16, { up: 1, drag: 3.5, spark: true });
           for (let i = 0; i < 3; i++) {
             const a = (i * Math.PI * 2) / 3;
             r.line(
@@ -71,13 +100,34 @@ export class ActorEffectsView {
               ev.x + Math.cos(a),
               ev.y + Math.sin(a),
               accent,
-              0.22,
-              0.045,
+              0.24,
+              0.048,
               height,
               0.12,
             );
           }
-          r.ring(ev.x, ev.y, 0.3, ev.small ? 1.4 : 2.6, color, 0.26);
+          r.ring(ev.x, ev.y, ev.in ? 0.25 : 1.15, ev.in ? (ev.small ? 1.55 : 2.8) : 0.25, color, 0.32, 0.08);
+          if (ev.in) r.flash(ev.x, ev.y, ev.small ? 2.4 : 4.2, ev.small ? 0.55 : 0.95, color, 8);
+          // Connect departure -> arrival with a vivid warp streak and breadcrumb sparks so teleports never look like despawns!
+          if (ev.fx != null && ev.fy != null) {
+            r.line(ev.fx, ev.fy, ev.x, ev.y, accent, 0.34, ev.small ? 0.075 : 0.12, height * 0.72, 0.06);
+            r.line(ev.fx, ev.fy, ev.x, ev.y, color, 0.42, ev.small ? 0.045 : 0.07, height * 0.5, 0.1);
+            const steps = ev.small ? 4 : 7;
+            for (let i = 1; i < steps; i++) {
+              const t = i / steps;
+              r.burst(
+                ev.fx + (ev.x - ev.fx) * t,
+                ev.fy + (ev.y - ev.fy) * t,
+                height * 0.65,
+                2,
+                1.8,
+                i % 2 ? accent : color,
+                0.32,
+                0.12,
+                { spark: true, drag: 3 },
+              );
+            }
+          }
         }
         return true;
       }

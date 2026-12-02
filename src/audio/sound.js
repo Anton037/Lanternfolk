@@ -458,7 +458,7 @@ const SoundEngine = class {
           this.lowWard = this.muffleState.lowWard = false;
         }
       }
-    } else if (mode === "off") {
+    } else if (mode === "off" || mode === "victory" || mode === "defeat") {
       this.lowWard = false;
       if (this.muffleState) this.muffleState = { paused: false, choosing: false, lowWard: false };
     }
@@ -482,7 +482,7 @@ const SoundEngine = class {
     this.heat = level;
     this.jump = true;
   }
-  /* what should play now: "off", "menu", "fight" (calm) or "boss" */
+  /* what should play now: "off", "menu", "fight" (calm), "boss", "victory", or "defeat" */
   wantKind() {
     if (this.mode === "boss") return this.bossOver ? "fight" : "boss";
     return this.mode;
@@ -500,7 +500,10 @@ const SoundEngine = class {
     if (kind === this.playKind && biome === this.playBiome) return;
     if (this.trackFailT && ctx.currentTime - this.trackFailT < 2) return;
     let from = this.playKind,
-      track = kind === "fight" || kind === "boss" || kind === "menu" ? musicTrack(kind, biome) : null;
+      track =
+        kind === "fight" || kind === "boss" || kind === "menu" || kind === "victory" || kind === "defeat"
+          ? musicTrack(kind, biome)
+          : null;
     if ((from === "fight" || from === "boss") && kind === "menu")
       this.held = { kind: from, biome: this.playBiome, step: this.step, cycle: this.cycle, heat: this.heat };
     let held = this.held,

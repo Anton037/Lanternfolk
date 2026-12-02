@@ -1528,7 +1528,7 @@ export function variantAttachmentGeometry(id) {
       part(G_OCT, 0xffe494, { x: -0.16, y: 1.25, z: 0.27, sx: 0.12, sy: 0.07, sz: 0.12 }),
     );
   } else if (id === "sunstruck") {
-    // Flats Sunstruck: radiant burnished-brass sun-crest halo behind shoulders
+    // Sun Dunes Sunstruck: radiant burnished-brass sun-crest halo behind shoulders
     body.push(part(G_TOR_SM, BRASS, { x: -0.14, y: 1.36, ry: Math.PI / 2, sx: 0.76, sy: 0.76, sz: 0.76 }));
     for (let i = 0; i < 5; i++) {
       const a = -1.1 + (i / 4) * 2.2;
@@ -1545,7 +1545,7 @@ export function variantAttachmentGeometry(id) {
       );
     }
   } else {
-    // Caldera Flareheart: molten magma core vents & bronze furnace pipes on shoulders
+    // Ember Hill Flareheart: molten magma core vents & bronze furnace pipes on shoulders
     body.push(
       part(G_BELL, COPPER, { x: -0.16, y: 1.12, z: -0.28, rx: -0.28, sx: 0.22, sy: 0.34, sz: 0.22 }),
       part(G_BELL, COPPER, { x: -0.16, y: 1.12, z: 0.28, rx: 0.28, sx: 0.22, sy: 0.34, sz: 0.22 }),

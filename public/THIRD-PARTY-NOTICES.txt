@@ -25,10 +25,10 @@ Source: https://github.com/sgossner/VSCO-2-CE
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 
 ===============================================================================
-Selected ambient field recordings and nature accents (rain, alpine wind, marsh
-crickets, fire, desert wind, resonant chamber air, woodland birdsong, frog
-croaks, and water drops) sourced from OpenGameArt.org, edited and included in
-audio/ambience.mp3.
+Selected ambient field recordings and nature accents (twilight breeze, river
+stream, alpine wind, fire, desert wind, resonant chamber air, woodland
+birdsong, evening crickets, frog croaks, and water drops) sourced from
+OpenGameArt.org, edited and included in audio/ambience.mp3.
 Source: https://opengameart.org/
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 

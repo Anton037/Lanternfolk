@@ -21,6 +21,19 @@ test("chip damage and revivals have distinct voices, with one Fire Burst on a re
   ]);
   assert.deepEqual(voices, ["hurtChip", "hurt", "fireBurst", "revive"]);
 });
+
+test("spatial river clip, victory/defeat music tracks, and wave-clear profile are defined", async () => {
+  const { getRiverClip } = await import("../src/audio/ambience-sampler.js");
+  const { musicTrack } = await import("../src/audio/score.js");
+  const river = getRiverClip();
+  assert.ok(river && river.duration > 3 && river.start >= 0, "spatial river clip must exist in ambience bank");
+  const victory = musicTrack("victory", "lanternYard");
+  const defeat = musicTrack("defeat", "lanternYard");
+  assert.ok(victory.bpm > defeat.bpm && victory.bars === 16 && defeat.bars === 16);
+  const cleared = physicalProfile("cleared");
+  assert.equal(cleared.family, "cleared");
+  assert.equal(cleared.modal, "brass");
+});
 const ctx = {
   sampleRate: 22050,
   createBuffer(ch, n, sr) {

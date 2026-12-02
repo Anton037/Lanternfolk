@@ -8,12 +8,12 @@ export const RL_SFX_VOICES = Object.keys(WEAPON_EFFECTS);
 export const rlShotSfx = (id) => WEAPON_EFFECTS[id]?.shot || "lanternGun";
 
 export const RL_BIOME_SPARK = {
-  lanternYard: "sparkCourtyard",
-  snowRidge: "sparkShelf",
-  mossBog: "sparkMarsh",
-  starHall: "sparkCore",
-  emberHill: "sparkCaldera",
-  sunDunes: "sparkFlats",
+  lanternYard: "sparkLanternYard",
+  snowRidge: "sparkSnowRidge",
+  mossBog: "sparkMossBog",
+  starHall: "sparkStarHall",
+  emberHill: "sparkEmberHill",
+  sunDunes: "sparkSunDunes",
 };
 
 /* 2.7.0: each of the 31 enemy types dies with a voice of its family. 5.0.0: eleven tactile families so
@@ -93,12 +93,10 @@ export const RL_BOSS_ATK = {
   iceshards: "bLance",
   cross: "bRing",
   rain: "bRain",
-  // 3.49.0: the Ash Tyrant's attacks (the cinder fan's eshots sound themselves; the charge and the
-  // magma bombs are covered by their own events)
+  // Ember King attacks (the cinder fan's eshots sound themselves; the charge and magma bombs have their own events)
   barrage: null,
   firestorm: "bSummon",
-  // 3.56.0: the Glasswyrm's attacks (the rise's and mirage's blinkWarn/blink and thud sound
-  // themselves, the lance's beamWarn does; the shard fans get the lance voice)
+  // Sand Dragon attacks (rise and sandstorm blinkWarn/blink and thud sound themselves; lance uses beamWarn)
   rise: null,
   shards: "bLance",
   sunlance: null,
@@ -151,7 +149,7 @@ export const MUSIC_DUCK = {
   phase: 0.16,
   boss: 0.14,
   mutator: 0.14,
-  evolve: 0.14,
+  evolve: 0.24,
   aQuake: 0.1,
   aRift: 0.1,
   aLava: 0.08,
@@ -167,6 +165,10 @@ export const MUSIC_DUCK = {
   brassShotgun: 0.05,
   emberLauncher: 0.05,
   forgeGift: 0.08,
+  cleared: 0.24,
+  bossCleared: 0.34,
+  victory: 0.38,
+  milestone: 0.22,
 };
 
 /* 3.2.0: the room of the big sounds (send level to the sound reverb); its size follows the biome (SFX_ROOM_BIOME). */
@@ -190,7 +192,10 @@ export const SFX_ROOM = {
   starSpear: 0.15,
   thud: 0.25,
   evolve: 0.3,
-  victory: 0.3,
+  cleared: 0.28,
+  bossCleared: 0.36,
+  milestone: 0.26,
+  victory: 0.35,
   mutator: 0.35,
   bOverdrive: 0.3,
   aQuake: 0.3,
@@ -203,8 +208,7 @@ export const SFX_ROOM = {
   aShort: 0.2,
 };
 
-/* how much room each biome gives the sounds: the Snow Ridge and the Shattered Core are vast, the Moss Bog damp;
-   3.49.0: the Ember Hill is a crater bowl (rock all around) */
+/* How much room each biome gives the sounds: Snow Ridge and Star Hall are vast, Moss Bog damp, Ember Hill a crater bowl. */
 export const SFX_ROOM_BIOME = {
   lanternYard: 0.28,
   snowRidge: 0.5,
@@ -215,12 +219,12 @@ export const SFX_ROOM_BIOME = {
 };
 
 export const ROOM_TONE_LEVEL = {
-  lanternYard: 0.034,
-  snowRidge: 0.032,
-  mossBog: 0.024,
-  starHall: 0.024,
-  emberHill: 0.026,
-  sunDunes: 0.024,
+  lanternYard: 0.015,
+  snowRidge: 0.016,
+  mossBog: 0.014,
+  starHall: 0.016,
+  emberHill: 0.017,
+  sunDunes: 0.015,
 };
 
 export const ROOM_TONE_RECIPES = {
@@ -404,7 +408,7 @@ export function softClipCurve() {
 }
 
 export function trackInfo(kind, biome) {
-  if (kind === "fight" || kind === "boss" || kind === "menu") {
+  if (kind === "fight" || kind === "boss" || kind === "menu" || kind === "victory" || kind === "defeat") {
     const track = musicTrack(kind, biome);
     return { bpm: track.bpm, steps: track.bars * 16, gain: track.gain, jumpStep: track.jumpStep ?? 16 };
   }

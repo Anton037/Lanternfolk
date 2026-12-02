@@ -208,8 +208,8 @@ test("Star Hall portals boost warped player shots deterministically without wave
   }
 });
 
-test("Frost Prism splinter damage attribution stays accurate", async () => {
-  // Frost Prism splinters credit 'shard', not Glasswyrm 'fang'
+test("Ice Crystal splinter damage attribution stays accurate", async () => {
+  // Ice Crystal splinters credit 'shard', not Sand Dragon 'fang'
   const { updateBossCards } = await import("../src/core/boss-cards.js");
   const wShard = new World({ seed: 504, weapon: "lanternGun", threat: 0, ws: {} });
   wShard.arena.obs = [];
@@ -219,8 +219,8 @@ test("Frost Prism splinter damage attribution stays accurate", async () => {
   wShard.hash.build(wShard.enemies);
   wShard.splinters = [{ x: 1.9, y: 0, vx: 12, vy: 0, dmg: 30, life: 1, glass: false }];
   updateBossCards(wShard, 1 / 60);
-  assert.ok((wShard.dmgSrc.shard || 0) > 0, "Frost Prism splinter must record under dmgSrc.shard");
-  assert.equal(wShard.dmgSrc.fang || 0, 0, "Frost Prism splinter must not leak into dmgSrc.fang");
+  assert.ok((wShard.dmgSrc.shard || 0) > 0, "Ice Crystal splinter must record under dmgSrc.shard");
+  assert.equal(wShard.dmgSrc.fang || 0, 0, "Ice Crystal splinter must not leak into dmgSrc.fang");
 });
 
 test("Masterwork evolutions validate prerequisites and Bomb Maker lobs kegs onto flanks", async () => {
@@ -307,7 +307,7 @@ test("regression: Bellkeeper sealgrid corridor beams span the arena and damage t
   assert.ok(w.player.hp < hpBefore, "live sealgrid corridor beam must damage the player");
 });
 
-test("regression: Glasswyrm diveT sets ghost=true and mirage/rise resolve inside arena bounds", async () => {
+test("regression: Sand Dragon diveT sets ghost=true and mirage/rise resolve inside arena bounds", async () => {
   const { updateBoss } = await import("../src/core/boss-ai.js");
   const w = new World({ seed: 702, weapon: "lanternGun", threat: 0, ws: {} });
   w.route = ["sunDunes"];
@@ -317,10 +317,10 @@ test("regression: Glasswyrm diveT sets ghost=true and mirage/rise resolve inside
   boss.spawnT = 0;
   boss.diveT = 0.5;
   updateBoss(w, boss, 0.05);
-  assert.equal(boss.ghost, true, "submerged Glasswyrm (diveT > 0) must be untargetable (ghost=true)");
+  assert.equal(boss.ghost, true, "submerged Sand Dragon (diveT > 0) must be untargetable (ghost=true)");
   boss.diveT = 0.02;
   updateBoss(w, boss, 0.05);
-  assert.equal(boss.ghost, false, "surfacing Glasswyrm must restore ghost=false");
+  assert.equal(boss.ghost, false, "surfacing Sand Dragon must restore ghost=false");
   // Trigger mirage phase and verify position stays strictly inside arena and unobstructed
   boss.st = "sandstorm";
   boss.n = 0;
@@ -328,12 +328,16 @@ test("regression: Glasswyrm diveT sets ghost=true and mirage/rise resolve inside
   w.player.x = w.arena.W - 2.0;
   w.player.y = w.arena.H - 2.0;
   for (let i = 0; i < 40; i++) updateBoss(w, boss, 0.05);
-  assert.equal(w.arena.outside(boss.x, boss.y, boss.r * 0.5), false, "Glasswyrm mirage must stay inside arena bounds");
+  assert.equal(
+    w.arena.outside(boss.x, boss.y, boss.r * 0.5),
+    false,
+    "Sand Dragon mirage must stay inside arena bounds",
+  );
 });
 
 test("regression: shardfield splinters and fang lances pierce across kills", async () => {
   const { updateBossCards } = await import("../src/core/boss-cards.js");
-  // 1. Frost Prism splinter pierces through a fatal hit into the second enemy behind it
+  // 1. Ice Crystal splinter pierces through a fatal hit into the second enemy behind it
   const w1 = new World({ seed: 704, weapon: "lanternGun", threat: 0, ws: {} });
   w1.arena.obs = [];
   w1.enemies.length = 0;
@@ -351,7 +355,7 @@ test("regression: shardfield splinters and fang lances pierce across kills", asy
   assert.equal(a1.dead, true, "first foe dies to shardfield splinter");
   assert.ok(a2.hp < 500, "shardfield splinter must pierce across the kill and hit the second foe");
 
-  // 2. Glasswyrm fang lance pierces through a fatal hit into the second enemy behind it
+  // 2. Sand Dragon fang lance pierces through a fatal hit into the second enemy behind it
   const w2 = new World({ seed: 705, weapon: "lanternGun", threat: 0, ws: {} });
   w2.arena.obs = [];
   w2.enemies.length = 0;
@@ -792,7 +796,7 @@ test("a shattered glass spire unblocks its flow-field cell", () => {
   assert.equal(flow.block[cell], 0);
 });
 
-test("a blocked Scattergun volley triggers one payload using its local Slipstream bonus", () => {
+test("a blocked Brass Shotgun volley triggers one payload using its local Dash Boost bonus", () => {
   const w = new World({ seed: 42, weapon: "brassShotgun" });
   w.stats.payloadR = 2;
   w.stats.payloadF = 1;

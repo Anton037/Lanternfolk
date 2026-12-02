@@ -792,6 +792,31 @@ export function consume(renderer, events, world, opts) {
       case "wave":
         renderer.wavePulse = 1;
         break;
+      case "cleared": {
+        const px = world.player.x,
+          py = world.player.y;
+        const clearCol = ev.flawless ? hexColor(0xfff1a8) : goldColor;
+        renderer.wavePulse = 1;
+        renderer.ring(px, py, 0.45, ev.boss ? 9.5 : 6.4, clearCol, 0.56);
+        renderer.ring(px, py, 0.25, ev.boss ? 5.6 : 3.8, whiteColor, 0.42, 0.14);
+        renderer.burst(px, py, 0.75, ev.flawless ? 26 : 18, 6.2, clearCol, 0.8, 0.28, {
+          up: 4.8,
+          spark: true,
+          drag: 1.7,
+        });
+        renderer.flash(px, py, 4.2, 1.0, clearCol, 5.2);
+        break;
+      }
+      case "victory": {
+        const px = world.player.x,
+          py = world.player.y;
+        renderer.wavePulse = 1;
+        renderer.ring(px, py, 0.6, 13.5, goldColor, 0.82);
+        renderer.ring(px, py, 0.3, 8.2, hexColor(0xfff4c2), 0.65, 0.18);
+        renderer.burst(px, py, 0.9, 42, 8.8, goldColor, 1.15, 0.34, { up: 6.2, spark: true, drag: 1.4 });
+        renderer.flash(px, py, 7.0, 1.5, goldColor, 3.6);
+        break;
+      }
       case "mend": {
         const mend = hexColor(enemyDefs[ev.src || ev.type]?.color || enemyDefs.mossHealer.color);
         if (ev.tx == null) {

@@ -306,7 +306,7 @@ function updateStriker(game, enemy, dt, ctx) {
         enemy.t2 = 0.7;
         enemy.tx = spot.x;
         enemy.ty = spot.y;
-        game.emit("blinkWarn", { x: spot.x, y: spot.y });
+        game.emit("blinkWarn", { x: spot.x, y: spot.y, fx: enemy.x, fy: enemy.y, src: "blinkBlade" });
       } else {
         enemy.t = 0.8;
       }
@@ -318,11 +318,13 @@ function updateStriker(game, enemy, dt, ctx) {
     enemy.vy = 0;
     enemy.t2 -= dt;
     if (enemy.t2 <= 0) {
-      game.emit("blink", { x: enemy.x, y: enemy.y, small: true });
+      const fromX = enemy.x,
+        fromY = enemy.y;
+      game.emit("blink", { x: fromX, y: fromY, tx: enemy.tx, ty: enemy.ty, small: true, src: "blinkBlade" });
       enemy.x = enemy.tx;
       enemy.y = enemy.ty;
       game.arena.resolve(enemy, enemy.r);
-      game.emit("blink", { x: enemy.x, y: enemy.y, small: true, in: true });
+      game.emit("blink", { x: enemy.x, y: enemy.y, fx: fromX, fy: fromY, small: true, in: true, src: "blinkBlade" });
       enemy.st = 2;
       enemy.t2 = 0.32;
       enemy.ta = Math.atan2(player.y - enemy.y, player.x - enemy.x);
@@ -352,7 +354,7 @@ function updateStriker(game, enemy, dt, ctx) {
   return true;
 }
 
-// Bog Hopper ('leaper'): jumps in a parabolic arc (enemy.jumpZ) over low obstacles and floor hazards,
+// Bog Hopper ('bogHopper'): jumps in a parabolic arc (enemy.jumpZ) over low obstacles and floor hazards,
 // landing with a 1.6m bog-splash that leaves a 2.5s mud/acid puddle.
 function updateLeaper(game, enemy, dt, ctx) {
   const { dist, ang, cdx, cdy, speed, alive } = ctx;
@@ -738,7 +740,7 @@ function updatePhantom(game, enemy, dt, ctx) {
       enemy.flankSide = game.rng.chance(0.5) ? 1 : -1;
       enemy.stepEmitT = 0;
       enemy.t = 2.7;
-      game.emit("blink", { x: enemy.x, y: enemy.y, small: true, phase: true });
+      game.emit("blink", { x: enemy.x, y: enemy.y, small: true, phase: true, src: "starGhost" });
     }
   } else if (enemy.st === 1) {
     enemy.ghost = true;
@@ -754,7 +756,7 @@ function updatePhantom(game, enemy, dt, ctx) {
     enemy.face = turnToward(enemy.face, ang, 12 * dt);
     enemy.stepEmitT = (enemy.stepEmitT || 0) - dt;
     if (enemy.stepEmitT <= 0) {
-      enemy.stepEmitT = 0.18;
+      enemy.stepEmitT = 0.14;
       game.emit("step", { x: enemy.x, y: enemy.y, ground: "starlight", ghost: true });
     }
     enemy.t2 -= dt;
@@ -764,6 +766,7 @@ function updatePhantom(game, enemy, dt, ctx) {
       enemy.t2 = 0.32;
       enemy.vx = Math.cos(ang) * 13.5;
       enemy.vy = Math.sin(ang) * 13.5;
+      game.emit("blink", { x: enemy.x, y: enemy.y, small: true, in: true, phase: true, src: "starGhost" });
       game.emit("edash", { x: enemy.x, y: enemy.y, a: ang, type: enemy.type });
     }
   } else {
@@ -775,7 +778,7 @@ function updatePhantom(game, enemy, dt, ctx) {
   return true;
 }
 
-// Crystal Tower ('sentinel'): sweeps its beam across a wide arc (rot: 0.65 over 1.1s).
+// Crystal Tower ('crystalTower'): sweeps its beam across a wide arc (rot: 0.65 over 1.1s).
 function updateSentinel(game, enemy, dt, ctx) {
   const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
   if (enemy.st === 0) {
@@ -921,7 +924,7 @@ function updateDrone(game, enemy, dt, ctx) {
   return true;
 }
 
-// Burrow Mole ('driller'): burrows underground (enemy.ghost = true, lowered Y offset, dirt-wake particles)
+// Burrow Mole ('burrowMole'): burrows underground (enemy.ghost = true, lowered Y offset, dirt-wake particles)
 // while tracking toward the player, then pauses with a 0.55s rumbling ring telegraph before erupting upward.
 function updateDriller(game, enemy, dt, ctx) {
   const { dist, ang, cdx, cdy, speed, alive } = ctx;
@@ -938,6 +941,7 @@ function updateDriller(game, enemy, dt, ctx) {
       enemy.ta = ang;
       enemy.ghost = true;
       enemy.burrowY = -0.58;
+      game.emit("blink", { x: enemy.x, y: enemy.y, small: true, burrow: true, src: "burrowMole" });
       game.emit("charge", { x: enemy.x, y: enemy.y, type: "burrowMole" });
     }
   } else if (enemy.st === 1) {
@@ -957,7 +961,7 @@ function updateDriller(game, enemy, dt, ctx) {
       enemy.vy = 0;
       // 0.55s rumbling ring telegraph before eruption
       game.hazard({ x: enemy.x, y: enemy.y, r: 1.75, delay: 0.55, dmg: enemy.dmg * 0.85, kind: "drill" });
-      game.emit("blinkWarn", { x: enemy.x, y: enemy.y });
+      game.emit("blinkWarn", { x: enemy.x, y: enemy.y, src: "burrowMole" });
     }
   } else {
     // Paused beneath the rumbling ring before erupting

@@ -16,7 +16,6 @@ import {
 import { box, cylinder as rawCylinder, mergeGeometries, plane, cone as rawCone } from "../engine/geometry.js";
 import { Node, MeshNode, mergeStaticNodes } from "../engine/scene.js";
 import { TAU, makeRng, hashString } from "../core/util.js";
-import { layoutBiomeSeedId } from "../data/content-ids.js";
 
 function buildArchitectureAndVistas(view, biome, W, H, rng) {
   const props = view.sceneryGroup;
@@ -875,7 +874,7 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
   }
 
   // =========================================================================
-  // BIOME 4: SHATTERED CORE — Floating Home Cliff-Skirt & Astral Islands
+  // BIOME 4: STAR HALL — Floating Home Cliff-Skirt & Astral Islands
   // =========================================================================
   else if (biome.id === "starHall") {
     const obsMat = mat("basalt", 0x261d4c);
@@ -1580,7 +1579,7 @@ function cloneExteriorNode(src, nodeMap) {
 }
 
 function getExteriorTemplate(biome, W, H) {
-  const extKey = `${layoutBiomeSeedId(biome.id)}:${W}:${H}`;
+  const extKey = `${biome.id}:${W}:${H}`;
   let tpl = EXTERIOR_CACHE.get(extKey);
   if (tpl) return tpl;
   const root = new Node();

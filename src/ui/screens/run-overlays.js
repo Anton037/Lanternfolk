@@ -489,7 +489,7 @@ export function renderRunExtra(ui) {
     "</div>";
 }
 
-/* 3.21.0: the recap of a lost run: who hit the artificer last, with what and how long before the end, and where most of the
+/* Recap of a lost run: who hit the player last, with what and how long before the end, and where most of the
        damage of the run came from */
 export function renderRecap(ui, result) {
   const box = getById("overRecap"),

@@ -65,12 +65,12 @@ test("adaptive resolution respects the display and FPS cap, and recovers after s
   }
   assert.equal(renderFor(60, 120, 6), 1, "a 60 Hz display should stay sharp at the 120 FPS limit");
   assert.equal(renderFor(60, 30, 3), 1, "the 30 FPS limit should be respected even on a faster display");
-  assert.equal(renderFor(30, 60, 8), 0.65, "sustained missed frames should lower resolution");
+  assert.equal(renderFor(30, 60, 8), 0.8, "sustained missed frames should lower resolution");
   now += 2000;
   assert.equal(renderFor(60, 60, 11), 1, "frames meeting their budget should restore resolution");
   assert.equal(renderFor(120, 120, 2), 1, "a faster display cadence should be learned");
   assert.ok(pacer.refreshMs < 9);
-  assert.equal(renderFor(5, 60, 8), 0.65, "sustained severe stalls should still lower resolution");
+  assert.equal(renderFor(5, 60, 8), 0.8, "sustained severe stalls should still lower resolution");
 });
 
 test("the pacer has a usable resolution budget before it measures a fast display", () => {

@@ -179,7 +179,7 @@ test("every weapon stays attached and aims horizontally through turns, banking a
   }
 });
 
-test("BossCardView distinguishes Frost Prism shatter from Glasswyrm Fang shatter and splinter hits", async () => {
+test("BossCardView distinguishes Ice Crystal shatter from Sand Dragon Fang shatter and splinter hits", async () => {
   const { BossCardView } = await import("../src/render/boss-cards-view.js");
   const bursts = [],
     rings = [];

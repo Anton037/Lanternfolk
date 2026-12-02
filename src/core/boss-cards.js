@@ -57,7 +57,7 @@ function resetBossCards(world) {
   world.lances = [];
 }
 
-// The densest group of enemies near the artificer (bosses count, ghosts and spawning enemies do not)
+// The densest group of enemies near the player (bosses count, ghosts and spawning enemies do not)
 function lockTarget(world) {
   const player = world.player,
     list = world.enemies.filter(
@@ -374,7 +374,7 @@ function updateBrood(world, dt) {
       ty = larva.target.y;
       speed = BROOD_SPEED;
     } else {
-      // Waiting: a slow orbit around the artificer
+      // Waiting: a slow orbit around the player
       const a = world.time * 1.4 + (i / BROOD_MAX) * TAU;
       tx = player.x + Math.cos(a) * 1.8;
       ty = player.y + Math.sin(a) * 1.8;

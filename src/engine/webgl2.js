@@ -1290,6 +1290,10 @@ const WebGL2Engine = class {
       gl.uniform1f(comp.uniforms.uBloomStrength, useBloom ? scene.bloomStrength * bloomRange : 0);
       gl.uniform1f(comp.uniforms.uFlash, this.flash);
       gl.uniform1f(comp.uniforms.uAaFallback, this.msaaTarget ? 0 : 1);
+      if (comp.uniforms.uSharpen) {
+        const scaleDeficit = Math.max(0, Math.min(1, (1 - this.renderScale) * 4));
+        gl.uniform1f(comp.uniforms.uSharpen, 0.24 + scaleDeficit * 0.32);
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 

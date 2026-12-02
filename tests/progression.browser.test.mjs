@@ -10,20 +10,18 @@ const timeout = process.env.TEST_DRAW === "1" ? 180000 : 30000;
 // Software WebGL can take longer than the final coach card's game time.
 const tutorialTimeout = { timeout: process.env.TEST_DRAW === "1" ? 45000 : 12000 };
 
-test("a short phone can continue a legacy checkpoint offline", { timeout }, async (t) => {
+test("a short phone can continue a saved checkpoint offline", { timeout }, async (t) => {
   const { page, press, errors } = await openGame(t, "phone", { viewport: { width: 667, height: 375 } });
   await press("#playBtn");
   await page.evaluate(() => {
     const key = "riftline.save.v1";
     const save = JSON.parse(localStorage.getItem(key));
-    save.trapMode = save.run.trapMode = "impossible";
-    save.workshop.trapPower = 1;
+    save.shards = 350;
     localStorage.setItem(key, JSON.stringify(save));
   });
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await page.context().setOffline(true);
   assert.equal((await page.reload()).fromServiceWorker(), true);
-  assert.equal(await page.getByRole("button", { name: "Impossible", exact: true }).count(), 0);
   assert.equal(await page.evaluate(() => window.__riftTest.store.data.shards), 350);
   await press("#continueBtn");
   await press("#pauseBtn");
@@ -320,9 +318,10 @@ test("a short phone can browse, reroll and resume a five-card boss offer", { tim
   assert.equal(await hint.textContent(), "← Swipe for more");
   await page.setViewportSize({ width: landscape.height, height: landscape.width });
   await page.locator("#rotate").waitFor({ state: "visible" });
-  await page.locator("#pause").waitFor({ state: "visible" });
+  await page.waitForFunction(() => window.__riftTest.game.paused);
   await page.setViewportSize(landscape);
   await page.locator("#rotate").waitFor({ state: "hidden" });
+  await page.locator("#pause").waitFor({ state: "visible" });
   await press("#resumeBtn");
   await hint.waitFor({ state: "visible" });
   assert.deepEqual(await readOffer(), original);

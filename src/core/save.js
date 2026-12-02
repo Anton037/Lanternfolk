@@ -1,14 +1,12 @@
-// Save store (localStorage key riftline.save.v1): defaults, loading and sanitizing, migrations,
-// settings, run history and backups. It loads without the DOM and main.js (tests/save.test.mjs runs it in Node).
+// Save store (localStorage key riftline.save.v1): defaults, loading and sanitizing,
+// settings, run history, cross-tab sync and backups. It loads without the DOM and main.js (tests/save.test.mjs runs it in Node).
 
 import { logError } from "./error-log.js";
 import { own, GAME_VERSION } from "./util.js";
 import { bossOrder } from "../data/enemies.js";
-import { runContentIds, saveContentIds, weaponId, workshopId } from "../data/content-ids.js";
 import { weaponDefs } from "../data/weapons.js";
 import { anvilGoods, milestones, workshopModules } from "../data/progression.js";
 import { RUN_WAVES } from "../data/biomes.js";
-import { LEGACY_WEAPONS, LEGACY_MODULES, legacyWeapon, legacyUpgrade } from "./save-compat.js";
 import { upgradeList, upgradesById } from "../data/upgrades.js";
 import { BOSS_CARD_CHANCE } from "./boss-cards.js";
 import { HUD_CONTROL_IDS, HUD_LIMITS } from "../data/hud.js";
@@ -25,18 +23,17 @@ function readSaveJson(text) {
   return JSON.parse(text.trim(), (key, value) => (isReservedKey(key) ? undefined : value));
 }
 
-/* Save loading must never brick the game (2.2.2 crashed on every start once a
- save existed). Retry without the unfinished run; null when nothing could be used (3.32.0: the caller backs the
- raw save up and decides what to do: start a fresh profile, or keep this tab's progress). */
-function rlLoadSave(raw, recordNote = true) {
+/* Save loading must never brick the game. Retry without the unfinished run; return null when nothing
+   could be used so the caller backs the raw save up and starts a fresh profile or holds it untouched. */
+function rlLoadSave(raw) {
   if (!raw || Array.isArray(raw) || raw.game !== "riftline" || raw.v !== 1) return null;
   try {
-    return cleanSave(raw, recordNote);
+    return cleanSave(raw);
   } catch (err) {
     logError("load", err);
   }
   try {
-    const data = cleanSave({ ...raw, run: null }, recordNote);
+    const data = cleanSave({ ...raw, run: null });
     logError("load", "unfinished run discarded: it could not be restored");
     return data;
   } catch (err) {
@@ -44,30 +41,28 @@ function rlLoadSave(raw, recordNote = true) {
   }
   return null;
 }
-/* 2.3.2: a save that cannot be used at all (broken JSON, oversized, not an
- object) is copied to a backup key before the fresh profile's first autosave
- overwrites it — progress can then still be recovered by hand. */
+
+/* A save that cannot be used at all (broken JSON, oversized, not an object) is copied to a backup key
+   before the fresh profile's first autosave overwrites it — keeping at most the three newest backups. */
 function rlBackupSave(text) {
   try {
-    // 2.8.1: keep only the three newest backups, so they cannot fill the storage quota
     const prefix = "riftline.save.v1.backup-",
-      old = [];
+      existing = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key && key.startsWith(prefix)) old.push(key);
+      if (key && key.startsWith(prefix)) existing.push(key);
     }
-    old.sort((a, b) => Number(a.slice(prefix.length)) - Number(b.slice(prefix.length)));
-    const backupKey = prefix + Math.max(Date.now(), (Number(old.at(-1)?.slice(prefix.length)) || 0) + 1);
+    existing.sort((a, b) => Number(a.slice(prefix.length)) - Number(b.slice(prefix.length)));
+    const backupKey = prefix + Math.max(Date.now(), (Number(existing.at(-1)?.slice(prefix.length)) || 0) + 1);
     localStorage.setItem(backupKey, String(text));
-    for (const key of old.slice(0, Math.max(0, old.length - 2))) localStorage.removeItem(key);
+    for (const key of existing.slice(0, Math.max(0, existing.length - 2))) localStorage.removeItem(key);
     return backupKey;
   } catch (err) {
     logError("backup", err);
     return null;
   }
 }
-/* 2.3.2: numeric settings get the range of their control (volume 0–1) instead of a blanket 0–2 clamp. */
-// the opacity of the buttons and the stick size have the range of their sliders (data/hud.js)
+
 const RL_SETTING_RANGE = {
   master: [0, 1],
   sfx: [0, 1],
@@ -78,29 +73,21 @@ const RL_SETTING_RANGE = {
 };
 function rlSettingNum(key, value, def) {
   if (key === "frameRate") return [30, 60, 120].includes(value) ? value : def;
-  const [lo, hi] = RL_SETTING_RANGE[key] || [0, 2],
-    num = cleanNumber(value, def, lo, hi);
-  return num;
+  const [lo, hi] = RL_SETTING_RANGE[key] || [0, 2];
+  return cleanNumber(value, def, lo, hi);
 }
 
 /* ---- run history: the last 12 runs, shown under Records ---- */
 function rlSanitizeHistory(history) {
   if (!Array.isArray(history)) return [];
-  // 2.5.0 A: a retired upgrade in a build is shown as the upgrade that took it over.
-  history = history.map((entry) =>
-    entry && typeof entry === "object" && Array.isArray(entry.build) && entry.build.some((id) => legacyUpgrade(id))
-      ? { ...entry, build: [...new Set(entry.build.map((id) => legacyUpgrade(id)?.to || id))] }
-      : entry,
-  );
   const out = [],
     ni2 = (value, lo, hi, def = 0) =>
       typeof value === "number" && Number.isFinite(value) ? Math.min(hi, Math.max(lo, value)) : def;
   for (const entry of history.slice(0, 12)) {
-    // Convert historical equipment to its current successor.
-    if (!entry || typeof entry !== "object" || !(own(weaponDefs, entry.weapon) || legacyWeapon(entry.weapon))) continue;
+    if (!entry || typeof entry !== "object" || !own(weaponDefs, entry.weapon)) continue;
     out.push({
       t: ni2(entry.t, 0, 9e15),
-      weapon: legacyWeapon(entry.weapon)?.to || entry.weapon,
+      weapon: entry.weapon,
       threat: Math.floor(ni2(entry.threat, 0, 5)),
       wave: Math.floor(ni2(entry.wave, 1, 999, 1)),
       outcome: ["win", "dead", "quit"].includes(entry.outcome) ? entry.outcome : "dead",
@@ -133,68 +120,27 @@ function rlRecordRun(data, world, payout, win, abandoned) {
   };
   data.history = rlSanitizeHistory([entry, ...(data.history || [])]);
 }
-// What the last load converted (shown once as a toast after start-up).
-let RL_RETIRE_NOTE = null;
-// assigned from other modules (an imported binding cannot be assigned)
-function set_RL_RETIRE_NOTE(note) {
-  return (RL_RETIRE_NOTE = note);
-}
-/* Runs on the raw save before it is sanitised (cleanSave), so it covers loading and importing. Returns
- the input untouched when there is nothing to convert; never mutates it (rlLoadSave may still
- back up the raw object). Running it again on its own output changes nothing. */
-function rlMigrateRetired(raw, recordNote = true, notesOut = null) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
-  const obj = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : null),
-    own = obj(raw.weapons),
-    run = obj(raw.run),
-    owned = own ? Object.keys(LEGACY_WEAPONS).filter((id) => own[id] === true) : [],
-    sel = legacyWeapon(raw.weapon),
-    runW = run && legacyWeapon(run.weapon);
-  if (!owned.length && !sel && !runW) return raw;
-  const out = { ...raw },
-    weapons = { ...(own || {}) };
-  let refund = 0;
-  for (const id of owned) {
-    const retired = LEGACY_WEAPONS[id];
-    delete weapons[id];
-    if (weapons[retired.to] === true) refund += retired.cost;
-    else {
-      weapons[retired.to] = true;
-      refund += Math.max(0, retired.cost - weaponDefs[retired.to].cost);
-    }
-  }
-  out.weapons = weapons;
-  if (sel) out.weapon = sel.to;
-  if (runW) out.run = { ...run, weapon: runW.to };
-  if (refund > 0) out.shards = (Number.isFinite(raw.shards) ? Math.max(0, raw.shards) : 0) + refund;
-  const note = { refund, count: owned.length };
-  if (recordNote) RL_RETIRE_NOTE = note;
-  if (notesOut) notesOut.retireNote = note;
-  return out;
-}
+
 const SAVE_KEY = "riftline.save.v1",
   defaultSettings = {
     master: 1,
     muted: false,
     sfx: 0.8,
     music: 0.45,
-    // 3.9.0: the sounds of the place (atmospheres, hazards, far sounds of the biome)
     ambience: 0.8,
     autoFire: true,
     assist: true,
     numbers: true,
     frameRate: 60,
     performanceOverlay: false,
-    // the button layout (ui/hud-layout.js): opacity of the buttons, stick size, a fixed move stick, and the places
-    // and sizes of the buttons per orientation (null: the default layout)
     hudAlpha: 1,
     stickSize: 1,
     stickFixed: false,
     hudLayout: null,
   };
-/* a button layout from a save: { portrait, landscape }, each null or every control (HUD_CONTROL_IDS) with x and y
-   (0..1 of the safe area) and s (its size, HUD_LIMITS.size), and the fixed move stick (x, y); a layout that misses a
-   control falls back to the default layout */
+
+/* A saved button layout: { portrait, landscape }, each null or every control (HUD_CONTROL_IDS) with x and y
+   (0..1 of the safe area) and s (its size, HUD_LIMITS.size), plus optional fixed move stick (x, y). */
 function cleanHudLayout(raw) {
   raw = asObject(raw);
   const point = (value) => {
@@ -222,7 +168,6 @@ function newSave() {
   return {
     v: 1,
     game: "riftline",
-    // 3.32.0: the build that wrote the save (see keptOf)
     ver: GAME_VERSION,
     created: Date.now(),
     savedAt: 0,
@@ -240,7 +185,6 @@ function newSave() {
       clears: 0,
       deaths: 0,
       bosses: {},
-      // 3.24.0: the best medal per boss: { medal: 1-3, secs: its time, damage: what it cost }
       medals: {},
       clearsBy: {},
       bestBy: {},
@@ -265,8 +209,6 @@ const cleanNumber = (value, fallback, min = -1 / 0, max = 1 / 0) =>
   asObject = (value) => (value && typeof value == "object" && !Array.isArray(value) ? value : {});
 
 function cleanRun(raw) {
-  raw = runContentIds(raw);
-  raw = rlMigrateUpgrades(raw); // 2.5.0 A: retired upgrades of a saved run
   if (
     !raw ||
     typeof raw !== "object" ||
@@ -289,12 +231,10 @@ function cleanRun(raw) {
     up: {},
     hp: Math.max(1, Math.round(cleanNumber(raw.hp, 1, 1, 1e6))),
     shards: Math.floor(cleanNumber(raw.shards, 0, 0, 1e9)),
-    // 3.34.0: the part of a shard owed by the kills so far
     shardFrac: cleanNumber(raw.shardFrac, 0, 0, 0.999999),
     kills: Math.floor(cleanNumber(raw.kills, 0, 0, 1e9)),
     time: cleanNumber(raw.time, 0, 0, 1e8),
     rerolls: Math.floor(cleanNumber(raw.rerolls, 0, 0, 99)),
-    // 3.25.0: Seal Cards: the upgrades banished in this run and the banishes left
     banished: [],
     banishes: Math.floor(cleanNumber(raw.banishes, 0, 0, 9)),
     revived: !!raw.revived,
@@ -305,14 +245,12 @@ function cleanRun(raw) {
     dmgDealt: Math.floor(cleanNumber(raw.dmgDealt, 0, 0, 1e12)),
     bestCombo: Math.floor(cleanNumber(raw.bestCombo, 0, 0, 1e6)),
     evolved: Math.floor(cleanNumber(raw.evolved, 0, 0, 1e6)),
-    // 3.15.0: the chance of the next boss card
     bossLuck: cleanNumber(raw.bossLuck, BOSS_CARD_CHANCE, 0, 1),
     broodN: Math.floor(cleanNumber(raw.broodN, 0, 0, 99)),
     tributeN: Math.floor(cleanNumber(raw.tributeN, 0, 0, 99)),
     fangN: Math.floor(cleanNumber(raw.fangN, 0, 0, 99)),
     runStats: { dmgTaken: 0, dashes: 0, critHits: 0 },
     dmgSrc: {},
-    // 3.46.0: the death recap survives a resume (the last twelve hits and the totals by source)
     hitLog: [],
     takenBy: {},
   };
@@ -339,7 +277,6 @@ function cleanRun(raw) {
       srcCount++;
     }
   }
-  // 3.46.0: the recap ("?" is the source of a hit that came with none)
   const taken = asObject(raw.takenBy);
   let takenCount = 0;
   for (const key in taken) {
@@ -366,7 +303,6 @@ function cleanRun(raw) {
     run.anvil = anvilGoods.filter(({ id }) => raw.anvil.includes(id)).map(({ id }) => id);
   }
   if (Array.isArray(raw.offer)) {
-    // 3.15.0: a boss card belongs only in a boss offer
     const offer = [
       ...new Set(raw.offer.filter((id) => own(upgradesById, id) && (!upgradesById[id].boss || raw.offerBoss))),
     ].slice(0, 5);
@@ -379,10 +315,7 @@ function cleanRun(raw) {
   }
   return run;
 }
-function cleanSave(input, recordNote = true, notesOut = null) {
-  input = saveContentIds(input);
-  // 2.5.0 B: refund merged workshop modules, then 2.4.0: convert retired weapons (both on the raw save)
-  input = rlMigrateRetired(rlMigrateModules(input, recordNote, notesOut), recordNote, notesOut);
+function cleanSave(input) {
   let fresh = newSave(),
     raw = asObject(input),
     save = fresh;
@@ -438,7 +371,6 @@ function cleanSave(input, recordNote = true, notesOut = null) {
       }
     }
   }
-  // 3.24.0: the best medal of every boss
   {
     const rawMedals = asObject(rawStats.medals);
     let count = 0;
@@ -453,19 +385,6 @@ function cleanSave(input, recordNote = true, notesOut = null) {
       }
     }
   }
-  // 2.8.1: per-weapon records of retired weapons count for the weapon that took them over (clears are
-  // added, the best wave is the higher one), so "clear with every weapon" sees an old Ion Repeater clear
-  for (const id in LEGACY_WEAPONS) {
-    const to = LEGACY_WEAPONS[id].to;
-    if (id in stats.clearsBy) {
-      stats.clearsBy[to] = (stats.clearsBy[to] || 0) + stats.clearsBy[id];
-      delete stats.clearsBy[id];
-    }
-    if (id in stats.bestBy) {
-      stats.bestBy[to] = Math.max(stats.bestBy[to] || 0, stats.bestBy[id]);
-      delete stats.bestBy[id];
-    }
-  }
   let rawSettings = asObject(raw.settings);
   for (let key in defaultSettings) {
     let def = defaultSettings[key];
@@ -473,12 +392,10 @@ function cleanSave(input, recordNote = true, notesOut = null) {
       save.settings.hudLayout = cleanHudLayout(rawSettings.hudLayout);
     } else if (typeof def == "boolean") {
       save.settings[key] = cleanBool(rawSettings[key], def);
+    } else if (typeof def == "number") {
+      save.settings[key] = rlSettingNum(key, rawSettings[key], def);
     } else {
-      if (typeof def == "number") {
-        save.settings[key] = rlSettingNum(key, rawSettings[key], def);
-      } else {
-        save.settings[key] = def;
-      }
+      save.settings[key] = def;
     }
   }
   save.run = cleanRun(raw.run);
@@ -486,24 +403,16 @@ function cleanSave(input, recordNote = true, notesOut = null) {
   let seenCount = 0;
   for (const [id, value] of Object.entries(asObject(raw.seen))) {
     if (seenCount >= 128) break;
-    const key = id.startsWith("enemy_") ? "tip_" + id : id;
-    if (
-      value === true &&
-      !isReservedKey(key) &&
-      (key === "tutorial" || /^(tip_|news_)[A-Za-z0-9_.-]{1,40}$/.test(key))
-    ) {
-      save.seen[key] = true;
+    if (value === true && !isReservedKey(id) && (id === "tutorial" || /^(tip_|news_)[A-Za-z0-9_.-]{1,40}$/.test(id))) {
+      save.seen[id] = true;
       seenCount++;
     }
   }
   return save;
 }
-/* 3.32.0: a save written by a newer build (an installed app on one version, a tab already on the next) keeps what this
-   build does not know. cleanSave drops every unknown weapon, module, milestone, stat, setting and field, and the next
-   autosave used to write that loss back, so the newer build lost them for good. keptOf collects them from the raw save
-   (only when its `ver` is newer than this build: what an older build left behind is still cleaned away) and withKept
-   puts them back into every save this build writes. A run this build cannot play is kept as it is until this build
-   starts a run of its own. */
+
+/* A save written by a newer build keeps fields this build does not know, so an older tab does not
+   silently discard newer progress. A run this build cannot play is kept until this build starts one. */
 const KEPT_PARTS = ["weapons", "workshop", "milestones", "stats", "settings"],
   KEPT_KEY = /^[A-Za-z0-9_-]{1,40}$/;
 function newerVersion(ver) {
@@ -534,19 +443,13 @@ function keptOf(raw) {
       return count ? out : null;
     },
     knownIn = {
-      weapons: (id) => {
-        const canonical = weaponId(id);
-        return own(weaponDefs, canonical) || own(LEGACY_WEAPONS, canonical);
-      },
-      workshop: (id) => {
-        const canonical = workshopId(id);
-        return workshopModules.some((mod) => mod.id === canonical) || own(LEGACY_MODULES, canonical);
-      },
+      weapons: (id) => own(weaponDefs, id),
+      workshop: (id) => workshopModules.some((mod) => mod.id === id),
       milestones: (id) => milestones.some((m) => m.id === id),
-      stats: (key) => own(known.stats, key) || key === "daily" || key === "weekly",
+      stats: (key) => own(known.stats, key),
       settings: (key) => own(defaultSettings, key),
     };
-  kept.top = extra(raw, (key) => own(known, key) || key === "pacts" || key === "trapMode");
+  kept.top = extra(raw, (key) => own(known, key));
   for (const part of KEPT_PARTS) kept[part] = extra(raw[part], knownIn[part]);
   let playable = null;
   try {
@@ -603,8 +506,6 @@ const safeStorage = {
         } catch (err) {
           logError("load", err);
         }
-      // 3.32.0: a save that cannot be used is backed up; when even the backup fails (full storage), `held` stops this
-      // tab from writing over it (the menu warns) until the player makes room and reloads
       let loaded = data && typeof data == "object" ? rlLoadSave(data) : null;
       this.corruptBackupKey = null;
       this.corruptBackupRaw = null;
@@ -621,8 +522,6 @@ const safeStorage = {
       this.kept = loaded ? keptOf(data) : null;
       this.persistent = safeStorage.get(SAVE_KEY) !== null || safeStorage.set("riftline.probe", "1");
       safeStorage.del("riftline.probe");
-      // 3.35.0: the sound notes are gone; their list is not left behind in the browser
-      safeStorage.del("riftline.soundNotes");
     }
     listBackups() {
       const prefix = "riftline.save.v1.backup-";
@@ -648,7 +547,6 @@ const safeStorage = {
     get storageOk() {
       return safeStorage.ok !== false && !this.held;
     }
-    /* the save as it is written (with what a newer build stored, see keptOf); `indent` for the export */
     text(indent) {
       return JSON.stringify(withKept(this.data, this.kept), null, indent);
     }
@@ -669,7 +567,6 @@ const safeStorage = {
         data = readSaveJson(text);
       } catch {}
       if (!data || typeof data != "object") return false;
-      // 3.32.0: a save of another tab that cannot be used no longer replaces this tab's progress with a fresh profile
       const mine = this.data,
         fresh = rlLoadSave(data);
       if (!fresh || typeof fresh != "object") return false;
@@ -689,12 +586,9 @@ const safeStorage = {
       return true;
     }
     save(reason) {
-      // 3.31.1: an import or a reset replaces the whole save on purpose; another tab's save that came in meanwhile
-      // (a storage event while the dialog was open) used to take its place here
       const replacing = reason === "import" || reason === "reset";
       if (!replacing) this.syncForeign();
       if (reason === "reset") this.kept = null;
-      // a run of this build replaces the run of a newer build for good
       if (this.kept && this.data.run !== null) this.kept.run = null;
       this.data.savedAt = Date.now();
       let text = this.text();
@@ -719,13 +613,10 @@ const safeStorage = {
       try {
         const data = readSaveJson(text);
         if (!data || data.game !== "riftline" || data.v !== 1) return { ok: false };
-        const notes = { retireNote: null, moduleNote: null };
         return {
           ok: true,
-          data: cleanSave(data, false, notes),
+          data: cleanSave(data),
           kept: keptOf(data),
-          retireNote: notes.retireNote,
-          moduleNote: notes.moduleNote,
         };
       } catch {
         return { ok: false };
@@ -736,18 +627,12 @@ const safeStorage = {
       const previous = {
         data: this.data,
         kept: this.kept,
-        retire: RL_RETIRE_NOTE,
-        module: RL_MODULE_NOTE,
       };
       this.data = parsed.data;
       this.kept = parsed.kept || null;
-      RL_RETIRE_NOTE = parsed.retireNote || null;
-      RL_MODULE_NOTE = parsed.moduleNote || null;
       if (this.save(reason)) return true;
       this.data = previous.data;
       this.kept = previous.kept;
-      RL_RETIRE_NOTE = previous.retire;
-      RL_MODULE_NOTE = previous.module;
       return false;
     }
     reset() {
@@ -755,8 +640,6 @@ const safeStorage = {
       data.settings = this.data.settings;
       return this.restore({ ok: true, data }, "reset");
     }
-    /* 3.48.0: the stock settings come back (audio, video, controls and the HUD layout); the progress,
-       the run and the seen flags are not touched. The next load sanitizes the object as usual. */
     resetSettings() {
       this.syncForeign();
       this.data.settings = { ...defaultSettings };
@@ -764,103 +647,4 @@ const safeStorage = {
     }
   };
 
-// A run saved with legacy upgrades (save-compat.js) keeps their
-// value: the levels become levels of the upgrade that took them over (rounded up, capped at its
-// max), and a retired id in a pending offer becomes that upgrade, or another one of its rarity
-// when it is already offered or maxed. Returns the input untouched when there is nothing to
-// convert; never mutates it.
-function rlMigrateUpgrades(run) {
-  if (!run || typeof run !== "object" || Array.isArray(run)) return run;
-  const up = run.up && typeof run.up === "object" && !Array.isArray(run.up) ? run.up : {},
-    offer = Array.isArray(run.offer) ? run.offer : [],
-    oldUp = Object.keys(up).filter((id) => legacyUpgrade(id)),
-    oldOffer = offer.filter((id) => typeof id === "string" && legacyUpgrade(id)),
-    oldBanished = Array.isArray(run.banished) && run.banished.some((id) => legacyUpgrade(id));
-  if (!oldUp.length && !oldOffer.length && !oldBanished) return run;
-  const out = { ...run },
-    next = { ...up },
-    add = {};
-  if (Array.isArray(run.banished)) out.banished = [...new Set(run.banished.map((id) => legacyUpgrade(id)?.to || id))];
-  for (const id of oldUp) {
-    const retired = legacyUpgrade(id),
-      lv = Number.isFinite(up[id]) ? Math.max(0, Math.floor(up[id])) : 0;
-    delete next[id];
-    if (lv) add[retired.to] = (add[retired.to] || 0) + lv * retired.k;
-  }
-  for (const [id, level] of Object.entries(add)) {
-    const cur = Number.isFinite(next[id]) ? Math.max(0, Math.floor(next[id])) : 0;
-    next[id] = Math.min(upgradesById[id].max, cur + Math.ceil(level - 1e-9));
-  }
-  if (oldUp.length) out.up = next;
-  if (oldOffer.length) {
-    const kept = offer.filter((id) => own(upgradesById, id)),
-      picked = [],
-      free = (upgrade) =>
-        upgrade &&
-        !upgrade.evo &&
-        !upgrade.repeat &&
-        (next[upgrade.id] || 0) < upgrade.max &&
-        !kept.includes(upgrade.id) &&
-        !picked.includes(upgrade.id);
-    for (const id of offer) {
-      if (!legacyUpgrade(id)) {
-        if (own(upgradesById, id)) {
-          picked.push(id);
-        }
-        continue;
-      }
-      const to = upgradesById[legacyUpgrade(id).to],
-        rarity = run.offerBoss ? Math.max(2, to.rarity) : to.rarity,
-        upgrade =
-          to.rarity === rarity && free(to) ? to : upgradeList.find((other) => other.rarity === rarity && free(other));
-      if (upgrade) {
-        picked.push(upgrade.id);
-      }
-    }
-    out.offer = picked;
-  }
-  return out;
-}
-export { RL_RETIRE_NOTE, SaveStore, SAVE_KEY, rlRecordRun, set_RL_RETIRE_NOTE, cleanRun, newSave, defaultSettings };
-
-/* ==========================================================================
-   2.5.0 B: merged workshop modules are refunded
-   ========================================================================== */
-let RL_MODULE_NOTE = null;
-function set_RL_MODULE_NOTE(note) {
-  return (RL_MODULE_NOTE = note);
-}
-function rlMigrateModules(raw, recordNote = true, notesOut = null) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
-  const ws = raw.workshop && typeof raw.workshop === "object" && !Array.isArray(raw.workshop) ? raw.workshop : null;
-  if (!ws) return raw;
-  const found = Object.keys(LEGACY_MODULES).filter((id) => Object.prototype.hasOwnProperty.call(ws, id));
-  if (!found.length) return raw;
-  const workshop = { ...ws },
-    into = [];
-  let count = 0;
-  let refund = 0;
-  for (const id of found) {
-    const retired = LEGACY_MODULES[id],
-      lv = Math.floor(cleanNumber(ws[id], 0, 0, retired.costs.length)),
-      to = workshopModules.find((mod) => mod.id === retired.to)?.name;
-    delete workshop[id];
-    if (lv > 0) {
-      count++;
-      if (to && !into.includes(to)) {
-        into.push(to);
-      }
-      refund += retired.costs.slice(0, lv).reduce((sum, cost) => sum + cost, 0);
-    }
-  }
-  const out = { ...raw, workshop };
-  if (refund > 0) {
-    out.shards = (Number.isFinite(raw.shards) ? Math.max(0, raw.shards) : 0) + refund;
-    const note = { refund, count, into };
-    if (recordNote) RL_MODULE_NOTE = note;
-    if (notesOut) notesOut.moduleNote = note;
-  }
-  return out;
-}
-
-export { RL_MODULE_NOTE, set_RL_MODULE_NOTE };
+export { SaveStore, SAVE_KEY, rlRecordRun, cleanRun, newSave, defaultSettings };

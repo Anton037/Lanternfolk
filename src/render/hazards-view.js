@@ -36,7 +36,7 @@ const MODELS = {
       fac(0x3a7cac, 0.62, { x: 0.2, y: 0.34, sy: 0.48, sx: 0.5, ry: 0.34 }),
     ],
   }),
-  // Flats: warm terracotta-ochre swirling sand ribbons
+  // Sun Dunes: warm terracotta-ochre swirling sand ribbons
   funnel: () => ({
     body: [meshPart(dustRibbon(0.16), 0x736560), meshPart(dustRibbon(Math.PI * 0.85), 0xa7998b)],
     glow: [meshPart(dustRibbon(Math.PI * 1.46), 0xc0b0a5)],

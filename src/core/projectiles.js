@@ -768,7 +768,7 @@ export function updateBeams(world, dt) {
           }
         }
       }
-      // Glasswyrm Glass Pillar shatter: sweeping a solar beam through a temporary spire bursts 6 radial splinters
+      // Sand Dragon Glass Pillar shatter: sweeping a solar beam through a temporary spire bursts 6 radial splinters
       if (
         (beam.special === "sun" || beam.skin === "sun" || beam.src === "sandDragon") &&
         lenSq > 0 &&

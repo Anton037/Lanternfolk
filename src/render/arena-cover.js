@@ -1,7 +1,6 @@
 import { GLAZES, FINISH } from "./palette.js";
 import { worldMaterial, emissiveMaterial } from "./materials.js";
 import { hashString, TAU } from "../core/util.js";
-import { layoutBiomeSeedId } from "../data/content-ids.js";
 import {
   cylinder,
   beveledBox,
@@ -54,7 +53,7 @@ function buildCover(view, biomeId, obstacles, rng) {
 
   for (let i = 0; i < obstacles.length; i++) {
     const obs = obstacles[i];
-    const seed = hashString(`${layoutBiomeSeedId(biomeId)}:obs:${i}:${obs.x}:${obs.y}`);
+    const seed = hashString(`${biomeId}:obs:${i}:${obs.x}:${obs.y}`);
     const variant = (i + (seed & 3)) % 4;
     const isCircle = obs.t === "c";
     const w = isCircle ? obs.r * 2 : obs.w * 2;

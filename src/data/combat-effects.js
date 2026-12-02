@@ -22,7 +22,7 @@ export const BOSS_EFFECTS = {
   },
   iceCrystal: {
     projectile: "shard",
-    shot: "eshotPrism",
+    shot: "eshotCrystal",
     height: 1.9,
     reach: 0.4,
     color: 0x9ebfda,
@@ -32,7 +32,7 @@ export const BOSS_EFFECTS = {
   },
   starHeart: {
     projectile: "riftorb",
-    shot: "eshotCore",
+    shot: "eshotStar",
     height: 2.4,
     reach: 0,
     color: 0xb39bd2,
@@ -42,7 +42,7 @@ export const BOSS_EFFECTS = {
   },
   emberKing: {
     projectile: "cinder",
-    shot: "eshotTyrant",
+    shot: "eshotEmberKing",
     height: 1.8,
     reach: 0.95,
     color: 0xd98661,
@@ -52,7 +52,7 @@ export const BOSS_EFFECTS = {
   },
   sandDragon: {
     projectile: "glass",
-    shot: "eshotWyrm",
+    shot: "eshotDragon",
     height: 1.25,
     reach: 1.8,
     color: 0xffd98a,

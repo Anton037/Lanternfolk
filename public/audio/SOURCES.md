@@ -33,16 +33,16 @@ Source (CC0 1.0 Universal):
 A 44,100 Hz mono 96 kbps MP3 bank built with `python3 tools/build-ambience.py` (which generates `src/audio/ambience-bank.js`) and played via `src/audio/ambience-sampler.js`, `src/audio/beds.js`, and `src/audio/physical-voices.js`.
 
 Sources (all CC0 1.0 Universal):
-- **Six seamless biome room-tone loops** (OpenGameArt.org):
-  - **Lantern Yard**: `rain-gutter-loop_0.mp3` (courtyard rain in a stone gutter)
-  - **Snow Ridge**: `wind woosh loop.ogg` (alpine ridge wind)
-  - **Moss Bog**: `crickets-oneloop.mp3` (twilight marsh crickets)
-  - **Ember Hill**: `fire.wav` (hearth & kiln crackling fire)
-  - **Sun Dunes**: `wind1.wav` (warm desert wind)
-  - **Star Hall**: `dungeon_ambient_1.ogg` (deep resonant observatory air)
+- **Six seamless biome room-tone loops & spatial river stream** (OpenGameArt.org):
+  - **Lantern Yard**: `park_ambience_wind.wav` (hushed twilight breeze) + `VistulaShort.mp3` (spatial river flow heard near the outer canal perimeter)
+  - **Snow Ridge**: `wind woosh loop.ogg` (alpine ridge wind, swelling near cliff edges & ice)
+  - **Moss Bog**: `park_ambience_wind.wav` (damp twilight marsh air) + `VistulaShort.mp3` (soft marsh water near acid pools & banks)
+  - **Ember Hill**: `fire.wav` (hearth & kiln crackling fire, surging near lava & molten perimeter)
+  - **Sun Dunes**: `wind1.wav` (warm desert wind, intensifying dramatically near Dust Devils)
+  - **Star Hall**: `dungeon_ambient_1.ogg` (deep resonant observatory air, swelling near warp portals & void)
 - **Studio acoustic string music bed** (VSCO-2-CE):
   - `Strings/Cello Section/susvib` + `Strings/Viola Section/susvib` blended into a seamless C3+G3 fifth-drone pad pitched to each biome's key.
 - **Spatial wildlife & weather accents** (OpenGameArt.org):
   - `birds-isaiah658_0.ogg` (woodland songbird), `croak_01_0.mp3` & `ribbit_01.mp3` (marsh frogs), `water drops.mp3` (raindrops & water drips), `cricketsounds090613.wav` (evening crickets), and `wind woosh loop.ogg` (natural wind gusts).
 
-All music arrangements, chimes, room-tone beds, harmonic string pads, and spatial biome soundscapes play these banks locally and offline via Web Audio (`src/audio/instrument-sampler.js`, `src/audio/ambience-sampler.js`, `src/audio/beds.js`, `src/audio/physical-voices.js`, `src/audio/voice-pool.js`, and `src/audio/score.js`).
+All music arrangements (Title, 6 Biomes Fight/Boss, Victory, and Defeat), chimes, room-tone beds, dynamic proximity-reactive spatial loops, harmonic string pads, and biome soundscapes play these banks locally and offline via Web Audio (`src/audio/instrument-sampler.js`, `src/audio/ambience-sampler.js`, `src/audio/beds.js`, `src/audio/physical-voices.js`, `src/audio/voice-pool.js`, and `src/audio/score.js`).

@@ -1,5 +1,4 @@
 // Deterministic obstacle, terrain and portal placement.
-import { layoutBiomeSeedId, biomeSeedId } from "../data/content-ids.js";
 import { TAU, makeRng, hashString, clamp } from "./util.js";
 import { hitsObstacle, featureRadius, circlesClear } from "./arena-collision.js";
 import { RL_BIOME_HAZARD } from "../data/biomes.js";
@@ -114,7 +113,7 @@ function bossFeatures(biomeId) {
 }
 function classicLayout(biome, boss = false) {
   return {
-    key: layoutBiomeSeedId(biome.id) + ":classic",
+    key: biome.id + ":classic",
     W: biome.W,
     H: biome.H,
     obstacles: biome.obstacles.map((ob) => ({ ...ob })),
@@ -180,7 +179,7 @@ function mapLayout(biome, seed, wave, boss) {
   }
   if (!best) return classicLayout(biome);
   return {
-    key: `${layoutBiomeSeedId(biome.id)}:${seed}:${wave}`,
+    key: `${biome.id}:${seed}:${wave}`,
     W: best.W,
     H: best.H,
     obstacles: best.obstacles,
@@ -287,7 +286,7 @@ function rlAddWaveObstacles(layout, biome, seed, wave, boss) {
     };
     return layout;
   }
-  const mode = modePool[(wave + hashString(seed + ":" + biomeSeedId(biome.id) + ":director-mode")) % modePool.length];
+  const mode = modePool[(wave + hashString(seed + ":" + biome.id + ":director-mode")) % modePool.length];
   const rng = makeRng(hashString(seed + ":director-obstacles-v21:" + wave + ":" + mode)),
     obs = layout.obstacles.map((ob) => ({ ...ob })),
     baseCount = obs.length;
@@ -585,8 +584,7 @@ function placeFeatures(rng, biomeId, obs, W, H) {
 
 export { placeObstacles, mapTemplates, buildLayout };
 
-// ---- 2.5.0 C: stronger biomes. A hazard wave now has about five hazards (was ~3.3), each about
-// 25–30% bigger than the 2.4.6 sizes, and the Shattered Core has two portal pairs in most waves (was 40%).
+// Biome hazard density & sizing, with two portal pairs in most Star Hall waves.
 // Hazards keep a clear ring around the spawn (their edge stays 5.2 from it, before it could come
 // within ~3.3), stay 0.95 off every obstacle and leave a lane of 1.3 between each other.
 // 3.6.0: acid pools a little smaller (2.2–3.0 before): several of them covered most of the marsh floor

@@ -65,7 +65,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
       lowWard: !!lowWard,
     });
   }
-  /* What the sound engine needs every frame of a running world: artificer speed for movement foley. */
+  /* What the sound engine needs every frame of a running world: player speed for movement foley. */
   function rlAudioState(world) {
     const fight = world.state === "fight" && !game.intro,
       player = world.player;
@@ -251,7 +251,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
           sound.setMusic("off");
           break;
         case "victory":
-          sound.setMusic("menu");
+          sound.setMusic("victory", world.arena.biome.id);
           break;
       }
     // 2.5.0 D: show the title cards

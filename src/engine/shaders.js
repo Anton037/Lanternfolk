@@ -652,6 +652,7 @@ uniform sampler2D uBloom;
 uniform float uBloomStrength;
 uniform float uFlash;
 uniform float uAaFallback;
+uniform float uSharpen;
 in vec2 vUv;
 out vec4 fragColor;
 
@@ -662,14 +663,14 @@ float hdrLuma(vec3 c) {
 }
 
 void main() {
+  vec2 tx = 1.0 / vec2(textureSize(uScene, 0));
   vec3 hdr = texture(uScene, vUv).rgb;
+  vec3 cN = texture(uScene, vUv + vec2(0.0, tx.y)).rgb;
+  vec3 cS = texture(uScene, vUv - vec2(0.0, tx.y)).rgb;
+  vec3 cE = texture(uScene, vUv + vec2(tx.x, 0.0)).rgb;
+  vec3 cW = texture(uScene, vUv - vec2(tx.x, 0.0)).rgb;
   // Fast 5-tap luma-contrast edge-smoothing fallback when hardware MSAA samples are unavailable
   if (uAaFallback > 0.5) {
-    vec2 tx = 1.0 / vec2(textureSize(uScene, 0));
-    vec3 cN = texture(uScene, vUv + vec2(0.0, tx.y)).rgb;
-    vec3 cS = texture(uScene, vUv - vec2(0.0, tx.y)).rgb;
-    vec3 cE = texture(uScene, vUv + vec2(tx.x, 0.0)).rgb;
-    vec3 cW = texture(uScene, vUv - vec2(tx.x, 0.0)).rgb;
     float lM = hdrLuma(hdr);
     float lN = hdrLuma(cN), lS = hdrLuma(cS), lE = hdrLuma(cE), lW = hdrLuma(cW);
     float lMin = min(lM, min(min(lN, lS), min(lE, lW)));
@@ -684,6 +685,14 @@ void main() {
       float lB = hdrLuma(cB);
       hdr = (lB < lMin || lB > lMax) ? cA : cB;
     }
+  }
+  // Contrast Adaptive Sharpening (CAS) reusing the 4 cardinal taps for razor-crisp edges with zero halos
+  if (uSharpen > 0.01) {
+    vec3 mn = min(hdr, min(min(cN, cS), min(cE, cW)));
+    vec3 mx = max(hdr, max(max(cN, cS), max(cE, cW)));
+    vec3 amp = clamp(min(mn, max(vec3(2.0) - mx, vec3(0.0))) / max(mx, vec3(1e-4)), vec3(0.0), vec3(1.0));
+    vec3 w = sqrt(amp) * (-uSharpen * 0.19);
+    hdr = max((hdr + (cN + cS + cE + cW) * w) / (vec3(1.0) + 4.0 * w), vec3(0.0));
   }
   vec3 bloom = texture(uBloom, vUv).rgb;
   vec3 col = hdr + bloom * uBloomStrength;

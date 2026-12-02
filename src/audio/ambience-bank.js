@@ -7,13 +7,14 @@ export const AMBIENCE_CLIPS = {
   sunDunes: { start: 24.52, duration: 6.4 },
   starHall: { start: 31.08, duration: 6.4 },
 };
-export const MUSIC_PAD_CLIP = { start: 37.64, duration: 4.2, rootHz: 130.81 };
+export const RIVER_LOOP_CLIP = { start: 37.64, duration: 6.4 };
+export const MUSIC_PAD_CLIP = { start: 44.2, duration: 4.2, rootHz: 130.81 };
 export const AMBIENCE_ACCENTS = {
-  bird: { start: 41.96, duration: 1.25 },
-  frog: { start: 43.29, duration: 0.85 },
-  frogChorus: { start: 44.22, duration: 1.08 },
-  drip: { start: 45.38, duration: 0.42 },
-  rainDrop: { start: 45.88, duration: 0.34 },
-  cricket: { start: 46.3, duration: 0.68 },
-  gust: { start: 47.06, duration: 1.35 },
+  bird: { start: 48.52, duration: 1.25 },
+  frog: { start: 49.85, duration: 0.85 },
+  frogChorus: { start: 50.78, duration: 1.08 },
+  drip: { start: 51.94, duration: 0.42 },
+  rainDrop: { start: 52.44, duration: 0.34 },
+  cricket: { start: 52.86, duration: 0.68 },
+  gust: { start: 53.62, duration: 1.35 },
 };

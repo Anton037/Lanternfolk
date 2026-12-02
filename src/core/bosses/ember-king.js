@@ -119,7 +119,7 @@ export function updateEmberKing(game, boss, dt, aim, dist, shotDmg, rage) {
   }
   if (boss.st === "summon") {
     // Crucible Bomb Toss: hurls 2 glowing slag-pots onto the arena that the player can shoot before their 1.4s fuse
-    // to blast the Tyrant!
+    // to blast the Ember King!
     moveBoss(game, boss, dt, aim, dist, 0.35);
     if (boss.n === 0) {
       boss.n = 1;

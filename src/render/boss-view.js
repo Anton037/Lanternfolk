@@ -121,7 +121,7 @@ export function drawBoss(renderer, dt, world, boss) {
   group.position.set(boss.x, lift, boss.y);
   group.scale.setScalar(Math.max(0.01, scale));
   if (group.userData.tail) {
-    // World-position trail ring buffer so Glasswyrm's 7 segments curve naturally along its path
+    // World-position trail ring buffer so Sand Dragon's 7 segments curve naturally along its path
     if (!renderer._wyrmTrail) {
       renderer._wyrmTrail = [];
       for (let k = 0; k < 40; k++) {

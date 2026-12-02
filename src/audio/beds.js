@@ -1,6 +1,6 @@
 import { ROOM_TONE_LEVEL, ROOM_TONE_RECIPES } from "./sound-data.js";
 import { setNaturalWave } from "./physical-voices.js";
-import { getAmbienceClip, getMusicPadClip } from "./ambience-sampler.js";
+import { getAmbienceClip, getMusicPadClip, getRiverClip } from "./ambience-sampler.js";
 import { holdParam, stopSources } from "./audio-effects.js";
 import { scoreOrigin, musicTrack, scoreBed } from "./score.js";
 
@@ -32,7 +32,7 @@ export function startBed(engine, name) {
     nodes = [],
     parts = {};
   gain.gain.setValueAtTime(1e-4, now);
-  gain.gain.setTargetAtTime(0.02, now, 0.35);
+  gain.gain.setTargetAtTime(0.015, now, 0.35);
   gain.connect(engine.sfx);
   let bed = { name, gain, nodes, parts };
   engine.beds[name] = bed;
@@ -86,13 +86,13 @@ export function stopBed(engine, name, at = 0, rel) {
   delete engine.beds[name];
 }
 
-/* 3.2.0: the atmosphere of a music track: a loop that plays under the notes for as long as the track plays.
-     It goes through the music chain (volume, fade, glue) and is not a voice of the budget. */
+/* Music harmonic bed: loops quietly under the score (studio Cello+Viola pad) through the music chain. */
 export function startMusicBed(engine, kind, biome, fadeIn = 1.5) {
   const ctx = engine.ctx;
-  if (!ctx || engine.musVol <= 0 || (kind !== "fight" && kind !== "boss" && kind !== "menu")) return;
+  const special = kind === "menu" || kind === "victory" || kind === "defeat";
+  if (!ctx || engine.musVol <= 0 || (kind !== "fight" && kind !== "boss" && !special)) return;
   if (engine.mbed) engine.stopMusicBed();
-  const bedBiome = kind === "menu" ? "menu" : biome;
+  const bedBiome = special ? kind : biome;
   let now = ctx.currentTime,
     out = ctx.createGain(),
     nodes = [],
@@ -148,7 +148,9 @@ export function startMusicBed(engine, kind, biome, fadeIn = 1.5) {
     root = scoreOrigin(bedBiome),
     barRate = musicTrack(kind, biome).bpm / 240;
   out.gain.setValueAtTime(1e-4, now);
-  out.gain.linearRampToValueAtTime(kind === "boss" ? 0.29 : kind === "menu" ? 0.18 : 0.22, now + fadeIn);
+  const bedGain =
+    kind === "boss" ? 0.29 : kind === "victory" ? 0.2 : kind === "defeat" ? 0.17 : kind === "menu" ? 0.18 : 0.22;
+  out.gain.linearRampToValueAtTime(bedGain, now + fadeIn);
   out.connect(kind === "boss" ? engine.atmosPump : engine.atmos);
   engine.mbed = { out, nodes, sampled: !!engine.ambience?.buffer };
   try {
@@ -171,8 +173,81 @@ export function stopMusicBed(engine, fade = 0.8) {
   } catch {}
 }
 
-/* 3.43.0: the room tone - the quiet, steady bed of a biome. Plays the recorded CC0 biome ambience loop when
-     decoded, falling back seamlessly to a gentle sculpted air bed before decode finishes. */
+/* Dynamic proximity-reactive spatial ambience loop (Lantern Yard canal river at edges, Sun Dunes wind near
+   Dust Devils, Ember Hill forge fire near molten perimeter/lava, Snow Ridge alpine wind near cliffs/ice,
+   Moss Bog marsh water near pools/edges, Star Hall resonance near warp portals/void). Silent when far away. */
+function spatialClipFor(biome) {
+  if (biome === "lanternYard" || biome === "mossBog") return getRiverClip();
+  return getAmbienceClip(biome);
+}
+
+export function updateSpatialBed(engine, biome, gainLevel, pan = 0, cutoffHz = 1200) {
+  const ctx = engine?.ctx;
+  if (!ctx || engine.offline || engine.ambVol <= 0 || !engine.ambBus) {
+    stopSpatialBed(engine);
+    return;
+  }
+  const buf = engine.ambience?.buffer;
+  const clip = buf && spatialClipFor(biome);
+  if (!buf || !clip) return;
+  const now = ctx.currentTime;
+  let sb = engine.spatialBed;
+  if (sb && sb.biome !== biome) {
+    stopSpatialBed(engine, 0.35);
+    sb = null;
+  }
+  if (!sb) {
+    if (gainLevel < 0.001) return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.loopStart = clip.start;
+      src.loopEnd = clip.start + clip.duration;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(Math.max(220, Math.min(3600, cutoffHz)), now);
+      lp.Q.value = 0.7;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(1e-4, now);
+      src.connect(lp);
+      lp.connect(gain);
+      let out = gain;
+      let panner = null;
+      if (ctx.createStereoPanner) {
+        panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan)), now);
+        gain.connect(panner);
+        out = panner;
+      }
+      out.connect(engine.ambBus);
+      src.start(now, clip.start);
+      sb = engine.spatialBed = { biome, src, lp, gain, panner, out, nodes: [src] };
+    } catch {
+      return;
+    }
+  }
+  try {
+    sb.gain.gain.setTargetAtTime(Math.max(0, gainLevel), now, 0.16);
+    sb.lp.frequency.setTargetAtTime(Math.max(220, Math.min(3600, cutoffHz)), now, 0.18);
+    if (sb.panner) sb.panner.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, pan)), now, 0.14);
+  } catch {}
+}
+
+export function stopSpatialBed(engine, fade = 0.4) {
+  const sb = engine?.spatialBed;
+  if (!sb) return;
+  engine.spatialBed = null;
+  try {
+    const now = engine.ctx.currentTime;
+    const end = now + Math.max(0.25, fade * 2.5);
+    holdParam(sb.gain.gain, now);
+    sb.gain.gain.setTargetAtTime(0, now, fade * 0.45);
+    stopSources(sb.nodes, sb.out, end, engine.offline);
+  } catch {}
+}
+
+/* Whisper-soft room tone bed of the current biome (plays recorded CC0 air when decoded, sculpted fallback otherwise). */
 export function startTone(engine, name) {
   let ctx = engine.ctx;
   if (!ctx || engine.toneBed) return;
@@ -183,8 +258,7 @@ export function startTone(engine, name) {
     nodes = [],
     ambBuf = engine.ambience?.buffer,
     ambClip = ambBuf ? getAmbienceClip(name) : null,
-    baseLevel = ROOM_TONE_LEVEL[name] || 0.028,
-    level = ambClip ? baseLevel * 1.45 : baseLevel;
+    level = ROOM_TONE_LEVEL[name] || 0.015;
   engine.toneBed = { name, gain, nodes, boss: false, sampled: !!ambClip, level };
   try {
     gain.gain.setValueAtTime(1e-4, now);
@@ -253,6 +327,7 @@ export function startTone(engine, name) {
 }
 
 export function stopTone(engine, name, at = 0, fade = 1.2) {
+  stopSpatialBed(engine, Math.min(0.4, fade));
   let tone = engine.toneBed;
   if (!tone || (name && tone.name !== name)) return;
   engine.toneBed = null;
@@ -265,17 +340,25 @@ export function stopTone(engine, name, at = 0, fade = 1.2) {
   } catch {}
 }
 
-/* Runs with the scheduler: keeps the room tone of the current biome alive, crossfades it on a biome change
-     and dips it a little while a boss carries the track. */
+/* Runs with the scheduler: keeps the room tone of the current biome alive, crossfades it on a biome change,
+   and silences the spatial proximity loop whenever combat is paused or in menus. */
 export function syncTone(engine) {
   let ctx = engine.ctx;
   if (!ctx) return;
-  let want = engine.mode !== "off" && engine.ambVol > 0 ? engine.wantBiome() : null;
+  let want =
+    engine.mode !== "off" && engine.mode !== "victory" && engine.mode !== "defeat" && engine.ambVol > 0
+      ? engine.wantBiome()
+      : null;
   let upgradeToSample = engine.toneBed && !engine.toneBed.sampled && !!engine.ambience?.buffer;
   if (engine.toneBed && (!want || engine.toneBed.name !== want || upgradeToSample)) engine.stopTone();
   if (want && !engine.toneBed) {
     let dead = engine.deadTone[want];
     if (dead == null || ctx.currentTime - dead >= 10) engine.startTone(want);
+  }
+  const liveRun =
+    ctx.currentTime - engine.liveT < 0.8 && (engine.mode === "fight" || engine.mode === "boss") && engine.ambVol > 0;
+  if (engine.spatialBed && (!liveRun || !want || engine.spatialBed.biome !== want)) {
+    stopSpatialBed(engine, 0.35);
   }
   if (engine.toneBed) {
     let boss = engine.playKind === "boss";
@@ -283,7 +366,7 @@ export function syncTone(engine) {
       engine.toneBed.boss = boss;
       try {
         let now = ctx.currentTime,
-          level = engine.toneBed.level || ROOM_TONE_LEVEL[engine.toneBed.name] || 0.028;
+          level = engine.toneBed.level || ROOM_TONE_LEVEL[engine.toneBed.name] || 0.015;
         engine.toneBed.gain.gain.setTargetAtTime(boss ? level * 0.55 : level, now, 0.9);
       } catch {}
     }

@@ -1,6 +1,5 @@
 import { Node, Material, MeshNode, mergeStaticNodes } from "../engine/scene.js";
 import { Color, Vec2 } from "../engine/math.js";
-import { layoutBiomeSeedId } from "../data/content-ids.js";
 import { GEO_CACHE } from "./arena-kit.js";
 import { GLAZES } from "./palette.js";
 import { createGroundOcclusion } from "./ground-occlusion.js";
@@ -79,7 +78,7 @@ export class ArenaView {
 
   build(biome, layout, animate = false, isMenu = false) {
     layout = layout || {
-      key: isMenu ? `${layoutBiomeSeedId(biome.id)}:menu` : `${layoutBiomeSeedId(biome.id)}:classic`,
+      key: isMenu ? `${biome.id}:menu` : `${biome.id}:classic`,
       W: biome.W,
       H: biome.H,
       obs: biome.obstacles,

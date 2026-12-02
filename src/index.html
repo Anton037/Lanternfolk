@@ -43,11 +43,8 @@
       body.classList.add(`device-${device}`, w >= h ? 'is-landscape' : 'is-portrait');
       body.dataset.device = device;
       body.dataset.orientation = w >= h ? 'landscape' : 'portrait';
-      // Allow portrait menu browsing. Mobile runs use a landscape viewport.
-      const shown = (id) => document.getElementById(id)?.hidden === false;
-      const inRun = !shown('hudEdit') && !shown('over') &&
-        ['hud', 'pause', 'choose', 'anvil'].some(shown);
-      body.classList.toggle('needs-rotate', touchDevice && h > w && inRun);
+      // Landscape-only on phones and tablets: show rotate prompt whenever held in portrait.
+      body.classList.toggle('needs-rotate', touchDevice && h > w);
       root.style.setProperty('--vw', `${w}px`);
       root.style.setProperty('--vh', `${h}px`);
     }
@@ -438,7 +435,7 @@
       <g class="phone"><rect x="42" y="22" width="36" height="76" rx="7"/><path d="M55 30h10"/><circle cx="60" cy="89" r="2.5" fill="currentColor" stroke="none"/></g>
     </svg>
     <div class="rotate-title">Turn your device</div>
-    <p class="rotate-note">Riftline plays in landscape. A run waits paused until you turn it back.</p>
+    <p class="rotate-note">Riftline plays in landscape. Turn your device sideways to play.</p>
   </div>
 </div>
 <div id="nojs" class="nojs">

@@ -38,14 +38,14 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
   cap concurrent effects and keep the aurora outside the arena at sway extrema.
   Exact rays cover thin/nearby obstacles, diagonal boxes, arena edges and zero reach; live
   beam/gadget checks exercise cover protection.
-- Save checks cover round-trip persistence, migration, unknown future fields, bounded imports and corrupt-save recovery
-  when storage is full. Failed writes retain existing recovery copies and old progress. The desktop flow checks
+- Save checks cover round-trip persistence, unknown future fields, bounded imports and corrupt-save recovery
+  when storage is full. Failed writes retain existing recovery copies and saved progress. The desktop flow checks
   that a boss medal is saved alongside progress from another tab.
 - Choice snapshots keep the RNG through rerolls, seals and repeated resumes.
 - The desktop flow covers modifier passthrough, keyboard movement and card shortcuts, mouse aim, right-click dash,
   buffered actions, the in-run performance overlay and the resume countdown. It checks that backgrounding during
   the countdown returns to Pause without advancing the world.
-- The tablet and phone flows cover landscape multitouch, device-specific input, pause when rotating to portrait,
+- The tablet and phone flows cover landscape multitouch, device-specific input, landscape-only rotate lock (zero rendering in portrait),
   settings, resizing and offline run continuation.
 - Empty profiles exercise touch and desktop onboarding, desktop prompts on touch-capable PCs, real WebAudio pause and backgrounding,
   and safe resume. The menu flow verifies workshop upgrades and milestone rewards, then purchases a repair
@@ -53,7 +53,7 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
 - Combat regressions cover native arm traits, Heat Shatter, Perfect Dash, micro-hitstop, Boss recovery
   windows and phase gates, Master Craft rolls, wave cleanup rewards, changing cover, lethal burn ticks,
   dash landings, and the Endless burst cap.
-- Biome uniqueness contracts verify pairwise-disjoint five-enemy rosters per biome, zero wave events, six-biome
+- Biome uniqueness contracts verify pairwise-disjoint five-enemy rosters per biome, six-biome
   42-wave routing (Lantern Yard first, four wild areas randomized, Star Hall finale), strict hazard containment
   across normal and Endless waves with mutators active, and finite AI stepping for all biome-native enemies.
 - The worker fixture uses the real worker source with small pages. It installs A, rejects incomplete and mixed
@@ -62,7 +62,7 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
   Lifecycle events and an awaited fixture-only message identify the activated B before cutting the network; a transient waiting worker or an
   unrelated controller change cannot be mistaken for completion of the update.
   A second deployment's cache must remain untouched. This is a worker integration test, not a full
-  two-release game migration or real-device acceptance test.
+  two-release deployment or real-device acceptance test.
 
 Browser checks build a test bundle in `work/test-dist`. The production build in `dist` excludes test tools.
 
@@ -107,7 +107,7 @@ backend flags. Software frame times are not mobile GPU benchmarks.
 
 For a whole-game polish pass, use this review prompt.
 
-> Review Riftline from first launch through the expedition and into Endless. Test all six biomes, weapons, enemy variants, boss phases, powers, hazards, upgrades, rewards and difficulty levels. Try keyboard and mouse, multitouch, small screens, Reduced Motion, interrupted play, retries, old saves, import/export, and offline updates. Compare what the UI promises with what the simulation does. Watch fights at gameplay scale and check that models fit the nonhuman world, attacks telegraph before they hurt, and effects remain readable when the arena is crowded. Listen for missing cues, repetitive or mismatched sounds, poor balance, and transitions. Measure startup, frame time, draw calls, memory, and audio voice usage under load. Trace names, IDs, assets, docs, and config to their consumers, including save migrations. Reproduce and fix concrete issues, then verify the affected paths and record any checks that still need a device or live deployment.
+> Review Riftline from first launch through the expedition and into Endless. Test all six biomes, weapons, enemy variants, boss phases, powers, hazards, upgrades, rewards and difficulty levels. Try keyboard and mouse, multitouch, small screens, Reduced Motion, interrupted play, retries, import/export, and offline updates. Compare what the UI promises with what the simulation does. Watch fights at gameplay scale and check that models fit the nonhuman world, attacks telegraph before they hurt, and effects remain readable when the arena is crowded. Listen for missing cues, repetitive or mismatched sounds, poor balance, and transitions. Measure startup, frame time, draw calls, memory, and audio voice usage under load. Trace names, IDs, assets, docs, and config to their consumers. Reproduce and fix concrete issues, then verify the affected paths and record any checks that still need a device or live deployment.
 
 PRs run `npm run check`. Pages runs the Node contracts and builds without downloading Chromium.
 Both normal jobs have a five-minute ceiling. The manual verification workflow runs the selected

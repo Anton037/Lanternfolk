@@ -1,7 +1,7 @@
 const MEDAL_NAMES = ["", "Bronze", "Silver", "Gold"],
-  // 3.49.0: the Ash Tyrant runs a tighter crater than the factory (par 65 s)
-  // 3.58.0: the Glasswyrm hunts alone (no escorts, so the fight is the wyrm and nothing else), which puts
-  // it just under the Prism's 70 s. It had no entry and fell back to the 70 s default silently, so its
+  // Ember King runs a tight crater arena (par 65 s)
+  // Sand Dragon hunts alone (no escorts), putting its par just under Ice Crystal's 70 s.
+  // Explicit par keeps medal timings clear across all six guardians.
   // silver and gold thresholds were never actually chosen.
   PAR = { bellKeeper: 60, iceCrystal: 70, mossQueen: 75, starHeart: 85, emberKing: 65, sandDragon: 68 };
 

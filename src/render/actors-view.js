@@ -378,7 +378,7 @@ export function drawWorld(renderer, dt, world) {
     }
   }
 
-  // Render temporary brittle sunglass spires spawned by Glasswyrm's `rise`
+  // Render temporary brittle sunglass spires spawned by Sand Dragon's `rise`
   if (world.arena?.obs) {
     const spireGlow = hexColor(0x68f0de);
     const spireSpark = hexColor(0xffe092);
@@ -841,15 +841,60 @@ export function drawWorld(renderer, dt, world) {
     }
     if (enemy.type === "blinkBlade" && enemy.st === 1) {
       const k = 1 - enemy.t2 / 0.7;
+      // Shrinking departure vortex around Blink Blade + brightening arrival portal + live warp tether line
       renderer.ringPool.colC(
-        renderer.ringPool.y(enemy.tx, 0.05, enemy.ty, time * 4, 1.4 - k * 0.6),
+        renderer.ringPool.y(enemy.x, 0.08, enemy.y, -time * 5, 1.15 - k * 0.65),
         pools.color,
-        0.65 + k * 0.6,
+        0.55 + k * 0.45,
       );
-      renderer.discs.colC(renderer.discs.y(enemy.tx, 0.04, enemy.ty, 0, 0.9 * k), pools.color, 0.28);
+      renderer.ringPool.colC(
+        renderer.ringPool.y(enemy.tx, 0.05, enemy.ty, time * 5, 1.45 - k * 0.65),
+        pools.color,
+        0.72 + k * 0.55,
+      );
+      renderer.discs.colC(renderer.discs.y(enemy.tx, 0.04, enemy.ty, 0, 0.95 * k), pools.color, 0.32);
+      if (dt > 0 && Math.random() < dt * 16) {
+        const t = Math.random();
+        renderer.emit(
+          enemy.x + (enemy.tx - enemy.x) * t,
+          0.45,
+          enemy.y + (enemy.ty - enemy.y) * t,
+          0,
+          0.4,
+          0,
+          0.22,
+          0.16,
+          pools.color,
+          { spark: true, drag: 3 },
+        );
+      }
     }
     if (enemy.type === "blinkBlade" && enemy.st === 2)
       renderer.chargeLine(enemy.x, enemy.y, enemy.ta, 4.2, 1, 1 - enemy.t2 / 0.32);
+    if (enemy.type === "starGhost" && enemy.ghost) {
+      // Crisp glowing spectral floor ring so veiled Star Ghost glide is unmistakable and never looks like a despawn
+      renderer.ringPool.colC(
+        renderer.ringPool.y(enemy.x, 0.06, enemy.y, time * 6, enemy.r * 1.45),
+        hexColor(0xc581ff),
+        0.75 + Math.sin(time * 12) * 0.2,
+      );
+    }
+    if (enemy.type === "burrowMole" && enemy.burrowY < -0.15) {
+      // Moving underground soil-tremor ring so players track Burrow Mole tunneling toward them
+      renderer.ringPool.colC(
+        renderer.ringPool.y(enemy.x, 0.05, enemy.y, time * 5, enemy.r * 1.65 + Math.sin(time * 16) * 0.14),
+        hexColor(0xd2a878),
+        0.65,
+      );
+    }
+    if (enemy.type === "bogHopper" && (enemy.st === 1 || enemy.st === 2)) {
+      const k = enemy.st === 1 ? 1 - enemy.t2 / 0.32 : 1;
+      renderer.ringPool.colC(
+        renderer.ringPool.y(enemy.x, 0.04, enemy.y, time * 3, enemy.r * (1.25 + (1 - k) * 0.35)),
+        hexColor(0x88c87a),
+        enemy.st === 2 ? 0.58 : 0.42 + k * 0.3,
+      );
+    }
     if (enemy.affix) {
       const color = hexColor(eliteAffixes[enemy.affix].color);
       if (enemy.affix === "shielded" && enemy.shield > 0) {

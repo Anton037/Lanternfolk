@@ -186,8 +186,63 @@ const P = {
   },
   eshotKeeper: { dur: 0.31, sample: "metal", body: 278, air: 0.06, grain: 0.025, gain: 0.24, gate: 0.1, lowpass: 2850 },
   eshotQueen: { dur: 0.26, sample: "flesh", body: 92, air: 0.28, grain: 0.025, gain: 0.24, gate: 0.1, lowpass: 1600 },
-  eshotPrism: { dur: 0.25, sample: "glass", body: 620, air: 0.08, grain: 0.08, gain: 0.21, gate: 0.1, lowpass: 6500 },
-  eshotCore: {
+  cleared: {
+    dur: 0.44,
+    sample: "plate",
+    body: 440,
+    air: 0.04,
+    grain: 0.025,
+    gain: 0.24,
+    gate: 0.2,
+    lowpass: 4400,
+    modal: "brass",
+  },
+  bossCleared: {
+    dur: 0.62,
+    sample: "plate",
+    body: 392,
+    air: 0.06,
+    grain: 0.03,
+    gain: 0.28,
+    gate: 0.25,
+    lowpass: 4800,
+    modal: "brass",
+  },
+  victory: {
+    dur: 0.78,
+    sample: "plate",
+    body: 523,
+    air: 0.06,
+    grain: 0.03,
+    gain: 0.31,
+    gate: 0.3,
+    lowpass: 5200,
+    modal: "brass",
+  },
+  offer: {
+    dur: 0.24,
+    sample: "glass",
+    body: 520,
+    air: 0.035,
+    grain: 0.015,
+    gain: 0.16,
+    gate: 0.12,
+    lowpass: 4600,
+    modal: "crystal",
+  },
+  evolve: {
+    dur: 0.48,
+    sample: "glass",
+    body: 660,
+    air: 0.05,
+    grain: 0.025,
+    gain: 0.25,
+    gate: 0.2,
+    lowpass: 5600,
+    modal: "crystal",
+  },
+  eshotCrystal: { dur: 0.25, sample: "glass", body: 620, air: 0.08, grain: 0.08, gain: 0.21, gate: 0.1, lowpass: 6500 },
+  eshotStar: {
     dur: 0.28,
     sample: "soft",
     body: 175,
@@ -198,8 +253,8 @@ const P = {
     gate: 0.1,
     lowpass: 1600,
   },
-  eshotTyrant: { dur: 0.3, sample: "wood", body: 85, air: 0.4, grain: 0.18, gain: 0.25, gate: 0.1, lowpass: 2000 },
-  eshotWyrm: { dur: 0.22, sample: "glass", body: 880, air: 0.16, grain: 0.24, gain: 0.22, gate: 0.1, lowpass: 4800 },
+  eshotEmberKing: { dur: 0.3, sample: "wood", body: 85, air: 0.4, grain: 0.18, gain: 0.25, gate: 0.1, lowpass: 2000 },
+  eshotDragon: { dur: 0.22, sample: "glass", body: 880, air: 0.16, grain: 0.24, gain: 0.22, gate: 0.1, lowpass: 4800 },
   aGlass: { dur: 0.5, sample: "glass", body: 420, air: 0.26, grain: 0.22, gain: 0.31, gate: 0.12, lowpass: 5000 },
   phase: {
     dur: 0.6,
@@ -660,7 +715,7 @@ const P = {
     lowpass: 2200,
     modal: "wood",
   },
-  sparkCourtyard: {
+  sparkLanternYard: {
     dur: 0.13,
     sample: "heavy",
     body: 340,
@@ -671,7 +726,7 @@ const P = {
     lowpass: 3400,
     modal: "brass",
   },
-  sparkShelf: {
+  sparkSnowRidge: {
     dur: 0.15,
     sample: "glass",
     body: 680,
@@ -682,7 +737,7 @@ const P = {
     lowpass: 5400,
     modal: "crystal",
   },
-  sparkMarsh: {
+  sparkMossBog: {
     dur: 0.14,
     sample: "flesh",
     body: 145,
@@ -693,7 +748,7 @@ const P = {
     lowpass: 1900,
     modal: "wood",
   },
-  sparkCore: {
+  sparkStarHall: {
     dur: 0.16,
     sample: "obsidian",
     body: 520,
@@ -704,7 +759,7 @@ const P = {
     lowpass: 4800,
     modal: "crystal",
   },
-  sparkCaldera: {
+  sparkEmberHill: {
     dur: 0.14,
     sample: "plate",
     body: 196,
@@ -715,7 +770,7 @@ const P = {
     lowpass: 2600,
     modal: "brass",
   },
-  sparkFlats: {
+  sparkSunDunes: {
     dur: 0.15,
     sample: "sand",
     body: 440,
@@ -998,7 +1053,7 @@ export function physicalProfile(id, arg, place = false) {
     else if (/dShatter|frost|freeze|cryo|aIce|bLance|bounce/i.test(id)) family = "glass";
     else if (/^d(?=[A-Z])/.test(id) || /kill/i.test(id)) family = "debris";
     else if (/eshot|snipe|wing|lob|chain/i.test(id))
-      family = /Queen|Weaver|Frost|Prism/.test(id) ? "sparkWand" : "lanternGun";
+      family = /Queen|Frost|Crystal|Star/.test(id) ? "sparkWand" : "lanternGun";
     else if (/step|land/.test(id)) family = "step";
     else if (/dash|blink|warp|singPull|devil/i.test(id)) family = "wind";
     else if (/ready|buy|pick|clear|victory|heal|evolve|shard|tribute|bounty|reward|surge|champion|mutator/i.test(id))
@@ -1127,11 +1182,11 @@ export function physicalProfile(id, arg, place = false) {
             gain: 0.18,
           },
     );
-  if (place && /calderaRumble|ventPulse|fumarole|cinderGust/.test(id))
+  if (place && /emberRumble|ventPulse|fumarole|cinderGust/.test(id))
     Object.assign(p, P.air, {
       family: "volcanicAir",
       model: "air",
-      dur: id === "calderaRumble" ? 1.2 : 0.95,
+      dur: id === "emberRumble" ? 1.2 : 0.95,
       gain: 0.25,
     });
   if (place && /rockFall|farBoom/.test(id))

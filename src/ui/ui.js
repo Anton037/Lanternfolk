@@ -366,7 +366,7 @@ const GameUI = class {
     this._show(screen);
   }
   _show(screen) {
-    // 2.3.6: the renderer re-measures the free space of the home screen for the artificer preview
+    // The renderer re-measures the free space of the home screen for the hero preview
     this.g.renderer?.markHomeViewDirty();
     for (let id of menuScreens) getById(id).hidden = id !== screen;
     this.screen = screen;

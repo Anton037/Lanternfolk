@@ -15,17 +15,9 @@ import { getById, invalidateSafeAreaInsets, safeAreaInsets } from "./ui/dom.js";
 import { Input, touchInput } from "./ui/input.js";
 import { HudEditor, applyHudLayout, fitHudLayout, fixedStickCenter } from "./ui/hud-layout.js";
 import { SoundEngine } from "./audio/sound.js";
-import {
-  RL_RETIRE_NOTE,
-  SaveStore,
-  SAVE_KEY,
-  rlRecordRun,
-  set_RL_RETIRE_NOTE,
-  RL_MODULE_NOTE,
-  set_RL_MODULE_NOTE,
-} from "./core/save.js";
+import { SaveStore, SAVE_KEY, rlRecordRun } from "./core/save.js";
 import { bossDefs, RL_ENEMY_TIPS } from "./data/enemies.js";
-import { BUILD_ID, GAME_VERSION, formatCount } from "./core/util.js";
+import { BUILD_ID, GAME_VERSION } from "./core/util.js";
 import { biomeList } from "./data/biomes.js";
 import { weaponDefs } from "./data/weapons.js";
 import { World, rlStep } from "./core/world.js";
@@ -46,7 +38,7 @@ let store = new SaveStore(),
   sound = new SoundEngine(),
   renderer = null;
 try {
-  renderer = new Renderer(getById("gl"), { dpr: 2, antialias: true });
+  renderer = new Renderer(getById("gl"), { dpr: 2.5, antialias: true });
   let gl = renderer.renderer.getContext(),
     debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
   setLogContext({ gpu: debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : "n/a" });
@@ -97,6 +89,11 @@ function _scheduleResize(why) {
     _resizeRaf = requestAnimationFrame(() => {
       _resizeRaf = 0;
       try {
+        window.__riftUpdateDeviceProfile?.();
+        if (needsRotate()) {
+          if (game.mode === "game" && !game.paused) game.pause();
+          return;
+        }
         invalidateSafeAreaInsets();
         game._settledOverlayFrames = 0;
         if (renderer) {
@@ -104,7 +101,6 @@ function _scheduleResize(why) {
           if (renderer.resize()) game.redrawPaused = game.paused;
         }
         overlay.resize();
-        // a turn of the phone switches to the button layout of the other orientation
         if (hudEditor?.isOpen) hudEditor.onResize();
         else placeHud();
         startLoop();
@@ -620,7 +616,7 @@ const overlay = new Overlay(getById("ov")),
           weaponName: weaponDefs[world.weapon].name,
           fastest: fastest,
         });
-        sound.setMusic("menu");
+        sound.setMusic(win ? "victory" : abandoned ? "menu" : "defeat", world.arena.biome.id);
         syncSoundMuffle();
         setWakeLock(false);
       }
@@ -880,7 +876,7 @@ function hasStaticOverlay() {
   return game.chooseShown || game.anvilShown || game.overShown;
 }
 function needsFrame() {
-  if (document.hidden || game.crashed || !game.graphicsReady) return false;
+  if (document.hidden || game.crashed || !game.graphicsReady || needsRotate()) return false;
   if (game.mode === "menu") return ui.screen === "home";
   if (game.paused) return game.redrawPaused || !!game.resumeAt;
   return !hasStaticOverlay() || game._settledOverlayFrames < 2;
@@ -1109,24 +1105,10 @@ document.addEventListener(
 );
 
 bindSaveControls({ store, ui, game, applySettings });
-// 2.4.0: say once that the retired weapons of an old save were converted.
-function rlRetireToast() {
-  const note = RL_RETIRE_NOTE;
-  if (!note || !note.count) return;
-  set_RL_RETIRE_NOTE(null);
-  ui.toast(
-    `Older weapon unlocks converted to the current arsenal${note.refund ? `, +${formatCount(note.refund)} shards refunded` : ""}.`,
-    "good",
-    9000,
-  );
-  store.save("retire");
-}
-
 bindTouchClickGuard();
 bindRunControls({ ui, game, hudEditor });
 applySettings();
 ui.show("home");
-setTimeout(rlRetireToast, 700);
 if (renderer) {
   startLoop();
 } else {
@@ -1153,15 +1135,12 @@ if (renderer) {
     });
   }
 }
-// 2.4.6: no "New version ready" bar any more. A downloaded update is applied on its own when no run
-// is going on: right away while the game is still starting (that is the next opening), otherwise
-// as soon as the player is back in the menu after a run or hides the page while in the menu. A
-// run is never interrupted; the page only reloads when the player is not playing.
+// A downloaded update applies automatically when no run is active: right away on boot,
+// or as soon as the player returns to the Home screen or backgrounds the page.
 const rlBootAt = performance.now();
 function rlApplyUpdateWhenIdle(why) {
   if (!game.pendingUpdate || game.mode !== "menu" || game.world) return;
-  if (why === "found" && performance.now() - rlBootAt > 10e3) return; // not while someone is looking
-  // 2.8.1: never reload under an open dialog (an import with pasted text) or another menu screen
+  if (why === "found" && performance.now() - rlBootAt > 10e3) return;
   if (!getById("dialog").hidden || ui.screen !== "home") return;
   const apply = game.pendingUpdate;
   game.pendingUpdate = null;
@@ -1231,20 +1210,7 @@ window.addEventListener("storage", (ev) => {
     ui.toast("Riftline is open in another tab. Play in one tab at a time.", "warn", 7000);
   }
 });
-/* ==========================================================================
-   2.5.0 B: workshop merge notice and the events of the new modules
-   ========================================================================== */
-// Say once that merged workshop modules were refunded (after start-up, or after importing an old
-// save). Saving right away stores the converted save, so the notice does not come back.
-function rlModuleToast() {
-  const note = RL_MODULE_NOTE;
-  if (!note || !note.count) return;
-  set_RL_MODULE_NOTE(null);
-  ui.toast(`Retired workshop purchases refunded: +${formatCount(note.refund)} shards.`, "good", 9000);
-  store.save("modules");
-}
-setTimeout(rlModuleToast, 1100);
-// 3.32.0: the save could not be read and not be backed up either (full storage): this tab keeps it and saves nothing
+// Warn when a corrupt save could not be backed up because browser storage is full.
 setTimeout(() => {
   if (store.held)
     ui.toast(
@@ -1253,15 +1219,6 @@ setTimeout(() => {
       12000,
     );
 }, 1300);
-store.onChange((json, why) => {
-  if (why === "import" && RL_MODULE_NOTE) {
-    setTimeout(rlModuleToast, 300);
-  }
-  // 2.8.1: an imported old save may also contain retired weapons
-  if (why === "import" && RL_RETIRE_NOTE) {
-    setTimeout(rlRetireToast, 400);
-  }
-});
 // 3.37.0: the run monitor (per-step sampling, spawn-plan and event checks, the post-run audit) is test-only:
 // it turns on here, so every script in tests/ still gets it, while a player's run carries none of the work.
 // 3.43.1: the gate is real now (it never was: the comment promised a test session, the call ran for everyone).

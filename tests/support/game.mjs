@@ -102,12 +102,12 @@ export async function openGame(
     if (m.type() === "error") errors.push(m.text());
   });
   await page.goto(url);
-  await page.waitForFunction(() => window.__riftTest?.game && window.__riftTest.renderer);
+  await page.waitForFunction(() => window.__riftTest?.game && window.__riftTest.renderer, null, { timeout: 12000 });
   await page.waitForFunction(
     () =>
       window.__riftTest.renderer.finishAtlasReady &&
       window.__riftTest.renderer.arena.uniforms.uTerrainReady.value === 1 &&
-      window.__riftTest.renderer.renderer.info.render.frame > 0,
+      (document.body.classList.contains("needs-rotate") || window.__riftTest.renderer.renderer.info.render.frame > 0),
     null,
     { timeout: 15000 },
   );

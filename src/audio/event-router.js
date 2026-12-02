@@ -144,24 +144,45 @@ export function _cozyChime(engine, id, arg) {
       break;
     case "wave":
       if (engine.gate("chime:wave", 0.2)) {
-        bell(m(0, 12), 0.34, "brass", 0.044, 0, -0.15, 2400);
-        bell(m(4, 12), 0.38, "harp", 0.042, 0.065, 0.15);
+        if (arg) {
+          // New biome arrival: warm open-fifth horn + harp + celesta bloom
+          bell(m(0, 12), 0.44, "brass", 0.058, 0, -0.22, 2400);
+          bell(m(4, 12), 0.46, "harp", 0.054, 0.08, 0.18);
+          bell(m(0, 24), 0.52, "celesta", 0.048, 0.16, -0.1, 4400);
+          bell(m(2, 24), 0.56, "harp", 0.046, 0.24, 0.2);
+        } else {
+          bell(m(0, 12), 0.36, "brass", 0.052, 0, -0.15, 2400);
+          bell(m(4, 12), 0.42, "harp", 0.048, 0.068, 0.15);
+        }
       }
       break;
     case "cleared":
-      // Warm resolving cadence (5 -> 3 -> 1, or extended flawless cadence)
+      // Unmistakable warm wave-clear cadence: brass foundation + ascending harp & celesta resolution (extended on flawless!)
       if (engine.gate("chime:cleared", 0.2)) {
-        const notes = arg ? [m(4, 12), m(2, 24), m(0, 24), m(4, 24)] : [m(4, 12), m(2, 24), m(0, 24)];
+        bell(m(0, 12), 0.52, "brass", 0.064, 0, -0.22, 2300);
+        const notes = arg
+          ? [m(0, 24), m(2, 24), m(4, 24), m(7, 24), m(9, 24)]
+          : [m(0, 24), m(2, 24), m(4, 24), m(7, 24)];
         for (let i = 0; i < notes.length; i++) {
           bell(
             notes[i],
-            0.32 + i * 0.05,
-            i === notes.length - 1 ? "celesta" : "harp",
-            0.048,
-            i * 0.075,
+            0.38 + i * 0.06,
+            i >= notes.length - 2 ? "celesta" : "harp",
+            0.066 + (i === notes.length - 1 ? 0.01 : 0),
+            0.03 + i * 0.068,
             (i - (notes.length - 1) / 2) * 0.18,
+            4600,
           );
         }
+      }
+      break;
+    case "milestone":
+      // Warm ascending gilded fanfare on claiming a milestone reward
+      if (engine.gate("chime:milestone", 0.2)) {
+        bell(m(0, 12), 0.4, "brass", 0.056, 0, -0.2, 2500);
+        bell(m(2, 24), 0.34, "harp", 0.052, 0.065, -0.08);
+        bell(m(4, 24), 0.42, "celesta", 0.056, 0.13, 0.12, 4800);
+        bell(m(7, 24), 0.56, "celesta", 0.062, 0.21, 0.24, 5200);
       }
       break;
     case "evolve":
@@ -172,9 +193,9 @@ export function _cozyChime(engine, id, arg) {
         for (let i = 0; i < lydian.length; i++) {
           bell(
             rootBase + lydian[i],
-            0.32 + i * 0.05,
+            0.34 + i * 0.05,
             i < 2 ? "harp" : "celesta",
-            0.046,
+            0.054,
             i * 0.055,
             (i - 2.5) * 0.16,
             4600,
@@ -186,22 +207,22 @@ export function _cozyChime(engine, id, arg) {
       // Melancholic descending lantern-extinguish cadence (minor/Dorian sigh)
       if (engine.gate("chime:die", 0.35)) {
         const rootBase = scoreScaleMidi(engine.biome, 0, 12);
-        bell(rootBase + 7, 0.42, "harp", 0.044, 0.06, -0.18, 2200);
-        bell(rootBase + 3, 0.48, "harp", 0.042, 0.26, 0.14, 1900);
-        bell(rootBase, 0.78, "bow", 0.048, 0.48, 0, 1500);
+        bell(rootBase + 7, 0.48, "harp", 0.054, 0.05, -0.18, 2200);
+        bell(rootBase + 3, 0.54, "harp", 0.052, 0.25, 0.14, 1900);
+        bell(rootBase, 0.92, "bow", 0.062, 0.46, 0, 1500);
       }
       break;
     case "bossCleared":
     case "victory":
-      // Consonant major-triad stereo call-and-response carillon (harmonizes cleanly with musicResolve's major 3rd)
+      // Triumphant major-triad stereo call-and-response carillon (harmonizes cleanly with musicResolve & VICTORY_THEME)
       if (engine.gate("chime:fanfare", 0.25)) {
         const rootBase = scoreScaleMidi(engine.biome, 0, 12);
-        bell(rootBase, 0.42, "brass", 0.054, 0, -0.34, 2600);
-        bell(rootBase + 7, 0.38, "harp", 0.048, 0.08, -0.24);
-        bell(rootBase + 12, 0.36, "celesta", 0.048, 0.2, 0.28);
-        bell(rootBase + 16, 0.44, "celesta", 0.052, 0.29, 0.34);
-        bell(rootBase + 19, 0.56, "harp", 0.052, 0.38, -0.14);
-        bell(rootBase + 24, 0.68, "celesta", 0.044, 0.44, 0.14);
+        bell(rootBase, 0.52, "brass", 0.072, 0, -0.34, 2600);
+        bell(rootBase + 7, 0.46, "harp", 0.064, 0.08, -0.24);
+        bell(rootBase + 12, 0.44, "celesta", 0.064, 0.19, 0.28);
+        bell(rootBase + 16, 0.52, "celesta", 0.068, 0.28, 0.34);
+        bell(rootBase + 19, 0.64, "harp", 0.068, 0.37, -0.14);
+        bell(rootBase + 24, 0.78, "celesta", 0.062, 0.44, 0.14);
       }
       break;
   }
@@ -306,7 +327,7 @@ export function consume(engine, events, listener) {
         break;
       case "eshot":
         engine.play(shotVoiceFor(ev));
-        // 3.33.0: a Frost enemy's shot rings with a glassy chime on top (its shot slows the artificer it hits)
+        // A Frost enemy's shot rings with a glassy chime on top (its shot slows the player it hits)
         if (ev.frost) engine.play("eshotFrost");
         break;
       case "beamWarn":
@@ -324,13 +345,15 @@ export function consume(engine, events, listener) {
       case "portal":
         engine.play("spawn");
         break;
-      case "wave":
+      case "wave": {
         if (engine.muffleState) {
           engine.muffleState.choosing = false;
           engine._syncMuffle?.();
         }
-        engine.play(ev.boss ? "boss" : "wave");
+        const biomeChanged = Boolean(ev.biome && ev.biome !== engine.biome && ev.n > 1);
+        engine.play(ev.boss ? "boss" : "wave", biomeChanged);
         break;
+      }
       case "cleared":
         engine.play(ev.boss ? "bossCleared" : "cleared", ev.flawless);
         break;
@@ -520,7 +543,7 @@ export function consume(engine, events, listener) {
         break;
       case "spark":
         if (!engine.gate || engine.gate("sfx:spark", 0.055)) {
-          engine.play(RL_BIOME_SPARK[engine.biome] || "sparkCourtyard");
+          engine.play(RL_BIOME_SPARK[engine.biome] || "sparkLanternYard");
         }
         break;
       case "boss":

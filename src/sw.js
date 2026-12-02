@@ -59,7 +59,7 @@ self.addEventListener('activate', (e) => {
 async function previousAsset(req) {
   const keys = await caches.keys();
   for (const key of keys.reverse()) {
-    // Legacy releases used an origin-wide prefix; match the complete request URL, never just a filename.
+    // Match the complete request URL across prior release prefixes, never just a filename.
     if (key !== CACHE && (key.startsWith(PREFIX) || key.startsWith('riftline-v'))) {
       const hit = await (await caches.open(key)).match(req, { ignoreSearch: true });
       if (hit) return hit;

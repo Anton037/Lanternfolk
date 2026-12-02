@@ -49,6 +49,7 @@ export function updateIceCrystal(game, boss, dt, aim, dist, shotDmg, rage) {
         boss.tx = spot.x;
         boss.ty = spot.y;
         game.markers.push({ x: spot.x, y: spot.y, t: 0, dur: 99, type: "_prism", done: false, fake: true });
+        game.emit("blinkWarn", { x: spot.x, y: spot.y, fx: boss.x, fy: boss.y, src: "iceCrystal" });
       } else {
         boss.tx = boss.x;
         boss.ty = boss.y;
@@ -56,12 +57,14 @@ export function updateIceCrystal(game, boss, dt, aim, dist, shotDmg, rage) {
     }
     if (boss.n === 2 && boss.t > 1.15) {
       boss.n = 3;
+      const fromX = boss.x,
+        fromY = boss.y;
       game.markers = game.markers.filter((marker) => marker.type !== "_prism");
       boss.x = boss.tx;
       boss.y = boss.ty;
       boss.ghost = false;
       shootRing(game, boss, 12 + rage * 4, 6.5, shotDmg, boss.spin, "shard");
-      game.emit("blink", { x: boss.x, y: boss.y, in: true, src: "iceCrystal" });
+      game.emit("blink", { x: boss.x, y: boss.y, fx: fromX, fy: fromY, in: true, src: "iceCrystal" });
     }
     if (boss.t > 1.6) endBossAttack(boss, 0.9);
     return;

@@ -43,7 +43,7 @@ function pointToSegDistSq(px, py, ax, ay, bx, by) {
 }
 
 function updateFeatures(world, dt) {
-  // Expire temporary Glasswyrm Glass Pillars cleanly
+  // Expire temporary Sand Dragon Glass Pillars cleanly
   if (world.arena?.obs?.length) {
     let spireExpired = false;
     for (const ob of world.arena.obs) {
@@ -332,7 +332,7 @@ function updateHazards(world, dt) {
         continue;
       }
       if (hazard.shotByPlayer) {
-        // Player-detonated Mine Cart Ember-Pot or Ash Tyrant Crucible Bomb: blasts enemies (and Boss!) with 0 friendly fire
+        // Player-detonated Mine Cart Ember-Pot or Ember King Crucible Bomb: blasts enemies (and Boss!) with 0 friendly fire
         const blastDmg = hazard.crucibleBomb ? 140 * (world.stats.dmgMul || 1) : 65 * (world.stats.dmgMul || 1);
         world.explode(hazard.x, hazard.y, hazard.r * 1.35, blastDmg, {
           enemies: true,
@@ -363,7 +363,7 @@ function updateHazards(world, dt) {
           src: hazard.src,
         });
       }
-      // Caldera Flareheart variant ('fire'): ignites nearby foes AND spawns a 2.5s molten pool
+      // Ember Hill Flareheart variant ('fire'): ignites nearby foes AND spawns a 2.5s molten pool
       if (hazard.kind === "fire") {
         world.hash.query(hazard.x, hazard.y, hazard.r, (enemy) => {
           if (enemy.dead || enemy.boss || Math.hypot(enemy.x - hazard.x, enemy.y - hazard.y) > hazard.r + enemy.r * 0.5)

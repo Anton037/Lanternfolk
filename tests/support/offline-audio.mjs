@@ -69,10 +69,10 @@ export function rlSoundCatalog() {
     "eshotBoss",
     "eshotKeeper",
     "eshotQueen",
-    "eshotCore",
-    "eshotPrism",
-    "eshotTyrant",
-    "eshotWyrm",
+    "eshotStar",
+    "eshotCrystal",
+    "eshotEmberKing",
+    "eshotDragon",
     "eshotGunner",
     "bwLaser",
     "bwRift",
@@ -192,12 +192,14 @@ export function rlSoundCatalog() {
   for (const ground of ["flagstone", "frost", "ice", "mud", "glass", "acid", "crust", "sandglass"])
     add("step:" + ground, { id: "step", arg: { ground } });
   add("land:crust", { id: "land", arg: { ground: "crust" } });
-  ids(["sparkCourtyard", "sparkShelf", "sparkMarsh", "sparkCore", "sparkCaldera", "sparkFlats"]);
+  ids(["sparkLanternYard", "sparkSnowRidge", "sparkMossBog", "sparkStarHall", "sparkEmberHill", "sparkSunDunes"]);
   ids(["bcCage", "bcLock", "bcShatter", "bcHatch", "bcBurst", "bcImplode"]);
   add("bed:hum", { bed: "hum", stopAt: 1.1, stopRel: 0.1 });
   for (const biome of Object.keys(ROOM_TONE_LEVEL)) add("tone:" + biome, { tone: biome, stopAt: 1.0, fade: 0.25 });
   for (const biome of scoreBiomes)
     for (const music of ["fight", "boss"]) add(`music:${biome}:${music}`, { music, biome });
+  add("music:victory", { music: "victory", biome: "lanternYard" });
+  add("music:defeat", { music: "defeat", biome: "lanternYard" });
   return list;
 }
 

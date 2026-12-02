@@ -1255,6 +1255,9 @@ button.bi.sel {
   touch-action: none;
 }
 body.needs-rotate .rotate { display: grid; }
+body.needs-rotate #gl,
+body.needs-rotate #ov,
+body.needs-rotate #app { display: none; }
 .rotate-card {
   display: grid;
   justify-items: center;

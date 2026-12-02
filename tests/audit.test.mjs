@@ -176,7 +176,7 @@ test("Sunstruck boosts and expires for every eligible enemy role", () => {
   }
 });
 
-test("Scattergun DPS includes both extra pellets per Extra Shots level", () => {
+test("Brass Shotgun DPS includes both extra pellets per Extra Shots level", () => {
   const up = { extraShots: 1 };
   const s = computeStats("brassShotgun", up, {});
   const row = buildStatRows("brassShotgun", up, {}, 100).find((r) => r.label === "Damage per second");
@@ -199,7 +199,7 @@ test("late-wave enemy shots collide along their path and stop at intervening wal
   assert.equal(w.player.hp, 90, "wall must stop the shot before it hits the player");
 });
 
-test("Core reinforcements include pending spawns in their crowd limit", () => {
+test("Star Heart reinforcements include pending spawns in their crowd limit", () => {
   const w = world();
   w.spawnBoss("starHeart");
   const boss = w.boss;

@@ -1,13 +1,15 @@
-"""Build Riftline's CC0 ambient soundscape, studio string pad, and nature accent bank (public/audio/ambience.mp3).
+"""Build Riftline's CC0 ambient soundscape, spatial river loop, studio string pad, and nature accent bank (public/audio/ambience.mp3).
 
 Sources (all CC0 1.0 Universal):
   Biome room-tone loops (OpenGameArt.org):
-    - lanternYard : rain-gutter-loop_0.mp3 (rain in a stone gutter)
-    - snowRidge   : wind woosh loop.ogg    (alpine mountain wind)
-    - mossBog     : crickets-oneloop.mp3   (twilight marsh crickets)
-    - emberHill   : fire.wav               (hearth & forge crackling fire)
-    - sunDunes    : wind1.wav              (warm desert wind)
-    - starHall    : dungeon_ambient_1.ogg  (deep resonant observatory chamber air)
+    - lanternYard : park_ambience_wind.wav (hushed twilight courtyard air)
+    - snowRidge   : wind woosh loop.ogg    (soft alpine mountain breeze)
+    - mossBog     : park_ambience_wind.wav (hushed woodland marsh dusk air)
+    - emberHill   : fire.wav               (warm distant forge hearth)
+    - sunDunes    : wind1.wav              (gentle warm desert breeze)
+    - starHall    : dungeon_ambient_1.ogg  (deep tranquil observatory chamber air)
+  Spatial flowing river loop (OpenGameArt.org):
+    - river       : VistulaShort.mp3       (gentle river water flowing past stone embankments)
   Studio acoustic string bed (VSCO-2-CE, Sam Gossner & Simon Dalzell):
     - cello_F2.wav + viola_D3.wav -> seamless C3+G3 (130.81 Hz root) fifth-drone loop
   Spatial wildlife & weather accents (OpenGameArt.org):
@@ -21,7 +23,7 @@ Sources (all CC0 1.0 Universal):
 
 Outputs:
   - public/audio/ambience.mp3  (44,100 Hz mono 96 kbps MP3)
-  - src/audio/ambience-bank.js (AMBIENCE_CLIPS, MUSIC_PAD_CLIP, AMBIENCE_ACCENTS)
+  - src/audio/ambience-bank.js (AMBIENCE_CLIPS, RIVER_LOOP_CLIP, MUSIC_PAD_CLIP, AMBIENCE_ACCENTS)
 """
 import argparse
 import math
@@ -38,13 +40,16 @@ XFADE_S = 1.0
 
 # (biome, filename, skip_s, loop_dur_s, target_rms, ffmpeg_filter)
 BIOMES = [
-    ("lanternYard", "lanternYard.mp3", 4.0, 6.4, 0.16, "highpass=f=120,lowpass=f=3600"),
-    ("snowRidge", "snowRidge.ogg", 0.2, 4.6, 0.16, "highpass=f=140,lowpass=f=2800"),
-    ("mossBog", "mossBog.mp3", 2.0, 6.4, 0.15, "highpass=f=180,lowpass=f=5000"),
-    ("emberHill", "emberHill.wav", 3.0, 6.4, 0.17, "highpass=f=70,lowpass=f=3400"),
-    ("sunDunes", "sunDunes.wav", 5.0, 6.4, 0.16, "highpass=f=110,lowpass=f=2600"),
-    ("starHall", "starHall.ogg", 6.0, 6.4, 0.17, "highpass=f=55,lowpass=f=2400"),
+    ("lanternYard", "lanternYard.wav", 1.5, 6.4, 0.11, "highpass=f=70,lowpass=f=1450"),
+    ("snowRidge", "snowRidge.ogg", 0.2, 4.6, 0.11, "highpass=f=90,lowpass=f=1550"),
+    ("mossBog", "mossBog.wav", 3.0, 6.4, 0.10, "highpass=f=80,lowpass=f=1350"),
+    ("emberHill", "emberHill.wav", 3.0, 6.4, 0.11, "highpass=f=65,lowpass=f=1900"),
+    ("sunDunes", "sunDunes.wav", 5.0, 6.4, 0.11, "highpass=f=80,lowpass=f=1500"),
+    ("starHall", "starHall.ogg", 6.0, 6.4, 0.11, "highpass=f=55,lowpass=f=1500"),
 ]
+
+# Spatial perimeter river loop (filename, skip_s, loop_dur_s, target_rms, ffmpeg_filter)
+RIVER_SPEC = ("river.mp3", 1.5, 6.4, 0.14, "highpass=f=85,lowpass=f=2200")
 
 # (id, filename, start_s, dur_s, target_rms, fade_in_s, fade_out_s, ffmpeg_filter)
 ACCENTS = [
@@ -151,6 +156,17 @@ def main():
         bank.extend(pcm)
         bank.extend([0] * round(RATE * GAP_S))
 
+    # Spatial flowing river loop (Lantern Yard canal edges & Moss Bog marsh water)
+    rfname, rskip, rdur, rrms, raf = RIVER_SPEC
+    rsamples = load_mono(src_dir / rfname, raf)
+    rpcm, rpad = make_seamless_loop(rsamples, rskip, rdur, rrms)
+    river_clip = {
+        "start": round((len(bank) + rpad) / RATE, 6),
+        "duration": round((len(rpcm) - 2 * rpad) / RATE, 6),
+    }
+    bank.extend(rpcm)
+    bank.extend([0] * round(RATE * GAP_S))
+
     # Studio Cello+Viola fifth-drone pad loop (rootHz = 130.81 / C3)
     pad_pcm, pad_margin = make_studio_string_pad(src_dir)
     music_pad = {
@@ -206,6 +222,7 @@ def main():
     for biome, meta in clips.items():
         lines.append(f"  {biome}: {{ start: {meta['start']}, duration: {meta['duration']} }},")
     lines.append("};")
+    lines.append(f"export const RIVER_LOOP_CLIP = {{ start: {river_clip['start']}, duration: {river_clip['duration']} }};")
     lines.append(
         f"export const MUSIC_PAD_CLIP = {{ start: {music_pad['start']}, duration: {music_pad['duration']}, rootHz: {music_pad['rootHz']} }};"
     )
@@ -217,7 +234,7 @@ def main():
     (ROOT / "src/audio/ambience-bank.js").write_text("\n".join(lines), encoding="utf-8")
     print(
         f"Built {out_mp3} ({out_mp3.stat().st_size:,} B, {len(bank)/RATE:.2f}s) "
-        f"with {len(clips)} biome loops, 1 studio string pad, and {len(accents)} nature accents."
+        f"with {len(clips)} biome loops, 1 spatial river loop, 1 studio string pad, and {len(accents)} nature accents."
     )
 
 

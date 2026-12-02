@@ -460,7 +460,6 @@ async function rlRunHealthNow({ context = "startup" } = {}) {
         "starSpider",
       ],
       reqB = ["lanternYard", "snowRidge", "starHall", "mossBog", "emberHill", "sunDunes"],
-      // 2.5.0/2.6.0: Overclock Matrix, Overbore Caliber, Vector Stabilizer, Salvage Pulse, Capacitor Bank and Bounty Protocol were retired
       reqU = ["extraCharge", "hunter", "superCrit", "momentum", "closeShot", "hotShot", "bellBoost", "fireWell"],
       badE = Object.keys(enemyDefs).filter(
         (id) => !enemyDefs[id] || (!(enemyDefs[id].from >= 1) && id !== "littlePod"),

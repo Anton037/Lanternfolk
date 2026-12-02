@@ -159,7 +159,7 @@ void main() {
     }`;
 
   const block4 = `
-    // SHATTERED CORE: midnight-obsidian star-chart sanctuary with engraved brass celestial rings & astral wake ripples
+    // STAR HALL: midnight-obsidian star-chart sanctuary with engraved brass celestial rings & astral wake ripples
     float beat = 0.78 + 0.22 * sq(0.5 + 0.5 * sin(uTime * 2.2));
     float slab = hash21(floor(p * 0.25 + 0.5));
     albedo *= 0.90 + slab * 0.14 * detailAmt;
@@ -356,7 +356,7 @@ void main() {
   float ripWave = sin(wakeRip * 20.0 - uTime * 9.5) * wakeRip;
 
   int style = ${fixedStyle != null ? `${fixedStyle}` : "int(uStyle + 0.5)"};
-  // Map biome style to terrain atlas tile (0=courtyard, 1=shelf, 2=marsh, 3=core, 4=caldera, 5=flats)
+  // Map biome style to terrain atlas tile (0=lanternYard, 1=snowRidge, 2=mossBog, 3=starHall, 4=emberHill, 5=sunDunes)
   int tile = (style == 5) ? 0 : (style == 2) ? 1 : (style == 3) ? 2 : (style == 4) ? 3 : (style == 6) ? 4 : 5;
 
   vec3 brush = uFloorBase;

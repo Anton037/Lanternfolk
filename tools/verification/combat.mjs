@@ -65,7 +65,7 @@ for (const [boss, attacks] of Object.entries(bossPatterns)) {
     });
 }
 for (const [biome, skin] of Object.entries(SENTINEL_BEAMS)) specs.push({ kind: "beam", biome, skin, time: 1.3 });
-// Close views check material detail and silhouette on every boss, plus the Tyrant's magma lob.
+// Close views check material detail and silhouette on every boss, plus the Ember King's magma lob.
 specs.push(
   { kind: "boss", boss: "bellKeeper", biome: "lanternYard", attack: "ring", time: 1.45, close: true },
   { kind: "boss", boss: "mossQueen", biome: "mossBog", attack: "spiral", time: 1.8, close: true },

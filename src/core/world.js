@@ -814,7 +814,7 @@ const World = class {
             }
             player.echoQueue.length = ew;
           }
-          // Slipstream: trigger the full 1.0s post-dash window when the dash completes
+          // Dash Boost: trigger the full 1.0s post-dash window when the dash completes
           if (stats.slip && wasDashing && player.dashT <= 0) player.slipT = RL_SLIP_TIME;
         } else {
           this.player.vx *= 0.9;

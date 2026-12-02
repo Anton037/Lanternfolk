@@ -109,6 +109,183 @@ const MENU_THEME = {
   },
 };
 
+// Celebratory Victory Theme (Wave 20 Clear / Pre-Endless Crown — D Lydian/Major, 104 BPM)
+const VICTORY_THEME = {
+  id: "victory",
+  tonic: 50,
+  scale: [0, 2, 4, 6, 7, 9, 11],
+  bpm: [104, 104],
+  bars: 16,
+  lead: "brass",
+  comp: "harp",
+  answer: "celesta",
+  bed: [240, 0.14, 0.05],
+  chordsA: [
+    [0, 2, 4], // D
+    [4, 6, 8], // A
+    [5, 7, 9], // Bm
+    [3, 5, 7], // G#dim/G6 -> warm Lydian lift
+  ],
+  chordsB: [
+    [3, 5, 7],
+    [4, 6, 8],
+    [5, 7, 9],
+    [0, 2, 4],
+  ],
+  melA: [
+    [
+      [0, 0, 1.0, 1],
+      [4, 2, 0.9],
+      [6, 4, 1.1],
+      [10, 7, 1.4, 1],
+    ],
+    [
+      [0, 6, 1.2, 1],
+      [4, 4, 1.0],
+      [8, 5, 1.2],
+      [12, 4, 1.0],
+    ],
+    [
+      [0, 5, 1.2, 1],
+      [4, 7, 1.0],
+      [8, 8, 1.2],
+      [12, 7, 1.0],
+    ],
+    [
+      [0, 6, 1.5, 1],
+      [6, 4, 1.0],
+      [10, 7, 1.5],
+    ],
+  ],
+  melB: [
+    [
+      [0, 7, 1.3, 1],
+      [4, 8, 0.9],
+      [8, 9, 1.3, 1],
+      [12, 7, 1.0],
+    ],
+    [
+      [0, 8, 1.2, 1],
+      [4, 7, 0.9],
+      [8, 6, 1.2],
+      [12, 4, 1.0],
+    ],
+    [
+      [0, 5, 1.2, 1],
+      [6, 6, 0.9],
+      [8, 7, 1.4, 1],
+      [12, 8, 1.0],
+    ],
+    [
+      [0, 7, 2.0, 1],
+      [8, 4, 1.6],
+    ],
+  ],
+  bassSteps: [
+    [0, 0, -12, 0.85],
+    [6, 2, -12, 0.55],
+    [8, 0, -12, 0.65],
+    [12, 2, -12, 0.5],
+  ],
+  arpSteps: [
+    [0, 0],
+    [4, 1],
+    [8, 2],
+    [12, 1],
+    [14, 2],
+  ],
+  groove: {
+    low: [
+      [0, "bdrum", 0.056],
+      [8, "bdrum", 0.042],
+    ],
+    mid: [
+      [4, "rim", 0.034],
+      [12, "rim", 0.038],
+    ],
+    high: [
+      [2, "tamb", 0.022],
+      [6, "tamb", 0.02],
+      [10, "tamb", 0.022],
+      [14, "tamb", 0.024],
+    ],
+  },
+};
+
+// Reflective Defeat Elegy (Death Screen — D Natural Minor, 66 BPM)
+const DEFEAT_THEME = {
+  id: "defeat",
+  tonic: 50,
+  scale: [0, 2, 3, 5, 7, 8, 10],
+  bpm: [66, 66],
+  bars: 16,
+  lead: "reed",
+  comp: "harp",
+  answer: "bow",
+  bed: [165, 0.1, 0.035],
+  chordsA: [
+    [0, 2, 4], // Dm
+    [5, 7, 9], // Bb
+    [2, 4, 6], // F
+    [6, 8, 10], // C
+  ],
+  chordsB: [
+    [3, 5, 7], // Gm
+    [0, 2, 4], // Dm
+    [4, 6, 8], // Am
+    [0, 2, 4], // Dm
+  ],
+  melA: [
+    [
+      [0, 4, 1.8, 1],
+      [8, 2, 1.6],
+    ],
+    [
+      [0, 5, 1.8, 1],
+      [8, 4, 1.4],
+      [12, 2, 1.2],
+    ],
+    [
+      [0, 2, 1.8, 1],
+      [8, 1, 1.6],
+    ],
+    [
+      [0, 0, 2.2, 1],
+      [10, -1, 1.4],
+    ],
+  ],
+  melB: [
+    [
+      [0, 5, 1.8, 1],
+      [8, 3, 1.6],
+    ],
+    [
+      [0, 4, 1.8, 1],
+      [8, 2, 1.4],
+      [12, 1, 1.2],
+    ],
+    [
+      [0, 2, 1.8, 1],
+      [8, 1, 1.6],
+    ],
+    [[0, 0, 2.6, 1]],
+  ],
+  bassSteps: [
+    [0, 0, -12, 1.1],
+    [8, 2, -12, 0.7],
+  ],
+  arpSteps: [
+    [0, 0],
+    [6, 1],
+    [10, 2],
+  ],
+  groove: {
+    low: [[0, "bdrum", 0.03]],
+    mid: [],
+    high: [],
+  },
+};
+
 const THEMES = {
   // 1. Lantern Yard: Rainy twilight courtyard lo-fi groove (D Dorian, 96 BPM / Boss 126 BPM)
   lanternYard: {
@@ -736,7 +913,8 @@ const THEMES = {
   },
 };
 
-const themeFor = (biome) => (biome === "menu" ? MENU_THEME : THEMES[biome] || THEMES.lanternYard);
+const SPECIAL_THEMES = { menu: MENU_THEME, victory: VICTORY_THEME, defeat: DEFEAT_THEME };
+const themeFor = (biome) => SPECIAL_THEMES[biome] || THEMES[biome] || THEMES.lanternYard;
 
 export const scoreBiomes = Object.keys(THEMES);
 export const scoreOrigin = (biome) => freq(themeFor(biome).tonic);
@@ -753,6 +931,8 @@ export function scoreScaleMidi(biome, degree = 0, octaveLift = 24) {
 
 export function musicTrack(kind, biome) {
   if (kind === "menu") return { bpm: MENU_THEME.bpm[0], bars: MENU_THEME.bars, gain: 1.15 };
+  if (kind === "victory") return { bpm: VICTORY_THEME.bpm[0], bars: VICTORY_THEME.bars, gain: 1.18 };
+  if (kind === "defeat") return { bpm: DEFEAT_THEME.bpm[0], bars: DEFEAT_THEME.bars, gain: 1.05 };
   const boss = kind === "boss";
   const theme = themeFor(biome);
   const jumpStep = boss && theme.id === "lanternYard" ? 6 : boss && theme.id === "starHall" ? 12 : 16;
@@ -766,9 +946,10 @@ export function musicTrack(kind, biome) {
 }
 
 export function playScore(engine, kind, biome, step, at) {
-  const menu = kind === "menu";
+  const special = kind === "menu" || kind === "victory" || kind === "defeat";
+  const menu = special;
   const boss = kind === "boss";
-  const theme = menu ? MENU_THEME : themeFor(biome);
+  const theme = special ? SPECIAL_THEMES[kind] : themeFor(biome);
   const id = theme.id;
   const bar = step >> 4;
   const beat = step % 16;
@@ -782,10 +963,10 @@ export function playScore(engine, kind, biome, step, at) {
 
   const midiOf = (deg, lift = 0) => scaleMidi(theme.tonic, theme.scale, deg) + lift;
   const stepSec = 15 / theme.bpm[boss ? 1 : 0]; // duration of one 16th-note step
-  const rawEnergy = boss ? 1 + engine.heat * 0.12 : engine.intensity;
+  const rawEnergy = boss ? 1 + engine.heat * 0.12 : kind === "victory" ? 0.72 : engine.intensity;
   const energy = !boss && !menu && bar === 0 ? rawEnergy * 0.78 : rawEnergy;
-  const active = boss || (!menu && energy > 0.22);
-  const hot = boss || (!menu && energy > 0.55);
+  const active = boss || kind === "victory" || (!menu && energy > 0.22);
+  const hot = boss || kind === "victory" || (!menu && energy > 0.55);
 
   const tone = (midi, dur, wave, vol, opts = {}) =>
     engine.tone(freq(midi), dur, wave, vol, { at, dest: engine.mus, ...opts });
@@ -797,24 +978,31 @@ export function playScore(engine, kind, biome, step, at) {
   // --------------------------------------------------------------------------
   for (const [bStep, toneIdx, octOff, lenBeats] of theme.bassSteps) {
     if (beat !== bStep) continue;
-    if (menu && bStep > 8) continue;
+    if (kind === "menu" && bStep > 8) continue;
     const deg = chord[toneIdx] ?? chord[0];
     const bassMidi = midiOf(deg, octOff);
     const dur = Math.min(0.95, lenBeats * stepSec * 4);
-    const vol = (bStep === 0 ? 0.082 : 0.056) * (boss ? 1.15 : menu ? 0.85 : 0.92 + energy * 0.18);
+    const vol =
+      (bStep === 0 ? 0.082 : 0.056) * (boss ? 1.15 : kind === "defeat" ? 0.78 : menu ? 0.88 : 0.92 + energy * 0.18);
     tone(bassMidi, dur, "bass", vol, {
       attack: 0.008,
-      lp: boss ? 950 : 780,
+      lp: boss ? 950 : kind === "defeat" ? 640 : 780,
       dest: engine.pump,
     });
-    // Warm bowed cello sustain on downbeats in sweeping/heavy biomes & menu
+    // Warm bowed cello sustain on downbeats in sweeping/heavy biomes & special screens
     if (bStep === 0 && (menu || id === "snowRidge" || id === "starHall" || id === "emberHill" || boss)) {
-      tone(bassMidi, Math.min(1.2, stepSec * 12), "bow", boss ? 0.068 : menu ? 0.044 : 0.048, {
-        attack: 0.055,
-        hold: 0.28,
-        lp: 620,
-        dest: engine.pump,
-      });
+      tone(
+        bassMidi,
+        Math.min(1.2, stepSec * 12),
+        "bow",
+        boss ? 0.068 : kind === "defeat" ? 0.054 : menu ? 0.046 : 0.048,
+        {
+          attack: 0.055,
+          hold: 0.28,
+          lp: 620,
+          dest: engine.pump,
+        },
+      );
     }
   }
 
@@ -1035,14 +1223,14 @@ export function playScore(engine, kind, biome, step, at) {
 
 export function scoreBed({ osc, loop, filt, lfo, level, pad, root, barRate, boss }, biome) {
   const [air, drift, motion] = themeFor(biome).bed;
-  const breath = filt("bandpass", air, 2.1, loop(0.7, "pink"));
-  lfo(motion, air * 0.22, breath.frequency);
-  level(biome === "sunDunes" && !boss ? filt("lowpass", 440, 0.707, breath) : breath, 0.1);
   const strings = pad && pad(root * 0.5, boss ? 0.19 : 0.14);
   if (strings) {
     lfo(boss ? barRate * 1.5 : drift, boss ? 0.038 : 0.025, strings.gain);
     return;
   }
+  const breath = filt("bandpass", air, 2.1, loop(0.7, "pink"));
+  lfo(motion, air * 0.22, breath.frequency);
+  level(biome === "sunDunes" && !boss ? filt("lowpass", 440, 0.707, breath) : breath, 0.035);
   const floor = level(osc("sine", root * 0.5), boss ? 0.04 : 0.028);
   lfo(boss ? barRate * 2 : drift, 0.012, floor.gain);
   const fifth = level(osc("sine", root * 1.498), 0.018);

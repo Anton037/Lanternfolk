@@ -1,7 +1,7 @@
 import { clamp, dampVelocity, turnToward, TAU, angleDiff } from "../util.js";
 import { endBossAttack, shootRing, moveBoss, bossVolley } from "./shared.js";
 
-const WYRM_SUN = 0xffd98a;
+const DRAGON_SUN = 0xffd98a;
 
 function spawnSunglassSpires(game, boss) {
   const arena = game.arena;
@@ -20,7 +20,7 @@ function spawnSunglassSpires(game, boss) {
   arena.rebuildCover();
 }
 
-function updateGlasswyrm(game, boss, dt, aim, dist, shotDmg, rage) {
+function updateSandDragonState(game, boss, dt, aim, dist, shotDmg, rage) {
   const player = game.player,
     arena = game.arena,
     inside = (x, y) => !arena.outside(x, y, 0.8);
@@ -78,13 +78,13 @@ function updateGlasswyrm(game, boss, dt, aim, dist, shotDmg, rage) {
     }
     return spots;
   };
-  const surface = (ringSpin) => {
+  const surface = (ringSpin, fx = null, fy = null) => {
     boss.diveT = 0;
     boss.ghost = false;
     arena.resolve(boss, boss.r);
     game.explode(boss.x, boss.y, 2.4, 0, { kind: "stomp", src: "sandDragon" });
     shootRing(game, boss, 13 + rage * 3, 6.8, shotDmg, ringSpin);
-    game.emit("blink", { x: boss.x, y: boss.y, src: "sandDragon" });
+    game.emit("blink", { x: boss.x, y: boss.y, fx, fy, in: true, src: "sandDragon" });
     game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "sandDragon" });
   };
   switch (boss.st) {
@@ -109,12 +109,14 @@ function updateGlasswyrm(game, boss, dt, aim, dist, shotDmg, rage) {
       if (boss.n === 1 && boss.t >= wind) {
         boss.n = 2;
         boss.charging = false;
+        const fromX = boss.x,
+          fromY = boss.y;
         // Surface on the center chain (boss.fx[rage ? 1 : 0]) after the 6th bulge reaches its destination
         const centerIdx = rage && boss.fx.length > 1 ? 1 : 0,
           [sx, sy] = boss.fx[centerIdx] || [boss.x, boss.y];
         boss.x = sx;
         boss.y = sy;
-        surface(boss.spin);
+        surface(boss.spin, fromX, fromY);
         // Leave behind 2 brittle Glass Pillars (temporary cover for 6s) that shatter when swept by sunlance
         spawnSunglassSpires(game, boss);
       }
@@ -163,7 +165,7 @@ function updateGlasswyrm(game, boss, dt, aim, dist, shotDmg, rage) {
           dmg: boss.dmg,
           follow: boss,
           len: 30,
-          color: WYRM_SUN,
+          color: DRAGON_SUN,
           skin: "sun",
         });
         if (rage) {
@@ -178,7 +180,7 @@ function updateGlasswyrm(game, boss, dt, aim, dist, shotDmg, rage) {
             dmg: boss.dmg,
             follow: boss,
             len: 30,
-            color: WYRM_SUN,
+            color: DRAGON_SUN,
             skin: "sun",
           });
         }
@@ -205,9 +207,11 @@ function updateGlasswyrm(game, boss, dt, aim, dist, shotDmg, rage) {
       }
       if (boss.n === 2 && boss.t >= 1.5) {
         boss.n = 3;
+        const fromX = boss.x,
+          fromY = boss.y;
         boss.x = boss.tx;
         boss.y = boss.ty;
-        surface(boss.spin);
+        surface(boss.spin, fromX, fromY);
         if (rage) {
           boss.diveT = 1.4;
           boss.ghost = true;
@@ -221,9 +225,11 @@ function updateGlasswyrm(game, boss, dt, aim, dist, shotDmg, rage) {
       }
       if (boss.n === 4 && rage && boss.t >= 2.9) {
         boss.n = 5;
+        const fromX = boss.x,
+          fromY = boss.y;
         boss.x = boss.tx;
         boss.y = boss.ty;
-        surface(boss.spin + 0.3);
+        surface(boss.spin + 0.3, fromX, fromY);
       }
       if (boss.t > (rage ? 4.2 : 2.6)) end(1.6 - rage * 0.3);
       return true;
@@ -233,7 +239,7 @@ function updateGlasswyrm(game, boss, dt, aim, dist, shotDmg, rage) {
 }
 
 export function updateSandDragon(game, boss, dt, aim, dist, shotDmg, rage) {
-  if (updateGlasswyrm(game, boss, dt, aim, dist, shotDmg, rage)) return;
+  if (updateSandDragonState(game, boss, dt, aim, dist, shotDmg, rage)) return;
   endBossAttack(boss, 1);
 }
 
@@ -256,7 +262,7 @@ export function noon(game, boss, dt, aim, dist, shotDmg) {
         dmg: boss.dmg,
         follow: boss,
         len: 30,
-        color: WYRM_SUN,
+        color: DRAGON_SUN,
         skin: "sun",
       });
     }

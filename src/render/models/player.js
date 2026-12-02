@@ -85,7 +85,7 @@ function buildWeaponRig(weapon, accentHex) {
 
       break;
     case "starSpear":
-      // Sun-Lance / Astral Railgun: split porcelain lance + expanding magnetic accelerator fins on charge/fire
+      // Star Spear: split porcelain lance + expanding magnetic accelerator fins on charge/fire
       bodyParts.push(
         part(G_BEV, IRON, { x: 0.14, y: 0.02, sx: 0.48, sy: 0.22, sz: 0.24 }),
         part(G_TOR_SM, BRASS, { x: 0.38, y: 0.02, ry: Math.PI / 2, sx: 0.42, sy: 0.42, sz: 0.42 }),
@@ -199,7 +199,7 @@ function buildWeaponRig(weapon, accentHex) {
       break;
   }
 
-  // Articulated right artificer sleeve, brass cuff & gloved hand gripping the weapon stock
+  // Articulated right player sleeve, brass cuff & gloved hand gripping the weapon stock
   bodyParts.push(
     part(G_CYL8, CLOAK_TEAL, { x: -0.1, y: -0.01, z: -0.02, rz: -0.58, sx: 0.15, sy: 0.26, sz: 0.15 }),
     part(G_TOR_SM, BRASS, { x: -0.02, y: -0.06, z: -0.01, ry: Math.PI / 2, sx: 0.16, sy: 0.16, sz: 0.16 }),

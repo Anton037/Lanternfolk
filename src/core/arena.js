@@ -1,5 +1,4 @@
 // Runtime movement, cover collision, rays, and spawn clearance.
-import { layoutBiomeSeedId } from "../data/content-ids.js";
 import { FlowField } from "./spatial.js";
 import { clamp } from "./util.js";
 import { segmentHitsBox, rayBoxEntry, featureRadius, circlesClear } from "./arena-collision.js";
@@ -8,7 +7,7 @@ export const Arena = class {
   constructor(biome, layout) {
     this.biome = biome;
     let lay = layout || {
-      key: layoutBiomeSeedId(biome.id) + ":classic",
+      key: biome.id + ":classic",
       W: biome.W,
       H: biome.H,
       obstacles: biome.obstacles,

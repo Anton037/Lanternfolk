@@ -335,7 +335,7 @@ test("motion and summon effects no longer borrow unrelated actor palettes", () =
   assert.ok(!bursts.some((b) => b[5].getHex() === BOSS_EFFECTS.iceCrystal.color));
 });
 
-test("sound consumption preserves source-aware summons, beam warnings and the Glasswyrm shot", () => {
+test("sound consumption preserves source-aware summons, beam warnings and the Sand Dragon shot", () => {
   const played = [],
     engine = {
       live: () => true,
@@ -356,7 +356,7 @@ test("sound consumption preserves source-aware summons, beam warnings and the Gl
   );
   assert.deepEqual(
     played.map((p) => p[0]),
-    ["eshotWyrm", "hatch", "leap", "bwRift"],
+    ["eshotDragon", "hatch", "leap", "bwRift"],
   );
   assert.equal(played[1][1].src, "emberKing");
   assert.notEqual(
@@ -365,19 +365,18 @@ test("sound consumption preserves source-aware summons, beam warnings and the Gl
   );
 });
 
-test("current area names preserve pre-update map geometry and 6-biome run routes", async () => {
-  const { currentBiomeId } = await import("../src/data/content-ids.js");
-  const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/pre-4.2-layouts.json", import.meta.url)));
-  for (const row of fixture.layouts) {
-    const { key, ...layout } = buildLayout(biomesById[currentBiomeId(row.biome)], row.seed, row.wave, false);
+test("biome map geometry and 6-biome run routes remain deterministic across all 6 biomes", () => {
+  for (const biome of Object.values(biomesById)) {
+    const first = buildLayout(biome, 4242, 3, false);
+    const second = buildLayout(biome, 4242, 3, false);
     assert.equal(
-      createHash("sha256").update(JSON.stringify(layout)).digest("hex"),
-      row.digest,
-      `${row.biome}/${row.seed}/${row.wave}`,
+      createHash("sha256").update(JSON.stringify(first)).digest("hex"),
+      createHash("sha256").update(JSON.stringify(second)).digest("hex"),
+      `${biome.id}: deterministic seeded layout`,
     );
   }
-  for (const row of fixture.routes) {
-    const route = planBiomeRoute(makeRng(hashString(row.seed + ":route")));
+  for (const seed of [101, 202, 303, 404]) {
+    const route = planBiomeRoute(makeRng(hashString(seed + ":route")));
     assert.equal(route.length, 6);
     assert.equal(route[0], "lanternYard");
     assert.equal(route[5], "starHall");

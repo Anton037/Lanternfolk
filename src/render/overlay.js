@@ -103,16 +103,16 @@ const healthBarTypes = {
     whiteout: "SNOWSTORM",
     plague: "SPORE WAVE",
     collapse: "STAR PULL",
-    // Frost Prism
+    // Ice Crystal
     frostbeam: "ICE BEAM",
     icelances: "ICE SPEARS",
     iceshards: "ICE SHARDS",
     frostnova: "ICE BURST",
     glacier: "FROZEN GROUND",
-    // Ash Tyrant
+    // Ember King
     barrage: "FIRE SHOTS",
     firestorm: "FIRESTORM",
-    // Glasswyrm
+    // Sand Dragon
     rise: "SAND DIVE",
     sunlance: "SUN BEAM",
     sandstorm: "SANDSTORM",
@@ -153,8 +153,8 @@ const healthBarTypes = {
       this.tmp2 = { x: 0, y: 0, vis: false, behind: false };
       this.w = 0;
       this.h = 0;
-      // Crisp vector HUD overlay without burning 4x pixel fillrate on HiDPI screens in Firefox.
-      this.dprCap = 1.5;
+      // Sharp native vector HUD overlay on HiDPI displays.
+      this.dprCap = 2.5;
       this._isClean = false;
       this._lastFont = "";
       this._pips = [];
@@ -201,7 +201,7 @@ const healthBarTypes = {
     resize() {
       let w = this.c.clientWidth || window.innerWidth,
         h = this.c.clientHeight || window.innerHeight,
-        cap = touchInput && w * h > 550_000 ? 1.25 : this.dprCap || 1.5,
+        cap = touchInput && w * h > 550_000 ? 1.75 : this.dprCap || 2.5,
         dpr = Math.min(window.devicePixelRatio || 1, cap);
       if (!(w === this.w && h === this.h && dpr === this.dpr)) {
         this.w = w;

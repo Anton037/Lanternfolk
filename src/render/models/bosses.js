@@ -569,7 +569,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     group.add(exhaust);
     pose.exhaust = exhaust;
 
-    const makeTyrantLeg = (side) => {
+    const makeEmberKingLeg = (side) => {
       const leg = new Node();
       leg.position.set(-0.15, 0.85, side * 0.98);
       leg.add(
@@ -586,8 +586,8 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       group.add(leg);
       return leg;
     };
-    pose.legL = makeTyrantLeg(-1);
-    pose.legR = makeTyrantLeg(1);
+    pose.legL = makeEmberKingLeg(-1);
+    pose.legR = makeEmberKingLeg(1);
 
     // Low bellows and an offset, long-nosed anvil give the two attack arms different silhouettes.
     const armL = new Node();
@@ -812,7 +812,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         pose.abdomen.rotation.z = spawning ? (winding ? 0.16 : -0.1) : Math.sin(time * 2.2) * 0.04;
       }
 
-      // Articulated walking strides for bipedal bosses (bellkeeper & tyrant)
+      // Articulated walking strides for bipedal bosses (Bell Keeper & Ember King)
       if (pose.legL && pose.legR) {
         const strideFreq = rushing ? 13.5 : 6.2;
         const strideAmp = rushing ? 0.54 : walking ? 0.36 : 0;

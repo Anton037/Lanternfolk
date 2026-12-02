@@ -92,12 +92,12 @@ test("updates keep installed snapshots intact and old bundles available offline"
   assert.equal(cachedHome.status(), 200, "The canonical redirect serves correctly from the installed cache");
   // A separate deployment on this origin must survive activation and cache cleanup.
   const foreign = `riftline:${encodeURIComponent(new URL("/Preview/", url).href)}:sentinel`;
-  const legacy = "riftline-v-preview-sentinel";
+  const priorPrefix = "riftline-v-preview-sentinel";
   await page.evaluate(
     async (keys) => {
       for (const key of keys) await caches.open(key);
     },
-    [foreign, legacy],
+    [foreign, priorPrefix],
   );
   for (const incomplete of [broken, mixed]) {
     current = incomplete;
@@ -233,6 +233,6 @@ test("updates keep installed snapshots intact and old bundles available offline"
   }
   const keys = await page.evaluate(() => caches.keys());
   assert.ok(keys.includes(foreign));
-  assert.ok(keys.includes(legacy));
+  assert.ok(keys.includes(priorPrefix));
   assert.equal(keys.filter((k) => k.includes("same-build-")).length, 2, "Only the two complete snapshots survive");
 });

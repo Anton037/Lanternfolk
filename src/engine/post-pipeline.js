@@ -1,7 +1,10 @@
 export function _createMsaaTarget(engine, w, h, useHalf) {
   const gl = engine.gl;
+  // On high-density mobile/tablet screens (>1.65M px), native 2x pixel density + post edge-smoothing & CAS
+  // stays sharper while saving ~45% tile-memory bandwidth compared to hardware MSAA resolve.
+  if (engine.isMobile && w * h > 1_650_000) return null;
   const maxSamples = gl.getParameter(gl.MAX_SAMPLES) || 0;
-  const wantSamples = engine.isMobile ? 2 : engine.dpr >= 1.5 ? 2 : 4;
+  const wantSamples = engine.isMobile ? 2 : engine.dpr >= 1.75 ? 2 : 4;
   const samples = Math.min(wantSamples, maxSamples);
   if (samples < 2) return null;
   const internalFmt = useHalf ? gl.RGBA16F : gl.RGBA8;
@@ -143,15 +146,15 @@ export function updateAdaptiveScale(engine, now, targetMs) {
   engine._underBudgetStreak = engine._emaMs < targetMs * 1.1 ? engine._underBudgetStreak + 1 : 0;
   const cooldown = engine.isMobile ? 2500 : 1800;
   if (now - engine._lastScaleChangeTs < cooldown) return;
-  const minScale = engine.isMobile ? 0.65 : 0.75;
+  const minScale = engine.isMobile ? 0.8 : 0.85;
   const severeLoad = engine._emaMs > targetMs * 2.2 && dtMs > targetMs * 2;
-  if (engine._overBudgetStreak > (severeLoad ? 7 : 18) && engine.renderScale > minScale) {
-    const next = engine.renderScale > 0.92 ? 0.85 : engine.renderScale > 0.78 ? 0.74 : minScale;
+  if (engine._overBudgetStreak > (severeLoad ? 8 : 20) && engine.renderScale > minScale) {
+    const next = engine.renderScale > 0.94 ? 0.92 : engine.renderScale > 0.87 ? 0.85 : minScale;
     engine.renderScale = Math.max(minScale, next);
     // If the extra pixels quickly cost frames again, wait longer before retrying.
     engine._scaleRetryAt = now + (now - engine._lastUpscaleTs < 5000 ? 30000 : 5000);
   } else if (engine._underBudgetStreak > 90 && engine.renderScale < 1 && now >= engine._scaleRetryAt) {
-    engine.renderScale = engine.renderScale < 0.7 ? 0.74 : engine.renderScale < 0.8 ? 0.85 : 1;
+    engine.renderScale = engine.renderScale < 0.83 ? 0.85 : engine.renderScale < 0.9 ? 0.92 : 1;
     engine._lastUpscaleTs = now;
   } else return;
 

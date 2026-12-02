@@ -17,7 +17,6 @@ import { HazardView } from "./hazards-view.js";
 import { AttackView } from "./attacks-view.js";
 import { _addPool, _addCompactPool, _initPools, _initHeroLocator } from "./kit-pools.js";
 import { camDistance, updateCamera, project, groundAt, resetCamera, focusOn } from "./camera-rig.js";
-import { layoutBiomeSeedId } from "../data/content-ids.js";
 import { TAU, clamp, dampFactor } from "../core/util.js";
 import { weaponDefs } from "../data/weapons.js";
 import {
@@ -43,17 +42,26 @@ import { drawBoss } from "./boss-view.js";
 function loadImageTexture(url, onReady, maxMipLevel) {
   const tex = new Texture2D({ wrap: "repeat", filter: "linear", flipY: false, maxMipLevel });
   if (typeof Image === "undefined") return tex;
-  const img = new Image();
-  img.crossOrigin = "anonymous";
-  img.onload = () => {
-    tex.setImage(img);
-    if (onReady) onReady(tex);
+  let attempts = 0;
+  const load = () => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      tex.setImage(img);
+      if (onReady) onReady(tex);
+    };
+    img.onerror = () => {
+      if (attempts < 2) {
+        attempts++;
+        setTimeout(load, attempts === 1 ? 150 : 400);
+        return;
+      }
+      // Leave tex.ready = false so shaders fall back to procedural shading instead of sampling an empty 0x0 texture
+      logError("texture", `Could not load ${url}`);
+    };
+    img.src = url;
   };
-  img.onerror = () => {
-    // Leave tex.ready = false so shaders fall back to procedural shading instead of sampling an empty 0x0 texture
-    logError("texture", `Could not load ${url}`);
-  };
-  img.src = url;
+  load();
   return tex;
 }
 
@@ -245,10 +253,10 @@ const Renderer = class {
     this._canvasRect = null;
     const w = this.canvas.clientWidth || window.innerWidth || 800;
     const h = this.canvas.clientHeight || window.innerHeight || 600;
-    const maxDpr = this.engine.isMobile ? Math.min(this.dprCap || 2, 1.5) : this.dprCap || 2;
+    const maxDpr = this.engine.isMobile ? Math.min(this.dprCap || 2, 2.0) : this.dprCap || 2.5;
     let dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     if (this.engine.isMobile) {
-      const maxPixels = 1_250_000;
+      const maxPixels = 2_400_000;
       const area = Math.max(1, w * h);
       if (area * dpr * dpr > maxPixels) {
         dpr = Math.max(1, Math.sqrt(maxPixels / area));
@@ -272,7 +280,7 @@ const Renderer = class {
 
   setBiome(biome, layout) {
     const prevBiomeId = this.biome?.id || null;
-    const targetKey = layout ? layout.key : `${layoutBiomeSeedId(biome.id)}:menu`;
+    const targetKey = layout ? layout.key : `${biome.id}:menu`;
     const changed = !this.biome || this.biome.id !== biome.id || this.arena.layKey !== targetKey;
     this.biome = biome;
     if (changed) {

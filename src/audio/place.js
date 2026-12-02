@@ -1,7 +1,13 @@
 // Spatial soundscapes use their own timers and never consume simulation randomness.
+import { updateSpatialBed } from "./beds.js";
+
 const HEAR = 16; // metres: how far a hazard is heard
 // the level of a hazard at distance d (1 on top of it, 0 at HEAR)
 const near = (d) => Math.pow(Math.max(0, 1 - d / HEAR), 1.6);
+const smoothProx = (dist, maxDist) => {
+  const t = Math.max(0, Math.min(1, 1 - dist / maxDist));
+  return t * t * (3 - 2 * t);
+};
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
 const PLACE = Object.fromEntries(
@@ -28,7 +34,7 @@ const PLACE = Object.fromEntries(
     "swell",
     "shimmer",
     "breath",
-    "calderaRumble",
+    "emberRumble",
     "ventPulse",
     "emberPop",
     "fumarole",
@@ -56,19 +62,19 @@ const PLACE = Object.fromEntries(
 const SCAPE = {
   lanternYard: {
     bed: [
-      ["rainDrop", 4.5, 8.5, 0.32],
-      ["galleryChime", 10, 19, 0.27, 0.34],
+      ["rainDrop", 5.2, 9.8, 0.28],
+      ["galleryChime", 9, 17, 0.28, 0.34],
     ],
     far: [
-      { id: "kilnResonance", every: [28, 56], big: true },
-      { id: "stoneEcho", every: [22, 44] },
-      { id: "gutter", every: [24, 48] },
+      { id: "kilnResonance", every: [26, 52], big: true },
+      { id: "stoneEcho", every: [20, 42] },
+      { id: "bird", every: [26, 50] },
     ],
   },
   snowRidge: {
     bed: [
-      ["wind", 4.8, 9.2, 0.36],
-      ["iceTink", 8, 15, 0.25],
+      ["wind", 5.2, 9.8, 0.32],
+      ["iceTink", 7.5, 14, 0.26],
     ],
     far: [
       { id: "icicles", every: [15, 32] },
@@ -79,20 +85,20 @@ const SCAPE = {
   },
   mossBog: {
     bed: [
-      ["drip", 4.2, 8.2, 0.34, 0],
-      ["cricket", 7, 13, 0.24, 0.35],
+      ["drip", 4.4, 8.6, 0.32, 0],
+      ["cricket", 6.5, 12.5, 0.26, 0.35],
     ],
     far: [
-      { id: "frogs", every: [20, 42] },
-      { id: "bird", every: [30, 58] },
-      { id: "splash", every: [26, 56] },
+      { id: "frogs", every: [18, 38] },
+      { id: "bird", every: [26, 52] },
+      { id: "splash", every: [24, 52] },
       { id: "breath", every: [42, 66], big: true },
     ],
   },
   sunDunes: {
     bed: [
       ["glassPing", 6.5, 12.5, 0.28, 0],
-      ["gust", 8, 15, 0.28],
+      ["gust", 8, 15, 0.26],
     ],
     far: [
       { id: "crystals", every: [18, 36] },
@@ -103,7 +109,7 @@ const SCAPE = {
   },
   starHall: {
     bed: [
-      ["gravityHum", 6.8, 12.0, 0.35, 0.5],
+      ["gravityHum", 6.8, 12.0, 0.34, 0.5],
       ["shimmer", 8.5, 15.5, 0.28],
     ],
     far: [
@@ -116,7 +122,7 @@ const SCAPE = {
   emberHill: {
     bed: [
       ["emberPop", 4.2, 8.4, 0.34],
-      ["calderaRumble", 6.5, 11.5, 0.36, 0],
+      ["emberRumble", 6.5, 11.5, 0.34, 0],
     ],
     far: [
       { id: "fumarole", every: [18, 36] },
@@ -145,6 +151,115 @@ const CORNER_VOICE = {
   emberHill: ["fumarole", 4.5, 9],
   sunDunes: ["crystals", 5, 10],
 };
+
+function edgeProximity(arena, player, reach) {
+  const dxLeft = arena.W + player.x;
+  const dxRight = arena.W - player.x;
+  const dyTop = arena.H + player.y;
+  const dyBot = arena.H - player.y;
+  const minX = Math.min(dxLeft, dxRight);
+  const minY = Math.min(dyTop, dyBot);
+  const dist = Math.max(0, Math.min(minX, minY));
+  const prox = smoothProx(dist, reach);
+  const pan =
+    minX < minY
+      ? dxLeft < dxRight
+        ? -0.68
+        : 0.68
+      : Math.max(-0.5, Math.min(0.5, (player.x / Math.max(1, arena.W)) * 0.5));
+  return { prox, pan };
+}
+
+function updateBiomeProximity(engine, world) {
+  const arena = world.arena,
+    player = world.player,
+    biome = arena.biome.id,
+    bossDip = world.boss ? 0.68 : 1;
+  let prox = 0,
+    pan = 0,
+    maxGain = 0.04,
+    loCut = 600,
+    hiCut = 2100;
+
+  const samplePoint = (x, y, reach, weight = 1) => {
+    const d = Math.hypot(x - player.x, y - player.y);
+    const p = smoothProx(d, reach) * weight;
+    if (p > prox) {
+      prox = p;
+      pan = Math.max(-0.82, Math.min(0.82, (x - player.x) / Math.max(4, reach * 0.75)));
+    }
+  };
+
+  if (biome === "lanternYard") {
+    // Flowing stone river canal around the outer walls of Lantern Yard (silent in the middle!)
+    const edge = edgeProximity(arena, player, 6.5);
+    prox = edge.prox;
+    pan = edge.pan;
+    maxGain = 0.044;
+    loCut = 520;
+    hiCut = 2150;
+  } else if (biome === "sunDunes") {
+    // Desert wind intensifies dramatically as you get closer to wandering Dust Devils (plus light dune edge breeze)
+    for (const devil of arena.devils || []) samplePoint(devil.x, devil.y, 11.5, 1.0);
+    if (player.inDevil) prox = 1;
+    const edge = edgeProximity(arena, player, 4.5);
+    if (edge.prox * 0.35 > prox) {
+      prox = edge.prox * 0.35;
+      pan = edge.pan;
+    }
+    maxGain = 0.072;
+    loCut = 550;
+    hiCut = 2500;
+  } else if (biome === "emberHill") {
+    // Forge hearth & molten fire intensifies near the magma perimeter and active cinder/lava hazards
+    const edge = edgeProximity(arena, player, 6.2);
+    prox = edge.prox * 0.82;
+    pan = edge.pan;
+    for (const hz of world.hazards || []) samplePoint(hz.x, hz.y, 8.5, 1.0);
+    maxGain = 0.056;
+    loCut = 520;
+    hiCut = 2400;
+  } else if (biome === "snowRidge") {
+    // Alpine mountain wind swells near exposed cliff edges & ice sheets (and sharpens when skating fast)
+    const edge = edgeProximity(arena, player, 6.2);
+    prox = edge.prox * 0.85;
+    pan = edge.pan;
+    for (const patch of arena.ice || []) samplePoint(patch.x, patch.y, (patch.r || 3) + 4.5, 0.72);
+    if (player.onIce) {
+      const speedBoost = Math.min(0.28, Math.hypot(player.vx, player.vy) * 0.025);
+      prox = Math.min(1, Math.max(prox, 0.45) + speedBoost);
+    }
+    maxGain = 0.058;
+    loCut = 480;
+    hiCut = 2250;
+  } else if (biome === "mossBog") {
+    // Gentle marsh water swells subtly near acid pools and the soggy bog banks
+    const edge = edgeProximity(arena, player, 5.5);
+    prox = edge.prox * 0.65;
+    pan = edge.pan;
+    for (const pool of arena.acid || []) samplePoint(pool.x, pool.y, (pool.r || 2.5) + 4.5, 0.9);
+    maxGain = 0.036;
+    loCut = 440;
+    hiCut = 1700;
+  } else if (biome === "starHall") {
+    // Deep astral observatory resonance swells near warp portals and the outer void edge
+    const edge = edgeProximity(arena, player, 5.2);
+    prox = edge.prox * 0.55;
+    pan = edge.pan;
+    for (const portal of arena.portals || []) {
+      samplePoint(portal.ax, portal.ay, 9.5, 1.0);
+      samplePoint(portal.bx, portal.by, 9.5, 1.0);
+    }
+    maxGain = 0.058;
+    loCut = 420;
+    hiCut = 1950;
+  }
+
+  const level = prox * maxGain * bossDip;
+  const cutoff = loCut + (hiCut - loCut) * prox;
+  updateSpatialBed(engine, biome, level, pan, cutoff);
+}
+
 function nearestProp(arena, player) {
   let best = null;
   let bestD = PROP_HEAR;
@@ -181,11 +296,12 @@ function nearestProp(arena, player) {
   return best;
 }
 
-/* One step of the sounds of the place (main.js calls it every frame of a running fight). st keeps the timers of each
-   hazard; they start anew in a new arena. At most three sounds start in one frame. */
+/* One step of the sounds of the place (called every frame of a running fight). st keeps the timers of each
+   hazard; they start anew in a new arena. At most three one-shot accents start in one frame. */
 function placeTick(e, world, dt) {
   const arena = world.arena,
     player = world.player;
+  updateBiomeProximity(e, world);
   let st = e.placeSt;
   if (!st || st.arena !== arena) st = e.placeSt = { arena, timers: new Map(), featureTimers: new WeakMap(), far: null };
   const fight = world.state === "fight",
@@ -210,35 +326,33 @@ function placeTick(e, world, dt) {
       timers.set(key, out ? rand(lo, hi) : t);
       return out;
     };
-  // ice: cracks and creaks under the moving artificer, a sheet tinkles now and then
+  // Ice sheets: cracks and creaks under the moving Lantern Keeper, occasional crystal tinkle
   if (arena.ice.length) {
     const speed = Math.hypot(player.vx, player.vy);
     if (player.onIce && player.alive && speed > 2.5 && due("skate", 0.5, 1.2))
       play(Math.random() < 0.55 ? "iceCrack" : "iceCreak", { g: 0.45, pan: 0 });
     for (const patch of arena.ice) if (due(patch, 5, 12)) play("iceTink", at(patch.x, patch.y, 0.5));
   }
-  // acid: bubbles in the pools near the artificer, a sizzle while it stands in one
+  // Acid pools: bubbles near the Lantern Keeper, a sizzle while standing in one
   if (arena.acid.length) {
     for (const pool of arena.acid) if (!pool.mine && due(pool, 2.8, 6.0)) play("acidBubble", at(pool.x, pool.y, 0.45));
     if (player.inAcid && fight && due("sizzle", 0.55, 0.8)) play("acidSizzle", { g: 0.65, pan: 0 });
   }
-  // 3.53.0: the dust devils of the Flats: each hisses where it wanders (they move, so their sound
-  // follows them), and inside one the wind roars past the artificer
+  // Dust devils in Sun Dunes: spatial gusts follow each wandering whirlwind
   if (arena.devils && arena.devils.length) {
-    for (const devil of arena.devils) if (due(devil, 2.6, 5.5)) play("devilHiss", at(devil.x, devil.y, 0.45));
-    if (player.inDevil && fight && due("devilWind", 0.6, 0.9)) play("devilHiss", { g: 0.7, pan: 0 });
+    for (const devil of arena.devils) if (due(devil, 2.2, 4.8)) play("devilHiss", at(devil.x, devil.y, 0.52));
+    if (player.inDevil && fight && due("devilWind", 0.55, 0.85)) play("devilHiss", { g: 0.72, pan: 0 });
   }
-  // portals: both ends hum, sometimes one whispers
+  // Warp portals in Star Hall: both ends hum, sometimes one whispers
   arena.portals.forEach((portal, i) => {
-    if (due("pa" + i, 4.5, 8.5)) play("portalHum", at(portal.ax, portal.ay, 0.4));
-    if (due("pb" + i, 4.5, 8.5)) play("portalHum", at(portal.bx, portal.by, 0.4));
+    if (due("pa" + i, 4.5, 8.5)) play("portalHum", at(portal.ax, portal.ay, 0.45));
+    if (due("pb" + i, 4.5, 8.5)) play("portalHum", at(portal.bx, portal.by, 0.45));
   });
   if (arena.portals.length && due("whisper", 9, 18)) {
     const portal = arena.portals[Math.floor(Math.random() * arena.portals.length)];
     play("portalWhisper", at(portal.ax, portal.ay, 0.5));
   }
-  // nearby props: the lanterns along the edges of Lantern Yard, the anvil blocks of the Ashfall
-  // Caldera, the obelisks of the Shattered Core (all where the renderer draws them), the nearest one within PROP_HEAR
+  // Nearby props: lanterns along the edges of Lantern Yard, forge blocks of Ember Hill, obelisks of Star Hall
   const prop = nearestProp(arena, player);
   if (prop && due("prop:" + prop.id, prop.lo, prop.hi)) {
     const d = Math.hypot(prop.x - player.x, prop.y - player.y);
@@ -247,9 +361,7 @@ function placeTick(e, world, dt) {
       pan: Math.max(-0.82, Math.min(0.82, (prop.x - player.x) / 16)),
     });
   }
-  // 3.13.0: the soundscape of the biome; a boss fight thins it out (its timers run at half speed, the bed is softer)
-  // 3.43.0: in Endless the place slowly wakes up - the grains and the far sounds of the biome come a little
-  // more often (up to 45 % past wave 60); a boss keeps its thinning
+  // Biome soundscape: a boss fight thins it out; Endless slowly intensifies past wave 20
   const scape = SCAPE[arena.biome.id];
   if (!scape) return;
   const creep = world.endless ? 1 + Math.min(0.45, Math.max(0, world.wave - 20) * 0.012) : 1,
