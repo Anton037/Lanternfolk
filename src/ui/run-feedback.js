@@ -125,7 +125,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
           if (!ev.boss && world.arena.devils && world.arena.devils.length) {
             showTipOnce("devil", "Whirlwinds pull you off course. Dash clear when they drift close.");
           }
-          sound.setMusic("fight", biome.id);
+          sound.setMusic("fight", biome.id, !newBiome);
           if (ev.n === 2) {
             showTipOnce(
               "dash",
@@ -180,6 +180,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
           break;
         case "cleared":
           ui.banner(ev.boss ? "Boss Defeated" : "Cleared", ev.flawless ? "Flawless" : `Wave ${ev.n}`, "good", 1500);
+          sound.setMusic("quiet", world.arena.biome.id);
           if (!ev.boss) {
             game.slowMo = Math.max(game.slowMo, 0.45);
           }

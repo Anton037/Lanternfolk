@@ -9,7 +9,6 @@ import {
   KEY_SOUNDS,
   SFX_ROOM,
   MUSIC_DUCK,
-  AMB_PREVIEW,
   SFX_ROOM_BIOME,
   QUIET_FADE,
   trackInfo,
@@ -218,7 +217,7 @@ const SoundEngine = class {
     }
     this.failed = true;
   }
-  setVolumes(sfx, music, ambience = this.ambVol) {
+  setVolumes(sfx, music, ambience) {
     return setVolumes(this, sfx, music, ambience);
   }
 
@@ -385,13 +384,11 @@ const SoundEngine = class {
       this.curRev = 0;
     }
   }
-  /* 3.48.0: the volume sliders of the Settings let the ear check what they set: every bus answers with
-     one real sound of the game on that bus, at the level the slider just put in. */
+  /* The volume sliders of Settings preview their bus at the level just set. */
   previewBus(bus, weapon) {
     if (!this.live()) return;
     if (bus === "sfx" && this.sfxVol <= 0) return;
     if (bus === "music" && this.musVol <= 0) return;
-    if (bus === "ambience" && this.ambVol <= 0) return;
     let now = this.nowT(),
       gap = bus === "music" ? 0.5 : 0.22;
     if (now - (this.previewT[bus] ?? -1e9) < gap) return;
@@ -402,7 +399,6 @@ const SoundEngine = class {
         if (this.uiBus) this.curBus = this.uiBus;
         this.play(weapon || "lanternGun");
       } else if (bus === "music") musicImpact(this, this.wantBiome(), 0);
-      else if (bus === "ambience") this.placePlay(AMB_PREVIEW[this.wantBiome()] || "sparks", { g: 1, pan: 0 });
     } catch (err) {
       this.fail(err);
     } finally {
@@ -458,7 +454,7 @@ const SoundEngine = class {
           this.lowWard = this.muffleState.lowWard = false;
         }
       }
-    } else if (mode === "off" || mode === "victory" || mode === "defeat") {
+    } else if (mode === "off" || mode === "quiet" || mode === "victory" || mode === "defeat") {
       this.lowWard = false;
       if (this.muffleState) this.muffleState = { paused: false, choosing: false, lowWard: false };
     }
@@ -482,7 +478,7 @@ const SoundEngine = class {
     this.heat = level;
     this.jump = true;
   }
-  /* what should play now: "off", "menu", "fight" (calm), "boss", "victory", or "defeat" */
+  /* what should play now: "off", "quiet", "menu", "fight" (calm), "boss", "victory", or "defeat" */
   wantKind() {
     if (this.mode === "boss") return this.bossOver ? "fight" : "boss";
     return this.mode;
@@ -504,7 +500,7 @@ const SoundEngine = class {
         kind === "fight" || kind === "boss" || kind === "menu" || kind === "victory" || kind === "defeat"
           ? musicTrack(kind, biome)
           : null;
-    if ((from === "fight" || from === "boss") && kind === "menu")
+    if ((from === "fight" || from === "boss") && (kind === "menu" || kind === "quiet"))
       this.held = { kind: from, biome: this.playBiome, step: this.step, cycle: this.cycle, heat: this.heat };
     let held = this.held,
       resumed = !!held && this.resumeWanted && held.kind === kind && held.biome === biome;
@@ -517,7 +513,7 @@ const SoundEngine = class {
       jump: this.jump,
       held: this.held,
     };
-    if (kind !== "menu") this.held = null;
+    if (kind !== "menu" && kind !== "quiet") this.held = null;
     this.playKind = kind;
     this.playBiome = biome;
     this.step = resumed ? held.step : 0;
@@ -696,7 +692,7 @@ const SoundEngine = class {
     for (; this.nextT < ctx.currentTime + 0.22;) {
       let info = trackInfo(this.playKind, this.playBiome);
       try {
-        if (this.playKind !== "off" && this.musVol > 0) {
+        if (this.playKind !== "off" && this.playKind !== "quiet" && this.musVol > 0) {
           this.note(this.step, this.nextT);
         }
       } catch (err) {
@@ -715,7 +711,8 @@ const SoundEngine = class {
     }
   }
   note(step, time) {
-    if (this.playKind !== "off") playScore(this, this.playKind, this.playBiome, step, time - this.ctx.currentTime);
+    if (this.playKind !== "off" && this.playKind !== "quiet")
+      playScore(this, this.playKind, this.playBiome, step, time - this.ctx.currentTime);
   }
 };
 

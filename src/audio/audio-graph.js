@@ -79,10 +79,10 @@ export function buildGraph(engine, ctx, opts = {}) {
   // the pump: pads, bass, strings, brass and swell voices pass it; accented kicks dip it (a sidechain feel)
   engine.pump = ctx.createGain();
   engine.pump.connect(engine.mus);
-  // 3.9.0: the atmospheres of the music pass these on their way into the music (calm) or the pump (boss)
+  // Music harmonic pad passes into engine.mus (which already scales by Music volume).
   engine.atmos = ctx.createGain();
   engine.atmosPump = ctx.createGain();
-  engine.atmos.gain.value = engine.atmosPump.gain.value = engine.ambVol / AMB_REF;
+  engine.atmos.gain.value = engine.atmosPump.gain.value = 1;
   engine.atmos.connect(engine.mus);
   engine.atmosPump.connect(engine.pump);
   if (opts.room !== false) {
@@ -160,19 +160,20 @@ export function setMuffleState(engine, opts = {}) {
   return engine._muffleWant;
 }
 
-export function setVolumes(engine, sfx, music, ambience = engine.ambVol) {
+export function setVolumes(engine, sfx, music, ambience) {
   engine.sfxVol = sfx;
   const wasMuted = engine.musVol <= 0;
   engine.musVol = music;
-  engine.ambVol = ambience;
+  const amb = ambience !== undefined ? ambience : sfx > 0 || music > 0 ? AMB_REF : 0;
+  engine.ambVol = amb;
   if (!engine.ctx) return;
   let now = engine.ctx.currentTime;
   engine.sfx.gain.setTargetAtTime(sfx, now, 0.05);
   if (engine.uiBus) engine.uiBus.gain.setTargetAtTime(sfx, now, 0.05);
   engine.musLevel.gain.setTargetAtTime(music * MUSIC_SCALE, now, 0.1);
-  engine.ambBus.gain.setTargetAtTime(ambience, now, 0.05);
-  engine.atmos.gain.setTargetAtTime(ambience / AMB_REF, now, 0.1);
-  engine.atmosPump.gain.setTargetAtTime(ambience / AMB_REF, now, 0.1);
+  engine.ambBus.gain.setTargetAtTime(amb, now, 0.05);
+  engine.atmos.gain.setTargetAtTime(1, now, 0.1);
+  engine.atmosPump.gain.setTargetAtTime(1, now, 0.1);
   if (music <= 0) engine.stopMusicBed();
   else if (wasMuted && engine.live()) engine.startMusicBed(engine.playKind, engine.playBiome);
 }

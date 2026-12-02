@@ -15,6 +15,7 @@ import { getById, invalidateSafeAreaInsets, safeAreaInsets } from "./ui/dom.js";
 import { Input, touchInput } from "./ui/input.js";
 import { HudEditor, applyHudLayout, fitHudLayout, fixedStickCenter } from "./ui/hud-layout.js";
 import { SoundEngine } from "./audio/sound.js";
+import { AMB_REF } from "./audio/sound-data.js";
 import { SaveStore, SAVE_KEY, rlRecordRun } from "./core/save.js";
 import { bossDefs, RL_ENEMY_TIPS } from "./data/enemies.js";
 import { BUILD_ID, GAME_VERSION } from "./core/util.js";
@@ -242,7 +243,9 @@ const overlay = new Overlay(getById("ov")),
           renderer.clearTransient();
           renderer.resetCamera();
         }
-        sound.setMusic("fight", this.world.biomeFor(this.world.wave).id);
+        const intermission =
+          this.world.state === "cleared" || this.world.state === "choose" || this.world.state === "anvil";
+        sound.setMusic(intermission ? "quiet" : "fight", this.world.biomeFor(this.world.wave).id);
         syncSoundMuffle();
         setWakeLock(true);
       }
@@ -324,6 +327,29 @@ const overlay = new Overlay(getById("ov")),
       if (ui.screen === "settings") ui.renderSettings();
       ui.toast(settings.muted ? "Sound muted" : "Sound unmuted", "", 1600);
     },
+    async toggleFullscreen() {
+      const root = document.documentElement;
+      const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      try {
+        if (active) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else if (root.requestFullscreen) {
+          try {
+            await root.requestFullscreen({ navigationUI: "hide" });
+          } catch {
+            await root.requestFullscreen();
+          }
+          lockLandscape();
+        } else if (root.webkitRequestFullscreen) {
+          root.webkitRequestFullscreen();
+          lockLandscape();
+        }
+      } catch {
+        ui.toast("Fullscreen is unavailable in this browser.", "", 1800);
+      }
+      ui.syncFullscreenButton();
+    },
     pause(save = true) {
       let world = this.world;
       if (this.resumeAt) {
@@ -389,7 +415,13 @@ const overlay = new Overlay(getById("ov")),
       renderer?.engine.resetAdaptivePacing();
       setWakeLock(true);
       if (this.world) {
-        sound.setMusic(this.world.boss ? "boss" : "fight", this.world.biomeFor(this.world.wave).id, true);
+        const intermission =
+          this.world.state === "cleared" || this.world.state === "choose" || this.world.state === "anvil";
+        sound.setMusic(
+          intermission ? "quiet" : this.world.boss ? "boss" : "fight",
+          this.world.biomeFor(this.world.wave).id,
+          true,
+        );
       }
       syncSoundMuffle();
     },
@@ -841,7 +873,8 @@ function updatePerformanceOverlay(now, workMs) {
 
 function applyAudioSettings(settings) {
   const master = settings.muted ? 0 : (settings.master ?? 1);
-  sound.setVolumes(settings.sfx * master, settings.music * master, settings.ambience * master);
+  const amb = settings.sfx > 0 || settings.music > 0 ? AMB_REF * master : 0;
+  sound.setVolumes(settings.sfx * master, settings.music * master, amb);
   ui.syncMuteButton();
 }
 

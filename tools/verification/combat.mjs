@@ -92,7 +92,7 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem(
       "riftline.save.v1",
-      JSON.stringify({ v: 1, game: "riftline", seen: { tutorial: true }, settings: { sfx: 0, music: 0, ambience: 0 } }),
+      JSON.stringify({ v: 1, game: "riftline", seen: { tutorial: true }, settings: { sfx: 0, music: 0 } }),
     );
     const raf = requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (fn) =>

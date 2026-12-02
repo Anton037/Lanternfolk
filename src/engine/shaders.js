@@ -669,21 +669,18 @@ void main() {
   vec3 cS = texture(uScene, vUv - vec2(0.0, tx.y)).rgb;
   vec3 cE = texture(uScene, vUv + vec2(tx.x, 0.0)).rgb;
   vec3 cW = texture(uScene, vUv - vec2(tx.x, 0.0)).rgb;
-  // Fast 5-tap luma-contrast edge-smoothing fallback when hardware MSAA samples are unavailable
+  // Fast luma-contrast edge-smoothing fallback when hardware MSAA is skipped
   if (uAaFallback > 0.5) {
     float lM = hdrLuma(hdr);
     float lN = hdrLuma(cN), lS = hdrLuma(cS), lE = hdrLuma(cE), lW = hdrLuma(cW);
     float lMin = min(lM, min(min(lN, lS), min(lE, lW)));
     float lMax = max(lM, max(max(lN, lS), max(lE, lW)));
     float range = lMax - lMin;
-    if (range > max(0.045, lMax * 0.12)) {
+    if (range > max(0.055, lMax * 0.14)) {
       vec2 dir = vec2(-(lN - lS), lE - lW);
       float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + max(range * 0.25, 1e-4));
-      dir = clamp(dir * rcp, vec2(-2.0), vec2(2.0)) * tx;
-      vec3 cA = 0.5 * (texture(uScene, vUv + dir * 0.35).rgb + texture(uScene, vUv - dir * 0.35).rgb);
-      vec3 cB = 0.5 * cA + 0.25 * (texture(uScene, vUv + dir * 0.85).rgb + texture(uScene, vUv - dir * 0.85).rgb);
-      float lB = hdrLuma(cB);
-      hdr = (lB < lMin || lB > lMax) ? cA : cB;
+      dir = clamp(dir * rcp, vec2(-1.6), vec2(1.6)) * tx;
+      hdr = 0.5 * (texture(uScene, vUv + dir * 0.42).rgb + texture(uScene, vUv - dir * 0.42).rgb);
     }
   }
   // Contrast Adaptive Sharpening (CAS) reusing the 4 cardinal taps for razor-crisp edges with zero halos

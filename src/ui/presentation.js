@@ -46,6 +46,8 @@ const iconPaths = {
   forgeGift: '<path d="m12 3 5 7-5 8-5-8zM4 15l3 5h10l3-5"/>',
   volOn: '<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
   volOff: '<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>',
+  fsEnter: '<path d="M8 3H4v4M16 3h4v4M4 17v4h4M20 17v4h-4"/>',
+  fsExit: '<path d="M8 3v4H4M16 3v4h4M4 17h4v4M20 17h-4v4"/>',
 };
 
 export function iconSvg(name, cls = "") {

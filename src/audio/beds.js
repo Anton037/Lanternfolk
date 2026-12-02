@@ -356,7 +356,9 @@ export function syncTone(engine) {
     if (dead == null || ctx.currentTime - dead >= 10) engine.startTone(want);
   }
   const liveRun =
-    ctx.currentTime - engine.liveT < 0.8 && (engine.mode === "fight" || engine.mode === "boss") && engine.ambVol > 0;
+    ctx.currentTime - engine.liveT < 0.8 &&
+    (engine.mode === "fight" || engine.mode === "boss" || engine.mode === "quiet") &&
+    engine.ambVol > 0;
   if (engine.spatialBed && (!liveRun || !want || engine.spatialBed.biome !== want)) {
     stopSpatialBed(engine, 0.35);
   }

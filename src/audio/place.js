@@ -62,73 +62,72 @@ const PLACE = Object.fromEntries(
 const SCAPE = {
   lanternYard: {
     bed: [
-      ["rainDrop", 5.2, 9.8, 0.28],
-      ["galleryChime", 9, 17, 0.28, 0.34],
+      ["galleryChime", 7.5, 13.5, 0.3, 0.35],
+      ["bird", 8.5, 15.5, 0.28],
     ],
     far: [
-      { id: "kilnResonance", every: [26, 52], big: true },
-      { id: "stoneEcho", every: [20, 42] },
-      { id: "bird", every: [26, 50] },
+      { id: "stoneEcho", every: [18, 34] },
+      { id: "kilnResonance", every: [24, 46], big: true },
+      { id: "bird", every: [16, 30] },
     ],
   },
   snowRidge: {
     bed: [
-      ["wind", 5.2, 9.8, 0.32],
-      ["iceTink", 7.5, 14, 0.26],
+      ["wind", 6.0, 11.0, 0.3],
+      ["iceTink", 7.5, 13.5, 0.28],
     ],
     far: [
-      { id: "icicles", every: [15, 32] },
-      { id: "crystals", every: [24, 46] },
-      { id: "groan", every: [34, 62], big: true },
-      { id: "avalanche", every: [72, 130], big: true },
+      { id: "icicles", every: [15, 28] },
+      { id: "crystals", every: [22, 40] },
+      { id: "groan", every: [32, 56], big: true },
+      { id: "avalanche", every: [60, 110], big: true },
     ],
   },
   mossBog: {
     bed: [
-      ["drip", 4.4, 8.6, 0.32, 0],
-      ["cricket", 6.5, 12.5, 0.26, 0.35],
+      ["drip", 5.2, 9.8, 0.3, 0],
+      ["cricket", 7.0, 13.0, 0.26, 0.35],
     ],
     far: [
-      { id: "frogs", every: [18, 38] },
-      { id: "bird", every: [26, 52] },
-      { id: "splash", every: [24, 52] },
-      { id: "breath", every: [42, 66], big: true },
+      { id: "frogs", every: [14, 28] },
+      { id: "bird", every: [22, 42] },
+      { id: "splash", every: [20, 40] },
+      { id: "breath", every: [38, 62], big: true },
     ],
   },
   sunDunes: {
     bed: [
-      ["glassPing", 6.5, 12.5, 0.28, 0],
-      ["gust", 8, 15, 0.26],
+      ["gust", 6.2, 11.5, 0.3],
+      ["glassPing", 9.0, 16.0, 0.22, 0],
     ],
     far: [
-      { id: "crystals", every: [18, 36] },
-      { id: "chirp", every: [26, 52] },
-      { id: "dustRush", every: [42, 66], big: true },
-      { id: "shimmer", every: [28, 54] },
+      { id: "dustRush", every: [24, 44], big: true },
+      { id: "chirp", every: [20, 38] },
+      { id: "crystals", every: [22, 40] },
     ],
   },
   starHall: {
     bed: [
-      ["gravityHum", 6.8, 12.0, 0.34, 0.5],
-      ["shimmer", 8.5, 15.5, 0.28],
+      ["gravityHum", 6.8, 12.0, 0.32, 0.5],
+      ["shimmer", 8.0, 14.5, 0.28],
     ],
     far: [
-      { id: "crystals", every: [18, 38] },
-      { id: "stoneEcho", every: [24, 48] },
-      { id: "reversed", every: [26, 52] },
-      { id: "swell", every: [38, 62], big: true },
+      { id: "crystals", every: [16, 32] },
+      { id: "reversed", every: [22, 44] },
+      { id: "stoneEcho", every: [22, 42] },
+      { id: "swell", every: [34, 58], big: true },
     ],
   },
   emberHill: {
     bed: [
-      ["emberPop", 4.2, 8.4, 0.34],
-      ["emberRumble", 6.5, 11.5, 0.34, 0],
+      ["emberPop", 4.8, 9.2, 0.32],
+      ["emberRumble", 7.0, 12.5, 0.32, 0],
     ],
     far: [
-      { id: "fumarole", every: [18, 36] },
-      { id: "cinderGust", every: [30, 58] },
-      { id: "rockFall", every: [28, 52] },
-      { id: "farBoom", every: [44, 78], big: true },
+      { id: "fumarole", every: [16, 32] },
+      { id: "rockFall", every: [24, 46] },
+      { id: "cinderGust", every: [26, 48] },
+      { id: "farBoom", every: [40, 70], big: true },
     ],
   },
 };

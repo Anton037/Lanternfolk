@@ -139,6 +139,14 @@ const GameUI = class {
       this.g.pause();
     });
     this.click(getById("muteBtn"), () => this.g.toggleMute?.());
+    this.click(getById("fullscreenBtn"), () => this.g.toggleFullscreen?.());
+    this.click(getById("setFullscreenBtn"), () => this.g.toggleFullscreen?.());
+    const onFullscreenChange = () => {
+      this.syncFullscreenButton();
+      this.g.renderer?.markHomeViewDirty();
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
     this.click(getById("resumeBtn"), () => this.g.resume());
     this.click(getById("abandonBtn"), async () => {
       if (
@@ -265,7 +273,6 @@ const GameUI = class {
       ["setMaster", "master", "sfx"],
       ["setSfx", "sfx", "sfx"],
       ["setMusic", "music", "music"],
-      ["setAmb", "ambience", "ambience"],
     ]) {
       let input = getById(id),
         out = getById(id + "V");
@@ -279,8 +286,7 @@ const GameUI = class {
         if (out) out.textContent = Math.round(+input.value * 100) + "%";
         setRangeFill(input);
         this.g.previewAudioSettings();
-        // 3.48.0: hear the bus you are turning, at the level you just set (a shot of the weapon in
-        // hand for effects, the arrival braam of the place for music, one far voice for the ambience)
+        // Preview the adjusted bus at its new level (equipped weapon for effects, chord sting for music).
         this.g.sound.previewBus(previewKey, this.save.weapon);
       });
       input.addEventListener("change", () => {
@@ -358,6 +364,37 @@ const GameUI = class {
     btn.classList.toggle("muted", muted);
     btn.setAttribute("aria-pressed", String(muted));
     btn.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+  }
+  syncFullscreenButton() {
+    const btn = getById("fullscreenBtn");
+    const row = getById("fullscreenRow");
+    const setBtn = getById("setFullscreenBtn");
+    const root = document.documentElement;
+    const supported = Boolean(
+      touchInput &&
+      (document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+      (root?.requestFullscreen || root?.webkitRequestFullscreen),
+    );
+    const standalone =
+      Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches) ||
+      Boolean(window.matchMedia?.("(display-mode: fullscreen)")?.matches) ||
+      Boolean(navigator.standalone);
+    const show = supported && !standalone;
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (btn) {
+      btn.hidden = !show;
+      if (show) {
+        btn.innerHTML = iconSvg(active ? "fsExit" : "fsEnter");
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen");
+      }
+    }
+    if (row) row.hidden = !show;
+    if (setBtn) {
+      setBtn.textContent = active ? "Exit" : "Enter";
+      setBtn.setAttribute("aria-pressed", String(active));
+    }
   }
   show(screen) {
     if (menuScreens.includes(this.screen) && this.screen !== screen) {

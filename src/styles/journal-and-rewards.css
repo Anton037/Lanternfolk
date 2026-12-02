@@ -447,8 +447,9 @@ body.device-desktop .act {
   #choose .card > .cico { display: none; }
 }
 
-/* Mute button on Home/Settings topbar */
-.mute-btn {
+/* Mute & Fullscreen buttons on Home topbar */
+.mute-btn,
+.fs-btn {
   min-width: 38px;
   height: 38px;
   padding: 0 10px;
@@ -459,10 +460,18 @@ body.device-desktop .act {
   font: 600 12px/1 var(--display);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   cursor: pointer;
 }
 .mute-btn.muted {
   border-color: rgba(228, 141, 123, 0.55);
   color: #e48d7b;
+}
+.fs-btn.active {
+  border-color: rgba(228, 179, 108, 0.58);
+  color: var(--amber);
+}
+.fs-btn[hidden] {
+  display: none;
 }

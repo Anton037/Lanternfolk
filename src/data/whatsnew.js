@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.6.2",
+    title: "Unique menu music, biome floor rework, 120 FPS mobile tuning, and Android fullscreen",
+    items: [
+      "Composed a cozy G Major acoustic Home Menu theme distinct from Lantern Yard, and paused combat music cleanly on wave clear before resuming on the next wave.",
+      "Removed the separate Ambient slider so Settings stays focused on Master, Effects, and Music while keeping balanced biome ambiences automatically audible whenever sound is on.",
+      "Reworked Sun Dunes into pure sunlit desert sand and sandstone, cleared courtyard rain puddles in Lantern Yard (keeping the calm outer canal river), and smoothed Star Hall tile seams.",
+      "Boosted 120 FPS mobile smoothness with packed HDR buffers, 60 Hz shadow cadence at 120 Hz, and a lighter 2D overlay canvas, plus added a Fullscreen toggle for Android browsers.",
+    ],
+  },
+  {
     version: "5.6.1",
     title: "Dynamic biome ambience, victory & defeat music, sharper resolution, and clearer teleports",
     items: [
@@ -40,15 +50,6 @@ export const WHATS_NEW = [
       "Every biome now plays a genuine seamless CC0 field recording underneath the music: twilight breeze, alpine wind, marsh air, forge fire, desert wind, and deep observatory air.",
       "Blended 10 seamless CC0 Poly Haven material and roughness maps into the terrain and surface atlases for richer stone, snow, moss, volcanic rock, sand, marble, metal, and wood grain.",
       "Refined silhouettes, figure-ground contrast, and animated rigs for Frost Skater, Cinder Slinger, Sand Scarab, Sun Lancer, and Astral Orb.",
-    ],
-  },
-  {
-    version: "5.5.1",
-    title: "Real acoustic instruments and recorded foley",
-    items: [
-      "Music and reward chimes now play real multi-sampled studio instruments (concert harp, rosewood marimba, glockenspiel, upright piano, French horn, cello & viola, clarinet, flute, and chamber percussion).",
-      "Replaced all 25 synthesized foley transients with genuine CC0 material, weapon, impact, and footstep recordings.",
-      "Upgraded room reverb to a warm stereo early-reflection chamber impulse response with natural high-frequency air damping.",
     ],
   },
 ];

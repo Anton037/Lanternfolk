@@ -22,42 +22,30 @@ void main() {
   const s3 = fixedStyle == null || fixedStyle === 3;
   const s4 = fixedStyle == null || fixedStyle === 4;
   const s6 = fixedStyle == null || fixedStyle === 6;
-  const needCrack = fixedStyle !== 5;
+  const needCrack = fixedStyle !== 5 && fixedStyle !== 1;
 
   const block5 = `
-    // LANTERN YARD: rain-glazed slate flagstones with specular amber lamp puddles, brass tile inlays & wake ripples
-    float puddle = smoothstep(0.56, 0.70, n1 + (n2 - 0.5) * 0.20) * mix(1.0, 0.56, centerCalm);
+    // LANTERN YARD: dry moonlit slate flagstones with warm brass tile inlays, mortar seams & autumn leaves
     float stoneVar = hash21(floor(p * 0.25 + 0.5));
-    albedo *= 0.92 + stoneVar * 0.13 * detailAmt;
+    float stoneGrain = (n2 - 0.5) * 0.09 * detailAmt;
+    albedo *= 0.92 + stoneVar * 0.14 * detailAmt + stoneGrain;
     float mortar = gridLine * inside;
-    albedo = mix(albedo, albedo * 0.64, mortar * 0.44);
+    albedo = mix(albedo, albedo * 0.62, mortar * 0.48);
     float brassDot = (1.0 - smoothstep(0.012, 0.034, max(cell.x, cell.y))) * inside;
     float brassFiligree = exp(-sq((abs(cell.x - cell.y)) * 52.0)) * smoothstep(0.42, 0.49, max(cell.x, cell.y)) * inside;
-    albedo = mix(albedo, uFloorTrim * 0.40, clamp(brassDot * 0.30 + brassFiligree * 0.24 * borderRich, 0.0, 0.45));
-    float leafSpeck = step(0.92, hash21(floor(p * 3.4))) * borderRich;
-    albedo = mix(albedo, vec3(0.32, 0.24, 0.08), leafSpeck * 0.35);
-    vec2 rCell = floor(p * 1.9);
-    float rSeed = hash21(rCell);
-    float rDist = length(fract(p * 1.9) - 0.5);
-    float rLife = fract(uTime * 0.52 + rSeed * 6.7);
-    float ambientDrop = step(0.72, rSeed) * exp(-sq((rDist - rLife * 0.42) * 30.0)) * (1.0 - rLife) * puddle;
-    float sheen = 0.5 + 0.5 * sin(p.x * 0.9 - p.y * 0.7 + n2 * 4.5 + uTime * 1.4 + ripWave * 2.5);
-    vec3 amberBounce = uFloorTrim * (0.045 + 0.055 * sheen) * puddle * borderRich;
-    vec3 reflectCol = albedo * 0.48 + vec3(0.012, 0.028, 0.048) + uHemiSky * (0.010 + sheen * 0.016) + amberBounce;
-    albedo = mix(albedo, reflectCol, clamp(puddle * 0.66 + wakeTrack * 0.18, 0.0, 0.78) * inside);
-    emissive += (uFloorAccent * max(0.0, ripWave) * 0.18 + uFloorTrim * (wakeGlow * 0.16 + ambientDrop * 0.14)) * inside;
-    specBoost = mix(0.07, 0.54, clamp(puddle + wakeRip * 0.45, 0.0, 1.0) * inside);
+    albedo = mix(albedo, uFloorTrim * 0.44, clamp(brassDot * 0.34 + brassFiligree * 0.26 * borderRich, 0.0, 0.48));
+    vec2 lfF = fract(p * 3.4) - 0.5;
+    float leafSpeck = step(0.91, hash21(floor(p * 3.4))) * smoothstep(0.34, 0.14, length(lfF * vec2(1.0, 1.7))) * borderRich;
+    albedo = mix(albedo, vec3(0.36, 0.26, 0.09), leafSpeck * 0.42);
+    albedo *= 1.0 - wakeTrack * 0.14 * inside;
+    emissive += (uFloorTrim * wakeGlow * 0.14 + uFloorAccent * max(0.0, ripWave) * 0.10) * inside;
+    specBoost = mix(0.06, 0.16, borderRich * 0.6 + wakeRip * 0.3) * inside;
 
     if (outMask > 0.001) {
       float canal = smoothstep(1.15, 1.65, outDist) * (1.0 - smoothstep(6.7, 7.25, outDist));
       float quayCurb = exp(-sq((outDist - 1.35) * 3.8)) + exp(-sq((outDist - 7.05) * 3.8));
-      vec2 wc = floor(p * 1.65);
-      float wSeed = hash21(wc);
-      float dropR = length(fract(p * 1.65) - 0.5);
-      float dropLife = fract(uTime * 0.55 + wSeed * 7.3);
-      float rainRing = step(0.62, wSeed) * exp(-sq((dropR - dropLife * 0.44) * 28.0)) * (1.0 - dropLife) * (1.0 - dropR * 2.0);
-      float wave = sin(p.x * 1.6 + p.y * 1.1 - uTime * 1.6 + n2 * 3.2) * 0.5 + 0.5;
-      vec3 waterCol = mix(vec3(0.012, 0.036, 0.060), vec3(0.024, 0.072, 0.105), wave * 0.55 + n1 * 0.45);
+      float wave = sin(p.x * 1.4 + p.y * 1.0 - uTime * 1.35 + n2 * 2.8) * 0.5 + 0.5;
+      vec3 waterCol = mix(vec3(0.012, 0.036, 0.060), vec3(0.024, 0.070, 0.102), wave * 0.52 + n1 * 0.48);
       vec2 cobbleCell = abs(fract(p * 0.55) - 0.5);
       float cobbleSeam = 1.0 - smoothstep(0.02, 0.06, min(cobbleCell.x, cobbleCell.y));
       vec3 quayCol = mix(vec3(0.042, 0.065, 0.092), vec3(0.072, 0.102, 0.136), hash21(floor(p * 0.55)));
@@ -66,9 +54,9 @@ void main() {
       extCol = mix(extCol, vec3(0.095, 0.128, 0.162), clamp(quayCurb, 0.0, 1.0) * 0.78);
       albedo = mix(albedo, extCol, outMask);
       float bankGlow = smoothstep(4.2, 6.8, outDist) * canal;
-      float amberRefl = (0.35 + 0.65 * smoothstep(0.35, 0.85, sin(p.x * 1.45 + sin(p.y * 2.8 - uTime * 2.0) * 0.55) * 0.5 + 0.5)) * bankGlow;
-      extEmissive += (uFloorTrim * 0.14 * amberRefl + uFloorAccent * 0.11 * max(rainRing, 0.0) * canal) * outMask;
-      specBoost = mix(specBoost, mix(0.18, 0.62, canal), outMask);
+      float amberRefl = (0.35 + 0.65 * smoothstep(0.35, 0.85, sin(p.x * 1.45 + sin(p.y * 2.8 - uTime * 1.8) * 0.5) * 0.5 + 0.5)) * bankGlow;
+      extEmissive += uFloorTrim * 0.15 * amberRefl * outMask;
+      specBoost = mix(specBoost, mix(0.14, 0.56, canal), outMask);
       extScale = 0.92;
     }`;
 
@@ -86,9 +74,10 @@ void main() {
     float snowRim = exp(-sq((wakeTrack - 0.24) * 9.0)) * step(0.05, wakeTrack) * (1.0 - icePatch * 0.7) * inside;
     albedo = mix(albedo, vec3(0.085, 0.195, 0.34), snowCompress * 0.46);
     albedo += vec3(0.08, 0.11, 0.14) * snowRim * 0.36;
-    float frostSparkle = step(0.965, hash21(floor(p * 7.5))) * (0.5 + 0.5 * sin(uTime * 3.8 + p.x * 5.1 - p.y * 4.7));
+    vec2 spF = fract(p * 6.5) - 0.5;
+    float frostSparkle = step(0.955, hash21(floor(p * 6.5))) * exp(-dot(spF, spF) * 28.0) * (0.5 + 0.5 * sin(uTime * 3.8 + p.x * 5.1 - p.y * 4.7));
     float shimmer = smoothstep(0.72, 0.96, sin(p.x * 0.55 - p.y * 0.42 + uTime * 1.2 + n2 * 4.5));
-    emissive += uFloorAccent * (shimmer * icePatch * 0.09 + frostSparkle * 0.12 * borderRich + wakeGlow * 0.12) * inside;
+    emissive += uFloorAccent * (shimmer * icePatch * 0.09 + frostSparkle * 0.14 * borderRich + wakeGlow * 0.12) * inside;
     specBoost = mix(0.06, 0.42, clamp(icePatch + snowCompress * 0.35, 0.0, 1.0) * inside);
 
     if (outMask > 0.001) {
@@ -230,36 +219,34 @@ void main() {
     }`;
 
   const block1 = `
-    // SUN DUNES: wind-rippled golden sand footprints & dash wakes blending into turquoise fused-glass sheets
-    float glass = smoothstep(0.52, 0.68, n1) * mix(1.0, 0.54, centerCalm);
-    float ripple = sin(p.y * 1.4 + p.x * 0.35 + n2 * 3.5) * 0.5 + 0.5;
-    albedo = mix(albedo * (0.92 + ripple * 0.10 * detailAmt), vec3(0.048, 0.20, 0.22), glass * 0.56 * inside);
-    albedo = mix(albedo, albedo * 0.86, gridLine * 0.15 * inside);
-    float glassEdge = (glass > 0.01 && inside > 0.01) ? crackNet(p * 0.36, vec2(n1, n2) * 0.35) : 1.0;
-    float glassCrack = (1.0 - smoothstep(0.015, 0.052, glassEdge)) * glass;
-    albedo += vec3(0.045, 0.14, 0.15) * glassCrack * 0.48 * inside;
-    float sandPrint = wakeTrack * (1.0 - glass * 0.8) * inside;
-    float sandRim = exp(-sq((wakeTrack - 0.24) * 9.0)) * step(0.05, wakeTrack) * (1.0 - glass * 0.8) * inside;
-    albedo *= 1.0 - sandPrint * 0.26;
-    albedo += vec3(0.11, 0.08, 0.04) * sandRim * 0.34;
-    float glint = smoothstep(0.76, 0.96, sin(p.x * 0.65 + p.y * 0.48 - uTime * 1.3 + n2 * 4.2));
-    emissive += (uFloorAccent * glint * glass * 0.11 + uFloorTrim * (max(0.0, ripWave) * glass * 0.22 + wakeGlow * 0.12)) * inside;
-    specBoost = mix(0.06, 0.44, clamp(glass + wakeRip * 0.35, 0.0, 1.0) * inside);
+    // SUN DUNES: pure sunlit golden desert with wind-carved sand ridges, warm sandstone paving & crisp sand footprints
+    float sandDrift = smoothstep(0.30, 0.78, n1);
+    float windRipple = sin(p.y * 2.1 + p.x * 0.45 + n2 * 2.6) * 0.5 + 0.5;
+    float sandstone = smoothstep(0.45, 0.72, borderRich + (1.0 - n1) * 0.35) * inside;
+    vec3 duneTone = mix(albedo * 0.88, albedo * 1.12, sandDrift * 0.65 + windRipple * 0.35 * detailAmt);
+    vec3 slabTone = mix(vec3(0.36, 0.25, 0.14), vec3(0.46, 0.33, 0.19), hash21(floor(p * 0.25 + 0.5)));
+    albedo = mix(duneTone, slabTone, sandstone * 0.34);
+    albedo = mix(albedo, albedo * 0.78, gridLine * (0.12 + sandstone * 0.26) * inside);
+    float sandPrint = wakeTrack * inside;
+    float sandRim = exp(-sq((wakeTrack - 0.24) * 9.0)) * step(0.05, wakeTrack) * inside;
+    albedo *= 1.0 - sandPrint * 0.28;
+    albedo += vec3(0.12, 0.085, 0.04) * sandRim * 0.36;
+    vec2 mcF = fract(p * 6.5) - 0.5;
+    float sunMica = step(0.955, hash21(floor(p * 6.5))) * exp(-dot(mcF, mcF) * 30.0) * borderRich;
+    emissive += uFloorTrim * (sunMica * 0.12 + wakeGlow * 0.10) * inside;
+    specBoost = mix(0.05, 0.14, sunMica + sandstone * 0.35) * inside;
 
     if (outMask > 0.001) {
-      float duneWave = sin(p.y * 0.52 + p.x * 0.22 + fbm(p * 0.11) * 3.4) * 0.5 + 0.5;
-      float duneCrest = pow(duneWave, 1.8);
-      float oasisFbm = fbm(p * 0.12 + vec2(-2.1, 1.4));
-      float oasis = smoothstep(0.57, 0.69, oasisFbm) * smoothstep(2.0, 3.6, outDist);
-      float shore = exp(-sq((oasisFbm - 0.57) * 26.0)) * smoothstep(2.0, 3.6, outDist);
-      vec3 sandCol = mix(vec3(0.18, 0.11, 0.058), vec3(0.36, 0.24, 0.125), duneCrest);
-      vec3 poolCol = mix(vec3(0.032, 0.20, 0.21), vec3(0.075, 0.34, 0.33), 0.5 + 0.5 * sin(p.x * 0.9 + uTime * 1.2 + n2 * 3.0));
-      vec3 extCol = mix(sandCol, poolCol, oasis);
-      extCol = mix(extCol, vec3(0.42, 0.36, 0.24), clamp(shore, 0.0, 1.0) * 0.58);
+      float duneWave = sin(p.y * 0.48 + p.x * 0.20 + fbm(p * 0.10) * 3.2) * 0.5 + 0.5;
+      float duneCrest = pow(duneWave, 1.75);
+      float duneRidge = exp(-sq((duneWave - 0.88) * 9.0));
+      vec3 sandShadow = vec3(0.19, 0.115, 0.058);
+      vec3 sandGold = vec3(0.40, 0.27, 0.14);
+      vec3 extCol = mix(sandShadow, sandGold, duneCrest);
+      extCol += vec3(0.08, 0.06, 0.025) * duneRidge;
       albedo = mix(albedo, extCol, outMask);
-      extEmissive += uFloorTrim * oasis * (0.10 + glint * 0.18) * outMask;
-      specBoost = mix(specBoost, mix(0.08, 0.56, oasis), outMask);
-      extScale = 0.92;
+      specBoost = mix(specBoost, 0.07, outMask);
+      extScale = 0.94;
     }`;
 
   const styleBody =
@@ -372,7 +359,11 @@ void main() {
   float extScale = 0.82;
 
   vec2 cell = abs(fract(p * 0.25 + 0.5) - 0.5);
-  float gridLine = 1.0 - smoothstep(0.009, 0.022, min(cell.x, cell.y));
+  vec2 cellFw = fwidth(p * 0.25);
+  float gridLine = max(
+    1.0 - smoothstep(0.006, max(0.020, cellFw.x * 1.5), cell.x),
+    1.0 - smoothstep(0.006, max(0.020, cellFw.y * 1.5), cell.y)
+  );
   float n1 = fbm(p * 0.16);
   float n2 = fbm(p * 0.42 + vec2(3.2, -1.9));
 
@@ -400,13 +391,11 @@ void main() {
   // Apply baked ground-contact ambient occlusion
   albedo *= mix(0.32, 1.0, occ);
 
-  // World-space derivative relief normal from Poly Haven terrain luminance, architectural tile seams, and wake ripples
-  float tileGroove = (style == 5) ? 0.055 : (style == 4) ? 0.036 : 0.0;
-  float orgRelief = (tileGroove == 0.0) ? (n2 * 0.16) : 0.0;
+  // World-space derivative relief normal from Poly Haven terrain luminance, organic micro-relief, and wake ripples
+  float orgRelief = (style == 5 || style == 4) ? (n2 * 0.06) : (n2 * 0.16);
   float reliefH =
     dot(brush, vec3(0.299, 0.587, 0.114)) * 0.92 +
     orgRelief -
-    gridLine * tileGroove * inside -
     wakeTrack * 0.08 * inside +
     ripWave * 0.045 * inside;
   vec3 dPosX = dFdx(vWorldPos);

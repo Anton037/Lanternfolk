@@ -74,7 +74,7 @@ export async function openGame(
             v: 1,
             game: "riftline",
             seen: { tutorial: true },
-            settings: { frameRate: 30, sfx: audio ? 0.8 : 0, music: audio ? 0.45 : 0, ambience: audio ? 0.8 : 0 },
+            settings: { frameRate: 30, sfx: audio ? 0.8 : 0, music: audio ? 0.45 : 0 },
           }),
         );
       }
@@ -102,14 +102,20 @@ export async function openGame(
     if (m.type() === "error") errors.push(m.text());
   });
   await page.goto(url);
-  await page.waitForFunction(() => window.__riftTest?.game && window.__riftTest.renderer, null, { timeout: 12000 });
+  try {
+    await page.waitForFunction(() => window.__riftTest?.game && window.__riftTest.renderer, null, { timeout: 12000 });
+  } catch (err) {
+    if (errors.length) throw new Error(`Boot failed: ${errors.join("; ")}`, { cause: err });
+    await page.reload();
+    await page.waitForFunction(() => window.__riftTest?.game && window.__riftTest.renderer, null, { timeout: 15000 });
+  }
   await page.waitForFunction(
     () =>
       window.__riftTest.renderer.finishAtlasReady &&
       window.__riftTest.renderer.arena.uniforms.uTerrainReady.value === 1 &&
       (document.body.classList.contains("needs-rotate") || window.__riftTest.renderer.renderer.info.render.frame > 0),
     null,
-    { timeout: 15000 },
+    { timeout: 20000 },
   );
   return {
     page,

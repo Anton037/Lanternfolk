@@ -34,6 +34,28 @@ test("spatial river clip, victory/defeat music tracks, and wave-clear profile ar
   assert.equal(cleared.family, "cleared");
   assert.equal(cleared.modal, "brass");
 });
+
+test("home menu theme is musically distinct from Lantern Yard and quiet intermission preserves combat position", async () => {
+  const { musicTrack, scoreOrigin } = await import("../src/audio/score.js");
+  const { setVolumes } = await import("../src/audio/audio-graph.js");
+  const { AMB_REF } = await import("../src/audio/sound-data.js");
+  const menu = musicTrack("menu", "lanternYard");
+  const yard = musicTrack("fight", "lanternYard");
+  assert.notEqual(
+    Math.round(scoreOrigin("menu")),
+    Math.round(scoreOrigin("lanternYard")),
+    "Menu (G Major) and Lantern Yard (D Dorian) must use different keys",
+  );
+  assert.notEqual(menu.bpm, yard.bpm, "Menu and Lantern Yard must use different tempos");
+
+  const fakeEngine = { sfxVol: 0, musVol: 0, ambVol: 0, ctx: null };
+  setVolumes(fakeEngine, 0.8, 0);
+  assert.equal(fakeEngine.ambVol, AMB_REF, "Ambience stays audible when Effects are on even if Music is 0");
+  setVolumes(fakeEngine, 0, 0.45);
+  assert.equal(fakeEngine.ambVol, AMB_REF, "Ambience stays audible when Music is on even if Effects are 0");
+  setVolumes(fakeEngine, 0, 0);
+  assert.equal(fakeEngine.ambVol, 0, "Ambience silences when both Effects and Music are 0");
+});
 const ctx = {
   sampleRate: 22050,
   createBuffer(ch, n, sr) {

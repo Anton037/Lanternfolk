@@ -13,6 +13,7 @@ export function renderHome(ui) {
   const upBtn = getById("updateReadyBtn");
   if (upBtn) upBtn.hidden = !ui.g.pendingUpdate;
   ui.syncMuteButton();
+  ui.syncFullscreenButton();
   const corruptBanner = getById("corruptBanner");
   if (corruptBanner) corruptBanner.hidden = !ui.g.store.corruptBackupKey || !!ui.corruptDismissed;
   const webglBanner = getById("webglBanner");

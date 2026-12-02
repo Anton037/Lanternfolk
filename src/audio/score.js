@@ -22,76 +22,70 @@ function scaleMidi(tonic, scale, deg) {
 //  - groove: steady acoustic percussion pattern for fight waves (always audible & grounded!)
 const MENU_THEME = {
   id: "menu",
-  tonic: 50, // D Major (warm sanctuary hearth)
+  tonic: 55, // G Major (warm twilight hearth & expedition — distinct key, tempo & voicing from every biome)
   scale: [0, 2, 4, 5, 7, 9, 11],
-  bpm: [88, 124],
+  bpm: [78, 118],
   bars: 16,
-  lead: "harp",
+  lead: "reed",
   comp: "ceramic",
   answer: "celesta",
-  bed: [220, 0.16, 0.05],
+  bed: [210, 0.12, 0.04],
   chordsA: [
-    [0, 2, 4], // D
-    [4, 6, 8], // A
-    [5, 7, 9], // Bm
-    [3, 5, 7], // G
+    [0, 2, 4], // G
+    [4, 6, 8], // D
+    [5, 7, 9], // Em
+    [3, 5, 7], // C
   ],
   chordsB: [
-    [3, 5, 7], // G
-    [0, 2, 4], // D
-    [1, 3, 5], // Em
-    [4, 6, 8], // A
+    [1, 3, 5], // Am
+    [5, 7, 9], // Em
+    [3, 5, 7], // C
+    [4, 6, 8], // D
   ],
   melA: [
     [
-      [0, 4, 1.5, 1],
-      [6, 5, 0.8],
-      [8, 4, 1.2],
-      [12, 2, 1.0],
-    ],
-    [
-      [0, 1, 1.5, 1],
-      [6, 2, 0.8],
-      [8, 4, 1.5],
-    ],
-    [
-      [0, 5, 1.4, 1],
-      [4, 4, 0.9],
-      [8, 2, 1.1],
-      [12, 3, 1.0],
-    ],
-    [
       [0, 2, 1.8, 1],
-      [8, 0, 1.8],
+      [8, 4, 1.4],
+      [12, 5, 1.0],
+    ],
+    [
+      [0, 4, 1.8, 1],
+      [8, 2, 1.2],
+      [12, 1, 1.0],
+    ],
+    [
+      [0, 0, 1.6, 1],
+      [6, 2, 1.0],
+      [10, 4, 1.4],
+    ],
+    [
+      [0, 3, 2.0, 1],
+      [8, 2, 1.6],
     ],
   ],
   melB: [
     [
-      [0, 7, 1.4, 1],
-      [6, 6, 0.9],
-      [8, 5, 1.2],
-      [12, 4, 1.0],
-    ],
-    [
-      [0, 4, 1.5, 1],
-      [6, 2, 0.9],
-      [8, 0, 1.4],
-    ],
-    [
-      [0, 1, 1.3, 1],
-      [4, 2, 0.9],
-      [8, 4, 1.2],
+      [0, 5, 1.8, 1],
+      [8, 7, 1.2],
       [12, 5, 1.0],
     ],
     [
-      [0, 4, 2.0, 1],
-      [8, 2, 1.6],
+      [0, 4, 1.8, 1],
+      [8, 2, 1.4],
+    ],
+    [
+      [0, 3, 1.5, 1],
+      [6, 4, 1.0],
+      [10, 5, 1.4],
+    ],
+    [
+      [0, 4, 2.2, 1],
+      [10, 2, 1.4],
     ],
   ],
   bassSteps: [
-    [0, 0, -12, 0.75],
-    [8, 2, -12, 0.55],
-    [12, 0, -12, 0.45],
+    [0, 0, -12, 1.0],
+    [8, 2, -12, 0.7],
   ],
   arpSteps: [
     [0, 0],
@@ -100,12 +94,9 @@ const MENU_THEME = {
     [12, 1],
   ],
   groove: {
-    low: [[0, "bdrum", 0.045]],
-    mid: [[8, "tumba", 0.028]],
-    high: [
-      [4, "shaker", 0.018],
-      [12, "shaker", 0.018],
-    ],
+    low: [[0, "bdrum", 0.036]],
+    mid: [],
+    high: [[8, "shaker", 0.015]],
   },
 };
 
@@ -287,14 +278,14 @@ const DEFEAT_THEME = {
 };
 
 const THEMES = {
-  // 1. Lantern Yard: Rainy twilight courtyard lo-fi groove (D Dorian, 96 BPM / Boss 126 BPM)
+  // 1. Lantern Yard: Twilight courtyard lo-fi groove (D Dorian, 96 BPM / Boss 126 BPM)
   lanternYard: {
     id: "lanternYard",
     tonic: 50,
     scale: [0, 2, 3, 5, 7, 9, 10],
     bpm: [96, 126],
     lead: "kalimba",
-    comp: "ceramic",
+    comp: "marimba",
     answer: "harp",
     bed: [196, 0.16, 0.06],
     chordsA: [

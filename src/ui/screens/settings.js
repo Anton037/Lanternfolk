@@ -7,6 +7,7 @@ export function renderSettings(ui) {
   getById("setAssist").checked = settings.assist;
   getById("setNumbers").checked = settings.numbers;
   ui.renderPerformanceSetting();
+  ui.syncFullscreenButton();
   if (getById("setMuted")) getById("setMuted").checked = !!settings.muted;
   const masterVal = settings.master ?? 1;
   if (getById("setMaster")) {
@@ -16,13 +17,10 @@ export function renderSettings(ui) {
   if (getById("setMasterV")) getById("setMasterV").textContent = Math.round(masterVal * 100) + "%";
   getById("setSfx").value = settings.sfx;
   getById("setMusic").value = settings.music;
-  getById("setAmb").value = settings.ambience;
   ui._setRangeFill?.(getById("setSfx"));
   ui._setRangeFill?.(getById("setMusic"));
-  ui._setRangeFill?.(getById("setAmb"));
   if (getById("setSfxV")) getById("setSfxV").textContent = Math.round(settings.sfx * 100) + "%";
   if (getById("setMusicV")) getById("setMusicV").textContent = Math.round(settings.music * 100) + "%";
-  if (getById("setAmbV")) getById("setAmbV").textContent = Math.round(settings.ambience * 100) + "%";
   const upBtn = getById("updateReadyBtn");
   if (upBtn) upBtn.hidden = !ui.g.pendingUpdate;
   for (let btn of getById("setFrameRate").querySelectorAll("button")) {

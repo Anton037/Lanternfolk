@@ -279,15 +279,6 @@ export const THREAT_WARNING_VOICES = new Set([
   ...Object.values(BEAM_VOICE),
 ]);
 
-export const AMB_PREVIEW = {
-  lanternYard: "galleryChime",
-  snowRidge: "icicles",
-  mossBog: "drip",
-  starHall: "shimmer",
-  emberHill: "rockFall",
-  sunDunes: "glassPing",
-};
-
 /* a small seeded random generator (0..1) for the offline test renders */
 export function makeSeeded(seed) {
   let state = seed >>> 0 || 1;

@@ -1304,7 +1304,7 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
       }
     }
 
-    // Jewel-Teal Fused-Glass Oasis Pools & Carved Sandstone Arches outside the Walls
+    // Carved Sandstone Sundial Cairns & Desert Arches outside the Walls (pure dry sunlit desert)
     for (const [ox, oz] of [
       [-W * 0.42, -(H + 5.6)],
       [W * 0.42, -(H + 5.6)],
@@ -1312,9 +1312,10 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
       [W + 5.8, -H * 0.34],
     ]) {
       if (safeExterior(ox, oz, 2.4, W, H, 0.5)) {
-        place(props, cylinder(2.15, 2.35, 0.14, 10), sandWarm, ox, 0.07, oz);
-        place(props, cylinder(1.85, 1.85, 0.16, 10), glassMat, ox, 0.09, oz);
-        place(props, torus(1.86, 0.05, 5, 16), turquoiseGlow, ox, 0.17, oz, 0, 1, 1, 1, Math.PI / 2);
+        place(props, cylinder(1.85, 2.2, 0.24, 8).toFlatShaded(), sandWarm, ox, 0.12, oz);
+        place(props, cylinder(1.15, 1.45, 0.48, 8).toFlatShaded(), sandLight, ox, 0.46, oz);
+        place(props, cylinder(0.32, 0.52, 1.65, 6).toFlatShaded(), sandWarm, ox, 1.45, oz);
+        place(props, octahedron(0.28), brassMat, ox, 2.45, oz, 0, 0.85, 1.4, 0.85);
       }
     }
     for (const ax of [-W * 0.26, W * 0.28]) {

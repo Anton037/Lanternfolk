@@ -480,17 +480,19 @@ test(
       sfxSlider.dispatchEvent(new Event("input", { bubbles: true }));
       return {
         hasVibration: !!document.getElementById("setVibration") || !!document.getElementById("setVibTest"),
+        hasAmbienceSlider: !!document.getElementById("setAmb") || !!document.getElementById("setAmbV"),
         sfxOut: document.getElementById("setSfxV")?.textContent,
         musicOut: document.getElementById("setMusicV")?.textContent,
-        ambOut: document.getElementById("setAmbV")?.textContent,
+        ambVol: window.__riftTest.game.sound.ambVol,
         updateBtnHidden: document.getElementById("updateReadyBtn")?.hidden,
         audit: window.__riftLayoutAudit(),
       };
     });
     assert.equal(settingsCheck.hasVibration, false, "Vibration setting and test button must be completely removed");
+    assert.equal(settingsCheck.hasAmbienceSlider, false, "Ambient sound slider must be removed from Settings");
     assert.equal(settingsCheck.sfxOut, "55%", "SFX slider must display live percentage readout");
     assert.match(settingsCheck.musicOut || "", /^\d+%$/, "Music slider must display percentage readout");
-    assert.match(settingsCheck.ambOut || "", /^\d+%$/, "Ambience slider must display percentage readout");
+    assert.ok(settingsCheck.ambVol > 0, "Biome ambience must stay automatically audible when sound is active");
     assert.equal(settingsCheck.updateBtnHidden, true, "Update ready button must be hidden until a new SW waits");
     assert.equal(settingsCheck.audit.ok, true, JSON.stringify(settingsCheck.audit.findings));
 
@@ -883,5 +885,35 @@ test("multi-viewport landscape layout and WCAG AA contrast audit", { timeout: 60
       `Layout audit failed at ${width}x${height}: ${JSON.stringify(res.audit.findings)}`,
     );
   }
+  assert.equal(
+    await page.evaluate(() => document.getElementById("fullscreenBtn").hidden),
+    true,
+    "Fullscreen button stays hidden on desktop",
+  );
   assert.deepEqual(errors, []);
 });
+
+test(
+  "fullscreen button appears on Android-style touch browsers and hides when standalone",
+  { timeout: 60000 },
+  async (t) => {
+    const { page, errors } = await openGame(t, "land");
+    const visibleOnTouch = await page.evaluate(() => ({
+      enabled: !!document.fullscreenEnabled,
+      btnHidden: document.getElementById("fullscreenBtn").hidden,
+      rowHidden: document.getElementById("fullscreenRow").hidden,
+    }));
+    assert.equal(visibleOnTouch.enabled, true, "Chromium test runner exposes Fullscreen API");
+    assert.equal(
+      visibleOnTouch.btnHidden,
+      false,
+      "Home fullscreen button should show on fullscreen-capable touch devices",
+    );
+    assert.equal(
+      visibleOnTouch.rowHidden,
+      false,
+      "Settings fullscreen row should show on fullscreen-capable touch devices",
+    );
+    assert.deepEqual(errors, []);
+  },
+);

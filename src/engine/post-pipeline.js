@@ -1,8 +1,8 @@
 export function _createMsaaTarget(engine, w, h, useHalf) {
   const gl = engine.gl;
-  // On high-density mobile/tablet screens (>1.65M px), native 2x pixel density + post edge-smoothing & CAS
-  // stays sharper while saving ~45% tile-memory bandwidth compared to hardware MSAA resolve.
-  if (engine.isMobile && w * h > 1_650_000) return null;
+  // On high-density mobile screens (e.g. 2x Retina phones/tablets), native high pixel density + edge-smoothing
+  // & CAS stays razor-crisp while saving ~45% tile memory & resolve bandwidth for locked 120 FPS.
+  if (engine.isMobile && (engine.dpr >= 1.75 || w * h > 900_000)) return null;
   const maxSamples = gl.getParameter(gl.MAX_SAMPLES) || 0;
   const wantSamples = engine.isMobile ? 2 : engine.dpr >= 1.75 ? 2 : 4;
   const samples = Math.min(wantSamples, maxSamples);
@@ -30,14 +30,17 @@ export function _createMsaaTarget(engine, w, h, useHalf) {
   return { fbo, colorRb, depthRb, width: w, height: h, samples, isHalf: useHalf };
 }
 
-export function _createColorTarget(engine, w, h, withDepth, forceHalf = null) {
+export function _createColorTarget(engine, w, h, withDepth, forceHalf = null, preferPackedHdr = true) {
   const gl = engine.gl;
   const useHalf = forceHalf !== null ? forceHalf : !!engine.hdrExt;
-  const internalFmt = useHalf ? gl.RGBA16F : gl.RGBA8;
-  const type = useHalf ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+  // On mobile TBDR GPUs without MSAA resolve, packed 32-bit R11F_G11F_B10F cuts HDR bandwidth in half vs 64-bit RGBA16F.
+  const usePacked = useHalf && engine.isMobile && preferPackedHdr && !!engine.floatHdrExt && !!gl.R11F_G11F_B10F;
+  const internalFmt = usePacked ? gl.R11F_G11F_B10F : useHalf ? gl.RGBA16F : gl.RGBA8;
+  const fmt = usePacked ? gl.RGB : gl.RGBA;
+  const type = usePacked ? gl.UNSIGNED_INT_10F_11F_11F_REV : useHalf ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, gl.RGBA, type, null);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, fmt, type, null);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -56,9 +59,10 @@ export function _createColorTarget(engine, w, h, withDepth, forceHalf = null) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   if (!ok) {
     engine._deleteTarget({ fbo, tex, depthRb });
+    if (usePacked) return engine._createColorTarget(w, h, withDepth, true, false);
     if (useHalf) {
       engine.hdrExt = null;
-      return engine._createColorTarget(w, h, withDepth, false);
+      return engine._createColorTarget(w, h, withDepth, false, false);
     }
     return null;
   }
@@ -90,7 +94,7 @@ export function _initPostTargets(engine) {
   engine.rtHeight = rh;
   let msaa = engine.hdrExt ? engine._createMsaaTarget(rw, rh, true) : null;
   if (!msaa) msaa = engine._createMsaaTarget(rw, rh, false);
-  let hdr = engine._createColorTarget(rw, rh, !msaa, msaa ? msaa.isHalf : !!engine.hdrExt);
+  let hdr = engine._createColorTarget(rw, rh, !msaa, msaa ? msaa.isHalf : !!engine.hdrExt, !msaa);
   if (!hdr) {
     engine._deleteTarget(msaa);
     return;
@@ -100,7 +104,7 @@ export function _initPostTargets(engine) {
     msaa = engine._createMsaaTarget(rw, rh, hdr.isHalf);
     if (!msaa) {
       engine._deleteTarget(hdr);
-      hdr = engine._createColorTarget(rw, rh, true, hdr.isHalf);
+      hdr = engine._createColorTarget(rw, rh, true, hdr.isHalf, true);
     }
   }
   engine.msaaTarget = msaa;

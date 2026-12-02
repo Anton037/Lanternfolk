@@ -201,7 +201,7 @@ const healthBarTypes = {
     resize() {
       let w = this.c.clientWidth || window.innerWidth,
         h = this.c.clientHeight || window.innerHeight,
-        cap = touchInput && w * h > 550_000 ? 1.75 : this.dprCap || 2.5,
+        cap = touchInput ? 1.5 : Math.min(this.dprCap || 2, 2),
         dpr = Math.min(window.devicePixelRatio || 1, cap);
       if (!(w === this.w && h === this.h && dpr === this.dpr)) {
         this.w = w;

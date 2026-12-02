@@ -267,7 +267,8 @@ const WebGL2Engine = class {
     if (!gl) throw new Error("WebGL2 context unavailable");
     this.gl = gl;
 
-    this.hdrExt = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
+    this.floatHdrExt = gl.getExtension("EXT_color_buffer_float");
+    this.hdrExt = this.floatHdrExt || gl.getExtension("EXT_color_buffer_half_float");
     this.linearExt = gl.getExtension("OES_texture_half_float_linear");
 
     this.programs = new Map();
@@ -502,6 +503,7 @@ const WebGL2Engine = class {
   }
 
   _initShadowTarget(requestedSize) {
+    this._shadowValid = false;
     return _initShadowTarget(this, requestedSize);
   }
 
@@ -509,8 +511,8 @@ const WebGL2Engine = class {
     return _createMsaaTarget(this, w, h, useHalf);
   }
 
-  _createColorTarget(w, h, withDepth, forceHalf = null) {
-    return _createColorTarget(this, w, h, withDepth, forceHalf);
+  _createColorTarget(w, h, withDepth, forceHalf = null, preferPackedHdr = true) {
+    return _createColorTarget(this, w, h, withDepth, forceHalf, preferPackedHdr);
   }
 
   _deleteTarget(t) {
@@ -1051,9 +1053,21 @@ const WebGL2Engine = class {
     camera.updateMatrixWorld();
 
     const doShadows = !!(this.shadowMap.enabled && this.shadowTarget);
-    if (doShadows) {
+    const renderShadows =
+      doShadows &&
+      !(
+        this.isMobile &&
+        this._shadowValid &&
+        this._shadowScene === scene &&
+        this._targetFrameMs > 0 &&
+        this._targetFrameMs < 11 &&
+        (stats.frame & 1) === 0
+      );
+    if (renderShadows) {
       this._computeLightSpace(scene, camera);
       _extractFrustumPlanes(this._lightSpace, this._shadowPlanes);
+      this._shadowValid = true;
+      this._shadowScene = scene;
     }
     _extractFrustumPlanes(camera.viewProjMatrix, this._camPlanes);
 
@@ -1066,7 +1080,7 @@ const WebGL2Engine = class {
     this._shadowsDebris.length = 0;
     this._opaque.length = 0;
     this._trans.length = 0;
-    this._collect(scene, doShadows);
+    this._collect(scene, renderShadows);
 
     this._opaque.sort(_sortOpaque);
     this._trans.sort(_sortTrans);
@@ -1081,8 +1095,8 @@ const WebGL2Engine = class {
     // 1. GPU Arena Wake Field Pass (256x256 ping-pong decay + instanced footprint/dash/blast stamps)
     const wakeTex = this._updateWakeField(scene);
 
-    // 2. Directional Shadow Pass (texel-snapped ortho cascade, frustum-culled static + GPU-animated actors/debris)
-    if (doShadows) {
+    // 2. Directional Shadow Pass (texel-snapped ortho cascade, 60 Hz cadence on 120 Hz mobile)
+    if (renderShadows) {
       const sz = this.shadowTarget.size;
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowTarget.fbo);
       gl.viewport(0, 0, sz, sz);
