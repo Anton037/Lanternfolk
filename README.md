@@ -60,7 +60,7 @@ Generated verification output belongs in the ignored `verification-output/` dire
 | `src/render/` | Diorama biomes and landmarks, articulated Lantern Keeper, 31 GPU-animated enemies, 6 multi-phase bosses and 2D HUD overlay |
 | `src/audio/` | Six per-biome musical arrangements, scale-tuned reward chimes, 6-biome tactile surface foley, acoustic material voices and spatial landmark soundscapes |
 | `src/ui/` | Storybook HUD, Home & Journal/Guide menus, illuminated craft cards, mobile touch and desktop keyboard/mouse |
-| `public/` | Fonts, painterly texture atlases, sound bank, app icons and asset notices |
+| `public/` | Fonts, painterly texture atlases, CC0 audio banks, app icons and asset notices |
 | `tests/` | Simulation, geometry, shader, browser and worker tests |
 | `tools/`, `scripts/` | Build support, verification and asset generation |
 
@@ -77,5 +77,5 @@ A crash report records the release, device and relevant errors; include it when 
 
 ## Asset credits
 
-[Third-party notices](public/THIRD-PARTY-NOTICES.txt) contain the bundled code and font licenses.
-[Audio sources](public/audio/SOURCES.md) document the synthesized sounds, four CC0 impact recordings, and how to rebuild the bank.
+[Third-party notices](public/THIRD-PARTY-NOTICES.txt) contain the bundled font, CC0 audio, and CC0 texture notices.
+[Audio sources](public/audio/SOURCES.md) document the three CC0 acoustic audio banks (foley, multi-sampled instruments & groove percussion, and biome ambiences) and how to rebuild them.

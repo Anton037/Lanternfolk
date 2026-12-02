@@ -43,11 +43,21 @@ export const INSTRUMENT_CLIPS = {
     { start: 31.409955, duration: 1.399977, rootHz: 523.25 },
     { start: 32.889932, duration: 1.3, rootHz: 1046.5 },
   ],
+  bass: [
+    { start: 34.269932, duration: 0.95, rootHz: 65.41 },
+    { start: 35.299932, duration: 0.95, rootHz: 73.42 },
+    { start: 36.329932, duration: 0.85, rootHz: 138.59 },
+  ],
 };
 
 export const PERCUSSION_CLIPS = {
-  kick: { start: 34.269932, duration: 0.5 },
-  conga: { start: 34.849932, duration: 0.3 },
-  claves: { start: 35.229932, duration: 0.2 },
-  tamb: { start: 35.509932, duration: 0.28 },
+  kick: { start: 37.259932, duration: 0.5 },
+  bdrum: { start: 37.839932, duration: 0.42 },
+  tumba: { start: 38.339932, duration: 0.34 },
+  conga: { start: 38.759932, duration: 0.3 },
+  rim: { start: 39.139932, duration: 0.22 },
+  shaker: { start: 39.439932, duration: 0.18 },
+  claves: { start: 39.699932, duration: 0.2 },
+  tamb: { start: 39.979932, duration: 0.28 },
+  anvil: { start: 40.339932, duration: 0.45 },
 };

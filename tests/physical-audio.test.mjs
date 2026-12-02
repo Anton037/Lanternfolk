@@ -285,7 +285,7 @@ test("a user gesture can resume audio after a background resume request stalls",
   assert.equal(sound.resumePending, null);
 });
 
-test("multi-sampled acoustic instrument bank covers all eight instruments and chamber percussion", async () => {
+test("multi-sampled acoustic instrument bank covers all nine instruments and groove percussion", async () => {
   const { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } = await import("../src/audio/instrument-bank.js");
   const { pickInstrumentSample, getPercussionClip } = await import("../src/audio/instrument-sampler.js");
   const { tone, noise } = await import("../src/audio/voice-pool.js");
@@ -293,22 +293,25 @@ test("multi-sampled acoustic instrument bank covers all eight instruments and ch
   const mp3 = fs.readFileSync(new URL("../public/audio/instruments.mp3", import.meta.url));
   assert.ok(mp3.length > 200_000, "instruments.mp3 must contain the encoded multi-sample bank");
 
-  const expectedInstruments = ["harp", "marimba", "celesta", "kalimba", "ceramic", "brass", "bow", "reed"];
+  const expectedInstruments = ["harp", "marimba", "celesta", "kalimba", "ceramic", "brass", "bow", "reed", "bass"];
   assert.deepEqual(Object.keys(INSTRUMENT_CLIPS).sort(), expectedInstruments.sort());
   for (const name of expectedInstruments) {
     const zones = INSTRUMENT_CLIPS[name];
     assert.ok(zones.length >= 3, `${name}: expected at least 3 pitch zones`);
     for (const z of zones) {
-      assert.ok(z.start >= 0 && z.duration > 0.3 && z.rootHz >= 80 && z.rootHz <= 2000, `${name}: invalid clip`);
+      assert.ok(z.start >= 0 && z.duration > 0.3 && z.rootHz >= 55 && z.rootHz <= 2000, `${name}: invalid clip`);
     }
   }
-  for (const perc of ["kick", "conga", "claves", "tamb"]) {
+  const expectedPerc = ["kick", "bdrum", "tumba", "conga", "rim", "shaker", "claves", "tamb", "anvil"];
+  assert.deepEqual(Object.keys(PERCUSSION_CLIPS).sort(), expectedPerc.sort());
+  for (const perc of expectedPerc) {
     const clip = getPercussionClip(perc);
-    assert.ok(clip && clip.start >= 0 && clip.duration > 0.1, `missing percussion clip ${perc}`);
+    assert.ok(clip && clip.start >= 0 && clip.duration > 0.08, `missing percussion clip ${perc}`);
   }
   assert.equal(pickInstrumentSample("harp", 140).rootHz, 130.81);
   assert.equal(pickInstrumentSample("harp", 310).rootHz, 293.66);
   assert.equal(pickInstrumentSample("harp", 540).rootHz, 523.25);
+  assert.equal(pickInstrumentSample("bass", 66).rootHz, 65.41);
   assert.equal(pickInstrumentSample("sine", 440), null);
 
   // Verify tone() and noise() route through AudioBufferSourceNode when engine.instruments.buffer is present

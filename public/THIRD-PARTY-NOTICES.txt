@@ -19,8 +19,8 @@ License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 ===============================================================================
 Selected chamber orchestra and percussion recordings from Versilian Studios
 Chamber Orchestra 2: Community Edition (VSCO-2-CE), recorded by Sam Gossner &
-Simon Dalzell, edited and included in audio/instruments.mp3 and
-audio/physical-bank.wav.
+Simon Dalzell, edited and included in audio/instruments.mp3,
+audio/ambience.mp3, and audio/physical-bank.wav.
 Source: https://github.com/sgossner/VSCO-2-CE
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 

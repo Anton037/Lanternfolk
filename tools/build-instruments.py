@@ -55,14 +55,23 @@ INSTRUMENTS = [
     ("reed", "DCClar_susLong_D3_v2_rr1_sum.wav", 293.66, 1.45, 0.22, "highpass=f=90,lowpass=f=5200"),
     ("reed", "LDFlute_susvib_C4_v1_1.wav", 523.25, 1.40, 0.21, "highpass=f=140,lowpass=f=6400"),
     ("reed", "LDFlute_susvib_C5_v1_1.wav", 1046.50, 1.30, 0.20, "highpass=f=220,lowpass=f=7200"),
+    # Upright Acoustic Contrabass Pizzicato (warm groovy basslines)
+    ("bass", "BKCtbss_Pizz_C1_v3_rr1.wav", 65.41, 0.95, 0.27, "highpass=f=36,lowpass=f=1800"),
+    ("bass", "BKCtbss_Pizz_D1_v1_rr1.wav", 73.42, 0.95, 0.27, "highpass=f=40,lowpass=f=1900"),
+    ("bass", "BKCtbss_Pizz_C#2_v1_rr1.wav", 138.59, 0.85, 0.25, "highpass=f=55,lowpass=f=2200"),
 ]
 
-# Acoustic chamber percussion hits for score.js grooves
+# Acoustic chamber & groove percussion hits for score.js
 PERCUSSION = [
     ("kick", "Timpani1_Hit_v3_rr1_Sum.wav", 0.50, 0.28, "highpass=f=36,lowpass=f=1800"),
+    ("bdrum", "BDrumNewhit_v3_rr1_Sum.wav", 0.42, 0.28, "highpass=f=34,lowpass=f=1400"),
+    ("tumba", "Tumba-HitN_v2_rr1_Sum.wav", 0.34, 0.26, "highpass=f=55,lowpass=f=3400"),
     ("conga", "Conga-HitN_v2_rr1_Sum.wav", 0.30, 0.26, "highpass=f=65,lowpass=f=4800"),
+    ("rim", "Snare2-taps_v2_rr1_Sum.wav", 0.22, 0.22, "highpass=f=180,lowpass=f=6800"),
+    ("shaker", "Tamb1-Shake_v1_rr1_Sum.wav", 0.18, 0.18, "highpass=f=900,lowpass=f=8200"),
     ("claves", "Claves1_Hit_v2_rr1_Sum.wav", 0.20, 0.22, "highpass=f=220,lowpass=f=7500"),
     ("tamb", "Tamb1-Hit_v2_rr1_Sum.wav", 0.28, 0.20, "highpass=f=450,lowpass=f=9500"),
+    ("anvil", "Anvil_Hit1_v2_Sum.wav", 0.45, 0.20, "highpass=f=320,lowpass=f=6400"),
 ]
 
 

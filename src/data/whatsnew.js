@@ -4,6 +4,15 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.6.0",
+    title: "Crisp architectural UI and groove-driven acoustic biome music",
+    items: [
+      "Redesigned the HUD, ability tiles, cards, and menus with squared-with-soft-corners framing and a lighter top bar so the arena stays front and center.",
+      "Rewrote all seven musical themes (Title and all six biomes, fight and Guardian boss) in cohesive single-key progressions with authored 4-bar melodies and steady rhythmic grooves.",
+      "Added CC0 VSCO-2-CE Contrabass Pizzicato and five acoustic groove percussion instruments (bass drum, tumba, woodblock rim, shaker, and forge anvil) to the offline instrument bank.",
+    ],
+  },
+  {
     version: "5.5.3",
     title: "Tighter 42-wave pacing, new Master Crafts, and acoustic & relief polish",
     items: [
@@ -40,16 +49,6 @@ export const WHATS_NEW = [
       "Added six new area-native enemies: Lantern Moth, Frost Skater, Cinder Slinger, Sand Scarab, Sun Lancer, and Astral Orb.",
       "Removed wave events so every fight stays focused on each biome's own terrain, hazards, and foes.",
       "Biome hazards stay strictly in their home region, and the Endless Sand Winds mutator is now Swift Volleys.",
-    ],
-  },
-  {
-    version: "5.4.9",
-    title: "Portal and combat fixes",
-    items: [
-      "Portals now boost the Ember Launcher's explosion as well as the shell impact.",
-      "When a portal turns a Ring Blade, the return can hit enemies the blade already struck on its way out.",
-      "Crowded shard drops combine at full value and leave room for spawn warnings.",
-      "Damage and Guardian defeats stop when the Keeper's hull fails.",
     ],
   },
 ];

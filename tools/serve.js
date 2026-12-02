@@ -16,6 +16,7 @@ const TYPES = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
   ".woff2": "font/woff2",
   ".css": "text/css; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",

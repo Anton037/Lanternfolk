@@ -13,7 +13,7 @@ The routine gate runs focused Node contracts and sequential browser checks.
 | `node tools/verify.js equipment <tag>` | Seven weapons, all 31 enemies, smoke/rockets and FPS controls | 240 s |
 | `npm run verify:combat` | Every current boss pattern/Overdrive, seven weapons and biome beam skins | 300 s |
 | `npm run verify:abilities` | Power phases across all biomes, shield, portals and nine Snow Ridge views on tablet/phone | 300 s per layout |
-| `npm run verify:audio` | Optional synthesized sound, mix and voice checks | 420 s |
+| `npm run verify:audio` | Optional acoustic sound, mix and voice checks | 420 s |
 | `npm run verify:audio-budget` | Optional audio scheduler/real-node parity | 180 s |
 | `npm run probe:audio` | Audio fault recovery | 120 s |
 | `npm run probe:mix` / `probe:music` | Optional sound measurements | 300 / 420 s |
@@ -133,10 +133,10 @@ shader validity and zero Three.js dependencies.
 The worker fixture observes registration and controller state synchronously; asynchronous identity replies do not
 serialize lifecycle notifications. Failed activation includes the worker states in its error for diagnosis.
 
-`tests/physical-audio.test.mjs` checks source-bank regions, finite faded physical bodies and the 48-entry cache bound; weather and wildlife must remain independent of the material recordings.
-The full audio health suite requires the synthesized bank to decode, then checks samples, tails, mixing, continuous
-fire and voice protection. Its cache includes the binary bank, so changing the bank invalidates previous results.
-Rebuild the combined bank with `python tools/build-audio-bank.py` (Python 3), which also writes the formatted clip offsets to `src/audio/source-bank.js`.
+`tests/physical-audio.test.mjs` checks source-bank regions, finite faded physical bodies, the 128-entry cache bound, multi-sampled instruments (`instruments.mp3`), and biome ambiences (`ambience.mp3`); weather and wildlife must remain independent of the material recordings.
+The full audio health suite requires the CC0 acoustic audio banks to decode, then checks samples, tails, mixing, continuous
+fire and voice protection. Its cache includes the binary banks, so changing any bank invalidates previous results.
+Rebuild the banks with `python3 tools/build-audio-bank.py`, `python3 tools/build-instruments.py`, and `python3 tools/build-ambience.py` (Python 3), which also update `src/audio/source-bank.js`, `src/audio/instrument-bank.js`, and `src/audio/ambience-bank.js`.
 
 Player geometry checks cover 1,344 combinations of weapon, body facing, aim and walking/banking/dash pose.
 The weapon bearing must stay connected and the muzzle must follow the independent aim. Material checks cover

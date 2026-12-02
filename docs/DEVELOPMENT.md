@@ -32,13 +32,15 @@ respect the existing simulation footprints.
 
 The foley bank (`public/audio/physical-bank.wav`) combines 29 trimmed CC0 recordings from `tools/audio-sources/`
 (Kenney Impact/RPG Audio and VSCO-2-CE Percussion), rebuilt with `python3 tools/build-audio-bank.py`. The multi-sampled
-acoustic orchestra & chamber percussion bank (`public/audio/instruments.mp3`) packs 30 pitch-verified CC0 recordings
-from VSCO-2-CE, rebuilt with `python3 tools/build-instruments.py`. The six-biome seamless ambient soundscape bank
-(`public/audio/ambience.mp3`) packs six equal-power crossfaded CC0 field recordings from OpenGameArt.org, rebuilt with
-`python3 tools/build-ambience.py` and played via `src/audio/ambience-sampler.js` and `src/audio/beds.js`.
-`src/audio/score.js` defines the cozy title theme and six distinct per-biome fight/boss musical arrangements played
-via `src/audio/instrument-sampler.js`, while `src/audio/physical-voices.js` and `src/audio/sound.js` drive 6-biome
-tactile surface foley, enemy/construct material voices, acoustic chamber reverb, and scale-keyed UI/reward chimes,
+acoustic orchestra & groove percussion bank (`public/audio/instruments.mp3`) packs 38 pitch-verified CC0 recordings
+from VSCO-2-CE (29 melodic zones across 9 instruments including Contrabass Pizzicato plus 9 acoustic percussion hits),
+rebuilt with `python3 tools/build-instruments.py`. The six-biome ambient soundscape bank (`public/audio/ambience.mp3`)
+packs six equal-power crossfaded CC0 field recordings and seven spatial nature accents from OpenGameArt.org plus a
+VSCO-2-CE studio Cello+Viola string pad, rebuilt with `python3 tools/build-ambience.py` and played via
+`src/audio/ambience-sampler.js`, `src/audio/beds.js`, and `src/audio/physical-voices.js`.
+`src/audio/score.js` defines the cozy title theme and six distinct diatonic groove-driven biome fight/boss arrangements
+played via `src/audio/instrument-sampler.js`, while `src/audio/physical-voices.js` and `src/audio/sound.js` drive
+6-biome tactile surface foley, enemy/construct material voices, acoustic chamber reverb, and scale-keyed UI/reward chimes,
 and `src/audio/place.js` drives spatial landmark and hazard soundscapes. Asset credits and third-party notices ship
 under `public/`.
 
