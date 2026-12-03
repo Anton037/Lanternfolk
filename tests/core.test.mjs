@@ -972,3 +972,25 @@ test("Healing Stone wards wounded allies before healthy neighbors and heals them
   assert.equal(fullNear.hp, fullNear.maxHp);
   assert.equal(fullFar.wardedT, undefined);
 });
+
+test("a dash that ends on ice keeps its distance but does not coast out of control", () => {
+  const slide = (ice) => {
+    const w = new World({ seed: 707, weapon: "lanternGun", threat: 0, ws: {} });
+    w.hold = true;
+    w.plan = [];
+    w.arena.obs = [];
+    w.arena.onIce = () => ice;
+    w.player.x = -12;
+    w.player.y = 0;
+    w.step(1 / 60, { mx: 1, my: 0, dash: true });
+    while (w.player.dashT > 0) w.step(1 / 60, {});
+    const dashEnd = w.player.x;
+    for (let i = 0; i < 240; i++) w.step(1 / 60, {});
+    return { dash: dashEnd + 12, coast: w.player.x - dashEnd };
+  };
+  const floor = slide(false),
+    ice = slide(true);
+  assert.ok(Math.abs(ice.dash - floor.dash) < 1e-6, "ice must not shorten the dash itself");
+  assert.ok(ice.coast > floor.coast, `ice should still slide further than floor (${ice.coast} vs ${floor.coast})`);
+  assert.ok(ice.coast < 5, `ice coast after a dash should stay controllable, got ${ice.coast.toFixed(2)} m`);
+});
