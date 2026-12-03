@@ -7,7 +7,7 @@ import { dampFactor, clamp, smoothstep } from "../core/util.js";
 // A Guardian fight keeps the Keeper nearer the centre: the boss bar sits over the top of the screen on desktop and the
 // boss (often north of the Keeper) is the threat to watch.
 const VIEW_SOUTH = 2.2;
-const VIEW_SOUTH_TOUCH = 3.5;
+const VIEW_SOUTH_TOUCH = 2.6;
 const VIEW_SOUTH_BOSS = 0.45;
 const touchView = () => typeof document !== "undefined" && document.documentElement.classList.contains("device-touch");
 
