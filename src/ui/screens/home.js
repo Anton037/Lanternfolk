@@ -39,7 +39,8 @@ export function renderHome(ui) {
           ? "BOSS REWARD"
           : "CRAFT CHOICE"
         : `WAVE ${run.wave}`;
-    btn.innerHTML = `${iconSvg("play")}CONTINUE \xB7 ${stage} \xB7 ${escapeHtml(weaponDefs[run.weapon].name)}`;
+    // two short lines (the verb, then where the run stands) instead of one long label that wraps unevenly
+    btn.innerHTML = `<span class="cont-main">${iconSvg("play")}CONTINUE</span><small class="cont-sub">${stage} \xB7 ${escapeHtml(weaponDefs[run.weapon].name)}</small>`;
     getById("playBtn").classList.remove("primary");
   } else {
     btn.hidden = true;
@@ -49,6 +50,9 @@ export function renderHome(ui) {
   checkpoint.hidden = !run || !!(run.offer || run.anvil);
   ui.updatePlayState();
   getById("recBadge").hidden = !ui.g.claimable().length;
+  // A brand-new player has nothing to catch up on: the notes of the version they start with count as read
+  // (kept by the next save), so the dot only appears after an update.
+  if (!save.stats.runs && !save.history?.length) save.seen["news_" + GAME_VERSION] = true;
   getById("newsBadge").hidden = !!save.seen["news_" + GAME_VERSION];
   let stats = save.stats;
   getById("bestLine").hidden = !stats.runs;

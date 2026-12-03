@@ -111,6 +111,22 @@
   gap: 3px;
   line-height: 1.1;
 }
+#home #continueBtn {
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.1;
+  padding-block: 4px;
+}
+#continueBtn .cont-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#continueBtn .cont-sub {
+  font: 700 11px/1.15 var(--display);
+  letter-spacing: 0.06em;
+  text-align: center;
+}
 #playLoadout {
   font: 600 11px/1.15 var(--display);
   letter-spacing: 0;
