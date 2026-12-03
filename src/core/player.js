@@ -325,6 +325,19 @@ export function assistAim(world, angle) {
       }
     }
   }
+  // A live bomb the player can shoot (Mine Cart pots, Ember King crucibles) closer to the aim line than the
+  // assisted enemy is the intended target: keep the manual aim so the shot can set it off.
+  if (bestAim != null) {
+    for (const hazard of world.hazards) {
+      if (!hazard.shootable || hazard.t >= hazard.delay) continue;
+      const dx = hazard.x - player.x,
+        dy = hazard.y - player.y,
+        dist = Math.hypot(dx, dy);
+      if (dist > range || dist < 0.01) continue;
+      const err = Math.abs(angleDiff(angle, Math.atan2(dy, dx)));
+      if (err < bestErr && err < Math.atan2(hazard.hitR || 0.7, dist) + 0.06) return null;
+    }
+  }
   return bestAim;
 }
 

@@ -973,6 +973,21 @@ test("Healing Stone wards wounded allies before healthy neighbors and heals them
   assert.equal(fullFar.wardedT, undefined);
 });
 
+test("aim assist does not pull a shot aimed at a shootable bomb onto a nearby enemy", () => {
+  const w = new World({ seed: 708, weapon: "lanternGun", threat: 0, ws: {} });
+  w.hold = true;
+  w.plan = [];
+  w.arena.obs = [];
+  w.player.x = w.player.y = 0;
+  const foe = w.spawnEnemy("coilWalker", 6 * Math.cos(0.14), 6 * Math.sin(0.14), { noVariant: true });
+  foe.spawnT = 0;
+  assert.ok(w.assistAim(0) != null, "the enemy is inside the assist cone");
+  w.hazard({ x: 4.5, y: 0, r: 1.45, delay: 7, dmg: 10, kind: "mine", shootable: true, hitR: 0.72 });
+  assert.equal(w.assistAim(0), null, "aiming straight at a live bomb must keep the manual aim");
+  w.hazards[0].t = 7;
+  assert.ok(w.assistAim(0) != null, "a bomb that already went off no longer blocks the assist");
+});
+
 test("a dash that ends on ice keeps its distance but does not coast out of control", () => {
   const slide = (ice) => {
     const w = new World({ seed: 707, weapon: "lanternGun", threat: 0, ws: {} });
