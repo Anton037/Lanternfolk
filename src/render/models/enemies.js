@@ -372,21 +372,23 @@ function buildEnemyParts(type, accent) {
       );
       break;
     case "ironGolem":
-      // Porcelain siege ram topped by a brass-clad wedge.
+      // Forged dark-iron siege ram with hammered-bronze plates and a glowing furnace slit.
       body.push(
         part(G_DOME, IRON, { x: 0.04, y: 0.0, z: -0.42, sx: 0.56, sy: 0.42, sz: 0.44, anim: [2, 0.48, 0.04, 0.0] }),
         part(G_DOME, IRON, { x: 0.04, y: 0.0, z: 0.42, sx: 0.56, sy: 0.42, sz: 0.44, anim: [2, 0.48, 0.04, Math.PI] }),
-        part(G_POT, IVORY, { x: 0.04, y: 0.36, sx: 1.24, sy: 1.02, sz: 1.44 }),
+        part(G_POT, 0x45403d, { x: 0.04, y: 0.36, sx: 1.24, sy: 1.02, sz: 1.44 }),
         part(G_TOR_SM, BRASS, { x: 0.04, y: 0.78, rx: Math.PI / 2, sx: 1.28, sy: 1.38, sz: 1.28 }),
         part(G_DOME, BRONZE, { x: 0.12, y: 1.08, z: -0.76, rx: 0.32, sx: 0.82, sy: 0.5, sz: 0.56 }),
         part(G_DOME, BRONZE, { x: 0.12, y: 1.08, z: 0.76, rx: -0.32, sx: 0.82, sy: 0.5, sz: 0.56 }),
         part(G_BEV, IRON, { x: 0.48, y: 0.64, z: -0.78, sx: 0.54, sy: 0.5, sz: 0.4, anim: [2, 1.08, 0.12, Math.PI] }),
         part(G_BEV, IRON, { x: 0.48, y: 0.64, z: 0.78, sx: 0.54, sy: 0.5, sz: 0.4, anim: [2, 1.08, 0.12, 0.0] }),
-        part(G_BEV, accent, { x: 0.33, y: 1.4, rz: -0.25, sx: 1.12, sy: 0.38, sz: 0.85 }),
-        part(G_BEV, BRASS, { x: 0.56, y: 1.52, rz: -0.25, sx: 1.06, sy: 0.16, sz: 0.91 }),
+        part(G_BEV, 0x534a45, { x: 0.33, y: 1.4, rz: -0.25, sx: 1.12, sy: 0.38, sz: 0.85 }),
+        part(G_BEV, BRONZE, { x: 0.56, y: 1.52, rz: -0.25, sx: 1.06, sy: 0.16, sz: 0.91 }),
         part(G_OCT, BRONZE, { x: -0.32, y: 1.53, sx: 0.61, sy: 0.51, sz: 0.69 }),
+        // Accent-coloured rivet band keeps the enemy's identity colour without painting the whole hull.
+        part(G_TOR_SM, accent, { x: 0.04, y: 0.42, rx: Math.PI / 2, sx: 1.3, sy: 1.5, sz: 0.7 }),
       );
-      glow.push(part(G_OCT, 0xffffff, { x: 0.68, y: 0.92, sx: 0.26, sy: 0.32, sz: 0.34 }));
+      glow.push(part(G_BEV, 0xffffff, { x: 0.7, y: 0.9, sx: 0.06, sy: 0.12, sz: 0.62 }));
       break;
     case "shieldGuard":
       // Wide crescent-tower-shield paladin golem with marching greaves & riveted 3-panel porcelain-and-brass tower shield
