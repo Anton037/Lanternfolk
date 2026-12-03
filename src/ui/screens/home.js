@@ -33,13 +33,14 @@ export function renderHome(ui) {
   if (run) {
     btn.hidden = false;
     const stage = run.anvil
-      ? "ROADSIDE FORGE"
+      ? "Roadside Forge"
       : run.offer
         ? run.offerBoss
-          ? "BOSS REWARD"
-          : "CRAFT CHOICE"
-        : `WAVE ${run.wave}`;
-    btn.innerHTML = `${iconSvg("play")}CONTINUE \xB7 ${stage} \xB7 ${escapeHtml(weaponDefs[run.weapon].name)}`;
+          ? "Boss reward"
+          : "Craft choice"
+        : `Wave ${run.wave}`;
+    // two clean lines (a single "CONTINUE · CRAFT CHOICE · BRASS SHOTGUN" broke into 3-5 lines on phones)
+    btn.innerHTML = `${iconSvg("play")}<span class="cont-txt"><span class="cont-main">CONTINUE</span><span class="cont-sub">${escapeHtml(stage)} \xB7 ${escapeHtml(weaponDefs[run.weapon].name)}</span></span>`;
     getById("playBtn").classList.remove("primary");
   } else {
     btn.hidden = true;
@@ -49,6 +50,8 @@ export function renderHome(ui) {
   checkpoint.hidden = !run || !!(run.offer || run.anvil);
   ui.updatePlayState();
   getById("recBadge").hidden = !ui.g.claimable().length;
+  // a brand-new player has no earlier version to compare with, so this release's notes are not news to them
+  if (!save.stats.runs) save.seen["news_" + GAME_VERSION] = true;
   getById("newsBadge").hidden = !!save.seen["news_" + GAME_VERSION];
   let stats = save.stats;
   getById("bestLine").hidden = !stats.runs;

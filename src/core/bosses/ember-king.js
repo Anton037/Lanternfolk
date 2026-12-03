@@ -1,5 +1,5 @@
 import { turnToward, clamp, dampVelocity, TAU } from "../util.js";
-import { bossVolley, endBossAttack, shootRing, moveBoss } from "./shared.js";
+import { bossVolley, endBossAttack, shootRing, moveBoss, MIN_TELEGRAPH } from "./shared.js";
 import { BOSS_CHARGES } from "../../data/boss-charges.js";
 
 export function updateEmberKing(game, boss, dt, aim, dist, shotDmg, rage) {
@@ -39,7 +39,7 @@ export function updateEmberKing(game, boss, dt, aim, dist, shotDmg, rage) {
             x: tx,
             y: ty,
             r: 1.75,
-            delay: 0.35 + step * 0.12,
+            delay: Math.max(MIN_TELEGRAPH, 0.35 + step * 0.12),
             dmg: boss.dmg * 0.78,
             kind: "stomp",
             src: "emberKing",

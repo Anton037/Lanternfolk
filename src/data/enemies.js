@@ -687,7 +687,10 @@ const bossByBiome = {
   sunDunes: "sandDragon",
 };
 
-const BOSS_SLOT_HP = [1800, 3200, 4800, 6600, 8600, 11500];
+// Boss hull by its place in the expedition (wave 7, 14 ... 42). Raised in 5.7.2: a headless kill-time check with
+// perfect aim found typical builds felling bosses in 6-16 s and strong combos in 3-9 s, far under the 60-85 s
+// medal pars; the late slots grow the most because craft combos compound faster than the old curve.
+const BOSS_SLOT_HP = [4000, 8000, 13000, 22000, 32000, 45000];
 const bossOrder = ["stormWarden", "mossQueen", "iceCrystal", "emberKing", "sandDragon", "starHeart"];
 
 export {

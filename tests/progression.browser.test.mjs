@@ -90,7 +90,7 @@ test("entering Endless writes the exact reward checkpoint before the next frame"
   assert.ok(saved.run.offer.length > 0);
   assert.equal(saved.shards, 50);
   await page.reload();
-  assert.match(await page.locator("#continueBtn").textContent(), /BOSS REWARD/);
+  assert.match(await page.locator("#continueBtn").textContent(), /BOSS REWARD/i);
   await press("#continueBtn");
   await page.locator("#choose").waitFor();
   assert.equal(await page.locator("#chooseEyebrow").textContent(), "Star Heart Defeated");
@@ -441,7 +441,9 @@ test(
 );
 
 test("first-run desktop onboarding keeps keyboard and mouse prompts when a touch arrives", { timeout }, async (t) => {
-  const { page, press, errors } = await openGame(t, "desktop", { fresh: true });
+  // A live run left behind on the shared browser wedges Chromium's GPU process in newer headless shells (1254+):
+  // the next test's page then never finishes loading. This flow gets a browser of its own that closes with it.
+  const { page, press, errors } = await openGame(t, "desktop", { fresh: true, isolatedBrowser: true });
   await press('[data-go="settings"]');
   await page.locator("#setAuto").uncheck();
   await press("#settings [data-back]");
@@ -609,7 +611,7 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
   await page.locator("#anvil").waitFor({ state: "visible" });
   assert.equal(await page.locator("#resumeCount").isVisible(), false);
   await page.reload();
-  assert.match(await page.locator("#continueBtn").textContent(), /ROADSIDE FORGE/);
+  assert.match(await page.locator("#continueBtn").textContent(), /ROADSIDE FORGE/i);
   assert.equal(await page.locator("#continueNote").isVisible(), false);
   await press("#continueBtn");
   await page.locator("#anvil").waitFor({ state: "visible" });

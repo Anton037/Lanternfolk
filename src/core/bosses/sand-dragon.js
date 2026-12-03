@@ -1,5 +1,5 @@
 import { clamp, dampVelocity, turnToward, TAU, angleDiff } from "../util.js";
-import { endBossAttack, shootRing, moveBoss, bossVolley } from "./shared.js";
+import { endBossAttack, shootRing, moveBoss, bossVolley, MIN_TELEGRAPH } from "./shared.js";
 
 const DRAGON_SUN = 0xffd98a;
 
@@ -70,7 +70,8 @@ function updateSandDragonState(game, boss, dt, aim, dist, shotDmg, rage) {
         x,
         y,
         r: 1.5,
-        delay: wind * (0.25 + (0.75 * k) / 5),
+        // the first stomps sit next to the dragon: never under MIN_TELEGRAPH (0.21 s in phase 2 was unreadable)
+        delay: Math.max(MIN_TELEGRAPH, wind * (0.25 + (0.75 * k) / 5)),
         dmg: boss.dmg * 0.75,
         kind: "stomp",
         src: "sandDragon",

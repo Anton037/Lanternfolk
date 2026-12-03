@@ -327,6 +327,8 @@ function updateHazards(world, dt) {
 
     if (!hazard.done && hazard.t >= hazard.delay) {
       hazard.done = true;
+      if (hazard.acidAfter && world.arena.acid.filter((p) => p.life != null).length < 16)
+        world.arena.acid.push({ x: hazard.x, y: hazard.y, ...hazard.acidAfter });
       if (hazard.kind === "dashPractice") {
         world.emit("dashPractice", { x: hazard.x, y: hazard.y, r: hazard.r });
         continue;

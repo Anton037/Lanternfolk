@@ -36,7 +36,7 @@ const workshopModules = [
   {
     id: "shotPower",
     group: "arms",
-    name: "Stronger Shots",
+    name: "Tempered Barrel",
     icon: "burst",
     desc: "+5% weapon damage per level",
     costs: [80, 160, 260, 400, 600],
@@ -84,7 +84,7 @@ const workshopModules = [
   {
     id: "fireBurst",
     group: "arms",
-    name: "Fire Burst Charge",
+    name: "Banked Embers",
     icon: "star",
     desc: "Start every wave with at least 25% Fire Burst charge per level",
     costs: [120, 280, 650, 1300],

@@ -573,19 +573,34 @@ export function updateEBullets(world, dt) {
           if (player.dashT > 0) world.tryDashGraze(distSq, hitR);
           if (distSq < hitR * hitR && player.iT <= 0 && player.dashT <= 0) {
             bullet.life = 0;
-            if (
-              world.hurtPlayer(bullet.dmg, bullet.x - bullet.vx * 0.05, bullet.y - bullet.vy * 0.05, bullet.src) &&
-              bullet.frost
-            ) {
-              if (player.slowT <= 1.6) player.slowKind = "chill";
-              player.slowT = Math.max(player.slowT, 1.6);
-              world.emit("chill", { x: player.x, y: player.y });
+            if (world.hurtPlayer(bullet.dmg, bullet.x - bullet.vx * 0.05, bullet.y - bullet.vy * 0.05, bullet.src)) {
+              if (bullet.frost) {
+                if (player.slowT <= 1.6) player.slowKind = "chill";
+                player.slowT = Math.max(player.slowT, 1.6);
+                world.emit("chill", { x: player.x, y: player.y });
+              }
+              // Cinder Slinger bolts: a short singe (3 damage every 0.5 s for 1.5 s)
+              if (bullet.burn && player.alive) {
+                player.singeT = Math.max(player.singeT || 0, 1.5);
+                player.singeSrc = bullet.src || "cinderSlinger";
+                world.emit("singe", { x: player.x, y: player.y });
+              }
             }
           }
         }
       }
     }
 }
+
+/* the debuff a beam lays on the Keeper by its look, when the caster names none (rift beams only hurt) */
+const BEAM_SKIN_SPECIAL = {
+  iceShot: "chill",
+  laser: "shock",
+  acid: "acid",
+  fireBellows: "burn",
+  magma: "burn",
+  sun: "glass",
+};
 
 export function shoot(world, x, y, angle, speed, dmg, opts = {}) {
   if (world.eb.length >= MAX_ENEMY_BULLETS) return null;
@@ -605,6 +620,7 @@ export function shoot(world, x, y, angle, speed, dmg, opts = {}) {
     warpT: opts.warpT ? world.time + opts.warpT : 0,
     src: opts.src || world._src,
     frost: world._var === "frost",
+    burn: !!opts.burn,
     launchHeight: opts.launchHeight,
   };
   world.eb.push(bullet);
@@ -742,7 +758,7 @@ export function updateBeams(world, dt) {
           world.arena.los(beam.x, beam.y, player.x, player.y)
         ) {
           if (world.hurtPlayer(beam.dmg, cx, cy, beam.src)) {
-            const sp = beam.special || (beam.skin === "iceShot" ? "chill" : null);
+            const sp = beam.special || BEAM_SKIN_SPECIAL[beam.skin] || null;
             if (sp === "chill" || sp === "iceShot") {
               player.slowT = Math.max(player.slowT, 1.5);
               player.slowKind = "chill";
@@ -762,7 +778,7 @@ export function updateBeams(world, dt) {
               world.emit("singe", { x: player.x, y: player.y });
             } else if (sp === "glass") {
               player.slowT = Math.max(player.slowT, 0.6);
-              player.slowKind = "daze";
+              player.slowKind = "glass";
               player.dazeT = Math.max(player.dazeT || 0, 1.0);
               world.emit("glare", { x: player.x, y: player.y });
             }
@@ -857,6 +873,7 @@ export function hazard(world, opts) {
     slag: !!opts.slag,
     ownerId: opts.ownerId ?? null,
     hitR: opts.hitR ?? 0,
+    acidAfter: opts.acidAfter || null,
     ax: opts.ax,
     ay: opts.ay,
     bx: opts.bx,

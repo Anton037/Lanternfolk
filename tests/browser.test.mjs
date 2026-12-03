@@ -454,7 +454,8 @@ test(
   "desktop player flow (keyboard + mouse)",
   { timeout: process.env.TEST_DRAW === "1" ? 180000 : 35000 },
   async (t) => {
-    const { page, press, errors } = await openGame(t, "desktop");
+    // Its live run would wedge the shared browser's GPU process for the next test (headless shell 1254+)
+    const { page, press, errors } = await openGame(t, "desktop", { isolatedBrowser: true });
     const health = await page.evaluate(() => window.__riftTest.health({ context: "browser-desktop" }));
     assert.deepEqual(
       health.filter((check) => check.status === "FAIL"),

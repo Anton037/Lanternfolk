@@ -4,6 +4,8 @@ import { DASH_TIME, walkStep } from "./walk.js";
 import { aimFromMuzzle, muzzlePoint } from "../data/weapons.js";
 import { MAX_PLAYER_BULLETS } from "./world-rules.js";
 import { bossCardNova, novaBlast } from "./boss-cards.js";
+// share of the dash burst kept when a dash ends on an ice sheet (Snow Ridge)
+const ICE_DASH_EXIT = 0.6;
 
 const RL_HAZARD_SRC = new Set(["lava", "shock", "acid", "trap", "devil"]);
 
@@ -158,11 +160,13 @@ export function updatePlayer(world, dt, input) {
     }
     world.emit("dash", { x: player.x, y: player.y, a: Math.atan2(player.dashY, player.dashX) });
   }
+  let dashEnded = false;
   if (player.dashT > 0) {
     player.air = true;
     player.dashT = Math.max(0, player.dashT - dt);
     player.vx = player.dashX * 28;
     player.vy = player.dashY * 28;
+    dashEnded = player.dashT <= 0;
     if (stats.shockDash) {
       world.dashHits();
     }
@@ -206,6 +210,11 @@ export function updatePlayer(world, dt, input) {
   player.y += player.vy * dt;
   world.arena.resolve(player, player.r);
   player.onIce = world.arena.onIce(player.x, player.y);
+  // a dash that ends on ice carries 60% of its burst into the slide: still long, but not the 9-12 m it was
+  if (dashEnded && player.onIce) {
+    player.vx *= ICE_DASH_EXIT;
+    player.vy *= ICE_DASH_EXIT;
+  }
   // 3.17.0: the walker: footsteps and the landing after a dash
   walkStep(world, x0, y0, dt);
   if (player.moving && player.dashT <= 0) {

@@ -7,7 +7,7 @@ import { MUTATORS } from "../../core/mutators.js";
 import { touchInput } from "../input.js";
 import { upgradesById, rarityNames, upgradeList } from "../../data/upgrades.js";
 import { computeStats, buildStatRows } from "../../core/stats.js";
-import { threatLevels } from "../../data/progression.js";
+import { threatLevels, threatMods } from "../../data/progression.js";
 import { weaponDefs } from "../../data/weapons.js";
 import { MEDAL_NAMES } from "../../core/medals.js";
 
@@ -173,8 +173,10 @@ export function renderNextWave(ui, world) {
 }
 
 export function updateChooseScrollHint(ui) {
-  if (!touchInput) return;
   const cards = getById("cards");
+  // cards taller than the strip (short phones): fade the bottom edge until it is scrolled to the end
+  cards.classList.toggle("more-below", cards.scrollHeight - cards.clientHeight - cards.scrollTop > 2);
+  if (!touchInput) return;
   const hint = getById("chooseScrollHint");
   const width = cards.clientWidth;
   const max = cards.scrollWidth - width;
@@ -319,11 +321,19 @@ export function showAnvil(ui, world) {
   const hpFrac = clamp(world.player.hp / world.stats.maxHp, 0, 1);
   getById("anvilHp").style.transform = `scaleX(${hpFrac})`;
   getById("anvilHpNum").textContent = `${Math.ceil(world.player.hp)}/${world.stats.maxHp}`;
+  // run shards are multiplied when the run ends (threat, Extra Shards, +25% on a clear): say what a purchase really costs
+  const keep = workshopShardRate(world),
+    clearKeep = keep * 1.25;
+  getById("anvilNote").textContent =
+    keep > 1.001
+      ? `Each run shard you keep becomes \xD7${keep.toFixed(2)} Workshop shards (\xD7${clearKeep.toFixed(2)} on a clear).`
+      : "Each run shard you keep goes to the Workshop (+25% on a clear).";
   const grid = getById("anvilOffers");
   grid.innerHTML = world.anvilOffers
     .map((offer, i) => {
       const disabled = offer.bought || !offer.available || world.shards < offer.cost;
-      return `<div class="anvil-card${offer.bought ? " bought" : ""}"><b>${escapeHtml(offer.name)}<span class="kbd-hint" aria-hidden="true">${i + 1}</span></b><p>${escapeHtml(offer.desc)}</p><button class="btn buy small" data-anvil="${i}" ${disabled ? "disabled" : ""}>${offer.bought ? "FORGED" : `<span class="shard-ico"></span>${offer.cost}`}</button></div>`;
+      const trueCost = `\u2248 ${Math.round(offer.cost * keep)}\u2013${Math.round(offer.cost * clearKeep)} Workshop shards`;
+      return `<div class="anvil-card${offer.bought ? " bought" : ""}"><b>${escapeHtml(offer.name)}<span class="kbd-hint" aria-hidden="true">${i + 1}</span></b><p>${escapeHtml(offer.desc)}</p>${offer.bought ? "" : `<p class="anvil-true">${trueCost}</p>`}<button class="btn buy small" data-anvil="${i}" ${disabled ? "disabled" : ""}>${offer.bought ? "FORGED" : `<span class="shard-ico"></span>${offer.cost}`}</button></div>`;
     })
     .join("");
   for (const btn of grid.querySelectorAll("[data-anvil]")) {
@@ -331,6 +341,11 @@ export function showAnvil(ui, world) {
   }
   ui.coverHud(true);
   box.hidden = false;
+}
+
+/* how many Workshop shards one run shard turns into at the end of a run (main.js endRun, before the clear bonus) */
+export function workshopShardRate(world) {
+  return threatMods(world.threat).shards * (1 + 0.1 * ((world.ws && world.ws.extraShards) || 0));
 }
 
 export function hideAnvil(ui) {
