@@ -62,6 +62,7 @@ export class Material {
     this.surface = opts.surface || "stone";
     this.biomeSkin = !!opts.biomeSkin;
     this.reedWind = !!opts.reedWind;
+    this.occlusionFade = !!opts.occlusionFade;
     this.rimStrength = opts.rimStrength ?? null;
     this.inkStrength = opts.inkStrength ?? null;
     this.spriteTile = opts.spriteTile ?? -1; // -1 none, 0 glow, 1 spark, 2 smoke, 3 shadow

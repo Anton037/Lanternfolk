@@ -3,6 +3,7 @@ import { goldColor, warnColor } from "./scene-colors.js";
 import { hexColor } from "./materials.js";
 import { weaponDefs } from "../data/weapons.js";
 import { GLAZES } from "./palette.js";
+import { updateOcclusionTargets } from "./occlusion-fade.js";
 
 function flashOrder(a, b) {
   return b.i - a.i;
@@ -132,6 +133,7 @@ export function updateLights(renderer, dt, world) {
   }
 
   renderer.scene.darkness = renderer.rlDarkK || 0;
+  updateOcclusionTargets(renderer, world);
 
   // Slowly turn the biome's directional sun/moon azimuth over time so cast shadows gently sweep across the arena.
   const biomeId = renderer.biome?.id;

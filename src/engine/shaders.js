@@ -50,6 +50,32 @@ void main() {
 }
 
 // 2. Stylized Painterly Cel Surface Shader (Actors, Bosses, Cover, Architecture, Props)
+// Tall cover between the camera and the player (or a nearby enemy) dithers out so nobody hides behind an awning.
+// Each target is xyz plus a radius in w; the fade keeps a quarter of the pixels so the prop still reads as a ghost.
+const OCCLUSION_FADE_FN = `
+uniform float uOcclusionFade;
+uniform vec4 uFadeTargets[4];
+void applyOcclusionFade(vec3 worldPos) {
+  if (uOcclusionFade < 0.5) return;
+  float fade = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 t = uFadeTargets[i];
+    if (t.w <= 0.0) continue;
+    vec3 seg = t.xyz - uCamPos;
+    float segLen = length(seg);
+    vec3 dir = seg / segLen;
+    float along = dot(worldPos - uCamPos, dir);
+    float off = length(worldPos - uCamPos - dir * along);
+    fade = max(fade, (1.0 - smoothstep(t.w * 0.55, t.w, off)) * smoothstep(0.25, 0.8, segLen - along));
+  }
+  fade *= smoothstep(0.35, 0.95, worldPos.y) * 0.75;
+  if (fade <= 0.0) return;
+  const float bayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+  ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
+  if ((bayer[q.x + q.y * 4] + 0.5) / 16.0 < fade) discard;
+}
+`;
+
 export function stylizedProgram(mode = false) {
   const isMat4 = mode === true || mode === "mat4";
   const isCompact = mode === "compact";
@@ -127,6 +153,7 @@ uniform float uInkStrength;
 uniform float uBiomeSkin;
 uniform float uFogEnabled;
 uniform float uDustFade;
+${OCCLUSION_FADE_FN}
 
 in vec3 vWorldPos;
 in vec3 vWorldNorm;
@@ -240,6 +267,8 @@ void main() {
     alpha *= smoothstep(0.0, 0.35, vLocalPos.y) * (1.0 - smoothstep(2.05, 2.75, vLocalPos.y));
   }
   if (uFogEnabled > 0.5) lit = applyFog(lit, vWorldPos);
+
+  applyOcclusionFade(vWorldPos);
   fragColor = vec4(lit, alpha);
 }
 `;
@@ -304,6 +333,7 @@ uniform float uEmissiveIntensity;
 uniform float uOpacity;
 uniform float uFogEnabled;
 uniform float uAdditive;
+${OCCLUSION_FADE_FN}
 in vec3 vWorldPos;
 in vec3 vWorldNorm;
 in vec2 vUv;
@@ -333,6 +363,7 @@ void main() {
     col *= mix(0.84, 1.08, smoothstep(0.08, 0.72, ndv)) + fres * 0.14;
   }
   if (uFogEnabled > 0.5 && uAdditive < 0.5) col = applyFog(col, vWorldPos);
+  applyOcclusionFade(vWorldPos);
   fragColor = vec4(col, alpha);
 }`;
   return { vs, fs };

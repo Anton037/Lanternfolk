@@ -30,6 +30,8 @@ export class Scene extends Node {
     this.wakeEnabled = 1;
     this.bloomStrength = 0.26;
     this.bloomThreshold = 1.28;
+    // Up to four occlusion-fade targets (x, y, z, radius) for cover flagged with occlusionFade; radius 0 is unused.
+    this.fadeTargets = new Float32Array(16);
     this.pointLights = Array.from({ length: 8 }, () => ({
       x: 0,
       y: 1.5,
@@ -82,6 +84,7 @@ export function mergeStaticNodes(root, keep = new Set()) {
         mat.fog,
         mat.rimStrength,
         mat.inkStrength,
+        mat.occlusionFade ? 1 : 0,
         mat.depthWrite,
         mat.depthTest,
         node.castShadow ?? "auto",
@@ -226,6 +229,7 @@ export function mergeStaticNodes(root, keep = new Set()) {
       opacity: bucket.sample.opacity,
       depthWrite: bucket.sample.depthWrite,
       depthTest: bucket.sample.depthTest,
+      occlusionFade: bucket.sample.occlusionFade,
     });
     const mesh = new MeshNode(mergedGeo, mergedMat);
     mesh.castShadow = bucket.castShadow;

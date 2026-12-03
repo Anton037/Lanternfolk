@@ -26,6 +26,8 @@ function buildCover(view, biomeId, obstacles, rng) {
     let m = matCache.get(k);
     if (!m) {
       m = worldMaterial({ color, surface });
+      // Tall cover dithers out when it stands between the camera and the player or a nearby enemy.
+      m.occlusionFade = true;
       matCache.set(k, m);
     }
     return m;
@@ -35,6 +37,7 @@ function buildCover(view, biomeId, obstacles, rng) {
     let m = matCache.get(k);
     if (!m) {
       m = emissiveMaterial({ color, emissiveIntensity: intensity });
+      m.occlusionFade = true;
       matCache.set(k, m);
     }
     return m;
