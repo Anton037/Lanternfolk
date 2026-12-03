@@ -190,13 +190,23 @@ export function updatePlayer(world, dt, input) {
     if (player.slowT > 0) {
       player.slowT -= dt;
     }
-    let baseGrip = onIce ? 2.4 : world.arena.biome.grip || 16;
-    if (!onIce && world.arena.biome.id === "snowRidge") {
+    const biome = world.arena.biome;
+    let baseGrip = onIce ? 2.4 : biome.grip || 16;
+    if (!onIce && biome.id === "snowRidge") {
       baseGrip *= 1 + RL_THAW_K * (0.5 - 0.5 * Math.cos((world.time / RL_THAW_PERIOD) * Math.PI * 2));
     }
-    const mudMul = world.arena.biome.mud || 1;
-    let grip = dampFactor(baseGrip, dt),
-      speed = stats.speed * (onIce ? 1.14 : 1) * mudMul * (player.slowT > 0 ? 0.65 : 1);
+    const mudMul = biome.mud || 1;
+    const speed = stats.speed * (onIce ? 1.14 : 1) * mudMul * (player.slowT > 0 ? 0.65 : 1);
+    // A ground's own walking footing (Sun Dunes sand slides and ploughs into turns, Ember Hill basalt plants hard).
+    // Above walking speed (the end of a dash, a knockback) the plain grip still sheds the burst, so dashes keep
+    // their length.
+    const v = Math.hypot(player.vx, player.vy);
+    if (!onIce && biome.footing && v <= speed * 1.05) {
+      const foot = biome.footing;
+      if (!player.moving) baseGrip = foot.stop;
+      else baseGrip = foot.go * (foot.turn && player.vx * mx + player.vy * my < 0.7 * v ? foot.turn : 1);
+    }
+    const grip = dampFactor(baseGrip, dt);
     player.vx += (mx * speed - player.vx) * grip;
     player.vy += (my * speed - player.vy) * grip;
   }
