@@ -60,6 +60,10 @@ export const RL_CHARGE_VOICE = {
   blinkBlade: "windSlash",
   burrowMole: "windDrill",
   bogHopper: "windLeap",
+  // short aim beats: a glassy shimmer on Star Hall's rift shards and Snow Ridge's ice runners, a dry scuffle in the sand
+  dartSprite: "windSlash",
+  frostSkater: "windSlash",
+  sandScarab: "windLeap",
   stormWarden: "bWind",
   iceCrystal: "bWind",
   emberKing: "bWind",
