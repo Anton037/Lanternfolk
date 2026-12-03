@@ -1064,8 +1064,14 @@ export class AttackView {
           const P = this.get("cinder"),
             s = shot.r * 1.4,
             roll = time * 3 + shot.x;
+          // The dark slug vanished on the lava-lit floor: a molten bead rides on top and the halo is wider and hotter.
+          if (!shot.frost) color = FIRE;
           P.body.col(P.body.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), 1, 1, 1);
           P.glow.colC(P.glow.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), FIRE_HOT, 1.35);
+          r.ebCore.colC(r.ebCore.y(shot.x, h + s * 0.72, shot.y, roll, shot.r * 1.15), FIRE, 1.3);
+          r.ebCore.col(r.ebCore.y(shot.x, h + s * 0.86, shot.y, 0.7, shot.r * 0.62), 1.0, 0.94, 0.78);
+          halo = 3.6;
+          light = 0.62;
           if (Math.random() < dt * 8)
             r.emit(shot.x - ca * 0.25, h - 0.04, shot.y - sa * 0.25, 0, 0.35, 0, 0.4, 0.09, FIRE_HOT, {
               grav: 3,
