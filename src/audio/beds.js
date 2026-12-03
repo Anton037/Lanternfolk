@@ -32,8 +32,15 @@ export function startBed(engine, name) {
     nodes = [],
     parts = {};
   gain.gain.setValueAtTime(1e-4, now);
-  gain.gain.setTargetAtTime(0.015, now, 0.35);
-  gain.connect(engine.sfx);
+  // Kept well under the music (about 15 dB at the default volumes) and high-passed so the 76 Hz fundamental
+  // reads as a faint presence rather than headphone pressure.
+  gain.gain.setTargetAtTime(0.0075, now, 0.35);
+  const thin = ctx.createBiquadFilter();
+  thin.type = "highpass";
+  thin.frequency.value = 120;
+  thin.Q.value = 0.6;
+  gain.connect(thin);
+  thin.connect(engine.sfx);
   let bed = { name, gain, nodes, parts };
   engine.beds[name] = bed;
   let osc = (type, freq) => {
