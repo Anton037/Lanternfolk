@@ -67,6 +67,19 @@ export function _cozyChime(engine, id, arg) {
       }
       break;
     }
+    case "killChain": {
+      // Kills landing close together climb a pentatonic ladder in the biome key (from the third kill on),
+      // so clearing a pack sounds like a rising run instead of a pile of identical pops.
+      if (engine.gate("chime:killChain", 0.045)) {
+        const ladder = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+        const step = Math.min(ladder.length - 1, Math.max(0, (arg | 0) - 3));
+        const rootBase = Number.isFinite(engine.activeRoot) ? engine.activeRoot + 24 : m(0, 24);
+        const vol = 0.022 + Math.min(step, 6) * 0.0025;
+        bell(rootBase + ladder[step], 0.14 + step * 0.008, step >= 6 ? "celesta" : "kalimba", vol, 0, null, 4600);
+        if (step >= 6) bell(rootBase + ladder[step] + 12, 0.1, "celesta", vol * 0.45, 0.03, null, 5600);
+      }
+      break;
+    }
     case "shard":
       // Soft pentatonic grace-note tracking the score's active chord root and inheriting world pan
       if (engine.gate("chime:shard", 0.055)) {
@@ -228,6 +241,14 @@ export function _cozyChime(engine, id, arg) {
   }
 }
 
+// Kill chain: kills within KILL_CHAIN_WINDOW seconds of the previous one extend the chain. Returns its new length.
+export const KILL_CHAIN_WINDOW = 0.7;
+export function advanceKillChain(state, now) {
+  state.n = now - (state.t ?? -Infinity) <= KILL_CHAIN_WINDOW ? (state.n || 0) + 1 : 1;
+  state.t = now;
+  return state.n;
+}
+
 export function consume(engine, events, listener) {
   if (!engine.live()) return;
   const lx = listener?.x ?? listener?.player?.x;
@@ -240,7 +261,8 @@ export function consume(engine, events, listener) {
     engine._syncMuffle?.();
   }
   const hasBossDown = events.some((e) => e.k === "bossDown");
-  let kills = 0;
+  let kills = 0,
+    chain = 0;
   for (let ev of events) {
     const hasPos = listener && ev.x != null && ev.y != null && lx != null && ly != null;
     const dist = hasPos ? Math.hypot(ev.x - lx, ev.y - ly) : 0;
@@ -268,6 +290,7 @@ export function consume(engine, events, listener) {
           if (kills++ < 3) {
             engine.play(RL_DEATH_FAMILY[ev.type] || "kill", ev.elite ? 1.8 : Math.max(1, ev.r * 1.6));
           }
+          chain = advanceKillChain((engine.killChain ||= {}), engine.nowT());
         }
         break;
       case "boom":
@@ -497,7 +520,7 @@ export function consume(engine, events, listener) {
         if (!engine.gate || engine.gate("sfx:zap", 0.05)) engine.play("chain");
         break;
       case "pop":
-        if (!engine.gate || engine.gate("sfx:pop", 0.04)) engine.play("shieldPop");
+        if (!engine.gate || engine.gate("sfx:pop", 0.04)) engine.play("bulletPop");
         break;
       case "plant":
         engine.play("plant");
@@ -568,6 +591,11 @@ export function consume(engine, events, listener) {
         engine.play("bossDown", ev.id);
         break;
     }
+  }
+  // One ladder note per frame, at the chain's newest length, so a multi-kill frame lands on its highest step.
+  if (chain >= 3 && engine.sfxVol > 0) {
+    engine.curPan = 0;
+    engine._cozyChime("killChain", chain);
   }
   engine.curPan = 0;
   engine.curAtten = 1;

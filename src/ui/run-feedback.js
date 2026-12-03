@@ -6,7 +6,7 @@ import { rlBiomeTitle } from "./ui.js";
 import { touchInput } from "./input.js";
 import { logError } from "../core/error-log.js";
 
-export function createRunFeedback({ store, game, input, overlay, renderer, sound, ui, awardBossMedal }) {
+export function createRunFeedback({ store, game, input, overlay, renderer, sound, haptics, ui, awardBossMedal }) {
   const RL_INTRO = { queue: [], last: 0 };
   function rlIntroEvents(world) {
     if (game.tut) return; // the tutorial coach owns the screen on the first run
@@ -326,6 +326,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
     if (heartbeatTimer <= 0) {
       heartbeatTimer = 0.95;
       sound.play("heart");
+      haptics?.pulse("heart");
     }
   }
   const moveTip = touchInput ? "Drag the left side to move." : "Move with W A S D or the arrow keys.";

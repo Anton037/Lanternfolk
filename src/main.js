@@ -15,6 +15,7 @@ import { getById, invalidateSafeAreaInsets, safeAreaInsets } from "./ui/dom.js";
 import { Input, touchInput } from "./ui/input.js";
 import { HudEditor, applyHudLayout, fitHudLayout, fixedStickCenter } from "./ui/hud-layout.js";
 import { SoundEngine } from "./audio/sound.js";
+import { Haptics } from "./platform/haptics.js";
 import { AMB_REF } from "./audio/sound-data.js";
 import { SaveStore, SAVE_KEY, rlRecordRun } from "./core/save.js";
 import { bossDefs, RL_ENEMY_TIPS } from "./data/enemies.js";
@@ -37,6 +38,7 @@ if (noJsNotice) {
 setLogContext({ version: GAME_VERSION, build: BUILD_ID, mode: "standalone" });
 let store = new SaveStore(),
   sound = new SoundEngine(),
+  haptics = new Haptics(),
   renderer = null;
 try {
   renderer = new Renderer(getById("gl"));
@@ -355,6 +357,7 @@ const overlay = new Overlay(getById("ov")),
     },
     pause(save = true) {
       let world = this.world;
+      haptics.stop();
       if (this.resumeAt) {
         this.clearResume();
         input.reset();
@@ -750,7 +753,7 @@ const {
   updateHeartbeat,
   updateTutorial,
   resetRunFeedback,
-} = createRunFeedback({ store, game, input, overlay, renderer, sound, ui, awardBossMedal });
+} = createRunFeedback({ store, game, input, overlay, renderer, sound, haptics, ui, awardBossMedal });
 ui.syncGraphicsControls();
 const hudEditor = touchInput ? new HudEditor({ store, ui, input, onSave: () => game.settingsChanged() }) : null;
 /* the button layout of the player on the HUD that is on screen; a layout that does not fit this screen gives way to the
@@ -1063,6 +1066,7 @@ function runFrame(dt) {
       }
     }
     sound.consume(world.fx, world);
+    haptics.consume(world.fx, world);
     world.fx.length = 0;
     // 3.31.0: the drawing sees the moving things between the last two steps; restore() puts the simulation's own
     // positions back before anything else runs (also when a draw throws)

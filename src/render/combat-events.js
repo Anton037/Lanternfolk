@@ -827,6 +827,7 @@ export function consume(renderer, events, world, opts) {
         renderer.ring(ev.x, ev.y, 0.2, 3.2, goldColor, 0.48, 0.12);
         renderer.flash(ev.x, ev.y, 6.5, 1.4, goldColor, 3.2);
         renderer.addShake(0.75 * shakeK);
+        renderer.addShockwave?.(ev.x, ev.y, 0.01, 7, 0.8);
         break;
       case "spawn": {
         const def = enemyDefs[ev.type];
@@ -875,6 +876,7 @@ export function consume(renderer, events, world, opts) {
       case "bossDown":
         renderer.flashT = 0.35 * renderer.motion;
         renderer.addShake(1 * shakeK);
+        renderer.addShockwave?.(ev.x, ev.y, 0.014, 14, 0.95);
         renderer.ring(ev.x, ev.y, 1, 16, whiteColor, 0.8);
         break;
       case "wave":
@@ -941,6 +943,7 @@ export function consume(renderer, events, world, opts) {
         renderer.ring(ev.x, ev.y, 0.5, 5, goldColor, 0.6);
         renderer.burst(ev.x, ev.y, 0.5, 30, 7, goldColor, 0.6, 0.45, { up: 4 });
         renderer.addShake(0.25 * shakeK);
+        renderer.addShockwave?.(ev.x, ev.y, 0.006, 6, 0.6);
         break;
       case "championDown":
         renderer.ring(ev.x, ev.y, 1, 9, goldColor, 0.6);

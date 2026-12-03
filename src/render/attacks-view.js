@@ -962,6 +962,9 @@ export class AttackView {
         this.mark(x, z, rr * 0.75, M.burn);
         shake(kind === "thunderMortar" ? 0.25 : 0.1);
     }
+    // Heavy enemy blasts bend the air around them; small pops do not.
+    if (rr >= 2.2 || kind === "thunderMortar" || kind === "stomp" || kind === "rain")
+      r.addShockwave?.(x, z, Math.min(0.0055, 0.0025 + rr * 0.0008), rr * 1.5, 0.45);
     return true;
   }
   shots(world, dt = 1 / 60) {

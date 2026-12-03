@@ -18,6 +18,7 @@ import { AttackView } from "./attacks-view.js";
 import { _addPool, _addCompactPool, _initPools, _initHeroLocator } from "./kit-pools.js";
 import { camDistance, updateCamera, project, groundAt, resetCamera, focusOn } from "./camera-rig.js";
 import { TAU, clamp, dampFactor } from "../core/util.js";
+import { addShockwave, createGrade, updateGrade } from "./screen-grade.js";
 import { weaponDefs } from "../data/weapons.js";
 import {
   emit,
@@ -94,6 +95,7 @@ const Renderer = class {
     this.kickA = 0;
     this.wavePulse = 0;
     this.flashT = 0;
+    this.grade = createGrade();
     this.focus = null;
     this.focusK = 0;
     this.mapChanged = false;
@@ -374,6 +376,9 @@ const Renderer = class {
     return ring(this, x, z, r0, r1, color, life, y);
   }
 
+  addShockwave(x, z, strength, radius, dur) {
+    return addShockwave(this, x, z, strength, radius, dur);
+  }
   addShake(amount) {
     return addShake(this, amount);
   }
@@ -443,6 +448,7 @@ const Renderer = class {
       this.ensurePlayer(world.weapon, false);
     }
     this.updateCamera(dt, world, menu, opts.home);
+    updateGrade(this, dt, world, menu);
     this.wavePulse = Math.max(0, (this.wavePulse || 0) - dt * 1.5);
     const px = menu ? 0 : world.player.x,
       pz = menu ? 0 : world.player.y;
