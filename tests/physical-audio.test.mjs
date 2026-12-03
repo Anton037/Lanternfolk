@@ -209,7 +209,7 @@ test("prefix and place rules map movement, desert/volcanic cues and place accent
   assert.equal(physicalProfile("bcLock").family, "bcLock");
   assert.equal(physicalProfile("bcShatter").family, "bcShatter");
   assert.equal(physicalProfile("step", { ground: "frost" }).sample, "snow");
-  assert.equal(physicalProfile("step", { ground: "acid" }).sample, "grass");
+  assert.equal(physicalProfile("step", { ground: "acid" }).sample, "bog");
   for (const id of PLACE_IDS) {
     assert.notEqual(physicalProfile(id, null, true).family, "room", `place ${id} fell back to generic room`);
   }

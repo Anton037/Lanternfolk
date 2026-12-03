@@ -1273,11 +1273,12 @@ export function physicalProfile(id, arg, place = false) {
       p.sample = "snow";
       p.body = 196;
       p.lowpass = 3000;
-    } else if (/acid|grass/.test(ground)) {
+    } else if (/grass/.test(ground)) {
       p.sample = "grass";
       p.body = 148;
       p.lowpass = 2200;
-    } else if (/peat|mud|water/.test(ground)) {
+    } else if (/acid|peat|mud|water/.test(ground)) {
+      // acid pools are wet ground: the bog squelch, not dry grass
       p.sample = "bog";
       p.body = 122;
       p.lowpass = 1900;
