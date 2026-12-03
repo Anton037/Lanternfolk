@@ -51,7 +51,7 @@ export function playAmbienceAccent(engine, id, a = {}) {
   const dur = spec.duration / rate;
   const start = engine.nowT();
   const end = start + dur + 0.03;
-  const voice = engine.claim(engine.curPri, start, end);
+  const voice = engine.claim(0.5, start, end);
   if (!voice) return true;
   if (engine.budgetOnly) return true;
   const src = ctx.createBufferSource();
@@ -71,9 +71,9 @@ export function playAmbienceAccent(engine, id, a = {}) {
   amp.gain.linearRampToValueAtTime(0, start + dur);
   src.connect(lp);
   lp.connect(amp);
-  voice.src = src;
+  voice.node = src;
   voice.filter = lp;
-  voice.gain = amp;
+  voice.amp = amp;
   engine.route(amp, { dest: engine.ambBus, pan: a.pan || 0, rev: Math.max(engine.curRev || 0, 0.24) }, voice);
   src.start(start, spec.start, spec.duration);
   src.stop(end);

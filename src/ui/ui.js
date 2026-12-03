@@ -150,7 +150,12 @@ const GameUI = class {
     this.click(getById("resumeBtn"), () => this.g.resume());
     this.click(getById("abandonBtn"), async () => {
       if (
-        await this.confirm("Abandon run?", "You keep the shards collected so far, but the run ends here.", "Abandon")
+        await this.confirm(
+          "Abandon run?",
+          "You keep the shards collected so far, but the run ends here.",
+          "Abandon",
+          true,
+        )
       ) {
         this.g.abandon();
       }
@@ -236,6 +241,7 @@ const GameUI = class {
           "Restart run?",
           "Shards collected so far are kept. A fresh run starts with the same weapon and trial.",
           "Restart",
+          true,
         )
       ) {
         this.g.restart();
@@ -506,6 +512,7 @@ const GameUI = class {
         "Start a new run?",
         `Your run at wave ${save.run.wave} ends here. You keep the shards collected in it.`,
         "New run",
+        true,
       ))
     )
       return;

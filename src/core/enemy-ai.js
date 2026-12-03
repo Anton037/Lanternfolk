@@ -1143,7 +1143,7 @@ function updateSkater(game, enemy, dt, ctx) {
 function updateCinderSlinger(game, enemy, dt, ctx) {
   const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
   if (enemy.st === 1) {
-    dampVelocity(enemy, 10, dt);
+    dampVelocity(enemy, 0.85, dt);
     enemy.face = turnToward(enemy.face, ang, 10 * dt);
     enemy.t -= dt;
     if (enemy.t <= 0) {
@@ -1209,7 +1209,7 @@ function updateScarab(game, enemy, dt, ctx) {
 function updateSunLancer(game, enemy, dt, ctx) {
   const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
   if (enemy.st === 1) {
-    dampVelocity(enemy, 10, dt);
+    dampVelocity(enemy, 0.85, dt);
     enemy.face = turnToward(enemy.face, ang, 10 * dt);
     enemy.t -= dt;
     if (enemy.t <= 0) {
@@ -1252,7 +1252,7 @@ function updateSunLancer(game, enemy, dt, ctx) {
 function updateAstralOrb(game, enemy, dt, ctx) {
   const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
   if (enemy.st === 1) {
-    dampVelocity(enemy, 8, dt);
+    dampVelocity(enemy, 0.875, dt);
     enemy.face += dt * 3.6;
     enemy.t -= dt;
     if (enemy.t <= 0) {

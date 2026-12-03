@@ -19,7 +19,7 @@ import { AMB_REF } from "./audio/sound-data.js";
 import { SaveStore, SAVE_KEY, rlRecordRun } from "./core/save.js";
 import { bossDefs, RL_ENEMY_TIPS } from "./data/enemies.js";
 import { BUILD_ID, GAME_VERSION } from "./core/util.js";
-import { biomeList } from "./data/biomes.js";
+import { biomeList, RUN_WAVES, WAVES_PER_BIOME } from "./data/biomes.js";
 import { weaponDefs } from "./data/weapons.js";
 import { World, rlStep } from "./core/world.js";
 import { interpCapture, interpApply, interpRestore, interpReset } from "./render/interp.js";
@@ -212,8 +212,6 @@ const overlay = new Overlay(getById("ov")),
         this.acc = 0;
         this.slowMo = 0;
         this.intro = null;
-        // 3.39.0: the boss medals earned in this run, shown on the end screen (awardBossMedal fills them)
-        this.runMedals = [];
         // 2.8.1: enemies queued for an intro at the end of the last run are not announced in this one
         resetRunFeedback();
         if (renderer) {
@@ -564,14 +562,14 @@ const overlay = new Overlay(getById("ov")),
         rows.push(["Clear bonus +25%", "+" + bonus]);
       }
       if (world.threat > 0) {
-        rows.push([`${threatLevels[world.threat].name} \xD7${mods.shards.toFixed(2)}`, "\xD7"]);
+        rows.push([threatLevels[world.threat].name, `\xD7${mods.shards.toFixed(2)}`]);
       }
       if (salvage > 1) {
-        rows.push([`Extra Shards \xD7${salvage.toFixed(1)}`, "\xD7"]);
+        rows.push(["Extra Shards", `\xD7${salvage.toFixed(1)}`]);
       }
       let claimedBefore = new Set(this.claimable()),
         unlocks = [],
-        wave = win ? 20 : world.wave,
+        wave = win && !world.endless ? RUN_WAVES : world.wave,
         best = wave > stats.bestWave,
         fastest = win && !world.endless && world.time > 0 && (stats.bestTime <= 0 || world.time < stats.bestTime);
       stats.bestWave = Math.max(stats.bestWave, wave);
@@ -644,7 +642,7 @@ const overlay = new Overlay(getById("ov")),
           milestones: newMilestones,
           unlocks: unlocks,
           // 3.39.0: the boss medals earned in this run (name, medal, time and the par they were measured against)
-          medals: (this.runMedals || []).splice(0),
+          medals: world.runMedals.splice(0),
           canEndless: win && !world.endless,
           endless: !!world.endless,
           counter,
@@ -714,8 +712,7 @@ function awardBossMedal(ev, world) {
       store.save("medal");
     }
     // 3.39.0: the end screen lists every medal of the run with its par time (the toast stays for the moment)
-    game.runMedals = game.runMedals || [];
-    game.runMedals.push({
+    world.runMedals.push({
       id: ev.id,
       name: def.name,
       medal,
@@ -1115,7 +1112,7 @@ function runFrame(dt) {
 }
 function menuBiomeIndex() {
   let bestWave = store.data.stats.bestWave;
-  return Math.min(biomeList.length - 1, Math.floor(Math.max(0, bestWave - 1) / 5));
+  return Math.min(biomeList.length - 1, Math.floor(Math.max(0, bestWave - 1) / WAVES_PER_BIOME));
 }
 
 document.addEventListener("gesturestart", (ev) => ev.preventDefault());

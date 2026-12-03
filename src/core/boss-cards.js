@@ -242,7 +242,11 @@ function updateSplinters(world, dt) {
       s.struck.add(enemy.id);
       s.hits = (s.hits || 0) + 1;
       world.hurtEnemy(enemy, s.dmg, s.vx, s.vy, 0.6, false, "shard");
-      if (!enemy.dead && !enemy.shielded) enemy.slowT = Math.max(enemy.slowT || 0, 1.8);
+      if (!enemy.dead && !enemy.shielded) {
+        // the 1.8 s chill counts as frost (Glacier Break, thermal shatter), like every other chill the player deals
+        enemy.slowT = Math.max(enemy.slowT || 0, 1.8);
+        enemy.frostT = Math.max(enemy.frostT || 0, 1.8);
+      }
       world.emit("splinterHit", { x: s.x, y: s.y });
       // Splinters pierce 2 foes before expiring
       if (s.hits >= 2) s.life = 0;

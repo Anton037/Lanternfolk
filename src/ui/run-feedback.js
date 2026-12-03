@@ -180,6 +180,9 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
           break;
         case "cleared":
           ui.banner(ev.boss ? "Boss Defeated" : "Cleared", ev.flawless ? "Flawless" : `Wave ${ev.n}`, "good", 1500);
+          // the boss track resolves first: switching to "quiet" while it still played cut it in 25 ms and the
+          // bossDown event (handled later in the same frame) found nothing left to resolve
+          if (ev.boss) sound.bossEnd();
           sound.setMusic("quiet", world.arena.biome.id);
           if (!ev.boss) {
             game.slowMo = Math.max(game.slowMo, 0.45);

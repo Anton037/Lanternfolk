@@ -78,7 +78,6 @@ export function _cozyChime(engine, id, arg) {
       }
       break;
     case "heal":
-    case "heart":
       if (engine.gate("chime:heal", 0.1)) {
         const basePan = engine.curPan || 0;
         bell(m(2, 12), 0.22, "harp", 0.046, 0, Math.max(-0.8, basePan - 0.12));
@@ -264,7 +263,8 @@ export function consume(engine, events, listener) {
       case "kill":
         if (ev.boss) {
           if (!hasBossDown) engine.play("bigkill", ev.type);
-        } else {
+        } else if (!ev.cleanup) {
+          // minions swept away with a felled boss stay silent under its bossDown
           if (kills++ < 3) {
             engine.play(RL_DEATH_FAMILY[ev.type] || "kill", ev.elite ? 1.8 : Math.max(1, ev.r * 1.6));
           }

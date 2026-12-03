@@ -310,7 +310,8 @@ export function bulletHit(world, bullet, enemy) {
   }
   if (landed && superCrit) {
     if (stats.starEcho) {
-      world.player.nova = Math.min(1, world.player.nova + 0.04);
+      // +4% Fire Burst charge (fireBurst runs 0..100; player.nova never existed and turned this into NaN)
+      world.addNova(4, true);
       if (world.player.gadgetN < stats.gadgetMax) {
         world.player.gadgetT = Math.max(0, world.player.gadgetT - 0.5);
       }

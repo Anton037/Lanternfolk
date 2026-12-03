@@ -3,6 +3,7 @@ import { setNaturalWave } from "./physical-voices.js";
 import { getAmbienceClip, getMusicPadClip, getRiverClip } from "./ambience-sampler.js";
 import { holdParam, stopSources } from "./audio-effects.js";
 import { scoreOrigin, musicTrack, scoreBed } from "./score.js";
+import { foldSampleRate } from "./instrument-sampler.js";
 
 /* Called every frame of a running world: `speed` (0..1, null: no lantern-craft hum) drives the lantern-craft
    hum, and optional `state` drives muffle warmth.
@@ -139,7 +140,7 @@ export function startMusicBed(engine, kind, biome, fadeIn = 1.5) {
       src.loop = true;
       src.loopStart = clip.start;
       src.loopEnd = clip.start + clip.duration;
-      src.playbackRate.value = Math.max(0.45, Math.min(2.2, freq / clip.rootHz));
+      src.playbackRate.value = foldSampleRate(freq / clip.rootHz);
       src.start(now, clip.start);
       nodes.push(src);
       const lp = filt("lowpass", Math.min(1800, freq * 6.5), 0.7, src);

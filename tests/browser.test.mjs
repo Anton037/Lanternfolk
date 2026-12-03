@@ -835,7 +835,7 @@ test(
       localStorage.setItem("riftline.save.v1", JSON.stringify(foreign));
       game.world.emit("bossDown", { id: "stormWarden", secs: 12, damage: 0 });
     });
-    await page.waitForFunction(() => window.__riftTest.game.runMedals.some(({ id }) => id === "stormWarden"));
+    await page.waitForFunction(() => window.__riftTest.game.world.runMedals.some(({ id }) => id === "stormWarden"));
     const merged = await page.evaluate(() => JSON.parse(localStorage.getItem("riftline.save.v1")));
     assert.equal(merged.shards, 987);
     assert.equal(merged.stats.medals.stormWarden.medal, 3);

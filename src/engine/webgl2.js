@@ -400,7 +400,8 @@ const WebGL2Engine = class {
       this._ctxGen++;
       this._curVao = null;
       const gl = this.gl;
-      this.hdrExt = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
+      this.floatHdrExt = gl.getExtension("EXT_color_buffer_float");
+      this.hdrExt = this.floatHdrExt || gl.getExtension("EXT_color_buffer_half_float");
       this.linearExt = gl.getExtension("OES_texture_half_float_linear");
       this.dummyVao = gl.createVertexArray();
       this.whiteTex = this._makeSolidTex(255, 255, 255, 255);

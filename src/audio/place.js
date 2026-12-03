@@ -1,6 +1,7 @@
 // Spatial soundscapes use their own timers and never consume simulation randomness.
 import { updateSpatialBed } from "./beds.js";
 import { stormLandmarks } from "../data/storm-landmarks.js";
+import { RUN_WAVES } from "../data/biomes.js";
 
 const HEAR = 16; // metres: how far a hazard is heard
 // the level of a hazard at distance d (1 on top of it, 0 at HEAR)
@@ -368,7 +369,7 @@ function placeTick(e, world, dt) {
   // Ember Hill perimeter lava moat: warm hearth crackle rises when walking near the molten rim
   if (arena.biome.id === "emberHill") {
     const rim = edgeProximity(arena, player, 4.8);
-    if (rim.k > 0.15 && due("emberRim", 1.8, 3.6)) play("emberPop", { g: 0.24 + rim.k * 0.36, pan: rim.pan });
+    if (rim.prox > 0.15 && due("emberRim", 1.8, 3.6)) play("emberPop", { g: 0.24 + rim.prox * 0.36, pan: rim.pan });
   }
   // Storm Court inlaid copper conduit rings: soft static zip when moving briskly across r≈5.2m or r≈10.4m
   if (isStorm && player.alive) {
@@ -394,10 +395,10 @@ function placeTick(e, world, dt) {
       pan: Math.max(-0.82, Math.min(0.82, (prop.x - player.x) / 16)),
     });
   }
-  // Biome soundscape: a boss fight thins it out; Endless slowly intensifies past wave 20
+  // Biome soundscape: a boss fight thins it out; Endless slowly intensifies past the last expedition wave
   const scape = SCAPE[arena.biome.id];
   if (!scape) return;
-  const creep = world.endless ? 1 + Math.min(0.45, Math.max(0, world.wave - 20) * 0.012) : 1,
+  const creep = world.endless ? 1 + Math.min(0.45, Math.max(0, world.wave - RUN_WAVES) * 0.012) : 1,
     thin = world.boss ? 0.5 : creep,
     t = (st.t = (st.t || 0) + dt);
   const calm = e.musVol > 0 && e.playKind === "fight";

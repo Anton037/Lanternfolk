@@ -881,7 +881,7 @@ test("late-run Master Crafts frostShatter, starEcho, and venomNova apply their c
   w3.up.superCrit = 2;
   w3.up.starEcho = 1;
   w3.stats = computeStats(w3.weapon, w3.up, w3.ws);
-  w3.player.nova = 0.2;
+  w3.player.fireBurst = 20;
   w3.player.gadgetN = 0;
   w3.player.gadgetT = 4.0;
   const target = w3.spawnEnemy("ironGolem", 4, 0, { noVariant: true });
@@ -890,7 +890,8 @@ test("late-run Master Crafts frostShatter, starEcho, and venomNova apply their c
   w3.fire(0, { mul: 0.95 });
   assert.equal(w3.pb[0].isEcho, true);
   w3.bulletHit(w3.pb[0], target);
-  assert.ok(w3.player.nova >= 0.24, "starEcho Super-Crit should add Fire Burst charge");
+  assert.ok(w3.player.fireBurst >= 24, "starEcho Super-Crit should add Fire Burst charge");
+  assert.equal(w3.player.nova, undefined, "starEcho must not write a stray player.nova");
   assert.ok(w3.player.gadgetT <= 3.5, "starEcho Super-Crit should refund Gravity Bell cooldown");
 });
 

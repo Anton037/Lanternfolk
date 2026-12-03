@@ -465,3 +465,47 @@ test("projectiles in flight cannot add damage or defeat a Guardian after hull fa
   assert.equal(boss.hp, 1);
   assert.ok(!w.fx.some((event) => event.k === "bossDown"));
 });
+
+test("boss medals of the run survive Save & Continue", () => {
+  const a = world();
+  a.runMedals.push({ id: "stormWarden", name: "Storm Warden", medal: 3, secs: 41, par: 65 });
+  const b = new World({ snap: cleanRun(JSON.parse(JSON.stringify(a.snapshot()))), ws: {} });
+  assert.deepEqual(b.runMedals, a.runMedals);
+  const junk = cleanRun({ ...JSON.parse(JSON.stringify(a.snapshot())), runMedals: [{ id: "nope", name: 1 }, null] });
+  assert.deepEqual(junk.runMedals, []);
+});
+
+test("velocity damping never accelerates, even with a retention above 1", async () => {
+  const { dampVelocity } = await import("../src/core/util.js");
+  const actor = { vx: 6, vy: -3 };
+  for (let i = 0; i < 30; i++) dampVelocity(actor, 10, 1 / 60);
+  assert.ok(Math.abs(actor.vx) <= 6 && Math.abs(actor.vy) <= 3);
+  dampVelocity(actor, 0.85, 1 / 60);
+  assert.ok(Math.abs(actor.vx) < 6);
+});
+
+test("windup enemies brake instead of accelerating while they aim", () => {
+  for (const type of ["cinderSlinger", "sunLancer", "astralOrb"]) {
+    const w = world();
+    const enemy = w.spawnEnemy(type, 6, 0, { noVariant: true });
+    enemy.spawnT = 0;
+    enemy.st = 1;
+    enemy.t = 0.4;
+    enemy.vx = 3;
+    enemy.vy = 0;
+    for (let i = 0; i < 12; i++) updateEnemy(w, enemy, 1 / 60);
+    assert.ok(Math.hypot(enemy.vx, enemy.vy) < 3, `${type} should slow down during its windup`);
+  }
+});
+
+test("Ice Shards splinters chill as frost so Glacier Break can use them", async () => {
+  const { updateBossCards } = await import("../src/core/boss-cards.js");
+  const w = world();
+  const enemy = w.spawnEnemy("coilWalker", 3, 0, { noVariant: true });
+  enemy.spawnT = 0;
+  enemy.hp = enemy.maxHp = 9999;
+  w.hash.build(w.enemies);
+  w.splinters = [{ x: enemy.x, y: enemy.y, vx: 0, vy: 0, life: 1, dmg: 1, from: -1 }];
+  updateBossCards(w, 1 / 60);
+  assert.ok(enemy.frostT > 0 && enemy.slowT > 0);
+});
