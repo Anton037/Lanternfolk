@@ -19,6 +19,7 @@ import { _addPool, _addCompactPool, _initPools, _initHeroLocator } from "./kit-p
 import { camDistance, updateCamera, project, groundAt, resetCamera, focusOn } from "./camera-rig.js";
 import { TAU, clamp, dampFactor } from "../core/util.js";
 import { addShockwave, createGrade, updateGrade } from "./screen-grade.js";
+import { updateBossArena } from "./boss-arena.js";
 import { weaponDefs } from "../data/weapons.js";
 import {
   emit,
@@ -449,6 +450,16 @@ const Renderer = class {
     }
     this.updateCamera(dt, world, menu, opts.home);
     updateGrade(this, dt, world, menu);
+    if (!menu) {
+      try {
+        updateBossArena(this, dt, world, menu);
+      } catch (err) {
+        if (!this.rlBossArenaErr) {
+          logError("bossArena", err);
+          this.rlBossArenaErr = true;
+        }
+      }
+    }
     this.wavePulse = Math.max(0, (this.wavePulse || 0) - dt * 1.5);
     const px = menu ? 0 : world.player.x,
       pz = menu ? 0 : world.player.y;
