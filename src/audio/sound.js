@@ -467,7 +467,7 @@ const SoundEngine = class {
     this._syncMuffle();
     this.resumeWanted = false;
   }
-  /* The boss is dead: the boss track resolves (a last hit) and the calm theme fades back in. */
+  /* The boss is dead: the boss track resolves (a last hit) and stays quiet until the next wave. */
   bossEnd() {
     this.bossOver = true;
     this.syncTrack();
@@ -480,7 +480,7 @@ const SoundEngine = class {
   }
   /* what should play now: "off", "quiet", "menu", "fight" (calm), "boss", "victory", or "defeat" */
   wantKind() {
-    if (this.mode === "boss") return this.bossOver ? "fight" : "boss";
+    if (this.mode === "boss") return this.bossOver ? "quiet" : "boss";
     return this.mode;
   }
   wantBiome() {
@@ -540,15 +540,16 @@ const SoundEngine = class {
       if (resumed) {
         fadeGain.linearRampToValueAtTime(0.0001, now + 0.025);
         fadeGain.linearRampToValueAtTime(gain, now + 0.6);
-      } else if (from === "boss" && kind === "fight") {
+      } else if (from === "boss" && (kind === "fight" || (kind === "quiet" && this.bossOver))) {
         fadeGain.linearRampToValueAtTime(0.0001, now + 0.9);
-        fadeGain.linearRampToValueAtTime(gain, now + 4.1);
+        if (kind === "fight") fadeGain.linearRampToValueAtTime(gain, now + 4.1);
         this.nextT = now + 0.9;
         if (this.live() && this.musVol > 0) musicResolve(this, biome, 0);
       } else if (from !== "off" && kind !== "off") {
         fadeGain.linearRampToValueAtTime(0.0001, now + 0.025);
         fadeGain.linearRampToValueAtTime(gain, now + 0.38);
-        if (kind === "boss" && from === "fight" && this.live() && this.musVol > 0) musicImpact(this, biome, 0);
+        if (kind === "boss" && (from === "fight" || from === "quiet") && this.live() && this.musVol > 0)
+          musicImpact(this, biome, 0);
       } else {
         fadeGain.linearRampToValueAtTime(gain, now + 0.025);
       }

@@ -6,13 +6,52 @@ import { octahedron, RL_BIOME_TINT } from "./arena-kit.js";
 import { biomeAtmosphere, atmosphereDensity } from "../data/atmosphere.js";
 
 const LIGHT_SHAFT_LOOK = {
-  stormCourt: { color: 0x8cd8ff, opacity: 0.14, height: 18, width: 2.35 },
-  snowRidge: { color: 0xbce8ff, opacity: 0.135, height: 17, width: 2.25 },
-  mossBog: { color: 0x9ef6be, opacity: 0.155, height: 15.5, width: 2.2 },
-  starHall: { color: 0xd0a0ff, opacity: 0.145, height: 18, width: 2.25 },
-  emberHill: { color: 0xffad5c, opacity: 0.145, height: 16.5, width: 2.35 },
-  sunDunes: { color: 0xffd98a, opacity: 0.165, height: 17.5, width: 2.55 },
+  stormCourt: { color: 0x9cdcff, opacity: 0.095, height: 22, width: 3.8 },
+  snowRidge: { color: 0xd4f0ff, opacity: 0.09, height: 21, width: 3.7 },
+  mossBog: { color: 0xc2f5a8, opacity: 0.115, height: 19, width: 3.4 },
+  starHall: { color: 0xcda4ff, opacity: 0.11, height: 22, width: 3.6 },
+  emberHill: { color: 0xffb268, opacity: 0.095, height: 20, width: 3.7 },
+  sunDunes: { color: 0xffe09a, opacity: 0.115, height: 21, width: 4.1 },
 };
+
+/** Biome-specific natural anchor layouts (trees/canopy, gantry cloud-breaks, observatory oculus, cliff rims). */
+function lightShaftAnchors(biomeId, W, H) {
+  if (biomeId === "mossBog") {
+    // Filtered sunlit gaps slanting inward from the overhanging perimeter cypress canopy & corners
+    return [
+      [-W * 0.78, -H * 0.66, 0.95, 0.11, 1.72],
+      [W * 0.76, -H * 0.62, 0.92, 0.29, 1.68],
+      [-W * 0.84, H * 0.34, 1.04, 0.49, 1.76],
+      [W * 0.82, H * 0.42, 0.96, 0.67, 1.7],
+      [-W * 0.18, -H * 0.86, 1.08, 0.85, 1.82],
+    ];
+  }
+  if (biomeId === "starHall") {
+    // Focused skylight pouring through the high domed observatory oculus onto the central star-chart ring + arch edges
+    return [
+      [-W * 0.12, -H * 0.1, 1.18, 0.15, 1.52],
+      [W * 0.14, H * 0.08, 1.08, 0.41, 1.56],
+      [-W * 0.78, -H * 0.56, 0.92, 0.67, 1.78],
+      [W * 0.78, H * 0.52, 0.9, 0.89, 1.78],
+    ];
+  }
+  if (biomeId === "stormCourt") {
+    // Dramatic cloud-break rays streaming down from the high northern lightning gantry & terrace rim
+    return [
+      [-W * 0.52, -H * 0.84, 1.14, 0.13, 1.88],
+      [W * 0.46, -H * 0.82, 1.08, 0.37, 1.84],
+      [-W * 0.84, H * 0.18, 1.0, 0.63, 1.76],
+      [W * 0.84, H * 0.24, 0.96, 0.83, 1.74],
+    ];
+  }
+  // Open outdoor biomes (Snow Ridge, Sun Dunes, Ember Hill): broad sun-side shafts grazing past the perimeter cliffs/ruins
+  return [
+    [-W * 0.76, -H * 0.72, 1.12, 0.17, 1.9],
+    [W * 0.68, -H * 0.78, 1.04, 0.43, 1.86],
+    [-W * 0.86, H * 0.32, 1.06, 0.69, 1.82],
+    [W * 0.78, H * 0.54, 0.98, 0.91, 1.8],
+  ];
+}
 
 /** Single-draw-call sun-synced volumetric light shafts with drifting dust motes for every biome. */
 export function createLightShafts(biomeId, W, H) {
@@ -29,22 +68,14 @@ export function createLightShafts(biomeId, W, H) {
     doubleSide: true,
     fog: false,
   });
-  // Six staggered shafts framing the mid-field & perimeter so 2-3 gentle diagonal rays always grace the diorama.
-  const anchors = [
-    [-W * 0.42, -H * 0.26, 0.96, 0.11, 1.38],
-    [W * 0.38, -H * 0.2, 0.9, 0.29, 1.42],
-    [-W * 0.64, H * 0.28, 1.06, 0.47, 1.34],
-    [W * 0.62, H * 0.26, 0.94, 0.63, 1.4],
-    [-W * 0.18, -H * 0.72, 1.12, 0.79, 1.46],
-    [W * 0.24, H * 0.66, 1.02, 0.93, 1.36],
-  ];
+  const anchors = lightShaftAnchors(biomeId, W, H);
   const pos = [],
     norm = [],
     uv = [],
     idx = [];
   for (let i = 0; i < anchors.length; i++) {
     const [ax, az, wMul, seed, spread] = anchors[i];
-    const h = look.height * (0.9 + (i % 3) * 0.09);
+    const h = look.height * (0.92 + (i % 3) * 0.08);
     const hw = look.width * wMul;
     const base = i * 4;
     // aPos = (anchorX, beamHeight, anchorZ); aNorm = (halfWidth, seed, topSpread)

@@ -14,8 +14,22 @@ function clearOfObstacles(obstacles, x, z, pad = 0.85) {
   return true;
 }
 
+function clearOfHazards(layout, x, z, pad = 0.65) {
+  if (!layout) return true;
+  for (const s of layout.ice || []) {
+    if (Math.hypot(x - s.x, z - s.y) < (s.r || 2) + pad) return false;
+  }
+  for (const p of layout.acid || []) {
+    if (Math.hypot(x - p.x, z - p.y) < (p.r || 2) + pad) return false;
+  }
+  for (const g of layout.portals || []) {
+    if (Math.hypot(x - g.x, z - g.y) < (g.r || 1.2) + pad + 0.4) return false;
+  }
+  return true;
+}
+
 /** 3D floor edge micro-dressing (maxY <= 0.44 strictly below 0.8) along arena perimeter & corners. */
-function buildEdgeDressing(view, biome, W, H, obstacles, rng) {
+function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
   const props = view.sceneryGroup;
   const look = GLAZES[biome.id] || GLAZES.stormCourt;
   const count = 28;
@@ -25,6 +39,7 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng) {
     wakeReact: 1.0,
     doubleSide: true,
   });
+  const capMat = worldMaterial({ color: 0x2b6b4d, surface: "organic" });
   const stoneMat = worldMaterial({
     color:
       biome.id === "snowRidge"
@@ -48,7 +63,12 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng) {
     const inset = rng.range(0.42, 1.18);
     const px = side < 2 ? u * (W - 0.8) : (side === 2 ? -1 : 1) * (W - inset);
     const pz = side >= 2 ? u * (H - 0.8) : (side === 0 ? -1 : 1) * (H - inset);
-    if (Math.hypot(px, pz - 2) < 3.6 || !clearOfObstacles(obstacles, px, pz, 0.9)) continue;
+    if (
+      Math.hypot(px, pz - 2) < 3.6 ||
+      !clearOfObstacles(obstacles, px, pz, 0.9) ||
+      !clearOfHazards(layout, px, pz, 0.65)
+    )
+      continue;
     if (accents.some((spot) => Math.hypot(spot.x - px, spot.z - pz) < 1.6)) continue;
     accents.push({ x: px, z: pz });
     const rot = rng.range(0, TAU);
@@ -71,13 +91,15 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng) {
         place(props, octahedron(0.14), glowMat, px, 0.24, pz, rot, 0.75, 1.1, 0.75);
       }
     } else if (biome.id === "mossBog") {
-      // 3D bog lily pads with glowing blossoms & GPU wake-parting low reed tufts (maxY <= 0.44)
-      place(props, cylinder(0.38, 0.4, 0.04, 7), floraMat, px, 0.02, pz, rot);
+      // Dry mossy forest floor tufts: wake-parting reed/fern blades & tiny woodland toadstools (maxY <= 0.42)
       if (i % 2 === 0) {
-        place(props, cone(0.08, 0.38, 5), floraMat, px + 0.12, 0.21, pz, rot);
-        place(props, cone(0.07, 0.32, 5), floraMat, px - 0.1, 0.18, pz + 0.08, rot + 0.7);
+        place(props, cone(0.08, 0.36, 5), floraMat, px + 0.12, 0.18, pz, rot);
+        place(props, cone(0.07, 0.3, 5), floraMat, px - 0.1, 0.15, pz + 0.08, rot + 0.7);
+        place(props, cone(0.06, 0.24, 5), floraMat, px + 0.02, 0.12, pz - 0.11, rot + 1.5);
       } else {
-        place(props, octahedron(0.11), glowMat, px, 0.09, pz, rot, 1.1, 0.55, 1.1);
+        place(props, cylinder(0.055, 0.075, 0.18, 6), stoneMat, px, 0.09, pz, rot);
+        place(props, cone(0.22, 0.14, 7), capMat, px, 0.22, pz, rot);
+        place(props, octahedron(0.08), glowMat, px + 0.16, 0.1, pz - 0.08, rot, 1.0, 0.7, 1.0);
       }
     } else if (biome.id === "starHall") {
       // Levitating obsidian & brass pebble motes hovering just above the edges (maxY <= 0.4)

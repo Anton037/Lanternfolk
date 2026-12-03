@@ -77,30 +77,42 @@ function buildCover(view, biomeId, obstacles, rng) {
         place(props, octahedron(rad * 0.3), glowMat(look.accent, 1.32), obs.x, h + 0.34, obs.y, 0, 0.95, 1.35, 0.95);
         place(props, cylinder(0.045, 0.09, 0.44, 6), baseMat("metal", FINISH.brass), obs.x, h + 0.72, obs.y);
       } else if (variant === 1) {
-        // Arc-Capacitor Transformer Kiosk with electric cyan & gold coils
-        const h = isCircle ? 2.1 : 1.9;
+        // High-Voltage Insulator Bank with dark slate housing, copper collar & 3 ribbed ceramic-and-copper insulator stacks
+        const h = isCircle ? 2.02 : 1.84;
         const cab = isCircle
-          ? cylinder(rad * 0.76, rad * 0.82, h - 0.46, 8)
-          : beveledBox(w * 0.82, h - 0.46, d * 0.82, 0.1);
-        place(props, cab, baseMat("metal", 0x26384c), obs.x, 0.34 + (h - 0.46) * 0.5, obs.y);
-        const trimTop = isCircle
-          ? cylinder(rad * 0.84, rad * 0.84, 0.12, 8)
-          : beveledBox(w * 0.86, 0.12, d * 0.86, 0.04);
-        place(props, trimTop, baseMat("metal", FINISH.brass), obs.x, h - 0.06, obs.y);
+          ? cylinder(rad * 0.74, rad * 0.82, h - 0.44, 8)
+          : beveledBox(w * 0.8, h - 0.44, d * 0.8, 0.1);
+        place(props, cab, baseMat("metal", 0x223347), obs.x, 0.34 + (h - 0.44) * 0.5, obs.y);
+        const trimBand = isCircle
+          ? cylinder(rad * 0.8, rad * 0.8, 0.08, 8)
+          : beveledBox(w * 0.84, 0.08, d * 0.84, 0.03);
+        place(props, trimBand, baseMat("metal", FINISH.copper), obs.x, h - 0.14, obs.y);
+        const capSlab = isCircle
+          ? cylinder(rad * 0.78, rad * 0.82, 0.12, 8)
+          : beveledBox(w * 0.84, 0.12, d * 0.84, 0.05);
+        place(props, capSlab, baseMat("basalt", 0x1a2838), obs.x, h - 0.04, obs.y);
         for (let t = 0; t < 3; t++) {
           const a = (t / 3) * TAU + 0.4;
           const tr = rad * 0.34;
           const tx = obs.x + Math.cos(a) * tr;
           const tz = obs.y + Math.sin(a) * tr;
-          place(
-            props,
-            cylinder(rad * 0.11, rad * 0.12, 0.48, 7),
-            glowMat(t === 0 ? look.light : look.accent, 1.28),
-            tx,
-            h + 0.24,
-            tz,
-          );
-          place(props, cylinder(rad * 0.14, rad * 0.14, 0.07, 7), baseMat("metal", FINISH.copper), tx, h + 0.5, tz);
+          place(props, cylinder(rad * 0.075, rad * 0.095, 0.56, 7), baseMat("metal", 0x2b4056), tx, h + 0.28, tz);
+          for (const dy of [0.16, 0.32, 0.46]) {
+            place(
+              props,
+              torus(rad * 0.13, rad * 0.032, 5, 10),
+              baseMat("metal", dy > 0.4 ? FINISH.copper : 0x48768c),
+              tx,
+              h + dy,
+              tz,
+              0,
+              1,
+              1,
+              1,
+              Math.PI / 2,
+            );
+          }
+          place(props, octahedron(rad * 0.11), glowMat(look.accent, 1.32), tx, h + 0.62, tz, 0, 0.9, 1.35, 0.9);
         }
       } else if (variant === 2) {
         // Stacked Copper Induction Coil Plinth with glowing cyan storm core
@@ -433,10 +445,12 @@ function buildCover(view, biomeId, obstacles, rng) {
       const h = isCircle ? 2.44 : 2.04;
       const monolith = sculptedRock(w * 0.93, h * 0.56, d * 0.93, seed, isCircle);
       place(props, monolith, baseMat("basalt", 0x1d163c), obs.x, 0, obs.y);
+      const plinth = isCircle ? cylinder(rad * 0.72, rad * 0.8, 0.16, 8) : beveledBox(w * 0.74, 0.16, d * 0.74, 0.05);
+      place(props, plinth, baseMat("basalt", 0x261d4c), obs.x, h * 0.32, obs.y);
       const kintsugi = isCircle
-        ? cylinder(rad * 0.82, rad * 0.86, 0.08, 8)
-        : beveledBox(w * 0.85, 0.08, d * 0.85, 0.04);
-      place(props, kintsugi, baseMat("metal", FINISH.brass), obs.x, h * 0.34, obs.y);
+        ? cylinder(rad * 0.68, rad * 0.7, 0.055, 8)
+        : beveledBox(w * 0.68, 0.055, d * 0.68, 0.025);
+      place(props, kintsugi, baseMat("metal", FINISH.brass), obs.x, h * 0.38, obs.y);
 
       if (variant === 0) {
         place(

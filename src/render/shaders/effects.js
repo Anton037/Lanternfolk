@@ -77,28 +77,28 @@ in float vWorldY;
 out vec4 fragColor;
 void main() {
   float xp = max(sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265), 0.0);
-  float across = xp * xp * (0.65 + 0.35 * xp);
-  // Smooth world-height fade eliminates any hard depth-buffer clip line where the angled beam meets the floor.
-  float groundFade = smoothstep(0.08, 2.6, vWorldY);
-  float along = groundFade * smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.56, 1.0, vUv.y));
+  float across = xp * xp * xp;
+  // Generous world-height & longitudinal feathering so rays dissolve softly into air above the floor and sky.
+  float groundFade = smoothstep(0.25, 3.8, vWorldY);
+  float along = groundFade * smoothstep(0.0, 0.24, vUv.y) * (1.0 - smoothstep(0.42, 1.0, vUv.y));
   float env = across * along;
-  if (env < 0.015) discard;
-  float ribs = 0.72 + 0.28 * sin(vUv.x * 16.0 + vSeed * 19.0 + sin(vUv.y * 5.0 - uTime * 0.24) * 1.35);
-  float breath = 0.82 + 0.18 * sin(uTime * 0.42 + vSeed * 12.6);
-  // Delicate sunlit dust motes drifting softly inside the sunbeam (gated so 84% of cells skip falloff + twinkle)
-  vec2 mUv = vec2(vUv.x * 11.0 + vSeed * 13.0 + sin(uTime * 0.26 + vUv.y * 4.2) * 0.18, vUv.y * 16.0 + uTime * 0.20);
+  if (env < 0.012) discard;
+  float veil = 0.78 + 0.22 * sin(vUv.x * 11.0 + vSeed * 19.0 + sin(vUv.y * 3.6 - uTime * 0.18) * 1.15);
+  float breath = 0.86 + 0.14 * sin(uTime * 0.34 + vSeed * 12.6);
+  // Delicate sunlit dust motes drifting lazily inside the sunbeam (gated so 86% of cells skip falloff + twinkle)
+  vec2 mUv = vec2(vUv.x * 12.0 + vSeed * 13.0 + sin(uTime * 0.22 + vUv.y * 3.8) * 0.16, vUv.y * 17.0 + uTime * 0.16);
   vec2 mCell = floor(mUv);
   float mh = fract(sin(dot(mCell, vec2(127.1, 311.7))) * 43758.5453);
   float mote = 0.0;
-  if (mh > 0.84) {
+  if (mh > 0.86) {
     vec2 mFrac = fract(mUv) - 0.5;
-    float mr = max(0.0, 1.0 - dot(mFrac, mFrac) * 18.0);
-    mote = mr * mr * (0.45 + 0.55 * sin(uTime * 2.4 + mh * 40.0));
+    float mr = max(0.0, 1.0 - dot(mFrac, mFrac) * 20.0);
+    mote = mr * mr * (0.45 + 0.55 * sin(uTime * 2.1 + mh * 40.0));
   }
-  float sunBoost = clamp(uSunIntensity * 0.62, 0.72, 1.38);
-  float alpha = env * (ribs * breath * 0.82 + mote * 0.52) * uOpacity * sunBoost;
-  if (alpha < 0.004) discard;
-  vec3 col = uColor * (1.0 + mote * 0.65);
+  float sunBoost = clamp(uSunIntensity * 0.62, 0.72, 1.48);
+  float alpha = env * (veil * breath * 0.78 + mote * 0.44) * uOpacity * sunBoost;
+  if (alpha < 0.003) discard;
+  vec3 col = uColor * (1.0 + mote * 0.55);
   fragColor = vec4(col, alpha);
 }`;
   return { vs, fs };

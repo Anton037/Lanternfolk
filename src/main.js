@@ -244,7 +244,10 @@ const overlay = new Overlay(getById("ov")),
           renderer.resetCamera();
         }
         const intermission =
-          this.world.state === "cleared" || this.world.state === "choose" || this.world.state === "anvil";
+          this.world.state === "cleared" ||
+          this.world.state === "choose" ||
+          this.world.state === "anvil" ||
+          !!this.world.bossPending;
         sound.setMusic(intermission ? "quiet" : "fight", this.world.biomeFor(this.world.wave).id);
         syncSoundMuffle();
         setWakeLock(true);
@@ -415,8 +418,13 @@ const overlay = new Overlay(getById("ov")),
       renderer?.engine.resetAdaptivePacing();
       setWakeLock(true);
       if (this.world) {
+        const bossWave = !!this.world.bossFor?.(this.world.wave);
         const intermission =
-          this.world.state === "cleared" || this.world.state === "choose" || this.world.state === "anvil";
+          this.world.state === "cleared" ||
+          this.world.state === "choose" ||
+          this.world.state === "anvil" ||
+          !!this.world.bossPending ||
+          (bossWave && !this.world.boss);
         sound.setMusic(
           intermission ? "quiet" : this.world.boss ? "boss" : "fight",
           this.world.biomeFor(this.world.wave).id,

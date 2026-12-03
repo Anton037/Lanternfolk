@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.6.7",
+    title: "Seamless boss-wave music, natural biome light shafts, and grounded surface realism",
+    items: [
+      "Silenced regular combat music on boss waves before the Guardian appears and after it falls so boss themes enter cleanly out of tense biome ambience with no harsh transition.",
+      "Anchored softer, wider volumetric light shafts to natural environmental sources in each biome (Moss Bog canopy trees, Star Hall observatory oculus, Storm Court cloud breaks, and sun-side cliffs/ruins).",
+      "Removed fake painted water and the floating boardwalk from Moss Bog, removed fake painted ice patches from Snow Ridge snow, recessed Ember Hill floor fissures, and kept edge dressing clear of pools, ice sheets, and portals.",
+      "Reworked Storm Court's insulator cover and Star Hall's obsidian monolith bases, and made footprints and dash scuffs surface-accurate on snow, solid ice sheets, bog pools, sand, and stone.",
+    ],
+  },
+  {
     version: "5.6.6",
     title: "Storm Court electric 3D overhaul and 120 FPS mobile GPU optimizations",
     items: [
@@ -36,16 +46,6 @@ export const WHATS_NEW = [
     items: [
       "Read Guardians by their new silhouettes and phase changes, and spot reworked enemies across Storm Court, Snow Ridge, Moss Bog, and Star Hall.",
       "See finer ground and model detail with higher scene resolution on phones and desktop and better anti-aliasing selection for each GPU.",
-    ],
-  },
-  {
-    version: "5.6.2",
-    title: "Unique menu music, biome floor rework, 120 FPS mobile tuning, and Android fullscreen",
-    items: [
-      "Composed a cozy G Major acoustic Home Menu theme distinct from Storm Court, and paused combat music cleanly on wave clear before resuming on the next wave.",
-      "Removed the separate Ambient slider so Settings stays focused on Master, Effects, and Music while keeping balanced biome ambiences automatically audible whenever sound is on.",
-      "Reworked Sun Dunes into pure sunlit desert sand and sandstone and smoothed Star Hall tile seams.",
-      "Boosted 120 FPS mobile smoothness with packed HDR buffers, 60 Hz shadow cadence at 120 Hz, and a lighter 2D overlay canvas, plus added a Fullscreen toggle for Android browsers.",
     ],
   },
 ];

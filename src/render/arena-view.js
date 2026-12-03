@@ -146,7 +146,15 @@ export class ArenaView {
 
     const edgeGroup = new Node();
     const edgeView = { sceneryGroup: edgeGroup, rlAnim };
-    buildEdgeDressing(edgeView, biome, layout.W, layout.H, layout.obs, makeRng(hashString(layout.key + ":edge")));
+    buildEdgeDressing(
+      edgeView,
+      biome,
+      layout.W,
+      layout.H,
+      layout.obs,
+      makeRng(hashString(layout.key + ":edge")),
+      layout,
+    );
     if (isMenu) buildMenuPlinth(edgeView, biome);
     setWorldShadows(edgeGroup);
     mergeStaticNodes(edgeGroup, new Set());

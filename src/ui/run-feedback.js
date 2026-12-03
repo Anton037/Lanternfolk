@@ -125,7 +125,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
           if (!ev.boss && world.arena.devils && world.arena.devils.length) {
             showTipOnce("devil", "Whirlwinds pull you off course. Dash clear when they drift close.");
           }
-          sound.setMusic("fight", biome.id, !newBiome);
+          sound.setMusic(ev.boss ? "quiet" : "fight", biome.id, !newBiome && !ev.boss);
           if (ev.n === 2) {
             showTipOnce(
               "dash",
