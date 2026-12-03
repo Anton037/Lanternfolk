@@ -250,6 +250,52 @@ test("Storm Court casts elemental storm sounds at its four visible landmarks", (
   assert.ok(SCAPE.stormCourt.far.every(({ id }) => PLACE_IDS.includes(id)));
 });
 
+const placeArena = (id, extra = {}) => ({
+  biome: { id },
+  W: 18,
+  H: 18,
+  obs: [],
+  ice: [],
+  acid: [],
+  portals: [],
+  ...extra,
+});
+
+test("each Storm Court sky flash is followed by one distant thunder 1-3 s later", () => {
+  const thunder = [];
+  let t = 0;
+  const engine = { placePlay: (id, a) => /thunderRoll|farBoom/.test(id) && thunder.push({ t, g: a.g }) };
+  const world = { arena: placeArena("stormCourt"), player: { x: 0, y: 0, vx: 0, vy: 0, alive: true }, state: "fight" };
+  for (let flash = 0; flash < 6; flash++) {
+    const from = thunder.length;
+    const flashT = t;
+    for (let i = 0; i < 110; i++, t += 0.05) placeTick(engine, world, 0.05, flash);
+    // the first count only sets the clock: no thunder without a flash
+    assert.equal(thunder.length - from, flash ? 1 : 0, `flash ${flash}`);
+    if (flash) {
+      const delay = thunder.at(-1).t - flashT;
+      assert.ok(delay >= 0.95 && delay <= 3.1, `thunder ${delay.toFixed(2)} s after the flash`);
+      assert.ok(thunder.at(-1).g > 0.1 && thunder.at(-1).g < 0.5, "a distant, subtle roll");
+    }
+  }
+});
+
+test("Moss Bog acid pools never bubble closer together than a quarter second", () => {
+  const times = [];
+  let t = 0;
+  const engine = { placePlay: (id) => id === "acidBubble" && times.push(t) };
+  const acid = Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i) * 3, y: Math.sin(i) * 3, r: 1.5 }));
+  const world = {
+    arena: placeArena("mossBog", { acid }),
+    player: { x: 0, y: 0, vx: 0, vy: 0, alive: true },
+    state: "fight",
+  };
+  for (; t < 60; t += 1 / 60) placeTick(engine, world, 1 / 60);
+  assert.ok(times.length > 60, `pools still bubble often (${times.length})`);
+  for (let i = 1; i < times.length; i++)
+    assert.ok(times[i] - times[i - 1] >= 0.25 - 1e-9, `gap ${times[i] - times[i - 1]}`);
+});
+
 test("regression: physical audio voice lookup maps bOverdrive, bRing, shieldPop and hover cleanly", () => {
   const overdrive = physicalProfile("bOverdrive");
   assert.equal(overdrive.warn, true, "bOverdrive must trigger boss warning profile");

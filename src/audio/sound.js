@@ -235,10 +235,10 @@ const SoundEngine = class {
     }
   }
   /* 3.9.0: the sounds of the place of a running fight (main.js calls it every frame; see audio/place.js) */
-  place(world, dt) {
+  place(world, dt, skyFlashes = null) {
     if (!this.live() || this.ambVol <= 0 || !world || !world.arena) return;
     try {
-      placeTick(this, world, dt);
+      placeTick(this, world, dt, skyFlashes);
     } catch (err) {
       this.fail(err);
     }

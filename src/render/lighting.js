@@ -150,6 +150,8 @@ export function updateLights(renderer, dt, world) {
     if (biomeId === "stormCourt") {
       // Subtle, tasteful distant sky sheet-lightning pulse every ~11 seconds (never harsh or blinding).
       const phase = (t * 0.58) % 6.4;
+      // counts the flashes so the sound can follow each with its thunder (audio/place.js)
+      renderer.skyFlashes = Math.floor((t * 0.58) / 6.4);
       const pulse =
         (phase < 0.16 ? Math.sin((phase / 0.16) * Math.PI) : 0) +
         (phase > 0.24 && phase < 0.44 ? Math.sin(((phase - 0.24) / 0.2) * Math.PI) * 0.65 : 0);
