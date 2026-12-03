@@ -55,7 +55,7 @@ flat out float vSeed;
 flat out float vDepthSample;
 out vec3 vLocalPos;
 out vec2 vProxyClip;
-out float vWorldY;
+out vec3 vWorldP;
 void main() {
   vec3 axis = uSunDir;
   vec3 side = normalize(cross(axis, vec3(0.0, 0.0, 1.0)));
@@ -70,7 +70,7 @@ void main() {
   vEyeClip = (uViewProj * vec4(uCamPos, 1.0)).zw;
   vSeed = abs(aRadiusSignedSeed.y);
   vDepthSample = 0.5 + sign(aRadiusSignedSeed.y) * 0.19;
-  vWorldY = wp.y;
+  vWorldP = wp;
   gl_Position = uViewProj * vec4(wp, 1.0);
   vProxyClip = gl_Position.zw;
 }`;
@@ -84,7 +84,7 @@ flat in float vSeed;
 flat in float vDepthSample;
 in vec3 vLocalPos;
 in vec2 vProxyClip;
-in float vWorldY;
+in vec3 vWorldP;
 out vec4 fragColor;
 void main() {
   // The shaft is a unit sphere in local coordinates. Intersect the actual
@@ -108,12 +108,18 @@ void main() {
   // Depth-test two weighted samples along the chord so opaque scenery can
   // hide the far half of the haze while the near half still shows through.
   float sampleT = mix(entryT, exitT, vDepthSample);
-  float groundFade = smoothstep(0.2, 3.3, mix(uCamPos.y, vWorldY, sampleT));
+  // Beams thin out over the last few metres above the floor so they light the air, not a fog layer on the ground.
+  vec3 sampleWorld = mix(uCamPos, vWorldP, sampleT);
+  float groundFade = smoothstep(0.45, 4.4, sampleWorld.y);
+  // The upper end of a shaft leaning toward the camera passes a few metres from the lens and used to fog a quarter of
+  // a landscape phone screen. Thin sunlit air is invisible that close, so the beam fades out near the camera.
+  float lensFade = smoothstep(6.5, 13.5, distance(sampleWorld, uCamPos));
   float visibleFraction = min(1.0, (exitT - entryT) / (2.0 * halfChord * invLength));
-  float density = chordSq * chordSq * halfChord * visibleFraction;
+  // A steeper radial falloff keeps a bright core with soft edges, which reads as a beam rather than milky haze.
+  float density = chordSq * chordSq * chordSq * halfChord * visibleFraction;
   float breath = 0.93 + 0.07 * sin(uTime * 0.34 + vSeed * 12.6);
   float sunBoost = clamp(uSunIntensity * 0.68, 0.78, 1.52);
-  float alpha = density * groundFade * breath * sunBoost * uOpacity * 0.5;
+  float alpha = density * groundFade * lensFade * breath * sunBoost * uOpacity * 0.5;
   if (alpha < 0.0005) discard;
 
   vec2 sampleClip = vEyeClip + clipDelta * sampleT;
