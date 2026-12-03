@@ -266,8 +266,9 @@ export class AttackView {
   shotRims() {
     if (!this.shotRimPool) {
       const geo = mergeGeometries([
-        meshPart(ring(0.56, 0.78, 4).rotateX(Math.PI / 2), 0xfff0d4),
-        meshPart(ring(0.78, 1, 4).rotateX(Math.PI / 2), 0x18111a),
+        // Smooth round halo (was a 4-sided diamond that read as a flat sticker).
+        meshPart(ring(0.6, 0.8, 16).rotateX(Math.PI / 2), 0xfff0d4),
+        meshPart(ring(0.8, 0.9, 16).rotateX(Math.PI / 2), 0x18111a),
       ]);
       const mat = emissiveMaterial({
         vertexColors: true,
@@ -962,6 +963,9 @@ export class AttackView {
         this.mark(x, z, rr * 0.75, M.burn);
         shake(kind === "thunderMortar" ? 0.25 : 0.1);
     }
+    // Heavy enemy blasts bend the air around them; small pops do not.
+    if (rr >= 2.2 || kind === "thunderMortar" || kind === "stomp" || kind === "rain")
+      r.addShockwave?.(x, z, Math.min(0.0055, 0.0025 + rr * 0.0008), rr * 1.5, 0.45);
     return true;
   }
   shots(world, dt = 1 / 60) {

@@ -62,9 +62,14 @@ VSCO-2-CE studio Cello+Viola string pad, rebuilt with `python3 tools/build-ambie
 `src/audio/score.js` defines the Title, Victory, Defeat, and six distinct diatonic groove-driven biome fight/boss arrangements
 played via `src/audio/instrument-sampler.js`. The physical voice and sound modules drive surface foley,
 enemy material sounds, acoustic chamber reverb, and scale-keyed UI and reward chimes.
-`src/audio/place.js` drives proximity-reactive biome soundscapes. In Storm Court, electric gantry arcs,
+Each Guardian has its own 4/4 boss score (`BOSS_SCORES` in `src/audio/score.js`): progression, melody, bass line and
+ostinato. `src/audio/place.js` drives proximity-reactive biome soundscapes. In Storm Court, electric gantry arcs,
 storm chimes, dynamo hum, and distant thunder play from the shared landmark stations while highland wind swells near the cliffs.
 Asset credits and third-party notices ship under `public/`.
+
+The final screen pass also applies the per-biome colour grade, the boss-phase shift, the low-HP colour drain and the
+shockwave ripples set up in `src/render/screen-grade.js`. Screen shake sources are capped by size in
+`src/render/transient-view.js`, and Android phone vibration lives in `src/platform/haptics.js`.
 
 ## Verification
 

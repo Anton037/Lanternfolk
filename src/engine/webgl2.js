@@ -214,6 +214,8 @@ function _defaultShadowSize(requested, isMobile) {
   return isMobile ? 1024 : 2048;
 }
 
+const ONE3 = new Float32Array([1, 1, 1]);
+
 const WebGL2Engine = class {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
@@ -1319,6 +1321,19 @@ const WebGL2Engine = class {
       gl.bindTexture(gl.TEXTURE_2D, useBloom ? this.bloomA.tex : this.zeroTex);
       gl.uniform1f(comp.uniforms.uBloomStrength, useBloom ? scene.bloomStrength * bloomRange : 0);
       gl.uniform1f(comp.uniforms.uFlash, this.flash);
+      const grade = this.grade;
+      if (comp.uniforms.uGradeShadow) {
+        gl.uniform3fv(comp.uniforms.uGradeShadow, grade ? grade.shadow : ONE3);
+        gl.uniform3fv(comp.uniforms.uGradeHigh, grade ? grade.high : ONE3);
+        gl.uniform2f(comp.uniforms.uGradeSatCon, grade ? grade.sat : 1, grade ? grade.con : 1);
+        gl.uniform1f(comp.uniforms.uDanger, grade ? grade.danger : 0);
+      }
+      if (comp.uniforms.uWaveCount) {
+        const waves = grade ? grade.waveCount : 0;
+        gl.uniform1i(comp.uniforms.uWaveCount, waves);
+        gl.uniform1f(comp.uniforms.uAspect, this.pixelWidth / Math.max(1, this.pixelHeight));
+        if (waves && comp.uniforms.uWaves) gl.uniform4fv(comp.uniforms.uWaves, grade.waveData);
+      }
       const sceneDpr = this.dpr * this.renderScale;
       const aaStrength = sceneDpr >= 1.6 ? 0.68 : 1;
       gl.uniform1f(comp.uniforms.uAaFallback, this.msaaTarget ? 0 : aaStrength);

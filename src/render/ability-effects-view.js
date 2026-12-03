@@ -139,6 +139,7 @@ export class AbilityEffectsView {
       }
       r.flash(ev.x, ev.y, ev.r * 1.15, kind === 0 ? 1.0 : 0.7, kind === 0 ? EMBER : kind === 1 ? VIOLET : GOLD, 5.5);
       r.addShake((kind === 0 ? 0.38 : kind === 1 ? 0.24 : 0.12) * shake);
+      r.addShockwave?.(ev.x, ev.y, kind === 0 ? 0.008 : kind === 1 ? 0.005 : 0.004, ev.r * 1.1, kind === 0 ? 0.6 : 0.5);
       return true;
     }
     if (ev.k === "gravityBell" || ev.k === "singOpen" || ev.k === "implode") {

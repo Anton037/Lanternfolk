@@ -162,6 +162,7 @@ export class ActorEffectsView {
       }
       case "thud":
         r.addShake((ev.big ? 0.35 : 0.12) * shake);
+        if (ev.big) r.addShockwave?.(ev.x, ev.y, 0.006, 4.5, 0.5);
         r.ring(ev.x, ev.y, 0.4, ev.big ? 3.2 : 1.5, color, 0.25);
         r.burst(ev.x, ev.y, 0.15, ev.big ? 12 : 5, 3, source === "sandDragon" ? SAND : ASH, 0.35, 0.18, {
           up: 1,
@@ -174,6 +175,7 @@ export class ActorEffectsView {
         r.burst(ev.x, ev.y, 1.2, 16, 4.5, accent, 0.55, 0.15, { up: 3, drag: 2, spark: true });
         r.flash(ev.x, ev.y, 5.5, 1.2, accent, 4);
         r.addShake(0.4 * shake);
+        r.addShockwave?.(ev.x, ev.y, 0.009, 8, 0.7);
         return true;
       default:
         return false;

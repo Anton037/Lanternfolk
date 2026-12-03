@@ -11,6 +11,16 @@ import { RL_BIOME_TINT } from "./arena-view.js";
 import { enemyMuzzlePoint } from "../data/combat-effects.js";
 import { logError } from "../core/error-log.js";
 
+// How enemies enter each biome (cosmetic; the simulation spawn is unchanged).
+const SPAWN_ENTRY = {
+  stormCourt: "drop",
+  snowRidge: "freeze",
+  mossBog: "rise",
+  starHall: "warp",
+  emberHill: "rise",
+  sunDunes: "rise",
+};
+
 const beamColor = hexColor(0xff5268);
 
 const shardColors = { 1: hexColor(0x62f2d8), 5: hexColor(0xf6c25e), 25: hexColor(0xc884ff) };
@@ -224,7 +234,28 @@ export function drawWorld(renderer, dt, world) {
             0.16,
             0.08,
             0.76 + jump * 0.4,
-          );
+          ); // Biome ground spray kicked up along the dash path (snow, sand, mud, embers, sparks, stardust).
+          const wake = BIOME_WAKE_VFX[world.arena?.biome?.id];
+          if (wake && renderer.motion) {
+            const len = Math.sqrt(ddx * ddx + ddz * ddz);
+            const bx = -ddx / len,
+              bz = -ddz / len;
+            for (let i = 0; i < 2; i++) {
+              const side = (Math.random() - 0.5) * 0.5;
+              renderer.emit(
+                player.x - bz * side,
+                0.08,
+                player.y + bx * side,
+                bx * (1.2 + Math.random()) - bz * side * 2,
+                wake.up * (0.6 + Math.random() * 0.6),
+                bz * (1.2 + Math.random()) + bx * side * 2,
+                wake.life * 1.1,
+                wake.size * (0.8 + Math.random() * 0.4),
+                wake.color,
+                { spark: wake.spark, drag: 3, grav: Math.max(wake.grav, 1.5) },
+              );
+            }
+          }
         }
       }
       renderer._dashPrevX = player.x;
@@ -578,6 +609,7 @@ export function drawWorld(renderer, dt, world) {
   }
 
   let boss = null;
+  const entry = SPAWN_ENTRY[world.arena?.biome?.id] || "warp";
   for (const enemy of world.enemies) {
     if (enemy.boss) {
       boss = enemy;
@@ -586,7 +618,9 @@ export function drawWorld(renderer, dt, world) {
     const pools = renderer.enemyPools[enemy.type];
     if (!pools) continue;
     const grow = enemy.spawnT > 0 ? 1 - enemy.spawnT / (enemy.spawnDur || 0.35) : 1;
-    let scale = (enemy.r / enemyDefs[enemy.type].r) * easeOutBack(clamp(grow, 0, 1));
+    // Rising and dropping entrances keep the body at near full size; the warp entrance pops it in.
+    const entryScale = grow >= 1 || entry === "warp" ? easeOutBack(clamp(grow, 0, 1)) : 0.82 + 0.18 * clamp(grow, 0, 1);
+    let scale = (enemy.r / enemyDefs[enemy.type].r) * entryScale;
     let scaleY = scale;
     let lift = 0;
     let angle = enemy.face;
@@ -620,8 +654,21 @@ export function drawWorld(renderer, dt, world) {
     scaleY *= 1 + breath;
     scale *= 1 - breath * 0.5;
     if (grow < 1) {
-      lift += Math.sin(clamp(grow, 0, 1) * Math.PI) * 0.35 * scale;
-      angle += (1 - clamp(grow, 0, 1)) * 2.4;
+      const g = clamp(grow, 0, 1);
+      if (entry === "rise") {
+        // Climbs out of the ground (bog, sand, lava crust): starts below the floor and surfaces with a small hop.
+        lift += -(1 - g) * (1 - g) * 1.6 * scale + Math.sin(g * Math.PI) * 0.12 * scale;
+      } else if (entry === "drop") {
+        // Drops in from the storm above and lands with a squash.
+        lift += (1 - g) * (1 - g) * 3.4;
+        if (g > 0.75) scaleY *= 1 - (1 - (g - 0.75) / 0.25) * 0.18;
+      } else if (entry === "freeze") {
+        // Crystallises in place: grows up from the floor like frost.
+        scaleY *= 0.35 + 0.65 * g;
+      } else {
+        lift += Math.sin(g * Math.PI) * 0.35 * scale;
+        angle += (1 - g) * 2.4;
+      }
     }
     if (enemy.flash > 0) {
       scale *= 1 + enemy.flash * 0.16;

@@ -233,11 +233,11 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       part(G_CONE6, BRASS, { x: 1.56, y: 1.96, z: -0.44, rz: -0.62, sx: 0.14, sy: 0.72, sz: 0.14 }),
       part(G_CONE6, BRASS, { x: 1.56, y: 1.96, z: 0.44, rz: -0.62, sx: 0.14, sy: 0.72, sz: 0.14 }),
       part(sculptedCap(2.02, 0.42, 319), 0xd59870, { x: -0.31, y: 1.7, sx: 1.09, sz: 0.89 }),
-      part(sculptedCap(2.04, 1.16, 313), 0x65976b, { x: -0.29, y: 1.84, sx: 1.1, sz: 0.94 }),
+      part(sculptedCap(2.04, 1.16, 313), 0xa85a3a, { x: -0.29, y: 1.84, sx: 1.1, sz: 0.94 }),
       part(sculptedCap(0.71, 0.55, 325), 0xba9477, { x: -1.59, y: 2.11, z: -1.18 }),
       part(sculptedCap(0.76, 0.5, 331), 0xc89268, { x: -1.43, y: 2.04, z: 1.31 }),
       ...capSpots.map(([x, z, y, w], i) =>
-        part(G_DOME, i % 2 ? 0x9ab886 : 0xc3ca91, { x, y, z, sx: w, sy: 0.12, sz: w * 0.86 }),
+        part(G_DOME, i % 2 ? 0xe9dcc0 : 0xd8c49a, { x, y, z, sx: w, sy: 0.12, sz: w * 0.86 }),
       ),
     ]);
     group.add(new MeshNode(hull, bodyMat));
@@ -248,7 +248,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     abdomen.add(
       new MeshNode(
         mergeGeometries([
-          part(G_BUG, 0x1d3b2e, { x: -1.18, y: 0, rz: -Math.PI / 2, sx: 1.72, sy: 2.62, sz: 2.26 }),
+          part(G_BUG, 0x3a2c24, { x: -1.18, y: 0, rz: -Math.PI / 2, sx: 1.72, sy: 2.62, sz: 2.26 }),
           part(G_TOR_SM, BRASS, { x: 0.25, y: 0.08, ry: Math.PI / 2, sx: 1.65, sy: 1.65, sz: 1.65 }),
         ]),
         bodyMat,
@@ -275,8 +275,8 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         leg.add(
           new MeshNode(
             mergeGeometries([
-              part(G_OCT, 0x527e62, { y: -0.12, z: s * 0.52, rx: s * 1.17, sx: 0.43, sy: 1.45, sz: 0.42 }),
-              part(G_CONE6, 0x2d594d, {
+              part(G_OCT, 0x5a4636, { y: -0.12, z: s * 0.52, rx: s * 1.17, sx: 0.43, sy: 1.45, sz: 0.42 }),
+              part(G_CONE6, 0x3a2e26, {
                 x: 0.1,
                 y: -0.5,
                 z: s * 0.86,
@@ -400,7 +400,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       part(G_CYL6, silver, { y: 0.91, sx: 1.97, sy: 0.19, sz: 1.97 }),
       part(sculptedCrystal(1.68, 3.94, 1.66, 411), 0x256b9d, { x: -0.14, y: 0.92, rz: -0.19 }),
       part(sculptedCrystal(1.16, 2.82, 1.16, 417), 0x1e5c92, { x: -0.47, y: 0.86, z: 0.42, rx: 0.1, rz: 0.15 }),
-      part(sculptedCrystal(0.92, 3.02, 1, 418), 0xb6e5ec, { x: 0.67, y: 1.18, z: -0.57, rx: -0.28, rz: -0.39 }),
+      part(sculptedCrystal(0.82, 2.5, 0.9, 418), 0x9fd3e6, { x: 0.92, y: 1.0, z: -0.86, rx: -0.34, rz: -0.46 }),
     ]);
     group.add(new MeshNode(coreCrystal, iceMat));
 
@@ -451,7 +451,8 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     spin.push({ m: ringA, ax: "y", v: 1.15 });
 
     addMesh(group, torus(1.07, 0.055, 5, 18), glowMat, { y: 0.92, rx: Math.PI / 2 });
-    addMesh(group, octahedron(0.38), glowMat, { x: 0.78, y: 2.58, sx: 0.56, sy: 1.85, sz: 0.92 });
+    // Glowing heart shard set into the plinth at the foot of the main spire.
+    addMesh(group, octahedron(0.38), glowMat, { x: 1.18, y: 1.32, z: 0.42, rz: -0.3, sx: 0.5, sy: 1.25, sz: 0.62 });
 
     // Detached frost lances fan out around the glacier.
     phase2.position.y = 2.08;
@@ -587,8 +588,10 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     );
   } else if (type === "emberKing") {
     // A mobile basalt kiln with a full-width firebox, offset stacks and an integral drop hammer.
+    // Forged dark iron with hammered-bronze banding; the only bright colour is the fire behind the grate.
     const iron = 0x392d33;
     const slag = 0x312229;
+    const COPPER = 0x7a4e34;
     const metal = worldMaterial({ surface: "metal", vertexColors: true, biomeSkin: true });
     mats.push(metal);
     fadeMats.push(metal);
@@ -626,8 +629,14 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         part(G_CYL6, BRASS, { x: 1.66, y: 1.39, z, rz: Math.PI / 2, sx: 0.17, sy: 0.07, sz: 0.17 }),
       );
     }
-    const heat = [-0.82, -0.41, 0, 0.41, 0.82].map((z, i) =>
-      part(G_BEV, 0xffffff, { x: 1.5, y: 1.66, z, sx: 0.08, sy: 0.52 + (2 - Math.abs(i - 2)) * 0.085, sz: 0.19 }),
+    // Recessed firebox: one glowing panel set back behind a grate of dark forged bars.
+    const heat = [part(G_BEV, 0xffffff, { x: 1.38, y: 1.66, sx: 0.06, sy: 0.74, sz: 2.06 })];
+    shell.push(part(G_BEV, 0x1c1518, { x: 1.4, y: 1.66, sx: 0.18, sy: 0.94, sz: 2.3 }));
+    for (const z of [-0.84, -0.5, -0.17, 0.17, 0.5, 0.84])
+      shell.push(part(G_CYL6, 0x2a2124, { x: 1.52, y: 1.66, z, sx: 0.09, sy: 0.84, sz: 0.09 }));
+    shell.push(
+      part(G_BEV, iron, { x: 1.52, y: 2.1, sx: 0.14, sy: 0.1, sz: 2.24 }),
+      part(G_BEV, iron, { x: 1.52, y: 1.22, sx: 0.14, sy: 0.1, sz: 2.24 }),
     );
     for (const { x, y, z, h, w } of stacks) {
       const top = y + h * 0.5;
@@ -696,16 +705,18 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         mergeGeometries([
           part(G_CYL8, COPPER, { rz: -Math.PI / 2, sx: 0.77, sy: 0.58, sz: 0.77 }),
           part(G_BEV, iron, { x: 0.75, sx: 1.48, sy: 0.64, sz: 0.67 }),
-          part(G_CYL8, 0x654440, { x: 1.55, y: 0.38, rz: -0.22, sx: 0.37, sy: 1.37, sz: 0.38 }),
-          part(G_BEV, 0x654340, { x: 1.75, y: 0.85, sx: 1.66, sy: 0.72, sz: 1.22 }),
-          part(G_BEV, COPPER, { x: 1.64, y: 1.23, sx: 1.65, sy: 0.21, sz: 1.3 }),
-          part(G_CONE6, COPPER, { x: 2.73, y: 1.12, rz: -Math.PI / 2, sx: 0.47, sy: 0.76, sz: 0.76 }),
-          part(G_BEV, 0x5c3c39, { x: 1.7, y: 0.53, sx: 1.46, sy: 0.23, sz: 1.02 }),
+          // Drop hammer: a thick haft carrying a forged drum head with bronze bands and a squared striking face.
+          part(G_CYL8, 0x2e2427, { x: 1.55, y: 0.5, rz: -0.22, sx: 0.3, sy: 1.5, sz: 0.3 }),
+          part(G_CYL8, 0x3a2e31, { x: 1.78, y: 1.18, rx: Math.PI / 2, sx: 0.98, sy: 1.5, sz: 0.98 }),
+          part(G_CYL8, COPPER, { x: 1.78, y: 1.18, z: -0.58, rx: Math.PI / 2, sx: 1.06, sy: 0.14, sz: 1.06 }),
+          part(G_CYL8, COPPER, { x: 1.78, y: 1.18, z: 0.58, rx: Math.PI / 2, sx: 1.06, sy: 0.14, sz: 1.06 }),
+          part(G_BEV, 0x2a2124, { x: 1.78, y: 0.66, sx: 0.86, sy: 0.18, sz: 1.36 }),
         ]),
         metal,
       ),
     );
-    armR.add(new MeshNode(part(G_BEV, 0xffffff, { x: 1.75, y: 0.7, sx: 1.12, sy: 0.12, sz: 1.04 }), glowMat));
+    // Hot striking face: a thin glowing seam under the hammer head.
+    armR.add(new MeshNode(part(G_BEV, 0xffffff, { x: 1.78, y: 0.55, sx: 0.66, sy: 0.05, sz: 1.12 }), glowMat));
     group.add(armR);
     pose.armR = armR;
 
@@ -733,7 +744,11 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       part(sculptedCrystal(0.96, 2.02, 0.74, 701), 0x20a498, { x: -0.1, y: 1.35, z: -0.86, rx: -0.48, rz: 0.34 }),
       part(sculptedCrystal(0.96, 2.02, 0.74, 702), 0x20a498, { x: -0.1, y: 1.35, z: 0.86, rx: 0.48, rz: 0.34 }),
       part(sculptedCrystal(0.68, 1.46, 0.56, 703), 0x36c0b2, { x: 0.32, y: 1.56, z: 0, rz: 0.42 }),
-      part(G_BEV, 0xa9704b, { x: 1.63, y: 0.92, rz: -0.3, sx: 1.13, sy: 0.41, sz: 0.97 }),
+      // Tapered wedge snout with a scaled brow ridge and nostril ridges (was a single bevelled box).
+      part(G_CONE6, 0xa9704b, { x: 1.72, y: 0.92, rz: -Math.PI / 2 - 0.22, sx: 0.92, sy: 1.18, sz: 0.74 }),
+      part(G_DOME, 0x8a5a3a, { x: 1.36, y: 1.04, rz: -0.22, sx: 0.84, sy: 0.38, sz: 0.8 }),
+      part(G_CONE6, 0x6e4630, { x: 2.02, y: 0.98, z: -0.2, rz: -1.1, sx: 0.12, sy: 0.34, sz: 0.12 }),
+      part(G_CONE6, 0x6e4630, { x: 2.02, y: 0.98, z: 0.2, rz: -1.1, sx: 0.12, sy: 0.34, sz: 0.12 }),
       ...[-1, 1].flatMap((side) => [
         part(G_CONE6, IVORY, {
           x: 0.19,
