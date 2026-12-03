@@ -4,6 +4,19 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.8.0",
+    title: "Tougher Guardians, boss music and a polish pass",
+    items: [
+      "Guardians have far more health, and burning and beam-skinned enemies now apply their effects.",
+      "Every Guardian has its own boss theme, a refreshed design, and an arena that stirs with weather in later phases.",
+      "Boss ground attacks always warn for at least 0.45 s, warnings look the same in every area, and off-screen windups show an arrow at the screen edge.",
+      "Heavy hits send a shockwave through the screen, each area has its own colour grade, and Android phones vibrate on big moments.",
+      "Snow Ridge and Storm Court shadows now fall into view, water has a flat surface with a sun glint, and the mix is louder and clearer.",
+      "Dashing off ice keeps 60% of its speed, the Forge shows the true Workshop cost, and phone layouts no longer cut off buttons.",
+      "Light Armor no longer reduces hazard damage twice, and Continue no longer starts a fresh run after another tab ended it.",
+    ],
+  },
+  {
     version: "5.7.1",
     title: "Status markers on healthy enemies",
     items: ["Status markers now appear the moment an effect lands, even on an enemy that has not been hit yet."],
@@ -36,16 +49,6 @@ export const WHATS_NEW = [
       "Shards are now faceted crystal clusters that trail towards you, and Medkits and Spinning Blades have a brass-and-crystal look.",
       "Bogs, lava pools, dust devils and scorch marks have natural edges, with boulders, lily pads, ferns, mushrooms and snowdrifts along shores and arena rims.",
       "Every area reacts to you: ice spray on Snow Ridge, fireflies that scatter as you dash in Moss Bog, sparks in Storm Court, sand pull in Sun Dunes, rim embers in Ember Hill and starlight by the Star Hall portals.",
-    ],
-  },
-  {
-    version: "5.6.7",
-    title: "Smoother boss music, natural light and grounded surfaces",
-    items: [
-      "Boss themes now start cleanly: the regular fight music fades before the boss arrives and stays quiet after it falls.",
-      "Softer, wider light shafts come from real sources in each area, like the Moss Bog trees and the Star Hall oculus.",
-      "Moss Bog loses its painted water and floating boardwalk, Snow Ridge its painted ice, and Ember Hill’s floor cracks now sink into the ground.",
-      "Storm Court cover and Star Hall monoliths are reworked, and footprints and dash marks now match snow, ice, bog, sand and stone.",
     ],
   },
 ];
