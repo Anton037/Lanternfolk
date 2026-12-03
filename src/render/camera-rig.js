@@ -1,5 +1,16 @@
 import { dampFactor, clamp, smoothstep } from "../core/util.js";
 
+// The camera target sits this far south of the Keeper (the camera looks 0.85 m north of its target), so the Keeper
+// reads a little above centre and the view reaches about as far south as north, east and west. The far (north) side
+// of the tilted view is longer, and on touch screens the thumbs cover the bottom of the screen, so phones look further.
+// The target keeps its old 2.5 m wall margin, so the arena edges and the exterior beyond them frame as before.
+// A Guardian fight keeps the Keeper nearer the centre: the boss bar sits over the top of the screen on desktop and the
+// boss (often north of the Keeper) is the threat to watch.
+const VIEW_SOUTH = 2.2;
+const VIEW_SOUTH_TOUCH = 3.5;
+const VIEW_SOUTH_BOSS = 0.45;
+const touchView = () => typeof document !== "undefined" && document.documentElement.classList.contains("device-touch");
+
 const measureHomeViewSpot = () => {
   const query = (sel) => document.querySelector(sel);
   const brand = query("#home .brand");
@@ -71,8 +82,10 @@ export function updateCamera(renderer, dt, world, menu, home) {
     const lookK = dampFactor(6.5, dt);
     renderer.camLookX += (wantLookX - renderer.camLookX) * lookK;
     renderer.camLookZ += (wantLookZ - renderer.camLookZ) * lookK;
+    const south =
+      (touchView() ? VIEW_SOUTH_TOUCH : VIEW_SOUTH) * (world.boss && !world.boss.dead ? VIEW_SOUTH_BOSS : 1);
     let tx = clamp(player.x + renderer.camLookX, -arena.W + 2.5, arena.W - 2.5);
-    let tz = clamp(player.y + renderer.camLookZ, -arena.H + 2.5, arena.H - 2.5);
+    let tz = clamp(player.y + renderer.camLookZ + south, -arena.H + 2.5, arena.H - 2.5);
     if (!renderer.camInit) {
       renderer.camX = tx;
       renderer.camZ = tz;

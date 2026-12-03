@@ -51,6 +51,48 @@ test("the combat camera follows movement and manual aim without pulled framing w
   assert.ok(view.camera.position.x > origin.x);
 });
 
+test("the combat camera frames the Keeper a little above centre and keeps the old framing at the walls", () => {
+  const view = {
+    w: 1280,
+    h: 800,
+    zoom: 1,
+    camera: new Camera(44, 1280 / 800, 0.5, 190),
+    camDistance: () => camDistance(view),
+    _ctxZoom: 1,
+    _zoomPunch: 0,
+    camLookX: 0,
+    camLookZ: 0,
+    B: {},
+    time: 0,
+    shake: 0,
+    kick: 0,
+    kickA: 0,
+  };
+  const player = { x: 0, y: 0, vx: 0, vy: 0, manual: false, aim: 0 };
+  const world = { player, arena: { W: 19, H: 19 } };
+  const screenY = (z) => view.camera.projectNDC(0, 0.6, z, new Vec3()).y;
+  const reach = (dir) => {
+    let d = 0;
+    while (d < 30 && Math.abs(screenY(player.y + dir * d)) < 1) d += 0.25;
+    return d;
+  };
+  const settle = () => {
+    view.camInit = false;
+    updateCamera(view, 1 / 60, world, false, false);
+    view.camera.updateMatrixWorld();
+  };
+  settle();
+  assert.ok(screenY(0) > 0.1 && screenY(0) < 0.3, "the Keeper sits a little above the middle");
+  assert.ok(reach(1) >= 8 && reach(-1) - reach(1) < 3.5, "the view reaches nearly as far south as north");
+  player.y = 19 - 0.8;
+  settle();
+  assert.equal(view.camZ, 19 - 2.5, "the camera keeps its wall margin at the south edge");
+  player.y = 0;
+  world.boss = { dead: false };
+  settle();
+  assert.ok(screenY(0) > 0 && screenY(0) < 0.1, "a Guardian fight keeps the Keeper near the centre");
+});
+
 test("all six atmospheres are defined and yield to a busy combat pool", () => {
   assert.deepEqual(Object.keys(biomeAtmosphere).sort(), biomeList.map((b) => b.id).sort());
   for (const layers of Object.values(biomeAtmosphere)) {
