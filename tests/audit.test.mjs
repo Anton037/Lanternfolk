@@ -509,3 +509,30 @@ test("Ice Shards splinters chill as frost so Glacier Break can use them", async 
   updateBossCards(w, 1 / 60);
   assert.ok(enemy.frostT > 0 && enemy.slowT > 0);
 });
+
+test("boss hit relics keep a minimum gap so rapid-fire builds cannot chain them", async () => {
+  const { bossCardBossHit } = await import("../src/core/boss-cards.js");
+  const w = world();
+  w.up.dragonFang = 1;
+  w.stats = computeStats(w.weapon, w.up, w.ws);
+  const boss = { boss: true, dead: false, x: 0, y: 4, r: 1.5, id: 999 };
+  w.lances = [];
+  for (let i = 0; i < 160; i++) bossCardBossHit(w, boss);
+  assert.equal(w.lances.length > 0, true, "the first proc fires");
+  const first = w.lances.length;
+  w.time += 1.3;
+  for (let i = 0; i < 16; i++) bossCardBossHit(w, boss);
+  assert.equal(w.lances.length, first * 2, "one more proc once the gap has passed, not ten");
+});
+
+test("enemy beams and Cinder Slinger bolts lay the debuff their look promises", async () => {
+  const { shoot } = await import("../src/core/projectiles.js");
+  const w = world();
+  w.state = "fight";
+  const p = w.player;
+  p.iT = 0;
+  const bolt = shoot(w, p.x - 0.6, p.y, 0, 0.01, 1, { kind: "cinderBolt", burn: true, src: "cinderSlinger" });
+  assert.equal(bolt.burn, true);
+  w.updateEBullets(1 / 60);
+  assert.ok(p.singeT > 0, "a Cinder Slinger bolt singes");
+});
