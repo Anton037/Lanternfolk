@@ -11,8 +11,8 @@ function endBossAttack(boss, delay, opening = true) {
 }
 
 function moveBoss(game, boss, dt, aim, dist, speedMul = 1) {
-  const slowMul = boss.cageSlowT > 0 ? 0.7 : 1,
-    speed = boss.speed * (boss.enraged ? 1.3 : 1) * speedMul * slowMul;
+  // Arc Cage's 30% boss slow comes through slowT in moveEnemy; scaling here as well made it 49%
+  const speed = boss.speed * (boss.enraged ? 1.3 : 1) * speedMul;
   if (boss.cageSlowT > 0) boss.cageSlowT = Math.max(0, boss.cageSlowT - dt);
   if (boss.type === "mossQueen" || boss.type === "iceCrystal") {
     const orbit = boss.type === "mossQueen" ? 8 : 9,
