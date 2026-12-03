@@ -112,8 +112,9 @@ void main() {
   vec3 sampleWorld = mix(uCamPos, vWorldP, sampleT);
   float groundFade = smoothstep(0.45, 4.4, sampleWorld.y);
   // The upper end of a shaft leaning toward the camera passes a few metres from the lens and used to fog a quarter of
-  // a landscape phone screen. Thin sunlit air is invisible that close, so the beam fades out near the camera.
-  float lensFade = smoothstep(6.5, 13.5, distance(sampleWorld, uCamPos));
+  // a landscape phone screen. Thin sunlit air barely shows that close, so the beam thins to 30% near the camera
+  // (never to zero, so a camera inside a shaft still sees it).
+  float lensFade = mix(0.3, 1.0, smoothstep(6.5, 13.5, distance(sampleWorld, uCamPos)));
   float visibleFraction = min(1.0, (exitT - entryT) / (2.0 * halfChord * invLength));
   // A steeper radial falloff keeps a bright core with soft edges, which reads as a beam rather than milky haze.
   float density = chordSq * chordSq * chordSq * halfChord * visibleFraction;
