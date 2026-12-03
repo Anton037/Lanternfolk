@@ -18,9 +18,6 @@ const RL_THAW_PERIOD = 20;
 
 const RL_THAW_K = 0.4;
 
-// Exit speed of a dash that ends on an ice patch, as a multiple of the run speed.
-const ICE_DASH_EXIT = 1.45;
-
 const RL_RUSHERS = new Set([
   "firePot",
   "wildBoar",
@@ -161,8 +158,7 @@ export function updatePlayer(world, dt, input) {
     }
     world.emit("dash", { x: player.x, y: player.y, a: Math.atan2(player.dashY, player.dashX) });
   }
-  const dashing = player.dashT > 0;
-  if (dashing) {
+  if (player.dashT > 0) {
     player.air = true;
     player.dashT = Math.max(0, player.dashT - dt);
     player.vx = player.dashX * 28;
@@ -210,16 +206,6 @@ export function updatePlayer(world, dt, input) {
   player.y += player.vy * dt;
   world.arena.resolve(player, player.r);
   player.onIce = world.arena.onIce(player.x, player.y);
-  // A dash that ends on ice keeps a brisk skate instead of its full 28 m/s: low ice grip otherwise
-  // coasted the player ~11 m out of control after the i-frames were gone.
-  if (dashing && player.dashT <= 0 && player.onIce) {
-    const cap = stats.speed * ICE_DASH_EXIT,
-      v = Math.hypot(player.vx, player.vy);
-    if (v > cap) {
-      player.vx *= cap / v;
-      player.vy *= cap / v;
-    }
-  }
   // 3.17.0: the walker: footsteps and the landing after a dash
   walkStep(world, x0, y0, dt);
   if (player.moving && player.dashT <= 0) {
