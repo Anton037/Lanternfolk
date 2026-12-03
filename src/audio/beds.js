@@ -1,4 +1,4 @@
-import { ROOM_TONE_LEVEL, ROOM_TONE_RECIPES } from "./sound-data.js";
+import { ROOM_TONE_HIGHPASS, ROOM_TONE_LEVEL, ROOM_TONE_RECIPES } from "./sound-data.js";
 import { setNaturalWave } from "./physical-voices.js";
 import { getAmbienceClip, getMusicPadClip, getRiverClip } from "./ambience-sampler.js";
 import { holdParam, stopSources } from "./audio-effects.js";
@@ -256,7 +256,7 @@ export function startTone(engine, name) {
     nodes = [],
     ambBuf = engine.ambience?.buffer,
     ambClip = ambBuf ? getAmbienceClip(name) : null,
-    level = ROOM_TONE_LEVEL[name] || 0.015;
+    level = (ROOM_TONE_LEVEL[name] || 0.015) * (ambClip ? (ROOM_TONE_HIGHPASS[name]?.[1] ?? 1) : 1);
   engine.toneBed = { name, gain, nodes, boss: false, sampled: !!ambClip, level };
   try {
     gain.gain.setValueAtTime(1e-4, now);
@@ -268,7 +268,15 @@ export function startTone(engine, name) {
       src.loop = true;
       src.loopStart = ambClip.start;
       src.loopEnd = ambClip.start + ambClip.duration;
-      src.connect(gain);
+      const highpass = ROOM_TONE_HIGHPASS[name];
+      if (highpass) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = highpass[0];
+        filter.Q.value = 0.7;
+        src.connect(filter);
+        filter.connect(gain);
+      } else src.connect(gain);
       src.start(now, ambClip.start);
       nodes.push(src);
       return;

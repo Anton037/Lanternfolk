@@ -227,6 +227,11 @@ export const ROOM_TONE_LEVEL = {
   sunDunes: 0.024,
 };
 
+// [Hz, gain]: the sampled room tone of a biome whose recording is mostly inaudible low rumble is high-passed and
+// made up in level. Storm Court's wind loop carries ~80% of its energy below 120 Hz, so on speakers its audible wind
+// sat ~10 dB under the other biomes and the arena centre was near silent between accents.
+export const ROOM_TONE_HIGHPASS = { stormCourt: [110, 2.2] };
+
 export const ROOM_TONE_RECIPES = {
   stormCourt: [238, 2.1, 0.08, 65, 1280],
   snowRidge: [940, 1.7, 0.053, 113, 2810],
