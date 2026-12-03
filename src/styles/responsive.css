@@ -493,6 +493,8 @@ body.device-phone.is-landscape .hud-feedback { width: min(330px, calc(100% - var
   #over .over-title { font-size: clamp(24px, 8vh, 34px) !important; }
   #over .over-actions > .btn { min-height: 40px; align-self: start; }
   #over .over-actions > .btn.primary { min-height: 44px; font-size: 16px; }
+  #over .over-actions > .btn { padding-inline: 10px; letter-spacing: 0.06em; }
+  #over .over-actions > #endlessBtn { font-size: 14px; }
 }
 
 @media (orientation: landscape) and (max-height: 400px) {
@@ -534,6 +536,10 @@ body.device-phone.is-landscape .hud-feedback { width: min(330px, calc(100% - var
     flex-basis: 30px;
     min-height: 30px;
   }
+  /* the 44 px icon buttons and the shard chip overflowed the 30 px bar and were cut by the top of the screen */
+  body.device-phone.is-landscape #home .topbar .icon-btn { width: 32px; min-width: 0; height: 32px; padding: 0; }
+  body.device-phone.is-landscape #home .topbar .icon-btn .ico { width: 18px; height: 18px; }
+  body.device-phone.is-landscape #home .topbar .shard-chip.big { padding: 4px 10px; font-size: 16px; }
   body.device-phone.is-landscape #home .home-grid {
     gap: 8px;
     grid-template-columns: minmax(0, 1fr) minmax(248px, 44vw);

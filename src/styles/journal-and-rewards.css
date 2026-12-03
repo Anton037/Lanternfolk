@@ -333,6 +333,10 @@ body.device-desktop .act {
   width: 100%;
 }
 .over-actions .btn { flex: 1 1 130px; }
+/* Endless is the headline choice after a victory: its own row, so the three buttons never squeeze into wrapped labels */
+@media (min-height: 561px) {
+  .over-actions #endlessBtn { flex-basis: 100%; }
+}
 
 /* Resume Countdown Overlay */
 .resume-count {

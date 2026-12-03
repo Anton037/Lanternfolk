@@ -417,7 +417,15 @@ const GameUI = class {
     if (menuScreens.includes(this.screen) && this.screen !== screen) {
       this.stack.push(this.screen);
     }
+    const keepFocus = this.focusInUse();
     this._show(screen);
+    // keyboard users land on the new page's Back button instead of the top of the document
+    if (keepFocus) getById(screen)?.querySelector("[data-back]")?.focus({ preventScroll: true });
+  }
+  // a control on a screen had focus (keyboard, or a click that focused it) before that screen is hidden
+  focusInUse() {
+    const el = document.activeElement;
+    return !!el && el !== document.body && !!el.closest(".screen");
   }
   _show(screen) {
     // The renderer re-measures the free space of the home screen for the hero preview
@@ -448,12 +456,18 @@ const GameUI = class {
   back() {
     // 2.4.2: from settings opened in the pause menu back to the pause menu
     if (this.rlFromPause) {
+      const keepFocus = this.focusInUse();
       closePauseSettings(this);
       getById("pause").hidden = false;
       this.screen = "pause";
+      if (keepFocus) getById("pauseSetBtn").focus({ preventScroll: true });
       return;
     }
+    const from = this.screen,
+      keepFocus = this.focusInUse();
     this._show(this.stack.pop() || "home");
+    // back on the page that opened it, focus returns to the button that went there
+    if (keepFocus) getById(this.screen)?.querySelector(`[data-go="${from}"]`)?.focus({ preventScroll: true });
   }
   hideMenus() {
     for (let id of menuScreens) getById(id).hidden = true;
@@ -479,7 +493,7 @@ const GameUI = class {
     }
     getById("resumeBtn").textContent = ready ? "Resume" : "Waiting for graphics…";
     getById("retryBtn").textContent = ready ? "Play Again" : "Waiting for graphics…";
-    getById("endlessBtn").textContent = ready ? "Continue · Endless" : "Waiting for graphics…";
+    getById("endlessBtn").textContent = ready ? "Enter Endless" : "Waiting for graphics…";
     this.updatePlayState();
   }
   updatePlayState() {

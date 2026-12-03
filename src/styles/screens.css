@@ -535,6 +535,11 @@ input[type=range]::-moz-range-thumb {
   width: min(260px, 70vw);
 }
 .choose-hp .bar { flex: 1; }
+.choose-hp-k {
+  font: 700 10px/1 var(--display);
+  letter-spacing: 0.14em;
+  color: var(--dim);
+}
 .choose-hp .num {
   font-size: 13px;
   color: var(--dim);
@@ -565,6 +570,11 @@ input[type=range]::-moz-range-thumb {
   touch-action: pan-y;
   min-height: 0;
   scrollbar-gutter: stable;
+}
+/* the card text runs on below the box (short phones): fade the cut edge so it reads as "more below" */
+.cards.more-below {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
 }
 .card {
   --rc: #a89d8a;
