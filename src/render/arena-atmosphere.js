@@ -1,61 +1,63 @@
 import { Node, Material, MeshNode } from "../engine/scene.js";
 import { Color } from "../engine/math.js";
-import { Geometry, mergeGeometries } from "../engine/geometry.js";
+import { box, Geometry, mergeGeometries } from "../engine/geometry.js";
 import { emissiveMaterial, hexColor } from "./materials.js";
 import { octahedron, RL_BIOME_TINT } from "./arena-kit.js";
 import { biomeAtmosphere, atmosphereDensity } from "../data/atmosphere.js";
 
 const LIGHT_SHAFT_LOOK = {
-  stormCourt: { color: 0x9ce0ff, opacity: 0.175, height: 22, width: 3.9 },
-  snowRidge: { color: 0xd8f2ff, opacity: 0.145, height: 21, width: 3.7 },
-  mossBog: { color: 0xc6f8ac, opacity: 0.18, height: 19.5, width: 3.5 },
-  starHall: { color: 0xd2a8ff, opacity: 0.17, height: 22, width: 3.7 },
-  emberHill: { color: 0xffb86e, opacity: 0.155, height: 20, width: 3.8 },
-  sunDunes: { color: 0xffe49e, opacity: 0.185, height: 21, width: 4.1 },
+  stormCourt: { color: 0x9ce0ff, opacity: 0.175, length: 22, radius: 3.9 },
+  snowRidge: { color: 0xd8f2ff, opacity: 0.145, length: 21, radius: 3.7 },
+  mossBog: { color: 0xc6f8ac, opacity: 0.155, length: 19.5, radius: 3.5 },
+  starHall: { color: 0xd2a8ff, opacity: 0.15, length: 22, radius: 3.7 },
+  emberHill: { color: 0xffb86e, opacity: 0.155, length: 20, radius: 3.8 },
+  sunDunes: { color: 0xffe49e, opacity: 0.185, length: 21, radius: 4.1 },
 };
+
+const SHAFT_PROXY = box(2, 2, 2);
 
 /** Biome-specific natural anchor layouts (trees/canopy, gantry cloud-breaks, observatory oculus, cliff rims). */
 function lightShaftAnchors(biomeId, W, H) {
   if (biomeId === "mossBog") {
     // Filtered sunlit gaps slanting inward from the overhanging perimeter cypress canopy & corners
     return [
-      [-W * 0.66, -H * 0.56, 0.96, 0.11, 1.72],
-      [W * 0.62, -H * 0.52, 0.94, 0.29, 1.68],
-      [-W * 0.78, H * 0.28, 1.04, 0.49, 1.76],
-      [W * 0.76, H * 0.34, 0.96, 0.67, 1.7],
-      [-W * 0.16, -H * 0.68, 1.08, 0.85, 1.82],
+      [-W * 0.66, -H * 0.56, 0.96, 0.11],
+      [W * 0.62, -H * 0.52, 0.94, 0.29],
+      [-W * 0.78, H * 0.28, 1.04, 0.49],
+      [W * 0.76, H * 0.34, 0.96, 0.67],
+      [-W * 0.16, -H * 0.68, 1.08, 0.85],
     ];
   }
   if (biomeId === "starHall") {
     // Focused skylight pouring through the high domed observatory oculus onto the central star-chart ring + arch edges
     return [
-      [-W * 0.14, -H * 0.12, 1.18, 0.15, 1.54],
-      [W * 0.16, H * 0.08, 1.08, 0.41, 1.58],
-      [-W * 0.68, -H * 0.48, 0.94, 0.67, 1.76],
-      [W * 0.68, H * 0.44, 0.92, 0.89, 1.76],
+      [-W * 0.14, -H * 0.12, 1.18, 0.15],
+      [W * 0.16, H * 0.08, 1.08, 0.41],
+      [-W * 0.68, -H * 0.48, 0.94, 0.67],
+      [W * 0.68, H * 0.44, 0.92, 0.89],
     ];
   }
   if (biomeId === "stormCourt") {
     // Dramatic cloud-break rays streaming down from the high northern lightning gantry & terrace rim
     return [
-      [-W * 0.34, -H * 0.34, 1.14, 0.13, 1.84],
-      [W * 0.34, -H * 0.32, 1.08, 0.37, 1.8],
-      [-W * 0.72, H * 0.18, 1.0, 0.63, 1.76],
-      [W * 0.72, H * 0.22, 0.96, 0.83, 1.74],
-      [-W * 0.06, -H * 0.72, 1.06, 0.95, 1.84],
+      [-W * 0.34, -H * 0.34, 1.14, 0.13],
+      [W * 0.34, -H * 0.32, 1.08, 0.37],
+      [-W * 0.72, H * 0.18, 1.0, 0.63],
+      [W * 0.72, H * 0.22, 0.96, 0.83],
+      [-W * 0.06, -H * 0.72, 1.06, 0.95],
     ];
   }
   // Open outdoor biomes (Snow Ridge, Sun Dunes, Ember Hill): broad sun-side shafts grazing past the perimeter cliffs/ruins
   return [
-    [-W * 0.64, -H * 0.58, 1.12, 0.17, 1.88],
-    [W * 0.56, -H * 0.62, 1.04, 0.43, 1.84],
-    [-W * 0.76, H * 0.26, 1.06, 0.69, 1.82],
-    [W * 0.7, H * 0.42, 0.98, 0.91, 1.78],
-    [-W * 0.12, -H * 0.76, 1.06, 0.55, 1.86],
+    [-W * 0.64, -H * 0.58, 1.12, 0.17],
+    [W * 0.56, -H * 0.62, 1.04, 0.43],
+    [-W * 0.76, H * 0.26, 1.06, 0.69],
+    [W * 0.7, H * 0.42, 0.98, 0.91],
+    [-W * 0.12, -H * 0.76, 1.06, 0.55],
   ];
 }
 
-/** Single-draw-call sun-synced volumetric light shafts with drifting dust motes for every biome. */
+/** Batch the biome's sun-synced light volumes into one draw. */
 export function createLightShafts(biomeId, W, H) {
   const look = LIGHT_SHAFT_LOOK[biomeId] || LIGHT_SHAFT_LOOK.stormCourt;
   const mat = new Material({
@@ -67,7 +69,6 @@ export function createLightShafts(biomeId, W, H) {
     transparent: true,
     additive: true,
     depthWrite: false,
-    doubleSide: true,
     fog: false,
   });
   const anchors = lightShaftAnchors(biomeId, W, H);
@@ -76,15 +77,23 @@ export function createLightShafts(biomeId, W, H) {
     uv = [],
     idx = [];
   for (let i = 0; i < anchors.length; i++) {
-    const [ax, az, wMul, seed, spread] = anchors[i];
-    const h = look.height * (0.92 + (i % 3) * 0.08);
-    const hw = look.width * wMul;
-    const base = i * 4;
-    // aPos = (anchorX, beamHeight, anchorZ); aNorm = (halfWidth, seed, topSpread)
-    pos.push(ax, h, az, ax, h, az, ax, h, az, ax, h, az);
-    norm.push(hw, seed, spread, hw, seed, spread, hw, seed, spread, hw, seed, spread);
-    uv.push(0, 0, 1, 0, 0, 1, 1, 1);
-    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    const [ax, az, widthScale, seed] = anchors[i];
+    const length = look.length * (0.92 + (i % 3) * 0.08);
+    const radius = look.radius * widthScale;
+    for (const layer of [-1, 1]) {
+      const base = pos.length / 3;
+      // The signed seed selects which half of the volume the fragment shader depth-tests.
+      for (let j = 0; j < SHAFT_PROXY.vertexCount; j++) {
+        pos.push(ax, length, az);
+        uv.push(radius, seed * layer);
+      }
+      norm.push(...SHAFT_PROXY.positions);
+      // Inward winding rasterizes the exit faces, including when the camera enters the volume.
+      const faces = SHAFT_PROXY.indices;
+      for (let j = 0; j < faces.length; j += 3) {
+        idx.push(base + faces[j], base + faces[j + 2], base + faces[j + 1]);
+      }
+    }
   }
   const mesh = new MeshNode(new Geometry(pos, norm, uv, idx), mat);
   mesh.renderOrder = 4;
@@ -158,7 +167,6 @@ export function createAurora(W, H) {
   return group;
 }
 
-/** 4 distinct sculpted cover archetypes per biome (24 total), strictly bounded inside each obstacle's collision footprint. */
 /** Biome-specific ambient atmospheric particles (static sparks, snow, fireflies/spores, stardust, embers, sunlit sand motes). */
 export function rlAmbient(renderer, dt, world, opts = {}) {
   const biome = renderer.biome;
@@ -173,10 +181,36 @@ export function rlAmbient(renderer, dt, world, opts = {}) {
   const H = world?.arena?.H || biome.H || 18;
   const cx = opts.menu ? 0 : renderer.camX;
   const cz = opts.menu ? 0 : renderer.camZ;
+  const minX = Math.max(-W - 8, cx - 18);
+  const maxX = Math.min(W + 8, cx + 18);
+  const minZ = Math.max(-H - 10, cz - 14);
+  const maxZ = Math.min(H + 8, cz + 14);
 
   for (let i = 0; i < count; i++) {
-    const x = Math.max(-W - 8, Math.min(W + 8, cx + (Math.random() * 2 - 1) * 18));
-    const z = Math.max(-H - 10, Math.min(H + 8, cz + (Math.random() * 2 - 1) * 14));
+    if (Math.random() < 0.16) {
+      // Real particles drift through the illuminated air and keep their parallax.
+      const look = LIGHT_SHAFT_LOOK[biome.id];
+      const anchors = lightShaftAnchors(biome.id, W, H);
+      const [ax, az, widthScale] = anchors[Math.floor(Math.random() * anchors.length)];
+      const sun = renderer.scene.sunDir;
+      const distance = look.length * (0.18 + Math.random() * 0.46);
+      const spread = look.radius * widthScale * 0.9;
+      renderer.emit(
+        ax + sun.x * distance + (Math.random() - 0.5) * spread,
+        -0.35 + sun.y * distance,
+        az + sun.z * distance + (Math.random() - 0.5) * spread,
+        0.16,
+        0.13,
+        0.22,
+        2.8,
+        0.13,
+        hexColor(look.color),
+        { ambient: true, drag: 0.28 },
+      );
+      continue;
+    }
+    const x = minX + Math.random() * (maxX - minX);
+    const z = minZ + Math.random() * (maxZ - minZ);
     const layer = Math.random();
     switch (biome.id) {
       case "stormCourt":

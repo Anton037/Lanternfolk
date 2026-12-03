@@ -87,7 +87,7 @@ node tools/verify.js combat review
 node tools/verify.js combat review land phone-review
 # Recapture just the six biome boss portraits after model changes
 node tools/verify.js visual review tablet all 60 boss
-# Guardian phase changes on a DPR 3 phone and all nine Yard views on desktop
+# Guardian phase changes on a DPR 3 phone and all nine Storm Court views on desktop
 node tools/verify.js visual review land all 60 overdrive 3
 node tools/verify.js visual review desktop stormCourt 60 map 1
 ```
@@ -104,6 +104,12 @@ middle phase, Overdrives and close-ups of every boss. Node contracts exercise al
 The capture freezes the live loop after boot, advances twelve settling updates with only the final WebGL
 submission, and captures real pixels. FPS limits are pacing ceilings; the staged capture is not a sustained performance benchmark.
 Use a physical device for that.
+
+For lighting changes, watch the Home camera complete an orbit and move the Keeper across an arena.
+Use the centre, edge and corner views to check that shafts stay anchored and that motes keep their
+depth as the camera moves. Check a view with scenery in front of a shaft to confirm that the haze
+fades at the floor and that cover can hide its far side. Check that the plinth and Guardian glows
+follow their surfaces.
 
 All npm probes use the same temporary server and bounded process wrapper. Cleanup runs after failure,
 timeout and cancellation, including orphan Chromium children. Direct scripts take a base URL and expect
@@ -140,7 +146,10 @@ shader validity and zero Three.js dependencies.
 The worker fixture observes registration and controller state synchronously; asynchronous identity replies do not
 serialize lifecycle notifications. Failed activation includes the worker states in its error for diagnosis.
 
-`tests/physical-audio.test.mjs` checks source-bank regions, finite faded physical bodies, the 128-entry cache bound, multi-sampled instruments (`instruments.mp3`), and biome ambiences (`ambience.mp3`); weather and wildlife must remain independent of the material recordings. It also checks that the four foundry cues play at the matching landmarks with distance and stereo placement.
+`tests/physical-audio.test.mjs` checks source-bank regions, finite faded physical bodies, the 128-entry
+cache bound, multi-sampled instruments (`instruments.mp3`), and biome ambiences (`ambience.mp3`).
+It verifies that weather and wildlife remain independent of the material recordings and that the four
+Storm Court cues play at the matching landmarks with distance and stereo placement.
 The full audio health suite requires the CC0 acoustic audio banks to decode, then checks samples, tails, mixing, continuous
 fire and voice protection. Its cache includes the binary banks, so changing any bank invalidates previous results.
 Rebuild the banks with `python3 tools/build-audio-bank.py`, `python3 tools/build-instruments.py`, and `python3 tools/build-ambience.py` (Python 3), which also update `src/audio/source-bank.js`, `src/audio/instrument-bank.js`, and `src/audio/ambience-bank.js`.

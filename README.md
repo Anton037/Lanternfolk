@@ -6,6 +6,8 @@ A **Tactile Cozy Diorama** 3D arena roguelite for desktop (mouse and keyboard) a
 
 Journey across six miniature areas as a cloaked **Lantern Keeper** with seven weapons, Master Crafts, Home progression, and Journal bounties. Each area has its own landmarks, exclusive enemies, boss, and music. Complete the 42-wave expedition across all six areas or venture into Endless Mode. Saves and installed game assets work offline after the first load.
 
+Light shafts stay anchored in each arena as the camera follows the Keeper, with drifting dust and haze that softens around scenery.
+
 The expedition starts in **Storm Court**, a high-altitude storm-slate lightning terrace with a lightning gantry,
 copper wind-chime rack, storm dynamo, and weather-vane terrace. Approach the landmarks to hear electric arcs, storm chimes, dynamo hum, and distant thunder over the highland wind.
 
@@ -49,8 +51,9 @@ Serve the game over HTTP or HTTPS so assets, saves and the service worker behave
 | `npm run verify:combat` | Boss attacks, weapons and biome effects |
 | `npm run verify:audio` | Optional audio rendering and voice-budget checks |
 
-[Development](docs/DEVELOPMENT.md) covers the code, assets and release process.
+[Development](docs/DEVELOPMENT.md) covers the code and release process.
 [Testing](docs/TESTING.md) lists targeted commands, deadlines and coverage.
+[Asset pipeline](docs/ASSET_PIPELINE.md) explains how to prepare and rebuild textures and audio.
 Generated verification output belongs in the ignored `verification-output/` directory or CI artifacts.
 
 ## Project structure
@@ -68,8 +71,8 @@ Generated verification output belongs in the ignored `verification-output/` dire
 | `tools/`, `scripts/` | Build support, verification and asset generation |
 
 `src/main.js` connects the game systems. `build.js` bundles the game into `dist/`, and `src/sw.js`
-provides offline installation and updates. GitHub Actions validates pull requests; merging to `main`
-builds and deploys GitHub Pages.
+provides offline installation and updates. GitHub Actions validates pull requests and publishes
+updates to `main` on GitHub Pages.
 
 ## Saves and troubleshooting
 

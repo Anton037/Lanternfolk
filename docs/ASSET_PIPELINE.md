@@ -4,7 +4,8 @@ This document describes how to set up the headless CLI asset tools, fetch keyles
 
 ## 1. One-Command Tool Setup (Fresh Machine / VM)
 
-Run this once in any new environment before running asset build or prep scripts:
+On Debian or Ubuntu, run this before using the asset build or prep scripts. The script uses `sudo apt-get`
+for missing system tools and installs Python packages into the active Python environment.
 
 ```bash
 bash tools/setup-asset-tools.sh
@@ -60,8 +61,8 @@ Riftline ships three offline-cached audio banks:
 Use `tools/prep-audio.py` on any `.wav`, `.mp3`, `.ogg`, `.flac`, or `.m4a` file (whether downloaded from **Freesound CC0**, **Sonniss GDC**, **OpenGameArt**, **Pianobook**, or generated via **MusicFX**, **Stable Audio**, or **ElevenLabs**):
 
 ```bash
-# 1. Foley / impact / footstep -> 22,050 Hz mono WAV in tools/audio-sources/
-python3 tools/prep-audio.py --mode foley work/raw_bell.mp3 --out tools/audio-sources/brass_plate.wav
+# 1. Foley / impact / footstep -> 22,050 Hz mono WAV
+python3 tools/prep-audio.py --mode foley work/raw_bell.mp3 --out work/brass_plate.wav
 
 # 2. Seamless ambient/music loop -> 44,100 Hz mono equal-power crossfaded WAV
 python3 tools/prep-audio.py --mode loop work/wind_raw.wav --out work/stormCourt.wav --dur 6.4 --xfade 1.0 --rms 0.11
@@ -70,13 +71,16 @@ python3 tools/prep-audio.py --mode loop work/wind_raw.wav --out work/stormCourt.
 python3 tools/prep-audio.py --mode instrument work/felt_piano_c4.wav --out work/piano_c4.wav --rms 0.22
 ```
 
-Then rebuild the corresponding bank:
+The prep commands process individual clips. To rebuild a bank, assemble its full source set first.
+The foley builder reads the fixed `CLIP_NAMES` list from `tools/audio-sources/`. The ambience and instrument
+builders expect the file names in their source lists in the directory passed to `--src`. When replacing
+a source, check its sample rate and pitch, and update the builder's trim or loop settings as needed.
 
 ```bash
 python3 tools/build-audio-bank.py
-# or:
-python3 tools/build-ambience.py --src work/
-python3 tools/build-instruments.py --src work/
+# or rebuild either bank from its complete source directory:
+python3 tools/build-ambience.py --src work/ambience-sources/
+python3 tools/build-instruments.py --src work/instrument-sources/
 ```
 
 ---

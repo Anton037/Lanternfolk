@@ -4,6 +4,14 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.6.9",
+    title: "Stable light shafts and grounded glows",
+    items: [
+      "Rebuilt the light shafts in all six biomes so they stay anchored as the camera moves, fade softly around scenery, and carry drifting dust in 3D.",
+      "Anchored the Home plinth and Guardian glows to their surfaces and spread ambient particles evenly near arena edges.",
+    ],
+  },
+  {
     version: "5.6.8",
     title: "Organic biome shorelines, richer light shafts & motes, jewel pickups, and biome reactivity",
     items: [
@@ -39,15 +47,6 @@ export const WHATS_NEW = [
       "Reworked Storm Court's boss into the Storm Warden (with its electric Arc Cage reward) and rethemed all five Storm Court enemies into Spark Moths, Coil Walkers, Volt Gunners, Thunder Mortars, and Storm Carriers.",
       "Added single-draw-call sun-synced diagonal light shafts with drifting dust motes across all six biomes, plus zero-cost drifting overhead cloud/canopy shadows, animated floor glints, and crisper soft-ground footprints and dash scuffs.",
       "Silenced post-clear ability deny buzzers, removed +0 HP full-health heal bursts, and made raising any volume slider automatically unmute audio.",
-    ],
-  },
-  {
-    version: "5.6.4",
-    title: "Storm Court elemental rework, living shadows, and calibrated biome ambience",
-    items: [
-      "Reworked Biome 1 into Storm Court — a high-altitude storm-slate lightning terrace with copper grounding conduits, lightning-rod pylons, a grand arc gantry, storm dynamo, weather vane, and distant sky lightning flashes.",
-      "Added slowly turning sun/moon lighting so arena shadows gently sweep over time, plus bob-reactive ground shadows under shards, medkits, and orbiting blades.",
-      "Calibrated ambient sound volumes across all six biomes so lava lakes, Dust Devil wind, storm cliffs, alpine wind, marsh water, and astral portals are clearly audible without becoming fatiguing.",
     ],
   },
 ];

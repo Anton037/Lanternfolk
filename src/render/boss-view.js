@@ -210,8 +210,9 @@ export function drawBoss(renderer, dt, world, boss) {
   }
   view.glowMat.opacity = boss.ghost ? 0.18 : 1 - burrow * 0.52;
   renderer.shadows.y(boss.x, 0.025, boss.y, 0, boss.r * 3.4 * scale * (1 - burrow * 0.45));
+  const glowSize = boss.r * 5 * scale;
   renderer.sprites.colHex(
-    renderer.sprites.bb(boss.x, 1.2, boss.y, boss.r * 5, renderer.B),
+    renderer.sprites.yr(boss.x, 0.032, boss.y, 0, glowSize, glowSize, 1, 0, -Math.PI / 2),
     boss.enraged ? identity.accent : identity.color,
     0.12 * (1 - burrow * 0.7),
   );

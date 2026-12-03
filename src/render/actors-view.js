@@ -110,9 +110,9 @@ export function drawMenuPlayer(renderer, dt) {
     0.55,
   );
   renderer.sprites.colC(
-    renderer.sprites.bb(0, 0.25, 0, 2.4, renderer.B),
+    renderer.sprites.yr(0, 0.1, 0, 0, 3.1, 3.1, 1, 0, -Math.PI / 2),
     hexColor(weaponDefs[renderer.playerWeapon].color),
-    0.42,
+    0.35,
   );
   if (Math.random() < dt * 26) {
     const angle = Math.random() * TAU,

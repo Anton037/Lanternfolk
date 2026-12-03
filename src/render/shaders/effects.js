@@ -41,65 +41,83 @@ void main() {
   return { vs, fs };
 }
 
-// Sun-synced diagonal volumetric light shafts ("god rays") with illuminated floating dust motes (1 draw call per biome)
+// Integrate a soft ellipsoid along the view ray through each world-space shaft.
 export function lightShaftProgram() {
   const vs = `${HEADER}
-layout(location=0) in vec3 aPos;
-layout(location=1) in vec3 aNorm;
-layout(location=2) in vec2 aUv;
+layout(location=0) in vec3 aAnchorLength;
+layout(location=1) in vec3 aCorner;
+layout(location=2) in vec2 aRadiusSignedSeed;
 ${COMMON_UNIFORMS}
-out vec2 vUv;
-out float vSeed;
+flat out vec3 vLocalEye;
+flat out vec2 vEyeClip;
+flat out float vSeed;
+flat out float vDepthSample;
+out vec3 vLocalPos;
+out vec2 vProxyClip;
 out float vWorldY;
 void main() {
-  // Lower the vertical sun component slightly so rays slant diagonally across the diorama like dusty window sunbeams.
-  vec3 sun = normalize(vec3(uSunDir.x, clamp(uSunDir.y * 0.62, 0.34, 0.56), uSunDir.z));
-  vec3 base = vec3(aPos.x, -0.35, aPos.z);
-  vec3 center = base + sun * (aPos.y * aUv.y);
-  vec3 toCam = normalize(uCamPos - center);
-  vec3 side = cross(sun, toCam);
-  float sLen = length(side);
-  side = (sLen > 0.001) ? (side / sLen) : vec3(1.0, 0.0, 0.0);
-  float halfW = aNorm.x * mix(1.0, aNorm.z, aUv.y);
-  vec3 wp = center + side * ((aUv.x - 0.5) * 2.0 * halfW);
-  vUv = aUv;
-  vSeed = aNorm.y;
+  vec3 axis = uSunDir;
+  vec3 side = normalize(cross(axis, vec3(0.0, 0.0, 1.0)));
+  mat3 basis = mat3(side, axis, cross(side, axis));
+  float halfLength = aAnchorLength.y * 0.5;
+  vec3 radii = vec3(aRadiusSignedSeed.x, halfLength, aRadiusSignedSeed.x);
+  vec3 center = vec3(aAnchorLength.x, -0.35, aAnchorLength.z) + axis * halfLength;
+  vec3 wp = center + basis * (aCorner * radii);
+
+  vLocalPos = aCorner;
+  vLocalEye = (transpose(basis) * (uCamPos - center)) / radii;
+  vEyeClip = (uViewProj * vec4(uCamPos, 1.0)).zw;
+  vSeed = abs(aRadiusSignedSeed.y);
+  vDepthSample = 0.5 + sign(aRadiusSignedSeed.y) * 0.19;
   vWorldY = wp.y;
   gl_Position = uViewProj * vec4(wp, 1.0);
+  vProxyClip = gl_Position.zw;
 }`;
   const fs = `${HEADER}
 ${COMMON_UNIFORMS}
 uniform vec3 uColor;
 uniform float uOpacity;
-in vec2 vUv;
-in float vSeed;
+flat in vec3 vLocalEye;
+flat in vec2 vEyeClip;
+flat in float vSeed;
+flat in float vDepthSample;
+in vec3 vLocalPos;
+in vec2 vProxyClip;
 in float vWorldY;
 out vec4 fragColor;
 void main() {
-  float xp = max(sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265), 0.0);
-  float across = xp * xp * (0.52 + 0.48 * xp);
-  // Generous world-height & longitudinal feathering so rays dissolve softly into air above the floor and sky.
-  float groundFade = smoothstep(0.22, 3.3, vWorldY);
-  float along = groundFade * smoothstep(0.0, 0.22, vUv.y) * (1.0 - smoothstep(0.48, 1.0, vUv.y));
-  float env = across * along;
-  if (env < 0.01) discard;
-  float veil = 0.76 + 0.24 * sin(vUv.x * 11.0 + vSeed * 19.0 + sin(vUv.y * 3.6 - uTime * 0.18) * 1.15);
-  float breath = 0.86 + 0.14 * sin(uTime * 0.34 + vSeed * 12.6);
-  // Crisp sunlit dust motes dancing inside the sunbeam (gated so 83% of cells skip falloff + twinkle)
-  vec2 mUv = vec2(vUv.x * 12.0 + vSeed * 13.0 + sin(uTime * 0.22 + vUv.y * 3.8) * 0.16, vUv.y * 17.0 + uTime * 0.18);
-  vec2 mCell = floor(mUv);
-  float mh = fract(sin(dot(mCell, vec2(127.1, 311.7))) * 43758.5453);
-  float mote = 0.0;
-  if (mh > 0.83) {
-    vec2 mFrac = fract(mUv) - 0.5;
-    float mr = max(0.0, 1.0 - dot(mFrac, mFrac) * 18.0);
-    mote = mr * mr * (0.5 + 0.5 * sin(uTime * 2.2 + mh * 40.0));
-  }
+  // The shaft is a unit sphere in local coordinates. Intersect the actual
+  // perspective ray to get a smooth silhouette and a longer path through its core.
+  vec3 ray = vLocalPos - vLocalEye;
+  float invLength = inversesqrt(dot(ray, ray));
+  vec3 dir = ray * invLength;
+  float closestT = -dot(vLocalEye, dir);
+  vec3 closest = vLocalEye + closestT * dir;
+  float chordSq = 1.0 - dot(closest, closest);
+  if (chordSq <= 0.0) discard;
+
+  float halfChord = sqrt(chordSq);
+  float exitT = (closestT + halfChord) * invLength;
+  vec2 clipDelta = vProxyClip - vEyeClip;
+  // At the near plane clip.z + clip.w is zero.
+  float nearT = -(vEyeClip.x + vEyeClip.y) / (clipDelta.x + clipDelta.y);
+  float entryT = max(nearT, (closestT - halfChord) * invLength);
+  if (exitT <= entryT) discard;
+
+  // Depth-test two weighted samples along the chord so opaque scenery can
+  // hide the far half of the haze while the near half still shows through.
+  float sampleT = mix(entryT, exitT, vDepthSample);
+  float groundFade = smoothstep(0.2, 3.3, mix(uCamPos.y, vWorldY, sampleT));
+  float visibleFraction = min(1.0, (exitT - entryT) / (2.0 * halfChord * invLength));
+  float density = chordSq * chordSq * halfChord * visibleFraction;
+  float breath = 0.93 + 0.07 * sin(uTime * 0.34 + vSeed * 12.6);
   float sunBoost = clamp(uSunIntensity * 0.68, 0.78, 1.52);
-  float alpha = env * (veil * breath * 0.86 + mote * 0.72) * uOpacity * sunBoost;
-  if (alpha < 0.003) discard;
-  vec3 col = uColor * (1.0 + mote * 0.9);
-  fragColor = vec4(col, alpha);
+  float alpha = density * groundFade * breath * sunBoost * uOpacity * 0.5;
+  if (alpha < 0.0005) discard;
+
+  vec2 sampleClip = vEyeClip + clipDelta * sampleT;
+  gl_FragDepth = sampleClip.x / sampleClip.y * 0.5 + 0.5;
+  fragColor = vec4(uColor, alpha);
 }`;
   return { vs, fs };
 }

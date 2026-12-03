@@ -21,6 +21,11 @@ to about 2.9 million pixels on mobile and 5.2 million on desktop. Sustained miss
 lower the internal scene resolution. The HDR pass requests an MSAA sample count supported by both
 attachments or uses shader edge smoothing. The final pass applies contrast-adaptive sharpening.
 
+Biome light shafts are sun-aligned volumes built from the anchors in `src/render/arena-atmosphere.js`.
+The shaft shader in `src/render/shaders/effects.js` computes haze along each viewing ray and depth-tests two
+samples against opaque scenery. All shafts in an arena share one draw call. Lit dust uses the existing
+particle pool, and the Home plinth and Guardian glows sit on their respective surfaces.
+
 Keep gameplay randomness in the seeded simulation. Geometry and placement checks live in
 `src/core/layout-gen.js`, with enemy placement in `src/core/spawning.js`.
 Cosmetic randomness belongs in rendering and audio.
@@ -81,5 +86,6 @@ Run the standard gate and the relevant visual/audio checks before merging.
 
 `.github/workflows/test.yml` validates pull requests. `.github/workflows/pages.yml` builds and deploys
 `dist/` when `main` changes. GitHub Pages must use GitHub Actions as its source. The optional verification
-workflow runs manually and retains its output as a temporary artifact. After the Pages workflow succeeds,
-check the published `build-info.json` against the release version, build ID and asset identity produced locally.
+workflow runs manually and retains its output as a temporary artifact. Push the completed release to GitHub
+and wait for the Pages deployment on `main` to succeed. Check the published `build-info.json` against the
+release version, build ID and asset identity produced locally.
