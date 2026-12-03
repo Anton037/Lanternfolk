@@ -10,6 +10,53 @@ import { MARK_LOOK } from "./attacks-view.js";
 
 const hurtColor = hexColor(0xff4258);
 
+// Biome-specific entrance dressing to go with the actor entrance in actors-view (SPAWN_ENTRY).
+const ENTRY_COLORS = {
+  bolt: hexColor(0xd8f4ff),
+  frost: hexColor(0xdff6ff),
+  bog: hexColor(0x5d6b3a),
+  bogWater: hexColor(0x7fc9a0),
+  ember: hexColor(0xff7a32),
+  sand: hexColor(0xd9b070),
+};
+function spawnEntrance(renderer, biomeId, x, z, size) {
+  const k = Math.max(0.7, Math.min(1.6, size * 1.4));
+  switch (biomeId) {
+    case "stormCourt":
+      // A short lightning drop: a bright column of sparks falling onto the spot and a cold flash.
+      for (let i = 0; i < 6; i++)
+        renderer.emit(x + (Math.random() - 0.5) * 0.2, 1 + i * 0.9, z, 0, -14, 0, 0.12, 0.14, ENTRY_COLORS.bolt, {
+          spark: true,
+          drag: 0,
+        });
+      renderer.flash(x, z, 3.2 * k, 1.1, ENTRY_COLORS.bolt, 9, 2.5);
+      break;
+    case "snowRidge":
+      renderer.burst(x, z, 0.1, Math.round(6 * k), 2.2, ENTRY_COLORS.frost, 0.45, 0.13, {
+        spark: true,
+        up: 2.4,
+        grav: 6,
+      });
+      renderer.ring(x, z, 0.1, 1.1 * k, ENTRY_COLORS.frost, 0.32, 0.07);
+      break;
+    case "mossBog":
+      renderer.burst(x, z, 0.05, Math.round(7 * k), 2.6, ENTRY_COLORS.bog, 0.5, 0.16, { up: 3.4, grav: 9 });
+      renderer.burst(x, z, 0.05, Math.round(4 * k), 1.8, ENTRY_COLORS.bogWater, 0.4, 0.12, { up: 2.6, grav: 9 });
+      break;
+    case "emberHill":
+      renderer.burst(x, z, 0.05, Math.round(6 * k), 2.2, ENTRY_COLORS.ember, 0.6, 0.11, {
+        spark: true,
+        up: 4.5,
+        grav: 7,
+      });
+      renderer.flash(x, z, 1.8 * k, 0.7, ENTRY_COLORS.ember, 5, 0.4);
+      break;
+    case "sunDunes":
+      renderer.burst(x, z, 0.05, Math.round(9 * k), 3, ENTRY_COLORS.sand, 0.55, 0.2, { up: 2.8, grav: 8, drag: 1.5 });
+      break;
+  }
+}
+
 const resistColor = hexColor(0xc2d4e8);
 const guardColor = hexColor(0xaddef1);
 
@@ -834,6 +881,7 @@ export function consume(renderer, events, world, opts) {
         const color = ev.elite ? goldColor : hexColor(def ? def.color : 0xffffff);
         const biomePortal = BIOME_PORTAL_ACCENT[world.arena?.biome?.id] || color;
         const size = def ? def.r : 0.6;
+        spawnEntrance(renderer, world.arena?.biome?.id, ev.x, ev.y, size);
         if (size < 0.6) {
           renderer.ring(ev.x, ev.y, 0.14, 1.05, color, 0.22);
           renderer.burst(ev.x, ev.y, 0.25, 6, 9, color, 0.45, 0.22, { up: 1 });
