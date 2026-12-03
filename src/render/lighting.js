@@ -96,8 +96,8 @@ export function updateLights(renderer, dt, world) {
     lights[0].r = lc.r * (1 - muzzleMix) + renderer._muzzleCol.r * muzzleMix;
     lights[0].g = lc.g * (1 - muzzleMix) + renderer._muzzleCol.g * muzzleMix;
     lights[0].b = lc.b * (1 - muzzleMix) + renderer._muzzleCol.b * muzzleMix;
-    lights[0].radius = 6.2 + dashBoost * 3.0 + novaBoost * 2.4;
-    lights[0].intensity = (0.88 + dashBoost + novaBoost + (renderer.muzzle || 0) * 0.35) * flicker;
+    lights[0].radius = 5.6 + dashBoost * 3.0 + novaBoost * 2.4;
+    lights[0].intensity = (0.8 + dashBoost + novaBoost + (renderer.muzzle || 0) * 0.35) * flicker;
   } else if (!world) {
     // Cozy warm lantern accent on Home menu hero pedestal
     const flicker = 0.94 + 0.06 * Math.sin(renderer.time * 8.5);

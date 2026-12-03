@@ -447,7 +447,8 @@ void main() {
   float spec = pow(max(dot(N, H), 0.0), mix(34.0, 160.0, liquid * outMask)) * specBoost * 0.52 * shadow * skyShadow * darkScale;
 
   vec3 lit = albedo * (key + hemi) + uSunColor * spec;
-  lit += evalPointLights(vWorldPos, N, albedo * 1.15);
+  // The lantern warms lit ground fully but only partly fills sun shadows, so shadows stay readable at the player's feet.
+  lit += evalPointLights(vWorldPos, N, albedo * 1.15, mix(0.38, 1.0, shadow));
   lit += emissive * (0.55 + 0.45 * darkScale);
   lit = applyFog(lit, vWorldPos);
   fragColor = vec4(lit, 1.0);
