@@ -266,8 +266,9 @@ export class AttackView {
   shotRims() {
     if (!this.shotRimPool) {
       const geo = mergeGeometries([
-        meshPart(ring(0.56, 0.78, 4).rotateX(Math.PI / 2), 0xfff0d4),
-        meshPart(ring(0.78, 1, 4).rotateX(Math.PI / 2), 0x18111a),
+        // Smooth round halo (was a 4-sided diamond that read as a flat sticker).
+        meshPart(ring(0.6, 0.8, 16).rotateX(Math.PI / 2), 0xfff0d4),
+        meshPart(ring(0.8, 0.9, 16).rotateX(Math.PI / 2), 0x18111a),
       ]);
       const mat = emissiveMaterial({
         vertexColors: true,

@@ -532,6 +532,9 @@ vec3 elementColor(int i) {
   if (i == 8) return vec3(1.12, 0.54, 0.14);
   return vec3(1.14, 0.22, 0.20);
 }
+// Readability: every hostile zone uses one vermilion threat fill whatever the biome (element colours such as ice
+// blue or spore green used to match the floor they sat on). The element only tints a thin inner accent ring.
+// The edge is a clean bright rim over a dark hairline, with no dashed "caution tape".
 void main() {
   float edge = uLane ? abs(vP.y) * 2.0 : length(vP);
   float k = clamp(vI.r, 0.0, 1.0);
@@ -539,24 +542,29 @@ void main() {
   bool live = state > 1.5;
   bool friendly = state < 0.5;
   int look = int(vI.b * 8.0 + 0.5);
-  vec3 pigment = friendly ? vec3(0.32, 0.63, 0.56) : mix(elementColor(look), uWarn, 0.24);
-  float phase = uLane ? cos(vP.x * 88.0) : cos(atan(vP.y, vP.x + 1e-5) * 16.0);
-  float dash = smoothstep(-0.28, 0.22, phase);
-  float ink = uLane ? smoothstep(0.48, 0.68, edge) : smoothstep(0.77, 0.85, edge);
-  float rim = uLane
-    ? smoothstep(0.52, 0.68, edge) * (1.0 - smoothstep(0.89, 0.985, edge))
-    : smoothstep(0.83, 0.90, edge) * (1.0 - smoothstep(0.93, 0.985, edge));
-  rim *= live ? 1.0 : friendly ? 0.36 : mix(0.13, 1.0, dash);
+  vec3 threat = mix(vec3(1.16, 0.24, 0.13), uWarn, 0.12);
+  vec3 pigment = friendly ? vec3(0.32, 0.63, 0.56) : threat;
+  vec3 element = elementColor(look);
+  float aa = max(fwidth(edge), 1e-4);
+  float rimIn = uLane ? 0.80 : 0.885;
+  float rimOut = uLane ? 0.92 : 0.95;
+  float rim = smoothstep(rimIn - aa, rimIn + aa, edge) * (1.0 - smoothstep(rimOut - aa, rimOut + aa, edge));
+  float ink = smoothstep(rimOut - aa, rimOut + aa, edge);
+  float accent = friendly || uLane ? 0.0 : smoothstep(0.80 - aa, 0.80 + aa, edge) * (1.0 - smoothstep(0.845 - aa, 0.845 + aa, edge));
+  rim *= live ? 1.0 : friendly ? 0.36 : 0.5 + 0.5 * k;
   float progress = uLane ? vP.x : edge;
   float charge = 1.0 - smoothstep(k - 0.035, k + 0.035, progress);
-  float alpha = live ? 0.40 : friendly ? 0.09 + 0.13 * charge : 0.13 + 0.23 * charge;
+  float alpha = live ? 0.40 : friendly ? 0.09 + 0.13 * charge : 0.12 + 0.24 * charge;
   float front = exp(-sq((progress - k) * 34.0)) * (1.0 - ink);
-  vec3 enamel = mix(pigment, vec3(1.0, 0.94, 0.78), live ? 0.72 : 0.52);
-  vec3 col = mix(pigment * 0.68, enamel, front * (live ? 0.0 : 0.46));
-  col = mix(col, vec3(0.027, 0.018, 0.021), ink * (friendly ? 0.55 : 1.0));
+  vec3 enamel = mix(pigment, vec3(1.0, 0.94, 0.8), live ? 0.72 : 0.55);
+  vec3 col = mix(pigment * 0.72, enamel, front * (live ? 0.0 : 0.5));
+  col = mix(col, element * 0.9, accent * 0.7);
+  alpha = max(alpha, accent * 0.42);
   col = mix(col, enamel, rim);
-  alpha = max(alpha, ink * (friendly ? 0.53 : 0.88));
-  fragColor = vec4(col, alpha * (1.0 - smoothstep(0.973, 1.0, edge)));
+  alpha = max(alpha, rim * (friendly ? 0.5 : 0.9));
+  col = mix(col, vec3(0.027, 0.018, 0.021), ink * (friendly ? 0.55 : 1.0));
+  alpha = max(alpha, ink * (friendly ? 0.4 : 0.7));
+  fragColor = vec4(col, alpha * (1.0 - smoothstep(1.0 - aa * 1.5, 1.0, edge)));
 }`;
   return { vs, fs };
 }
