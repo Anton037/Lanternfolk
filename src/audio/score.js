@@ -921,7 +921,7 @@ export function scoreScaleMidi(biome, degree = 0, octaveLift = 24) {
 }
 
 export function musicTrack(kind, biome) {
-  if (kind === "menu") return { bpm: MENU_THEME.bpm[0], bars: MENU_THEME.bars, gain: 1.15 };
+  if (kind === "menu") return { bpm: MENU_THEME.bpm[0], bars: MENU_THEME.bars, gain: 2.1 };
   if (kind === "victory") return { bpm: VICTORY_THEME.bpm[0], bars: VICTORY_THEME.bars, gain: 1.18 };
   if (kind === "defeat") return { bpm: DEFEAT_THEME.bpm[0], bars: DEFEAT_THEME.bars, gain: 1.05 };
   const boss = kind === "boss";
