@@ -1,10 +1,19 @@
 import { PhysicalVoices } from "./physical-voices.js";
 import { InstrumentSampler } from "./instrument-sampler.js";
 import { AmbienceSampler } from "./ambience-sampler.js";
-import { softClipCurve, MUSIC_SCALE, AMB_REF, roomImpulse, SFX_ROOM_BIOME, colorNoise } from "./sound-data.js";
+import {
+  softClipCurve,
+  MUSIC_SCALE,
+  MASTER_LEVEL,
+  MIX_DRIVE,
+  AMB_REF,
+  roomImpulse,
+  SFX_ROOM_BIOME,
+  colorNoise,
+} from "./sound-data.js";
 import { replaceMusicEffects, holdParam } from "./audio-effects.js";
 
-/* The master chain: sfx and music -> compressor -> muffle -> limiter -> soft clipper -> output.
+/* The master chain: sfx and music -> drive -> compressor -> muffle -> limiter -> soft clipper -> output.
      The soft clipper keeps the signal below 0.93 whatever the mix does. */
 /* opts.room: false leaves out the two reverbs (test engines that only count notes: every convolver holds the
      transform of its impulse, megabytes each) */
@@ -19,6 +28,9 @@ export function buildGraph(engine, ctx, opts = {}) {
   engine.comp.ratio.value = 4;
   engine.comp.attack.value = 0.004;
   engine.comp.release.value = 0.2;
+  engine.drive = ctx.createGain();
+  engine.drive.gain.value = MIX_DRIVE;
+  engine.drive.connect(engine.comp);
   engine.limiter = ctx.createDynamicsCompressor();
   engine.limiter.threshold.value = -3;
   engine.limiter.knee.value = 0;
@@ -28,7 +40,7 @@ export function buildGraph(engine, ctx, opts = {}) {
   engine.clip = ctx.createWaveShaper();
   engine.clip.curve = softClipCurve();
   engine.master = ctx.createGain();
-  engine.master.gain.value = 0.82;
+  engine.master.gain.value = MASTER_LEVEL;
   engine.limiter.connect(engine.master);
   engine.master.connect(engine.clip);
   engine.clip.connect(ctx.destination);
@@ -44,7 +56,7 @@ export function buildGraph(engine, ctx, opts = {}) {
   engine.muffle.connect(engine.limiter);
   engine.sfx = ctx.createGain();
   engine.sfx.gain.value = engine.sfxVol;
-  engine.sfx.connect(engine.comp);
+  engine.sfx.connect(engine.drive);
   // Clean UI / chime / preview bus bypassing the world/music lowpass muffle
   engine.uiBus = ctx.createGain();
   engine.uiBus.gain.value = engine.sfxVol;
@@ -54,7 +66,7 @@ export function buildGraph(engine, ctx, opts = {}) {
   // 3.43.0: the room gives way to the big hits a little deeper than the music does (duck)
   engine.ambDuck = ctx.createGain();
   engine.ambBus.connect(engine.ambDuck);
-  engine.ambDuck.connect(engine.comp);
+  engine.ambDuck.connect(engine.drive);
   // 3.2.0: mus is the input of the music at unity; its volume is musLevel at the end of the music chain, so that
   // the glue compressor works the same at every volume setting
   engine.mus = ctx.createGain();
@@ -74,7 +86,7 @@ export function buildGraph(engine, ctx, opts = {}) {
   engine.glue.connect(engine.makeup);
   engine.makeup.connect(engine.musLevel);
   engine.musLevel.connect(engine.duckGain);
-  engine.duckGain.connect(engine.comp);
+  engine.duckGain.connect(engine.drive);
   engine.mixFor("fight", true);
   // the pump: pads, bass, strings, brass and swell voices pass it; accented kicks dip it (a sidechain feel)
   engine.pump = ctx.createGain();

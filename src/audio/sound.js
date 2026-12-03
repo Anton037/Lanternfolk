@@ -11,6 +11,7 @@ import {
   MUSIC_DUCK,
   SFX_ROOM_BIOME,
   QUIET_FADE,
+  MASTER_LEVEL,
   trackInfo,
 } from "./sound-data.js";
 import { buildGraph, _wantMuffle, _syncMuffle, setMuffleState, setVolumes, mixFor } from "./audio-graph.js";
@@ -279,7 +280,7 @@ const SoundEngine = class {
           now = ctx.currentTime;
         holdParam(gain, now);
         if (!wasSuspending) gain.setValueAtTime(0.001, now);
-        gain.linearRampToValueAtTime(0.82, now + 0.045);
+        gain.linearRampToValueAtTime(MASTER_LEVEL, now + 0.045);
       }
       if (ctx.state === "running") {
         this.audioStarted = true;

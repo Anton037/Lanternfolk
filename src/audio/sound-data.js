@@ -244,6 +244,10 @@ export const ROOM_TONE_RECIPES = {
 // 3.9.0: the default of the Ambience slider; at it the atmospheres of the music play at the level they had before
 export const AMB_REF = 0.8;
 export const MUSIC_SCALE = 0.3;
+/* The output level after the limiter, and a fixed lift of the whole world mix (sfx, music, ambience) ahead of
+     the glue compressor: a busy fight lands near -19 dBFS RMS, the usual level of web and mobile games. */
+export const MASTER_LEVEL = 1;
+export const MIX_DRIVE = 2;
 export const MAX_VOICES = 24;
 export const MAX_MUSIC_VOICES = 44;
 export const MUSIC_RESERVE = 8;
