@@ -177,9 +177,17 @@ const overlay = new Overlay(getById("ov")),
       if (!this.graphicsReady) return;
       store.syncForeign();
       const { resume } = options;
-      lockLandscape();
       let save = store.data,
         snap = resume ? save.run : null;
+      // Another tab can finish or replace the stored run between rendering Continue and this click.
+      // Starting a fresh run here would skip its run count and its first checkpoint.
+      if (resume && !snap) {
+        ui.homeInit = false;
+        if (ui.screen === "home") ui.renderHome();
+        ui.toast("That run was ended in another tab.", "warn", 3200);
+        return;
+      }
+      lockLandscape();
       let started = true;
       try {
         this.world = new World({

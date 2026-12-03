@@ -643,3 +643,26 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
   await page.waitForFunction(() => window.__riftTest.game.world?.wave === 8);
   assert.deepEqual(errors, []);
 });
+
+test("Continue does not start a fresh run after another tab ended the saved one", { timeout }, async (t) => {
+  const { page, press, errors } = await openGame(t, "phone", { viewport: { width: 667, height: 375 } });
+  await press("#playBtn");
+  await page.waitForFunction(() => window.__riftTest.game.world?.time > 0.1);
+  await page.evaluate(() => window.__riftTest.game.goHome());
+  await page.locator("#continueBtn").waitFor({ state: "visible" });
+  const runs = await page.evaluate(() => window.__riftTest.store.data.stats.runs);
+  // Another tab settles the run; its storage event has not arrived yet.
+  await page.evaluate(() => {
+    const key = "riftline.save.v1";
+    const save = JSON.parse(localStorage.getItem(key));
+    save.run = null;
+    save.savedAt += 1;
+    localStorage.setItem(key, JSON.stringify(save));
+  });
+  await press("#continueBtn");
+  assert.equal(await page.evaluate(() => window.__riftTest.game.mode), "menu");
+  assert.equal(await page.evaluate(() => window.__riftTest.game.world), null);
+  assert.equal(await page.evaluate(() => window.__riftTest.store.data.stats.runs), runs);
+  await page.locator("#continueBtn").waitFor({ state: "hidden" });
+  assert.deepEqual(errors, []);
+});
