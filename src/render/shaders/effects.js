@@ -41,6 +41,63 @@ void main() {
   return { vs, fs };
 }
 
+// Sun-synced diagonal volumetric light shafts ("god rays") with illuminated floating dust motes (1 draw call per biome)
+export function lightShaftProgram() {
+  const vs = `${HEADER}
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNorm;
+layout(location=2) in vec2 aUv;
+${COMMON_UNIFORMS}
+out vec2 vUv;
+out float vSeed;
+out float vWorldY;
+void main() {
+  // Lower the vertical sun component slightly so rays slant diagonally across the diorama like dusty window sunbeams.
+  vec3 sun = normalize(vec3(uSunDir.x, clamp(uSunDir.y * 0.62, 0.34, 0.56), uSunDir.z));
+  vec3 base = vec3(aPos.x, -0.35, aPos.z);
+  vec3 center = base + sun * (aPos.y * aUv.y);
+  vec3 toCam = normalize(uCamPos - center);
+  vec3 side = cross(sun, toCam);
+  float sLen = length(side);
+  side = (sLen > 0.001) ? (side / sLen) : vec3(1.0, 0.0, 0.0);
+  float halfW = aNorm.x * mix(1.0, aNorm.z, aUv.y);
+  vec3 wp = center + side * ((aUv.x - 0.5) * 2.0 * halfW);
+  vUv = aUv;
+  vSeed = aNorm.y;
+  vWorldY = wp.y;
+  gl_Position = uViewProj * vec4(wp, 1.0);
+}`;
+  const fs = `${HEADER}
+${COMMON_UNIFORMS}
+uniform vec3 uColor;
+uniform float uOpacity;
+in vec2 vUv;
+in float vSeed;
+in float vWorldY;
+out vec4 fragColor;
+void main() {
+  float xProf = sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265);
+  float across = pow(max(xProf, 0.0), 2.35);
+  // Smooth world-height fade eliminates any hard depth-buffer clip line where the angled beam meets the floor.
+  float groundFade = smoothstep(0.08, 2.6, vWorldY);
+  float along = groundFade * smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.56, 1.0, vUv.y));
+  float ribs = 0.72 + 0.28 * sin(vUv.x * 16.0 + vSeed * 19.0 + sin(vUv.y * 5.0 - uTime * 0.24) * 1.35);
+  float breath = 0.82 + 0.18 * sin(uTime * 0.42 + vSeed * 12.6);
+  // Delicate sunlit dust motes drifting softly inside the sunbeam
+  vec2 mUv = vec2(vUv.x * 11.0 + vSeed * 13.0 + sin(uTime * 0.26 + vUv.y * 4.2) * 0.18, vUv.y * 16.0 + uTime * 0.20);
+  vec2 mCell = floor(mUv);
+  vec2 mFrac = fract(mUv) - 0.5;
+  float mh = fract(sin(dot(mCell, vec2(127.1, 311.7))) * 43758.5453);
+  float mote = step(0.84, mh) * exp(-dot(mFrac, mFrac) * 62.0) * (0.45 + 0.55 * sin(uTime * 2.4 + mh * 40.0));
+  float sunBoost = clamp(uSunIntensity * 0.62, 0.72, 1.38);
+  float alpha = across * along * (ribs * breath * 0.82 + mote * 0.52) * uOpacity * sunBoost;
+  if (alpha < 0.004) discard;
+  vec3 col = uColor * (1.0 + mote * 0.65);
+  fragColor = vec4(col, alpha);
+}`;
+  return { vs, fs };
+}
+
 // 6. Stylized Aegis Shield Bubble Shader
 export function aegisProgram() {
   const vs = `${HEADER}

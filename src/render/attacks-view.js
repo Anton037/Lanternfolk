@@ -24,7 +24,7 @@ const IMPACT_KINDS = new Set([
   "stomp",
   "drill",
   "rain",
-  "bellCannon",
+  "thunderMortar",
   "frost",
   "glacier",
   "mine",
@@ -57,7 +57,7 @@ const SHOT = {
   watchTower: new Color(0xe85a4a),
   dartSprite: new Color(0xf06b62),
   starSpider: new Color(0xd684ff),
-  supplyKite: new Color(0xf48658),
+  stormCarrier: new Color(0xf48658),
   cinderBolt: new Color(0xff7e30),
   sunBolt: new Color(0xffe07a),
   astralPulse: new Color(0xc89cff),
@@ -863,7 +863,7 @@ export class AttackView {
         r.ring(x, z, rr * 0.3, rr * 1.2, LAVA, 0.35);
         r.flash(x, z, rr * 2.6, 1.25, LAVA, 3.5);
         this.mark(x, z, rr * 0.95, M.molten);
-        shake(kind === "bellCannon" ? 0.2 : 0.12);
+        shake(kind === "thunderMortar" ? 0.2 : 0.12);
         break;
       case Z.frost:
         this.spikeBurst(x, z, rr);
@@ -924,7 +924,7 @@ export class AttackView {
         r.ring(x, z, rr * 0.3, rr, FIRE, 0.3);
         r.flash(x, z, rr * 1.6, 1.15, FIRE, 4.5);
         this.mark(x, z, rr * 0.75, M.burn);
-        shake(kind === "bellCannon" ? 0.25 : 0.1);
+        shake(kind === "thunderMortar" ? 0.25 : 0.1);
     }
     return true;
   }
@@ -1010,7 +1010,7 @@ export class AttackView {
           P.glow.colC(P.glow.y(shot.x, h, shot.y, angle, s, s, s), color, 0.95);
           break;
         }
-        case "supplyKite": {
+        case "stormCarrier": {
           const P = this.get("pod"),
             s = shot.r * 1.3,
             roll = Math.sin(time * 5 + shot.x) * 0.2;

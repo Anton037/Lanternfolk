@@ -1,6 +1,6 @@
 import { bossPatterns, CRESCENDO, OVERDRIVE, nextBossAttack } from "./bosses/shared.js";
 // Shared Guardian state transitions and dispatch to biome-specific attacks.
-import { updateBellKeeper, bellCage } from "./bosses/bell-keeper.js";
+import { updateStormWarden, arcCage } from "./bosses/storm-warden.js";
 import { updateMossQueen, plague } from "./bosses/moss-queen.js";
 import { updateIceCrystal, whiteout } from "./bosses/ice-crystal.js";
 import { updateStarHeart, collapse } from "./bosses/star-heart.js";
@@ -10,7 +10,7 @@ import { dampVelocity, turnToward } from "./util.js";
 import { moveBoss } from "./bosses/shared.js";
 
 const ATTACKS = {
-  bellKeeper: { update: updateBellKeeper, overdrive: bellCage },
+  stormWarden: { update: updateStormWarden, overdrive: arcCage },
   mossQueen: { update: updateMossQueen, overdrive: plague },
   iceCrystal: { update: updateIceCrystal, overdrive: whiteout },
   starHeart: { update: updateStarHeart, overdrive: collapse },
@@ -18,7 +18,7 @@ const ATTACKS = {
   sandDragon: { update: updateSandDragon, overdrive: noon },
 };
 
-const REINFORCE = { bellKeeper: true, iceCrystal: true, emberKing: true };
+const REINFORCE = { stormWarden: true, iceCrystal: true, emberKing: true };
 
 function initBoss(game, boss) {
   boss.st = "walk";

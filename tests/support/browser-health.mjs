@@ -553,7 +553,7 @@ async function rlRunHealthNow({ context = "startup" } = {}) {
         time: "nan",
         shards: "bad",
         rerolls: 999999,
-        bossKills: ["bellKeeper", "wat", "bellKeeper"],
+        bossKills: ["stormWarden", "wat", "stormWarden"],
         runStats: { dmgTaken: "bad", dashes: "bad", critHits: "bad" },
         dmgSrc: { watchTower: "bad" },
         offer: ["wat", "dmg", "dmg"],
@@ -570,7 +570,7 @@ async function rlRunHealthNow({ context = "startup" } = {}) {
         cleaned.up.dmg === upgradesById.dmg.max &&
         // Repeated valid defeats count in Endless; discard only unknown boss names.
         cleaned.bossKills.length === 2 &&
-        cleaned.bossKills.every((id) => id === "bellKeeper") &&
+        cleaned.bossKills.every((id) => id === "stormWarden") &&
         Number.isFinite(cleaned.time) &&
         Number.isFinite(cleaned.shards) &&
         cleaned.offer.length === 1,

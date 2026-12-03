@@ -76,7 +76,7 @@ function findOpenSpot(game, x, y, minR, maxR) {
 export { endBossAttack, moveBoss, bossVolley, shootRing, findOpenSpot };
 
 const bossPatterns = {
-  bellKeeper: ["charge", "ring", "carillon", "stomp", "charge", "ring"],
+  stormWarden: ["charge", "ring", "arcVolley", "stomp", "charge", "ring"],
   mossQueen: ["summon", "spiral", "burst", "eggs", "spiral", "burst"],
   iceCrystal: ["frostbeam", "teleport", "frostnova", "icelances", "glacier", "teleport", "iceshards"],
   starHeart: ["spiral", "summon", "ring", "cross", "burst", "rain"],
@@ -85,7 +85,7 @@ const bossPatterns = {
 };
 
 const CRESCENDO = {
-    bellKeeper: "bellCage",
+    stormWarden: "arcCage",
     iceCrystal: "whiteout",
     mossQueen: "plague",
     starHeart: "collapse",

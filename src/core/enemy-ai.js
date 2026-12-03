@@ -4,16 +4,16 @@ import { clamp, TAU, turnToward, dampVelocity } from "./util.js";
 import { enemyMuzzlePoint, SENTINEL_BEAMS as SENTINEL_SKIN } from "../data/combat-effects.js";
 
 const RL_KITERS = new Set([
-  "brassGuard",
+  "voltGunner",
   "longshot",
   "mushroomNest",
-  "bellCannon",
+  "thunderMortar",
   "mossHealer",
   "watchTower",
   "mineCart",
   "bombMaker",
   "crystalTower",
-  "supplyKite",
+  "stormCarrier",
   "dartSprite",
   "healingStone",
   "starSpider",
@@ -561,7 +561,7 @@ function updateMortar(game, enemy, dt, ctx) {
         r: 2,
         delay: 1.5 + k * 0.15,
         dmg: enemy.dmg,
-        kind: "bellCannon",
+        kind: "thunderMortar",
         sx: enemy.x,
         sy: enemy.y,
         chill: enemy.variant === "frost",
@@ -843,7 +843,7 @@ function updateSentinel(game, enemy, dt, ctx) {
   return true;
 }
 
-// Supply Kite ('carrier'): launches up to 2 miniature Paper-Skiff Escorts (mite-sized flyers that orbit and swoop)
+// Storm Carrier ('carrier'): launches up to 2 miniature Paper-Skiff Escorts (mite-sized flyers that orbit and swoop)
 // while firing a heavy brass broadside cannonball.
 function updateCarrier(game, enemy, dt, ctx) {
   const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
@@ -863,7 +863,7 @@ function updateCarrier(game, enemy, dt, ctx) {
   if (alive && dist < 15 && dist > 5.5 && enemy.t <= 0 && enemy.los) {
     // Fire heavy brass broadside cannonball
     game.shoot(enemy.x, enemy.y, ang, 16, enemy.dmg * 1.05, {
-      kind: "supplyKite",
+      kind: "stormCarrier",
       r: 0.28,
       life: 3.4,
       homing: 0.7,
@@ -873,7 +873,7 @@ function updateCarrier(game, enemy, dt, ctx) {
     if (enemy.escorts.length < 2 && game.enemies.length < 75) {
       const launchAng = ang + (enemy.escorts.length === 0 ? -0.65 : 0.65);
       const skiff = game.spawnEnemy(
-        "lanternMoth",
+        "sparkMoth",
         enemy.x + Math.cos(launchAng) * (enemy.r + 0.45),
         enemy.y + Math.sin(launchAng) * (enemy.r + 0.45),
         {
@@ -889,11 +889,11 @@ function updateCarrier(game, enemy, dt, ctx) {
       skiff.kx = Math.cos(launchAng) * 6;
       skiff.ky = Math.sin(launchAng) * 6;
       enemy.escorts.push(skiff);
-      game.emit("hatch", { x: enemy.x, y: enemy.y, src: "supplyKite" });
+      game.emit("hatch", { x: enemy.x, y: enemy.y, src: "stormCarrier" });
     }
     enemy.recoilT = 0.25;
     enemy.t = 2.4 + game.rng.next() * 1.0;
-    game.emit("eshot", { x: enemy.x, y: enemy.y, type: "supplyKite" });
+    game.emit("eshot", { x: enemy.x, y: enemy.y, type: "stormCarrier" });
   }
   return true;
 }
@@ -1295,12 +1295,12 @@ function updateAstralOrb(game, enemy, dt, ctx) {
 }
 
 const ENEMY_HANDLERS = {
-  lanternMoth: updateSwarmer,
+  sparkMoth: updateSwarmer,
   smallBug: updateSwarmer,
   littlePod: updateSwarmer,
-  kettleGuard: updateWalker,
+  coilWalker: updateWalker,
   sporePod: updateWalker,
-  brassGuard: updateGunner,
+  voltGunner: updateGunner,
   firePot: updateBomber,
   ironGolem: updateBrute,
   longshot: updateSniper,
@@ -1310,13 +1310,13 @@ const ENEMY_HANDLERS = {
   bogHopper: updateLeaper,
   watchTower: updateTurret,
   mossHealer: updateMender,
-  bellCannon: updateMortar,
+  thunderMortar: updateMortar,
   wildBoar: updateCharger,
   mineCart: updateMinebot,
   bombMaker: updateSapper,
   starGhost: updatePhantom,
   crystalTower: updateSentinel,
-  supplyKite: updateCarrier,
+  stormCarrier: updateCarrier,
   dartSprite: updateDrone,
   burrowMole: updateDriller,
   healingStone: updateBeacon,

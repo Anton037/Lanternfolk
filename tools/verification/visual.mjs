@@ -130,7 +130,7 @@ try {
             });
           if (scene === "warnings") {
             const source = {
-                stormCourt: "bellKeeper",
+                stormCourt: "stormWarden",
                 snowRidge: "iceCrystal",
                 mossBog: "mossQueen",
                 starHall: "starHeart",
@@ -138,8 +138,8 @@ try {
                 sunDunes: "sandDragon",
               }[id],
               kinds = {
-                stormCourt: ["stomp", "stomp", "bellCannon", "mine", "bombMaker", "shorted"],
-                snowRidge: ["frost", "glacier", "bellCannon", "frost", "glacier", "bellCannon"],
+                stormCourt: ["stomp", "stomp", "thunderMortar", "mine", "bombMaker", "shorted"],
+                snowRidge: ["frost", "glacier", "thunderMortar", "frost", "glacier", "thunderMortar"],
                 mossBog: Array(6).fill("rain"),
                 starHall: Array(6).fill("rain"),
                 emberHill: ["stomp", "rain", "fire", "stomp", "rain", "fire"],
@@ -151,8 +151,8 @@ try {
                 y: Math.floor(i / 3) * 4 - 2,
                 r: 1.6,
                 kind,
-                src: kind === "bellCannon" ? "bellCannon" : source,
-                chill: id === "snowRidge" && kind === "bellCannon",
+                src: kind === "thunderMortar" ? "thunderMortar" : source,
+                chill: id === "snowRidge" && kind === "thunderMortar",
                 delay: 2,
                 dmg: 10,
               });

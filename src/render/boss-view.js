@@ -115,7 +115,7 @@ export function drawBoss(renderer, dt, world, boss) {
   const divePitch = boss.type === "sandDragon" ? (diveTarget - burrow) * 0.55 : 0;
   const pitch = (rushing ? -0.14 : walking ? -0.04 : 0) - divePitch;
   const roll =
-    boss.type === "bellKeeper" || boss.type === "emberKing"
+    boss.type === "stormWarden" || boss.type === "emberKing"
       ? Math.sin(time * (rushing ? 14 : 6.5)) * (rushing ? 0.06 : walking ? 0.035 : 0)
       : 0;
   group.position.set(boss.x, lift, boss.y);
@@ -258,7 +258,7 @@ export function drawBoss(renderer, dt, world, boss) {
     if (reach > 0)
       renderer.chargeLine(boss.x, boss.y, boss.ta, reach, boss.r * 2, clamp(boss.subT / charge.windup[rage], 0, 1));
   }
-  if (boss.type === "bellKeeper" && rushing && Math.random() < dt * 22) {
+  if (boss.type === "stormWarden" && rushing && Math.random() < dt * 22) {
     const backward = boss.face + Math.PI;
     renderer.emit(
       boss.x + Math.cos(backward) * 1.16,

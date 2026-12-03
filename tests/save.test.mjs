@@ -229,13 +229,13 @@ test("a new checkpoint survives synchronization with a different tab's purchase"
   shop.save("workshop");
 
   run.data.run = { v: 1, seed: 731, weapon: "lanternGun", wave: 3, hp: 100 };
-  run.data.seen.tip_enemy_kettleGuard = true;
+  run.data.seen.tip_enemy_coilWalker = true;
   run.save("wave");
   const saved = new SaveStore().data;
   assert.equal(saved.shards, 30);
   assert.equal(saved.workshop.healthCoat, 1);
   assert.equal(saved.run.wave, 3);
-  assert.equal(saved.seen.tip_enemy_kettleGuard, true);
+  assert.equal(saved.seen.tip_enemy_coilWalker, true);
 });
 
 test("unusable save identities are backed up before autosave replaces them", () => {
@@ -268,7 +268,7 @@ test("corrupt-save backups remain readable after reload and oversized stat maps 
     huge.run.dmgSrc[`src_${i}`] = i;
     huge.run.takenBy[`hit_${i}`] = i;
   }
-  for (let i = 0; i < 400; i++) huge.run.bossKills.push("bellKeeper");
+  for (let i = 0; i < 400; i++) huge.run.bossKills.push("stormWarden");
   const parsed = reloaded.parse(JSON.stringify(huge));
   assert.equal(parsed.ok, true);
   assert.ok(Object.keys(parsed.data.stats.bosses).length <= 64);

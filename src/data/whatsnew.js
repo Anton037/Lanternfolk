@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.6.5",
+    title: "Storm Warden & electric roster, sun-synced light shafts, and sharper full-speed controls",
+    items: [
+      "Always move at full speed as soon as the touch stick leaves the center deadzone, with snappier aim-stick response, cursor/aim-directed stationary dashes, and precision Gravity Bell targeting.",
+      "Reworked Storm Court's boss into the Storm Warden (with its electric Arc Cage reward) and rethemed all five Storm Court enemies into Spark Moths, Coil Walkers, Volt Gunners, Thunder Mortars, and Storm Carriers.",
+      "Added single-draw-call sun-synced diagonal light shafts with drifting dust motes across all six biomes, plus zero-cost drifting overhead cloud/canopy shadows, animated floor glints, and crisper soft-ground footprints and dash scuffs.",
+      "Silenced post-clear ability deny buzzers, removed +0 HP full-health heal bursts, and made raising any volume slider automatically unmute audio.",
+    ],
+  },
+  {
     version: "5.6.4",
     title: "Storm Court elemental rework, living shadows, and calibrated biome ambience",
     items: [
@@ -39,15 +49,6 @@ export const WHATS_NEW = [
       "Added departure/arrival rings, warp streaks, underground tremor rings, and leap shadows so enemy teleports, burrows, phase-glides, and boss dives are always clear to read.",
       "Raised desktop and mobile rendering resolution and added Contrast Adaptive Sharpening (CAS) with smart MSAA skipping for crisp visuals at smooth frame rates.",
       "Locked phones and tablets to landscape-only play with zero rendering behind the rotate prompt, and stripped all pre-5.x save migration code and stale internal names.",
-    ],
-  },
-  {
-    version: "5.6.0",
-    title: "Crisp architectural UI and groove-driven acoustic biome music",
-    items: [
-      "Redesigned the HUD, ability tiles, cards, and menus with squared-with-soft-corners framing and a lighter top bar so the arena stays front and center.",
-      "Rewrote all seven musical themes (Title and all six biomes, fight and Guardian boss) in cohesive single-key progressions with authored 4-bar melodies and steady rhythmic grooves.",
-      "Added CC0 VSCO-2-CE Contrabass Pizzicato and five acoustic groove percussion instruments (bass drum, tumba, woodblock rim, shaker, and forge anvil) to the offline instrument bank.",
     ],
   },
 ];

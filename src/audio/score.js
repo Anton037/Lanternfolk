@@ -1115,7 +1115,7 @@ export function playScore(engine, kind, biome, step, at) {
   };
 
   if (id === "stormCourt") {
-    // Bell Keeper: 6/8 carillon toll (seamless across 384 steps)
+    // Storm Warden: 6/8 carillon toll (seamless across 384 steps)
     const toll = step % 6;
     if (toll === 0) {
       bossKick(92, 0.22, 0.26);

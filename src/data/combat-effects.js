@@ -1,12 +1,12 @@
 // Presentation identities: shared by the simulation, rendering and audio. No random draws or balance values.
 export const BOSS_EFFECTS = {
-  bellKeeper: {
+  stormWarden: {
     projectile: "brass-seal",
     shot: "eshotKeeper",
     height: 2.15,
     reach: 1.8,
-    color: 0xd78e67,
-    accent: 0xf4cf95,
+    color: 0x56dcff,
+    accent: 0xe6f8ff,
     surface: "armor",
     summon: "stormCourt",
   },
@@ -64,10 +64,10 @@ export const BOSS_EFFECTS = {
 
 // Melee/support actors deliberately have no projectile. Every ranged actor has an explicit identity.
 export const ENEMY_EFFECTS = {
-  lanternMoth: { motion: "scuttle" },
+  sparkMoth: { motion: "scuttle" },
   smallBug: { motion: "scuttle" },
-  kettleGuard: { motion: "tread" },
-  brassGuard: { projectile: "bolt", shot: "eshotGunner", height: 1.0 },
+  coilWalker: { motion: "tread" },
+  voltGunner: { projectile: "bolt", shot: "eshotGunner", height: 1.0 },
   firePot: { motion: "fuse" },
   sporePod: { motion: "mossHelpers" },
   littlePod: { motion: "scuttle" },
@@ -76,7 +76,7 @@ export const ENEMY_EFFECTS = {
   mushroomNest: { motion: "mossHelpers" },
   shieldGuard: { motion: "shield" },
   blinkBlade: { motion: "blink" },
-  bellCannon: { motion: "shell" },
+  thunderMortar: { motion: "shell" },
   mossHealer: { motion: "heal" },
   bogHopper: { motion: "leap" },
   watchTower: { projectile: "watchTower", shot: "eshotTurret", height: 1.3 },
@@ -85,7 +85,7 @@ export const ENEMY_EFFECTS = {
   bombMaker: { motion: "charge" },
   starGhost: { motion: "phase" },
   crystalTower: { motion: "beam" },
-  supplyKite: { projectile: "supplyKite", shot: "eshotCarrier", height: 1.45 },
+  stormCarrier: { projectile: "stormCarrier", shot: "eshotCarrier", height: 1.45 },
   dartSprite: { projectile: "dartSprite", shot: "eshotDrone", height: 1.15 },
   burrowMole: { motion: "drill" },
   healingStone: { motion: "heal" },
@@ -99,7 +99,7 @@ export const ENEMY_EFFECTS = {
 
 // Barrel openings in model space, with +X pointing forward and +Z to the side.
 export const ENEMY_MUZZLES = {
-  brassGuard: { forward: 0.96, side: 0.38, height: 0.76 },
+  voltGunner: { forward: 0.96, side: 0.38, height: 0.76 },
   longshot: { forward: 1.66, side: 0, height: 1.12 },
   watchTower: { forward: 1.16, side: 0.24, height: 0.88 },
 };

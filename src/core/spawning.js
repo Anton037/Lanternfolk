@@ -285,7 +285,10 @@ export function updatePickups(world, dt) {
       } else if (pickup.kind === "heal") {
         let before = player.hp;
         player.hp = Math.min(stats.maxHp, player.hp + pickup.v);
-        world.emit("heal", { x: player.x, y: player.y, v: Math.round(player.hp - before) });
+        let healed = Math.round(player.hp - before);
+        if (healed > 0) {
+          world.emit("heal", { x: player.x, y: player.y, v: healed });
+        }
       }
     }
     if (pickup.kind === "heal" && !pickup.cache && pickup.t > 14 && !pickup.pull) {

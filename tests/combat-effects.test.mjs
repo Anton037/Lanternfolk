@@ -167,7 +167,7 @@ test("barrel openings determine enemy shot and flash origins, including off-cent
   const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-7, `${actual} != ${expected}`);
   const fired = (w) => w.fx.find(({ k }) => k === "eshot");
 
-  const brass = gun("brassGuard");
+  const brass = gun("voltGunner");
   updateEnemy(brass.w, brass.enemy, 1 / 60);
   close(brass.w.eb[0].x, 0.38);
   close(brass.w.eb[0].y, 0.96);
@@ -199,7 +199,7 @@ test("barrel openings determine enemy shot and flash origins, including off-cent
 
 test("explicit attack sources override ambient context and matching surfaces drive both sound and look", () => {
   const w = world();
-  w._src = "bellKeeper";
+  w._src = "stormWarden";
   w.fx = [];
   assert.equal(w.hazard({ x: 0, y: 0, r: 1, src: "emberKing" }).src, "emberKing");
   assert.equal(w.beam({ x: 0, y: 0, a: 0, src: "sandDragon", skin: "sun" }).src, "sandDragon");
@@ -207,7 +207,7 @@ test("explicit attack sources override ambient context and matching surfaces dri
   assert.equal(w.fx.at(-1).src, "emberKing");
   const cases = [
     ["stomp", "emberKing", "lavaCrack", "aLava"],
-    ["stomp", "bellKeeper", "crack", "aQuake"],
+    ["stomp", "stormWarden", "crack", "aQuake"],
     ["stomp", "sandDragon", "glass", "aGlass"],
     ["rain", "mossQueen", "acid", "aAcid"],
     ["rain", "starHeart", "rift", "aRift"],
@@ -216,8 +216,8 @@ test("explicit attack sources override ambient context and matching surfaces dri
     assert.equal(attackSurface(kind, source, "stormCourt"), surface);
     assert.equal(attackVoice(kind, source, "stormCourt"), voice);
   }
-  assert.equal(attackSurface("bellCannon", "bellCannon", "snowRidge", true), "frost");
-  assert.equal(attackVoice("bellCannon", "bellCannon", "snowRidge", true), "aIce");
+  assert.equal(attackSurface("thunderMortar", "thunderMortar", "snowRidge", true), "frost");
+  assert.equal(attackVoice("thunderMortar", "thunderMortar", "snowRidge", true), "aIce");
 });
 
 class Pool {

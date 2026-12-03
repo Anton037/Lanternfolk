@@ -20,7 +20,7 @@ export const RL_BIOME_SPARK = {
    clockwork kettle-kin (dClockwork) and arcane constructs (dConstruct) stand apart from armour, flesh,
    electric drones and ghosts. Bosses and champions keep "bigkill". */
 export const RL_DEATH_FAMILY = {
-  lanternMoth: "dClockwork",
+  sparkMoth: "dClockwork",
   smallBug: "dPop",
   littlePod: "dPop",
   sporePod: "dSquelch",
@@ -31,18 +31,18 @@ export const RL_DEATH_FAMILY = {
   blinkBlade: "dArmor",
   shieldGuard: "dArmor",
   burrowMole: "dArmor",
-  bellCannon: "dArmor",
+  thunderMortar: "dArmor",
   dartSprite: "dZap",
   crystalTower: "dConstruct",
   watchTower: "dZap",
   starGhost: "dGhost",
   starSpider: "dGhost",
-  kettleGuard: "dClang",
-  brassGuard: "dClang",
+  coilWalker: "dClang",
+  voltGunner: "dClang",
   bombMaker: "dRattle",
   firePot: "dClockwork",
   wildBoar: "dClockwork",
-  supplyKite: "dSquelch",
+  stormCarrier: "dSquelch",
   mineCart: "dClockwork",
   longshot: "dClang",
   healingStone: "dConstruct",
@@ -60,7 +60,7 @@ export const RL_CHARGE_VOICE = {
   blinkBlade: "windSlash",
   burrowMole: "windDrill",
   bogHopper: "windLeap",
-  bellKeeper: "bWind",
+  stormWarden: "bWind",
   iceCrystal: "bWind",
   emberKing: "bWind",
 };
@@ -79,7 +79,7 @@ export const RL_DASH_VOICE = {
 export const RL_BOSS_ATK = {
   charge: null,
   ring: "bRing",
-  carillon: "bRing",
+  arcVolley: "bRing",
   stomp: "bSlam",
   summon: "bSummon",
   spiral: "bRing",
@@ -102,7 +102,7 @@ export const RL_BOSS_ATK = {
   sunlance: null,
   sandstorm: null,
   // 3.3.0: the Overdrive attacks (they also sound the Overdrive alarm, bOverdrive)
-  bellCage: "bLance",
+  arcCage: "bLance",
   whiteout: "bNova",
   plague: "bSummon",
   collapse: "bRain",
@@ -111,7 +111,7 @@ export const RL_BOSS_ATK = {
 
 // 3.33.0: the warning voice of a beam by its skin (the rest keep "beam" / "beamSmall")
 export const BEAM_VOICE = Object.fromEntries(Object.entries(BEAM_EFFECTS).map(([id, effect]) => [id, effect.warning]));
-export const RL_OVERDRIVE = new Set(["bellCage", "whiteout", "plague", "collapse", "firestorm", "noon"]);
+export const RL_OVERDRIVE = new Set(["arcCage", "whiteout", "plague", "collapse", "firestorm", "noon"]);
 export const BOSS_WARNING_VOICES = new Set(Object.values(RL_BOSS_ATK).filter(Boolean));
 
 /* 3.10.0: the voice of the blast of an attack zone, by its kind and, where the kind is shared, its maker (the same

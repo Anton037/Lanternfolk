@@ -161,7 +161,7 @@ test("enemy blocks never trigger the player's Aegis; a real absorbed hit does", 
     assert.equal(view.shieldHitAt, -Infinity);
     w.player.shield = true;
     w.player.iT = 0;
-    w.hurtPlayer(10, 1, 0, "kettleGuard");
+    w.hurtPlayer(10, 1, 0, "coilWalker");
     const event = w.fx.find((e) => e.k === "shieldBreak");
     assert.ok(event);
     assert.equal(view.event(event, w, 1), true);

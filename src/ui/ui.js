@@ -260,7 +260,13 @@ const GameUI = class {
     bindToggle("setAssist", "assist");
     bindToggle("setNumbers", "numbers");
     bindToggle("setPerformance", "performanceOverlay", () => this.renderPerformanceSetting());
-    bindToggle("setMuted", "muted");
+    bindToggle("setMuted", "muted", () => {
+      if (!settings().muted && (settings().master ?? 1) <= 0) {
+        settings().master = 1;
+        this.g.settingsChanged();
+        if (this.screen === "settings") this.renderSettings();
+      }
+    });
     const setRangeFill = (input) => {
       if (!input) return;
       const min = +input.min || 0,
@@ -279,9 +285,20 @@ const GameUI = class {
       if (!input) continue;
       input.addEventListener("input", () => {
         settings()[key] = +input.value;
-        if (key === "master" && +input.value > 0 && settings().muted) {
-          settings().muted = false;
-          if (getById("setMuted")) getById("setMuted").checked = false;
+        if (+input.value > 0) {
+          if (settings().muted) {
+            settings().muted = false;
+            if (getById("setMuted")) getById("setMuted").checked = false;
+          }
+          if (key !== "master" && (settings().master ?? 1) <= 0) {
+            settings().master = 1;
+            const masterEl = getById("setMaster");
+            if (masterEl) {
+              masterEl.value = 1;
+              setRangeFill(masterEl);
+            }
+            if (getById("setMasterV")) getById("setMasterV").textContent = "100%";
+          }
         }
         if (out) out.textContent = Math.round(+input.value * 100) + "%";
         setRangeFill(input);

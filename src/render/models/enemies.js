@@ -36,10 +36,10 @@ import { ENEMY_MUZZLES } from "../../data/combat-effects.js";
 import { enemyDefs } from "../../data/enemies.js";
 
 export const RL_MESH_TYPES = [
-  "lanternMoth",
+  "sparkMoth",
   "smallBug",
-  "kettleGuard",
-  "brassGuard",
+  "coilWalker",
+  "voltGunner",
   "firePot",
   "sporePod",
   "littlePod",
@@ -48,7 +48,7 @@ export const RL_MESH_TYPES = [
   "mushroomNest",
   "shieldGuard",
   "blinkBlade",
-  "bellCannon",
+  "thunderMortar",
   "mossHealer",
   "bogHopper",
   "watchTower",
@@ -57,7 +57,7 @@ export const RL_MESH_TYPES = [
   "bombMaker",
   "starGhost",
   "crystalTower",
-  "supplyKite",
+  "stormCarrier",
   "dartSprite",
   "burrowMole",
   "healingStone",
@@ -341,7 +341,7 @@ function buildEnemyParts(type, accent) {
     // ------------------------------------------------------------------------
     // FAMILY B — PORCELAIN & FORGED VANGUARD (Warm porcelain, patinated bronze, wrought iron, marching sabatons)
     // ------------------------------------------------------------------------
-    case "kettleGuard":
+    case "coilWalker":
       // A compact mold guard with a wide porcelain apron and swinging bronze weights.
       body.push(
         part(G_DOME, IRON, { x: 0.04, y: 0.0, z: -0.22, sx: 0.34, sy: 0.28, sz: 0.26, anim: [2, 0.34, 0.04, 0.0] }),
@@ -602,8 +602,8 @@ function buildEnemyParts(type, accent) {
     // ------------------------------------------------------------------------
     // FAMILY C — HOODED MARKSMEN & ARTILLERY (Tall cowls, brass optics, recoiling barrels & spider tripods)
     // ------------------------------------------------------------------------
-    case "brassGuard": {
-      const muzzle = ENEMY_MUZZLES.brassGuard;
+    case "voltGunner": {
+      const muzzle = ENEMY_MUZZLES.voltGunner;
       // Cowl-shaped brass construct with a central signal lamp and twin barrels.
       body.push(
         part(G_DOME, IRON, { x: 0.04, y: 0.0, z: -0.2, sx: 0.28, sy: 0.22, sz: 0.22, anim: [2, 0.28, 0.04, 0.0] }),
@@ -728,7 +728,7 @@ function buildEnemyParts(type, accent) {
       );
       break;
     }
-    case "bellCannon":
+    case "thunderMortar":
       // Squat brass-and-oak spider-howitzer with 4 GPU-striding legs & recoiling flared bell-mortar
       body.push(
         ...Array.from({ length: 4 }, (_, i) => {
@@ -1113,7 +1113,7 @@ function buildEnemyParts(type, accent) {
         part(G_TOR_SM, 0xffffff, { y: 0.48, rx: 0.32, sx: 0.9, sy: 0.9, sz: 0.9, anim: [3, 0.48, 0, 2.2] }),
       );
       break;
-    case "supplyKite":
+    case "stormCarrier":
       // Ornate floating wooden-and-brass sky-galleon with 4-blade brass airscrews, bowsprit & pulsing hangar bay
       body.push(
         part(G_DOME, LEATHER, { y: 0.76, rx: Math.PI, sx: 1.24, sy: 0.42, sz: 1.32 }),
@@ -1280,7 +1280,7 @@ function buildEnemyParts(type, accent) {
         }),
       );
       break;
-    case "lanternMoth":
+    case "sparkMoth":
       // Storm Court brass-filigree moth with warm parchment wings & glowing amber lantern abdomen
       body.push(
         part(G_LANTERN, BRASS, { x: -0.28, y: 0.54, rx: Math.PI / 2, sx: 0.38, sy: 0.56, sz: 0.38 }),

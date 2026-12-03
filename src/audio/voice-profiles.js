@@ -1030,7 +1030,7 @@ const P = {
   },
 };
 const BOSS_TIMBRE = {
-  bellKeeper: ["plate", 245, 3000],
+  stormWarden: ["plate", 245, 3000],
   mossQueen: ["flesh", 105, 1800],
   iceCrystal: ["glass", 710, 6500],
   starHeart: ["soft", 165, 1800],

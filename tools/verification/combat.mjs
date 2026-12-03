@@ -32,7 +32,7 @@ const times = {
   iceshards: 1.7,
   cross: 1.5,
   barrage: 1.4,
-  bellCage: 1.6,
+  arcCage: 1.6,
   whiteout: 1.6,
   plague: 1.8,
   collapse: 1.6,
@@ -67,7 +67,7 @@ for (const [boss, attacks] of Object.entries(bossPatterns)) {
 for (const [biome, skin] of Object.entries(SENTINEL_BEAMS)) specs.push({ kind: "beam", biome, skin, time: 1.3 });
 // Close views check material detail and silhouette on every boss, plus the Ember King's magma lob.
 specs.push(
-  { kind: "boss", boss: "bellKeeper", biome: "stormCourt", attack: "ring", time: 1.45, close: true },
+  { kind: "boss", boss: "stormWarden", biome: "stormCourt", attack: "ring", time: 1.45, close: true },
   { kind: "boss", boss: "mossQueen", biome: "mossBog", attack: "spiral", time: 1.8, close: true },
   { kind: "boss", boss: "iceCrystal", biome: "snowRidge", attack: "icelances", time: 1.3, close: true },
   { kind: "boss", boss: "starHeart", biome: "starHall", attack: "spiral", time: 1.8, close: true },
@@ -196,7 +196,7 @@ try {
           [9, 4],
           [5, 5],
         ]) {
-          const e = w.spawnEnemy("kettleGuard", x, y, { noVariant: true });
+          const e = w.spawnEnemy("coilWalker", x, y, { noVariant: true });
           e.spawnT = 0;
           e.hp = e.maxHp = 1e6;
           e.t = 1e6;

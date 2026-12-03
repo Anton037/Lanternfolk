@@ -107,7 +107,7 @@ test("Shield Pulse still grants Perfect Dash credit, and Quick Streak counts eve
   assert.equal(w.fx.filter((event) => event.k === "graze").length, 1);
 
   w.stats.killStreak = 1;
-  const boss = w.spawnBoss("bellKeeper");
+  const boss = w.spawnBoss("stormWarden");
   boss.spawnT = 0;
   for (let i = 0; i < 9; i++) w.hurtEnemy(boss, 2, 0, 0, 0, false);
   assert.equal(p.rushN, 0);
@@ -139,15 +139,15 @@ test("hostile pools respect hazard resistance and spare the Guardian", async () 
 test("resuming Endless preserves every boss defeat, including repeat bosses", () => {
   const a = world();
   a.endless = true;
-  a.bossKills = ["bellKeeper", "mossQueen", "bellKeeper"];
+  a.bossKills = ["stormWarden", "mossQueen", "stormWarden"];
   const b = new World({ snap: cleanRun(JSON.parse(JSON.stringify(a.snapshot()))), ws: {} });
   assert.deepEqual(b.bossKills, a.bossKills);
 });
 
 test("a champion's rally expires on ordinary allies after the champion leaves", () => {
   const w = world();
-  const champion = w.spawnEnemy("kettleGuard", 0, 0, { champion: true, noVariant: true });
-  const ally = w.spawnEnemy("kettleGuard", 2, 0, { noVariant: true });
+  const champion = w.spawnEnemy("coilWalker", 0, 0, { champion: true, noVariant: true });
+  const ally = w.spawnEnemy("coilWalker", 2, 0, { noVariant: true });
   champion.spawnT = ally.spawnT = 0;
   w.hash.build(w.enemies);
   w.variantTick(champion, 1 / 60);
@@ -158,7 +158,7 @@ test("a champion's rally expires on ordinary allies after the champion leaves", 
 });
 
 test("Sunstruck boosts and expires for every eligible enemy role", () => {
-  for (const type of ["kettleGuard", "brassGuard", "wildBoar", "burrowMole"]) {
+  for (const type of ["coilWalker", "voltGunner", "wildBoar", "burrowMole"]) {
     const w = world();
     w.arena.obs = [];
     const e = w.spawnEnemy(type, 0, -10, { noVariant: true });
@@ -400,7 +400,7 @@ test("every biome owns exclusive hazards and exclusive enemies across standard a
   // 3. All 6 new biome-native enemies step cleanly and produce finite state
   const aiWorld = world();
   aiWorld.arena.obs = [];
-  for (const type of ["lanternMoth", "frostSkater", "cinderSlinger", "sandScarab", "sunLancer", "astralOrb"]) {
+  for (const type of ["sparkMoth", "frostSkater", "cinderSlinger", "sandScarab", "sunLancer", "astralOrb"]) {
     const foe = aiWorld.spawnEnemy(type, 8, 2, { noVariant: true });
     foe.spawnT = 0;
     foe.t = 0;
@@ -451,13 +451,13 @@ test("projectiles in flight cannot add damage or defeat a Guardian after hull fa
   const w = world();
   w.arena.obs = [];
   w.player.iT = 0;
-  const boss = w.spawnBoss("bellKeeper");
+  const boss = w.spawnBoss("stormWarden");
   Object.assign(boss, { hp: 1, phaseN: 2, spawnT: 0, enraged: true, x: 2, y: 2 });
   w.fire(0);
   const bullet = w.pb[0];
   Object.assign(bullet, { x: boss.x, y: boss.y, age: 0.1, vx: 0, vy: 0 });
   w.hash.build(w.enemies);
-  w.hurtPlayer(w.player.hp, w.player.x, w.player.y, "bellKeeper");
+  w.hurtPlayer(w.player.hp, w.player.x, w.player.y, "stormWarden");
   const damage = w.dmgDealt;
   w.updatePBullets(1 / 60);
   assert.equal(w.state, "dead");

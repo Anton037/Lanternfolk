@@ -120,6 +120,7 @@ const Renderer = class {
       "emissive_compact",
       ...Object.values(RL_BIOME_LOOK).map((look) => `floor_${look.style}`),
       "aurora",
+      "lightShaft",
       "aegis",
       "flame_inst",
       "abilityWave_inst",

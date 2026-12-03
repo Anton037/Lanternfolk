@@ -111,21 +111,33 @@ export function updatePlayer(world, dt, input) {
   let mx = +input.mx || 0,
     my = +input.my || 0,
     len = Math.hypot(mx, my);
-  if (len > 1) {
+  if (len > 0.08) {
     mx /= len;
     my /= len;
+    player.moving = true;
+  } else {
+    mx = 0;
+    my = 0;
+    player.moving = false;
   }
-  player.moving = len > 0.08;
   if (input.dash && player.dashN > 0 && player.dashT <= 0) {
     let dx = mx,
       dy = my;
-    if (len < 0.2) {
+    if (!player.moving) {
       const point = input.dashPoint;
       dx = point ? point.x - player.x : 0;
       dy = point ? point.y - player.y : 0;
       if (Math.hypot(dx, dy) < 0.3) {
-        dx = Math.cos(player.face);
-        dy = Math.sin(player.face);
+        if (input.aim && Math.hypot(+input.ax || 0, +input.ay || 0) > 0.2) {
+          dx = +input.ax || 0;
+          dy = +input.ay || 0;
+        } else if (input.hasLook && Math.hypot(+input.lookX || 0, +input.lookY || 0) > 0.2) {
+          dx = +input.lookX || 0;
+          dy = +input.lookY || 0;
+        } else {
+          dx = Math.cos(player.face);
+          dy = Math.sin(player.face);
+        }
       }
     }
     let norm = Math.hypot(dx, dy) || 1;
@@ -495,9 +507,35 @@ export function singularityTarget(world, input) {
   const player = world.player;
   let angle = player.aim,
     dist = 9;
-  if (input.aim && (input.ax || input.ay)) {
+  const hasCursor = input.aim && Number.isFinite(input.aimX) && Number.isFinite(input.aimY);
+  if (hasCursor) {
+    const dx = input.aimX - player.x,
+      dy = input.aimY - player.y,
+      rawDist = Math.hypot(dx, dy);
+    if (rawDist > 0.25) {
+      angle = Math.atan2(dy, dx);
+      dist = Math.min(13, Math.max(1.5, rawDist));
+    }
+  } else if (input.aim && (input.ax || input.ay)) {
     angle = Math.atan2(input.ay, input.ax);
     dist = 11;
+    let bestDist = null,
+      bestScore = -1e9;
+    for (const enemy of world.enemies) {
+      if (enemy.dead || enemy.ghost) continue;
+      const dx = enemy.x - player.x,
+        dy = enemy.y - player.y,
+        ed = Math.hypot(dx, dy);
+      if (ed < 1.2 || ed > 14) continue;
+      const err = Math.abs(angleDiff(angle, Math.atan2(dy, dx)));
+      if (err > 0.32 || !world.canSee(enemy)) continue;
+      const score = (0.32 - err) * 20 - ed * 0.25 + (enemy.boss ? 5 : enemy.elite ? 2 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        bestDist = ed;
+      }
+    }
+    if (bestDist != null) dist = bestDist;
   } else {
     const near = [];
     for (const enemy of world.enemies) {
@@ -521,7 +559,7 @@ export function singularityTarget(world, input) {
     }
   }
   const reach = world.arena.rayLen(player.x, player.y, angle, dist);
-  dist = Math.max(0, Math.min(dist, reach - 0.4));
+  if (reach < dist) dist = Math.max(0, reach - 0.4);
   return { x: player.x + Math.cos(angle) * dist, y: player.y + Math.sin(angle) * dist, dist };
 }
 

@@ -27,7 +27,7 @@ const RL_FLOOD = [
   ["dClang", 1.6],
   ["dConstruct", 1.6],
   ["bigkill"],
-  ["bSlam", "bellKeeper"],
+  ["bSlam", "stormWarden"],
   ["eshotBoss"],
 ];
 
@@ -36,9 +36,9 @@ export function rlSoundCatalog() {
     add = (name, spec) => list.push({ name, spec }),
     ids = (names, arg) => names.forEach((id) => add(id + (arg !== undefined ? ":" + arg : ""), { id, arg }));
   ids(RL_SFX_VOICES);
-  for (const type of ["kettleGuard", "smallBug", "starHeart", "iceCrystal", "starGhost"])
+  for (const type of ["coilWalker", "smallBug", "starHeart", "iceCrystal", "starGhost"])
     for (const id of ["hit", "crit"]) add(`${id}:${type}`, { id, arg: { type } });
-  add("hit:shield", { id: "hit", arg: { type: "kettleGuard", shield: true } });
+  add("hit:shield", { id: "hit", arg: { type: "coilWalker", shield: true } });
   ids([
     "block",
     "guardBreak",

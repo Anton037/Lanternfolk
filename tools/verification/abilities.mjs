@@ -117,7 +117,7 @@ try {
           [4, 2],
           [4, -2],
         ]) {
-          const e = w.spawnEnemy("kettleGuard", x, y, { noVariant: true });
+          const e = w.spawnEnemy("coilWalker", x, y, { noVariant: true });
           Object.assign(e, { spawnT: 0, hp: 1e6, maxHp: 1e6, speed: 0 });
         }
       r.resetCamera();
@@ -164,7 +164,7 @@ try {
           if (spec.kind === "block") {
             w.player.iT = 0;
             w.god = false;
-            w.hurtPlayer(10, 1, 0, "kettleGuard");
+            w.hurtPlayer(10, 1, 0, "coilWalker");
             w.god = true;
           }
         }

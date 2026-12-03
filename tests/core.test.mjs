@@ -61,7 +61,7 @@ test("every biome has a boss and the normal run visits all six places", () => {
   assert.deepEqual([...reached].sort(), biomeList.map((b) => b.id).sort());
   assert.equal(w.biomeFor(1).id, "stormCourt");
   assert.equal(w.biomeFor(7).id, "stormCourt");
-  assert.equal(w.bossFor(7), "bellKeeper");
+  assert.equal(w.bossFor(7), "stormWarden");
   assert.equal(w.biomeFor(36).id, "starHall");
   assert.equal(w.biomeFor(42).id, "starHall");
   assert.equal(w.bossFor(42), "starHeart");
@@ -152,13 +152,13 @@ test("Armor Core reduces enemy hits but never stacks on map hazard resistance", 
     w.hurtPlayer(30, null, null, source, true);
     return w.stats.maxHp - w.player.hp;
   };
-  assert.equal(loss("kettleGuard"), 24);
+  assert.equal(loss("coilWalker"), 24);
   for (const source of ["lava", "shock", "acid", "trap", "devil"]) assert.equal(loss(source), 30, source);
 });
 
 test("damage events retain the target type for material-specific hit feedback", () => {
   const w = new World({ seed: 731, weapon: "lanternGun", threat: 0, ws: {} });
-  for (const type of ["kettleGuard", "smallBug", "mossHealer"]) {
+  for (const type of ["coilWalker", "smallBug", "mossHealer"]) {
     const enemy = w.spawnEnemy(type, 3, 3, {});
     w.fx.length = 0;
     w.hurtEnemy(enemy, 1, 1, 0, 0, true);
@@ -167,11 +167,11 @@ test("damage events retain the target type for material-specific hit feedback", 
     assert.equal(event.type, type);
     assert.equal(event.crit, true);
   }
-  const shielded = w.spawnEnemy("kettleGuard", -3, 3, {});
+  const shielded = w.spawnEnemy("coilWalker", -3, 3, {});
   shielded.shield = 100;
   w.fx.length = 0;
   w.hurtEnemy(shielded, 1, 1, 0, 0, false);
-  assert.equal(w.fx.find((e) => e.k === "dmg")?.type, "kettleGuard");
+  assert.equal(w.fx.find((e) => e.k === "dmg")?.type, "coilWalker");
   assert.equal(w.fx.find((e) => e.k === "dmg")?.shield, true);
 });
 
@@ -270,7 +270,7 @@ test("Masterwork evolutions validate prerequisites and Bomb Maker lobs kegs onto
   assert.ok(Math.hypot(sapperH.x - bombMaker.x, sapperH.y - bombMaker.y) > 3, "sapper lobs onto the player's flank");
 });
 
-test("regression: Bellkeeper sealgrid corridor beams span the arena and damage the player", async () => {
+test("regression: Storm Warden arc-cage corridor beams span the arena and damage the player", async () => {
   const { updateBoss } = await import("../src/core/boss-ai.js");
   const w = new World({ seed: 701, weapon: "lanternGun", threat: 0, ws: {} });
   w.route = ["stormCourt"];
@@ -278,9 +278,9 @@ test("regression: Bellkeeper sealgrid corridor beams span the arena and damage t
   w.arena.obs = [];
   w.enemies.length = 0;
   w.beams.length = 0;
-  const boss = w.spawnBoss("bellKeeper");
+  const boss = w.spawnBoss("stormWarden");
   boss.spawnT = 0;
-  boss.st = "bellCage";
+  boss.st = "arcCage";
   boss.n = 0;
   boss.t = 0;
   w.player.x = 0;
@@ -289,7 +289,7 @@ test("regression: Bellkeeper sealgrid corridor beams span the arena and damage t
   w.player.dashT = 0;
   w.player.shield = false;
   updateBoss(w, boss, 0.1);
-  assert.ok(w.beams.length >= 4, "Bellkeeper sealgrid must spawn corridor beams");
+  assert.ok(w.beams.length >= 4, "Storm Warden arc-cage must spawn corridor beams");
   // Advance past warn into live beam phase
   const firstWarn = w.beams[0].warn;
   w.updateBeams(firstWarn + 0.05);
@@ -341,8 +341,8 @@ test("regression: shardfield splinters and fang lances pierce across kills", asy
   const w1 = new World({ seed: 704, weapon: "lanternGun", threat: 0, ws: {} });
   w1.arena.obs = [];
   w1.enemies.length = 0;
-  const a1 = w1.spawnEnemy("kettleGuard", 1.0, 0, { noVariant: true });
-  const a2 = w1.spawnEnemy("kettleGuard", 2.0, 0, { noVariant: true });
+  const a1 = w1.spawnEnemy("coilWalker", 1.0, 0, { noVariant: true });
+  const a2 = w1.spawnEnemy("coilWalker", 2.0, 0, { noVariant: true });
   a1.spawnT = a2.spawnT = 0;
   a1.hp = 5; // dies immediately to the splinter
   a2.hp = a2.maxHp = 500;
@@ -359,8 +359,8 @@ test("regression: shardfield splinters and fang lances pierce across kills", asy
   const w2 = new World({ seed: 705, weapon: "lanternGun", threat: 0, ws: {} });
   w2.arena.obs = [];
   w2.enemies.length = 0;
-  const b1 = w2.spawnEnemy("kettleGuard", 1.0, 0, { noVariant: true });
-  const b2 = w2.spawnEnemy("kettleGuard", 2.1, 0, { noVariant: true });
+  const b1 = w2.spawnEnemy("coilWalker", 1.0, 0, { noVariant: true });
+  const b2 = w2.spawnEnemy("coilWalker", 2.1, 0, { noVariant: true });
   b1.spawnT = b2.spawnT = 0;
   b1.hp = 5;
   b2.hp = b2.maxHp = 500;
@@ -411,7 +411,7 @@ test("Perfect Dash rewards exactly one near miss early in the dash, without Mirr
 
 test("Micro-hitstop coalesces a burst of crits and prioritizes heavier impacts", () => {
   const w = new World({ seed: 922, weapon: "lanternGun", threat: 0 });
-  const e = w.spawnEnemy("kettleGuard", 4, 2, {});
+  const e = w.spawnEnemy("coilWalker", 4, 2, {});
   e.maxHp = e.hp = 1000;
   w.hurtEnemy(e, 3, 1, 0, 0, true);
   assert.equal(w.hitstopT, 0.014);
@@ -451,7 +451,7 @@ test("Seven native arm traits affect real shots and Heat Crack has a per-foe coo
   const setup = (weapon) => {
     const w = new World({ seed: 924, weapon, threat: 0 });
     w.stats.crit = 0;
-    const e = w.spawnEnemy("kettleGuard", 3, 2, {});
+    const e = w.spawnEnemy("coilWalker", 3, 2, {});
     e.hp = e.maxHp = 1000;
     w.hash.build(w.enemies);
     return [w, e];
@@ -523,13 +523,13 @@ test("Endless burst cap eases in at wave 60, refills after its window and exempt
   const w = new World({ seed: 926, weapon: "lanternGun", threat: 0 });
   w.endless = true;
   w.startWave(60);
-  const e = w.spawnEnemy("kettleGuard", 4, 5, {});
+  const e = w.spawnEnemy("coilWalker", 4, 5, {});
   e.hp = e.maxHp = 100;
   w.hurtEnemy(e, 1000, 1, 0, 0, false);
   assert.equal(e.hp, 3);
   w.hurtEnemy(e, 1000, 1, 0, 0, false);
   assert.equal(e.hp, 3);
-  const second = w.spawnEnemy("kettleGuard", 4, 5, {});
+  const second = w.spawnEnemy("coilWalker", 4, 5, {});
   second.hp = second.maxHp = 100;
   w.hurtEnemy(second, 1000, 1, 0, 0, false);
   w.hurtEnemy(second, 5, 1, 0, 0, false, "fireBurst");
@@ -581,8 +581,8 @@ test("auto aim drops a covered favorite and acquires a clear target before the A
   const w = new World({ seed: 929, weapon: "lanternGun", threat: 0 });
   w.player.x = w.player.y = 0;
   w.arena.obs = [{ t: "b", x: 2.6, y: 0, w: 0.3, h: 0.55 }];
-  const covered = w.spawnEnemy("kettleGuard", 4, 0, {});
-  const clear = w.spawnEnemy("kettleGuard", 0, 7, {});
+  const covered = w.spawnEnemy("coilWalker", 4, 0, {});
+  const clear = w.spawnEnemy("coilWalker", 0, 7, {});
   Object.assign(covered, { spawnT: 0, los: true });
   Object.assign(clear, { spawnT: 0, los: false });
   w.player.target = covered;
@@ -593,8 +593,8 @@ test("auto aim prefers a vulnerable target over a closer phase shield", () => {
   const w = new World({ seed: 929, weapon: "lanternGun", threat: 0 });
   w.player.x = w.player.y = 0;
   w.arena.obs = [];
-  const boss = w.spawnBoss("bellKeeper");
-  const enemy = w.spawnEnemy("kettleGuard", 0, 15, {});
+  const boss = w.spawnBoss("stormWarden");
+  const enemy = w.spawnEnemy("coilWalker", 0, 15, {});
   Object.assign(boss, { x: 3, y: 0, spawnT: 0, shielded: true });
   enemy.spawnT = 0;
   w.player.target = boss;
@@ -609,7 +609,7 @@ test("aim assist uses the enemy's position while unassisted mouse aim reaches th
   const w = new World({ seed: 929, weapon: "lanternGun", threat: 0 });
   w.player.x = w.player.y = 0;
   w.arena.obs = [];
-  const enemy = w.spawnEnemy("kettleGuard", 4, 0.35, {});
+  const enemy = w.spawnEnemy("coilWalker", 4, 0.35, {});
   enemy.spawnT = 0;
   const mouse = { ax: 1, ay: 0, aim: true, aimX: 12, aimY: 0, aimOnly: true, mx: 0, my: 1 };
   for (const assist of [true, false]) {
@@ -627,7 +627,7 @@ test("manual aim assist keeps the closest angular match when spawn order changes
   const w = new World({ seed: 4 });
   w.arena.obs = [];
   const targets = [0, 0.02, 0.045].map((angle) => {
-    const e = w.spawnEnemy("kettleGuard", w.player.x + 12 * Math.cos(angle), w.player.y + 12 * Math.sin(angle));
+    const e = w.spawnEnemy("coilWalker", w.player.x + 12 * Math.cos(angle), w.player.y + 12 * Math.sin(angle));
     e.spawnT = 0;
     return e;
   });
@@ -663,7 +663,7 @@ test("Back Shot respects cover and a long barrel still lands point-blank shots",
   w.stats.rear = 1;
   w.fire(0);
   assert.equal(w.pb.length, 1);
-  const close = w.spawnEnemy("kettleGuard", 0.68, 0.36, {});
+  const close = w.spawnEnemy("coilWalker", 0.68, 0.36, {});
   Object.assign(close, { spawnT: 0, r: 0.25 });
   w.hash.build(w.enemies);
   w.updatePBullets(1 / 60);
@@ -700,13 +700,13 @@ test("player shots still detonate Ember-Pots and Crucible Bombs", () => {
   }
 });
 
-test("Bell Keeper's carillon warns at four positions and still fires its ring", async () => {
+test("Storm Warden's carillon warns at four positions and still fires its ring", async () => {
   const { updateBoss } = await import("../src/core/boss-ai.js");
   const w = new World({ seed: 731, weapon: "lanternGun", threat: 0 });
-  const boss = w.spawnBoss("bellKeeper");
-  Object.assign(boss, { st: "carillon", n: 0, t: 0, introT: 0, spawnT: 0 });
+  const boss = w.spawnBoss("stormWarden");
+  Object.assign(boss, { st: "arcVolley", n: 0, t: 0, introT: 0, spawnT: 0 });
   updateBoss(w, boss, 1 / 60);
-  assert.equal(w.hazards.filter(({ src, delay }) => src === "bellKeeper" && delay === 1).length, 4);
+  assert.equal(w.hazards.filter(({ src, delay }) => src === "stormWarden" && delay === 1).length, 4);
   updateBoss(w, boss, 1);
   assert.ok(w.eb.length >= 12);
 });
@@ -763,7 +763,7 @@ test("wisp and weak weapon hits preserve an existing stronger burn", () => {
 test("a boss shield stops critical hit procs and leaves nearby enemies unharmed", () => {
   const w = new World({ seed: 42 });
   w.arena.obs = [];
-  const boss = w.spawnBoss("bellKeeper");
+  const boss = w.spawnBoss("stormWarden");
   Object.assign(boss, { x: 5, y: 0, shielded: true, spawnT: 0 });
   const other = w.spawnEnemy("ironGolem", 5, 1, { noVariant: true });
   other.spawnT = 0;
@@ -847,8 +847,8 @@ test("late-run Master Crafts frostShatter, starEcho, and venomNova apply their c
   const w1 = new World({ seed: 101, weapon: "lanternGun" });
   w1.up.frostShatter = 1;
   w1.stats = computeStats(w1.weapon, w1.up, w1.ws);
-  const a = w1.spawnEnemy("kettleGuard", 0, 0, { noVariant: true });
-  const b = w1.spawnEnemy("kettleGuard", 1.8, 0, { noVariant: true });
+  const a = w1.spawnEnemy("coilWalker", 0, 0, { noVariant: true });
+  const b = w1.spawnEnemy("coilWalker", 1.8, 0, { noVariant: true });
   a.spawnT = b.spawnT = 0;
   a.frostT = 2;
   a.hp = 1;
@@ -865,8 +865,8 @@ test("late-run Master Crafts frostShatter, starEcho, and venomNova apply their c
   w2.up.venomNova = 1;
   w2.stats = computeStats(w2.weapon, w2.up, w2.ws);
   assert.equal(w2.stats.siphonHp, baseHeal * 2);
-  const c = w2.spawnEnemy("kettleGuard", 0, 0, { noVariant: true });
-  const d = w2.spawnEnemy("kettleGuard", 2.2, 0, { noVariant: true });
+  const c = w2.spawnEnemy("coilWalker", 0, 0, { noVariant: true });
+  const d = w2.spawnEnemy("coilWalker", 2.2, 0, { noVariant: true });
   c.spawnT = d.spawnT = 0;
   c.glazeT = 3;
   c.hp = 1;
@@ -892,4 +892,61 @@ test("late-run Master Crafts frostShatter, starEcho, and venomNova apply their c
   w3.bulletHit(w3.pb[0], target);
   assert.ok(w3.player.nova >= 0.24, "starEcho Super-Crit should add Fire Burst charge");
   assert.ok(w3.player.gadgetT <= 3.5, "starEcho Super-Crit should refund Gravity Bell cooldown");
+});
+
+test("partial movement input moves at full speed, stationary dash follows aim/cursor, and Gravity Bell lands on target", () => {
+  const full = new World({ seed: 701, weapon: "lanternGun" });
+  const partial = new World({ seed: 701, weapon: "lanternGun" });
+  const deadzone = new World({ seed: 701, weapon: "lanternGun" });
+  for (let i = 0; i < 12; i++) {
+    full.step(1 / 60, { mx: 1, my: 0 });
+    partial.step(1 / 60, { mx: 0.2, my: 0 });
+    deadzone.step(1 / 60, { mx: 0.05, my: 0 });
+  }
+  assert.ok(Math.abs(partial.player.x - full.player.x) < 1e-6, "partial stick input must reach full movement speed");
+  assert.ok(Math.abs(partial.player.vx - full.player.vx) < 1e-6);
+  assert.equal(deadzone.player.moving, false);
+  assert.equal(deadzone.player.x, 0);
+
+  // Stationary dash prefers manual aim or desktop cursor look direction over stale walk facing.
+  const dashAim = new World({ seed: 702, weapon: "lanternGun" });
+  dashAim.player.face = Math.PI;
+  dashAim.step(1 / 60, { dash: true, aim: true, ax: 0, ay: 1 });
+  assert.ok(dashAim.player.dashY > 0.99, "stationary dash with manual aim should follow aim direction");
+
+  const dashLook = new World({ seed: 703, weapon: "lanternGun" });
+  dashLook.player.face = Math.PI;
+  dashLook.step(1 / 60, { dash: true, hasLook: true, lookX: 1, lookY: 0 });
+  assert.ok(dashLook.player.dashX > 0.99, "stationary dash with mouse cursor should follow cursor direction");
+
+  // Gravity Bell lands directly at desktop cursor coordinates and snaps to visible enemies along touch aim ray.
+  const bell = new World({ seed: 704, weapon: "lanternGun" });
+  bell.arena.obs = [];
+  bell.player.x = bell.player.y = 0;
+  const cursorTarget = bell.singularityTarget({ aim: true, ax: 1, ay: 0, aimX: 4.5, aimY: 0 });
+  assert.ok(Math.abs(cursorTarget.x - 4.5) < 0.01 && Math.abs(cursorTarget.y) < 0.01);
+
+  const foe = bell.spawnEnemy("coilWalker", 5.2, 0.2, { noVariant: true });
+  foe.spawnT = 0;
+  const stickTarget = bell.singularityTarget({ aim: true, ax: 1, ay: 0 });
+  assert.ok(
+    Math.abs(stickTarget.dist - Math.hypot(foe.x, foe.y)) < 0.05,
+    "touch-aimed Gravity Bell should land on the enemy along the aim ray instead of overshooting to 11m",
+  );
+
+  // Wave-clear absorption of a leftover heal orb at full HP should not emit a fake +0 heal event.
+  const healW = new World({ seed: 705, weapon: "lanternGun" });
+  healW.state = "cleared";
+  healW.player.hp = healW.stats.maxHp;
+  const orb = healW.mkPickup("heal", healW.player.x, healW.player.y, 20);
+  orb.vx = orb.vy = 0;
+  healW.pickups = [orb];
+  healW.fx.length = 0;
+  healW.updatePickups(1 / 60);
+  assert.equal(orb.dead, true);
+  assert.equal(
+    healW.fx.some((ev) => ev.k === "heal"),
+    false,
+    "full-HP wave-clear heal orb must not emit a zero-HP heal event",
+  );
 });

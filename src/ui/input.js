@@ -368,12 +368,15 @@ const Input = class {
     const dash = this.consume("dash", player.dashT <= 0 && (player.dashN > 0 || player.dashCdT <= stepDt), stepDt);
     const dashPoint = dash ? this.dashPoint : null;
     if (!this.pending.dash) this.dashPoint = null;
-    const fireBurst = this.consume("fireBurst", fighting && player.fireBurst >= 100, stepDt);
-    const gravityBell = this.consume(
-      "gravityBell",
-      fighting && (player.gadgetN > 0 || player.gadgetT <= stepDt),
-      stepDt,
-    );
+    let fireBurst = false;
+    let gravityBell = false;
+    if (fighting) {
+      fireBurst = this.consume("fireBurst", player.fireBurst >= 100, stepDt);
+      gravityBell = this.consume("gravityBell", player.gadgetN > 0 || player.gadgetT <= stepDt, stepDt);
+    } else {
+      this.pending.fireBurst = 0;
+      this.pending.gravityBell = 0;
+    }
     const bufferedFire = this.consume("fire", player.fireT <= stepDt, stepDt);
     let radius = (this.R = this.radius()),
       mx = 0,
@@ -384,9 +387,8 @@ const Input = class {
         dist = Math.hypot(dx, dy),
         dead = radius * 0.12;
       if (dist > dead) {
-        let k = clamp((dist - dead) / (radius - dead), 0, 1);
-        mx = (dx / dist) * k;
-        my = (dy / dist) * k;
+        mx = dx / dist;
+        my = dy / dist;
         this.usedMove = true;
       }
     }
@@ -419,7 +421,7 @@ const Input = class {
         dy = this.aim.y - this.aim.oy,
         dist = Math.hypot(dx, dy);
       fire = true;
-      if (dist > radius * 0.22) {
+      if (dist > radius * 0.14) {
         ax = dx / dist;
         ay = dy / dist;
         aim = true;

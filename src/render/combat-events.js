@@ -428,7 +428,7 @@ export function consume(renderer, events, world, opts) {
               { drag: 1.2 },
             );
           renderer.ring(ev.x, ev.y, 0.4, 4.5, hexColor(0xd9fff0), 0.5);
-        } else if (ev.type === "bellKeeper") {
+        } else if (ev.type === "stormWarden") {
           renderer.burst(ev.x, ev.y, 1.2, 16, 8, hexColor(0x3a8bff), 0.55, 0.24, { spark: true, drag: 3 });
           renderer.burst(ev.x, ev.y, 1.2, 16, 8, hexColor(0xff4258), 0.55, 0.24, { spark: true, drag: 3 });
           renderer.ring(ev.x, ev.y, 0.5, 5.2, hexColor(0x3a8bff), 0.42);
@@ -534,7 +534,7 @@ export function consume(renderer, events, world, opts) {
         renderer.addShake(
           (ev.kind === "blastShot"
             ? 0.02
-            : ev.kind === "rain" || ev.kind === "stomp" || ev.kind === "bellCannon"
+            : ev.kind === "rain" || ev.kind === "stomp" || ev.kind === "thunderMortar"
               ? 0.25
               : 0.1) * shakeK,
         );
@@ -546,7 +546,7 @@ export function consume(renderer, events, world, opts) {
           renderer.burst(ev.x, ev.y, 0.2, Math.round(8 + radius * 4), radius * 1.6, whiteColor, 0.6, 0.22, {
             spark: true,
           });
-        if (["emberLauncher", "firePot", "bellCannon", "volatile"].includes(ev.kind))
+        if (["emberLauncher", "firePot", "thunderMortar", "volatile"].includes(ev.kind))
           renderer.debrisBurst(ev.x, ev.y, 0.3, 4, hexColor(0x3a2e28), 0.12, 5);
         break;
       }
@@ -643,8 +643,23 @@ export function consume(renderer, events, world, opts) {
         const p = world.player;
         const a = Math.atan2(p.vy, p.vx);
         const copper = hexColor(FINISH.copper);
-        const wake = BIOME_WAKE_VFX[world.arena?.biome?.id] || BIOME_WAKE_VFX.stormCourt;
-        renderer.engine.stampWake(p.x, p.y, 1.38, 0.95, 0.78, 0.85, 1.0, 0.55);
+        const biomeId = world.arena?.biome?.id;
+        const wake = BIOME_WAKE_VFX[biomeId] || BIOME_WAKE_VFX.stormCourt;
+        const soft = biomeId === "sunDunes" || biomeId === "snowRidge" || biomeId === "mossBog";
+        renderer.engine.stampWake(p.x, p.y, soft ? 1.12 : 1.38, 0.95, soft ? 0.94 : 0.78, 0.85, 1.0, 0.55);
+        if (soft) {
+          // Elongated takeoff scuff furrow carved into sand, snow, or bog mud
+          renderer.engine.stampWake(
+            p.x - Math.cos(a) * 0.72,
+            p.y - Math.sin(a) * 0.72,
+            0.78,
+            0.85,
+            0.9,
+            0.5,
+            0.45,
+            0.22,
+          );
+        }
         renderer.line(p.x, p.y, p.x - Math.cos(a) * 1.45, p.y - Math.sin(a) * 1.45, whiteColor, 0.2, 0.085, 0.55, 0);
         for (const side of [-1, 1]) {
           const x = p.x - Math.sin(a) * side * 0.32;
@@ -662,26 +677,47 @@ export function consume(renderer, events, world, opts) {
       }
       case "step":
       case "land": {
-        const biomeWake = BIOME_WAKE_VFX[world.arena?.biome?.id];
+        const biomeId = world.arena?.biome?.id;
+        const biomeWake = BIOME_WAKE_VFX[biomeId];
         const look = STEP_LOOK[ev.ground] || biomeWake || STEP_LOOK.flagstone;
         const isPlayerStep = ev.foot != null;
         const face = isPlayerStep ? world.player.face : 0;
         const land = ev.k === "land";
-        const side = land || !isPlayerStep ? 0 : ev.foot ? 0.2 : -0.2;
+        const side = land || !isPlayerStep ? 0 : ev.foot ? 0.24 : -0.24;
         const fx = ev.x - Math.sin(face) * side;
         const fz = ev.y + Math.cos(face) * side;
         const n = land ? 10 : renderer.maxParticles >= 600 ? 3 : 1;
         if (!land && isPlayerStep && Math.hypot(world.player.vx, world.player.vy) < 1) break;
+        const soft =
+          ev.ground === "sandglass" ||
+          ev.ground === "sand" ||
+          ev.ground === "frost" ||
+          ev.ground === "snow" ||
+          ev.ground === "mud";
         renderer.engine.stampWake(
           fx,
           fz,
-          land ? 1.28 : 0.56,
-          land ? 0.92 : 0.64,
-          land ? 0.85 : 0.68,
+          land ? (soft ? 1.18 : 1.28) : soft ? 0.44 : 0.56,
+          land ? 0.94 : soft ? 0.88 : 0.64,
+          land ? (soft ? 0.98 : 0.85) : soft ? 0.92 : 0.68,
           land ? 0.9 : 0.55,
           land ? 0.8 : 0.32,
-          land ? 0.52 : 0.26,
+          land ? 0.52 : soft ? 0.18 : 0.26,
         );
+        if (land && soft) {
+          // Subtle forward skid scuff where the Keeper's boots catch soft sand, snow, or mud after a dash
+          const da = Math.atan2(world.player.dashY || Math.sin(face), world.player.dashX || Math.cos(face));
+          renderer.engine.stampWake(
+            fx - Math.cos(da) * 0.68,
+            fz - Math.sin(da) * 0.68,
+            0.76,
+            0.84,
+            0.9,
+            0.42,
+            0.4,
+            0.18,
+          );
+        }
         for (let i = 0; i < n; i++) {
           const useBiome = biomeWake && (i === 0 || land);
           const vfx = useBiome ? biomeWake : look;

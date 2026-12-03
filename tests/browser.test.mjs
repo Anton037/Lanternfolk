@@ -284,6 +284,21 @@ for (const tablet of [true, false])
           return Math.hypot(w.player.x - p.x, w.player.y - p.y) > 1;
         }, start);
         if (!tablet) {
+          const partialSample = await page.evaluate(() => {
+            const { input, world } = window.__riftTest.game;
+            const { ox, oy, x, y } = input.move;
+            const radius = input.radius();
+            input.move.x = ox + radius * 0.28;
+            input.move.y = oy;
+            const out = input.sample(world, window.__riftTest.store.data.settings, 1 / 60);
+            input.move.x = x;
+            input.move.y = y;
+            return { mx: out.mx, my: out.my };
+          });
+          assert.ok(
+            Math.abs(Math.hypot(partialSample.mx, partialSample.my) - 1) < 1e-6,
+            "Dragging the move stick partway past the deadzone must output full speed",
+          );
           const move = { x: 326, y: 230, id: 1 };
           await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [move] });
           await page.waitForFunction((x) => window.__riftTest.game.input.move.x === x, move.x);
@@ -589,7 +604,7 @@ test(
       const { game, store } = window.__riftTest;
       store.data.settings.autoFire = false;
       const w = game.world;
-      const enemy = w.spawnEnemy("kettleGuard", w.player.x - 5, w.player.y, {});
+      const enemy = w.spawnEnemy("coilWalker", w.player.x - 5, w.player.y, {});
       enemy.spawnT = 0;
       return w.player.shotN;
     });
@@ -663,7 +678,7 @@ test(
       const w = window.__riftTest.game.world;
       w.player.fireBurst = 100;
       if (w.player.gadgetN < 1) w.player.gadgetN = 1;
-      w.spawnEnemy("kettleGuard", w.player.x + 4, w.player.y, {});
+      w.spawnEnemy("coilWalker", w.player.x + 4, w.player.y, {});
     });
     await page.keyboard.press("KeyE");
     await page.waitForFunction(() => window.__riftTest.game.world.player.fireBurst < 100);
@@ -728,7 +743,7 @@ test(
       const { game, ui } = window.__riftTest;
       const w = game.world;
       const savedOffer = w.offer;
-      w.offer = ["dmg", "orbit", "sparkChain", "killStreak", "halo", "bellCage"];
+      w.offer = ["dmg", "orbit", "sparkChain", "killStreak", "halo", "arcCage"];
       ui.renderCards(w);
       const cards = [...document.querySelectorAll("#cards .card")];
       const styles = cards.map((el) => {
@@ -818,12 +833,12 @@ test(
       const foreign = JSON.parse(store.text());
       foreign.shards = 987;
       localStorage.setItem("riftline.save.v1", JSON.stringify(foreign));
-      game.world.emit("bossDown", { id: "bellKeeper", secs: 12, damage: 0 });
+      game.world.emit("bossDown", { id: "stormWarden", secs: 12, damage: 0 });
     });
-    await page.waitForFunction(() => window.__riftTest.game.runMedals.some(({ id }) => id === "bellKeeper"));
+    await page.waitForFunction(() => window.__riftTest.game.runMedals.some(({ id }) => id === "stormWarden"));
     const merged = await page.evaluate(() => JSON.parse(localStorage.getItem("riftline.save.v1")));
     assert.equal(merged.shards, 987);
-    assert.equal(merged.stats.medals.bellKeeper.medal, 3);
+    assert.equal(merged.stats.medals.stormWarden.medal, 3);
 
     assert.deepEqual(errors, []);
   },

@@ -57,9 +57,9 @@ const healthBarTypes = {
     mushroomNest: 1,
     sporePod: 1,
     longshot: 1,
-    brassGuard: 1,
+    voltGunner: 1,
     shieldGuard: 1,
-    bellCannon: 1,
+    thunderMortar: 1,
     blinkBlade: 1,
     mossHealer: 1,
     bogHopper: 1,
@@ -69,7 +69,7 @@ const healthBarTypes = {
     bombMaker: 1,
     starGhost: 1,
     crystalTower: 1,
-    supplyKite: 1,
+    stormCarrier: 1,
     dartSprite: 1,
     burrowMole: 1,
     healingStone: 1,
@@ -81,10 +81,10 @@ const healthBarTypes = {
     astralOrb: 1,
   },
   bossAttackNames = {
-    charge: "BELL CHARGE",
+    charge: "STORM CHARGE",
     ring: "RING OF SHOTS",
-    stomp: "BELL SLAM",
-    carillon: "RINGING BELLS",
+    stomp: "THUNDER SLAM",
+    arcVolley: "ARC VOLLEY",
     summon: "MUSHROOM RING",
     spiral: "FIREFLY SWIRL",
     burst: "SPORE BURST",
@@ -99,7 +99,7 @@ const healthBarTypes = {
     trench: "FIRE LINE",
     crucible: "FORGE SLAM",
     // Enraged Crescendo signatures
-    bellCage: "BELL CAGE",
+    arcCage: "ARC CAGE",
     whiteout: "SNOWSTORM",
     plague: "SPORE WAVE",
     collapse: "STAR PULL",
@@ -119,12 +119,12 @@ const healthBarTypes = {
     noon: "SUN CLOCK",
   },
   bossCalloutByBoss = {
-    bellKeeper: {
-      charge: "BELL CHARGE",
-      ring: "RING OF SHOTS",
-      stomp: "BELL SLAM",
-      carillon: "RINGING BELLS",
-      bellCage: "BELL CAGE",
+    stormWarden: {
+      charge: "STORM CHARGE",
+      ring: "VOLT RING",
+      stomp: "THUNDER SLAM",
+      arcVolley: "ARC VOLLEY",
+      arcCage: "ARC CAGE",
     },
     emberKing: {
       barrage: "MOLTEN TRENCH",
@@ -551,7 +551,7 @@ const healthBarTypes = {
           enemy.st === 1 &&
           (enemy.type === "longshot" ||
             enemy.type === "blinkBlade" ||
-            enemy.type === "bellCannon" ||
+            enemy.type === "thunderMortar" ||
             enemy.type === "ironGolem" ||
             enemy.type === "bogHopper" ||
             enemy.type === "watchTower" ||
@@ -720,10 +720,21 @@ const healthBarTypes = {
         let stick = sIdx === 0 ? input.move : input.aim;
         if (!stick || !stick.active) continue;
         let radius = input.R,
-          isAim = sIdx === 1;
+          isAim = sIdx === 1,
+          dx = stick.x - stick.ox,
+          dy = stick.y - stick.oy,
+          dist = Math.hypot(dx, dy),
+          scale = dist > radius ? radius / dist : 1,
+          engaged = dist > radius * (isAim ? 0.14 : 0.12);
         ctx.globalAlpha = 0.9;
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = isAim ? "rgba(248,168,127,0.55)" : "rgba(176,218,193,0.5)";
+        ctx.lineWidth = engaged ? 2.4 : 2;
+        ctx.strokeStyle = isAim
+          ? engaged
+            ? "rgba(248,168,127,0.78)"
+            : "rgba(248,168,127,0.55)"
+          : engaged
+            ? "rgba(176,218,193,0.72)"
+            : "rgba(176,218,193,0.45)";
         ctx.fillStyle = isAim ? "rgba(242,141,100,0.08)" : "rgba(132,186,160,0.08)";
         ctx.beginPath();
         ctx.arc(stick.ox, stick.oy, radius, 0, Math.PI * 2);
@@ -738,11 +749,13 @@ const healthBarTypes = {
           ctx.lineTo(stick.ox + x, stick.oy + y);
         }
         ctx.stroke();
-        let dx = stick.x - stick.ox,
-          dy = stick.y - stick.oy,
-          dist = Math.hypot(dx, dy),
-          scale = dist > radius ? radius / dist : 1;
-        ctx.fillStyle = isAim ? "rgba(248,168,127,0.7)" : "rgba(176,218,193,0.65)";
+        ctx.fillStyle = isAim
+          ? engaged
+            ? "rgba(248,168,127,0.88)"
+            : "rgba(248,168,127,0.68)"
+          : engaged
+            ? "rgba(176,218,193,0.85)"
+            : "rgba(176,218,193,0.6)";
         ctx.beginPath();
         ctx.arc(stick.ox + dx * scale, stick.oy + dy * scale, radius * 0.42, 0, Math.PI * 2);
         ctx.fill();

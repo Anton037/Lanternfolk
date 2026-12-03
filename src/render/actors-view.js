@@ -16,10 +16,10 @@ const shardColors = { 1: hexColor(0x62f2d8), 5: hexColor(0xf6c25e), 25: hexColor
 
 const variantColors = Object.fromEntries(Object.values(biomeVariants).map((v) => [v.id, hexColor(v.color)]));
 
-const RECOIL_BARREL_TYPES = new Set(["brassGuard", "longshot", "bellCannon", "watchTower"]);
+const RECOIL_BARREL_TYPES = new Set(["voltGunner", "longshot", "thunderMortar", "watchTower"]);
 
 const WINDUP_GLOW_TYPES = new Set([
-  "brassGuard",
+  "voltGunner",
   "longshot",
   "wildBoar",
   "burrowMole",
@@ -35,7 +35,7 @@ const CHIME_VULN_COLOR = hexColor(0x88f4d4);
 const GLAZE_COLOR = hexColor(0xff9a38);
 
 const BOSS_PORTAL = {
-  bellKeeper: [hexColor(FINISH.brass), hexColor(FINISH.ivory)],
+  stormWarden: [hexColor(0x56dcff), hexColor(0xe6f8ff)],
   iceCrystal: [hexColor(FINISH.glacier), hexColor(FINISH.ivory)],
   mossQueen: [hexColor(FINISH.jade), hexColor(0xd6ffe8)],
   starHeart: [hexColor(FINISH.lavender), hexColor(0xff84cc)],
@@ -53,11 +53,11 @@ const BIOME_ENEMY_DRESS = {
 };
 
 const RL_MOTION = {
-  lanternMoth: { ref: 7, f: 2.0, roll: 0.16, lean: 0.14, bounce: 0, hover: 0.14, hf: 7.4, breath: 0.03, bf: 6 },
+  sparkMoth: { ref: 7, f: 2.0, roll: 0.16, lean: 0.14, bounce: 0, hover: 0.14, hf: 7.4, breath: 0.03, bf: 6 },
   smallBug: { ref: 7, f: 2.2, roll: 0.18, lean: 0.14, bounce: 0.12, hover: 0.08, hf: 7, breath: 0.03, bf: 6 },
   littlePod: { ref: 7, f: 2.8, roll: 0.22, lean: 0.12, bounce: 0.14, hover: 0, hf: 0, breath: 0.04, bf: 8 },
-  kettleGuard: { ref: 5, f: 1.6, roll: 0.1, lean: 0.12, bounce: 0.1, hover: 0, hf: 0, breath: 0.025, bf: 3 },
-  brassGuard: { ref: 4, f: 1.3, roll: 0.08, lean: 0.08, bounce: 0.07, hover: 0, hf: 0, breath: 0.02, bf: 2.6 },
+  coilWalker: { ref: 5, f: 1.6, roll: 0.1, lean: 0.12, bounce: 0.1, hover: 0, hf: 0, breath: 0.025, bf: 3 },
+  voltGunner: { ref: 4, f: 1.3, roll: 0.08, lean: 0.08, bounce: 0.07, hover: 0, hf: 0, breath: 0.02, bf: 2.6 },
   firePot: { ref: 5, f: 1.8, roll: 0.14, lean: 0.14, bounce: 0.12, hover: 0, hf: 0, breath: 0.05, bf: 6 },
   sporePod: { ref: 4, f: 1.4, roll: 0.1, lean: 0.08, bounce: 0.08, hover: 0.05, hf: 4, breath: 0.04, bf: 4 },
   ironGolem: { ref: 4, f: 1.1, roll: 0.09, lean: 0.14, bounce: 0.09, hover: 0, hf: 0, breath: 0.02, bf: 2 },
@@ -65,7 +65,7 @@ const RL_MOTION = {
   mushroomNest: { ref: 3, f: 0.8, roll: 0.04, lean: 0.04, bounce: 0.02, hover: 0, hf: 0, breath: 0.05, bf: 2.4 },
   shieldGuard: { ref: 3, f: 1.0, roll: 0.07, lean: 0.06, bounce: 0.06, hover: 0, hf: 0, breath: 0.02, bf: 1.8 },
   blinkBlade: { ref: 7, f: 1.5, roll: 0.16, lean: 0.18, bounce: 0.04, hover: 0.12, hf: 5.5, breath: 0.03, bf: 4 },
-  bellCannon: { ref: 3, f: 1.1, roll: 0.06, lean: 0.06, bounce: 0.05, hover: 0, hf: 0, breath: 0.025, bf: 2 },
+  thunderMortar: { ref: 3, f: 1.1, roll: 0.06, lean: 0.06, bounce: 0.05, hover: 0, hf: 0, breath: 0.025, bf: 2 },
   mossHealer: { ref: 4, f: 1.0, roll: 0.08, lean: 0.08, bounce: 0, hover: 0.16, hf: 3.4, breath: 0.03, bf: 3.2 },
   bogHopper: { ref: 6, f: 2.0, roll: 0.12, lean: 0.16, bounce: 0.16, hover: 0, hf: 0, breath: 0.03, bf: 4 },
   watchTower: { ref: 4, f: 0, roll: 0, lean: 0, bounce: 0, hover: 0, hf: 0, breath: 0.015, bf: 2 },
@@ -74,7 +74,7 @@ const RL_MOTION = {
   bombMaker: { ref: 5, f: 1.7, roll: 0.12, lean: 0.12, bounce: 0.1, hover: 0, hf: 0, breath: 0.03, bf: 3.5 },
   starGhost: { ref: 6, f: 1.2, roll: 0.1, lean: 0.12, bounce: 0, hover: 0.18, hf: 3.6, breath: 0.035, bf: 3 },
   crystalTower: { ref: 4, f: 1.0, roll: 0.05, lean: 0.06, bounce: 0, hover: 0.16, hf: 2.8, breath: 0.025, bf: 2.6 },
-  supplyKite: { ref: 3.5, f: 0.9, roll: 0.06, lean: 0.08, bounce: 0, hover: 0.14, hf: 2.2, breath: 0.025, bf: 2.2 },
+  stormCarrier: { ref: 3.5, f: 0.9, roll: 0.06, lean: 0.08, bounce: 0, hover: 0.14, hf: 2.2, breath: 0.025, bf: 2.2 },
   dartSprite: { ref: 7, f: 1.6, roll: 0.16, lean: 0.14, bounce: 0, hover: 0.14, hf: 6.2, breath: 0.02, bf: 5 },
   burrowMole: { ref: 5, f: 1.5, roll: 0.1, lean: 0.14, bounce: 0.08, hover: 0, hf: 0, breath: 0.02, bf: 3 },
   healingStone: { ref: 3, f: 0.8, roll: 0.04, lean: 0.04, bounce: 0, hover: 0.12, hf: 2.6, breath: 0.03, bf: 2.8 },
@@ -431,7 +431,7 @@ export function drawWorld(renderer, dt, world) {
       scaleY *= lanternGun;
     }
     if (enemy.type === "ironGolem" && enemy.st === 1) scaleY *= 0.9;
-    if (enemy.type === "bellCannon" && enemy.st === 1) scaleY *= 0.88;
+    if (enemy.type === "thunderMortar" && enemy.st === 1) scaleY *= 0.88;
     if (enemy.type === "blinkBlade" && enemy.st === 1) {
       scale *= 0.96;
       scaleY *= 0.89;
@@ -460,7 +460,7 @@ export function drawWorld(renderer, dt, world) {
       scale *= 1 + enemy.flash * 0.16;
       scaleY *= 1 - enemy.flash * 0.2;
     }
-    if (enemy.type === "brassGuard" && enemy.st === 1) {
+    if (enemy.type === "voltGunner" && enemy.st === 1) {
       scaleY *= 1 - 0.11 * clamp((0.45 - enemy.t2) / 0.18, 0, 1);
       pitch = 0;
     }
@@ -792,7 +792,7 @@ export function drawWorld(renderer, dt, world) {
       renderer.ringPool.colC(renderer.ringPool.y(enemy.x, 0.05, enemy.y, 0, 2.6), warnColor, 0.9);
       renderer.discs.colC(renderer.discs.y(enemy.x, 0.04, enemy.y, 0, 2.6 * k), warnColor, 0.28);
     }
-    if (enemy.type === "brassGuard" && enemy.st === 1) {
+    if (enemy.type === "voltGunner" && enemy.st === 1) {
       const barrels = enemy.elite ? [-1, 1] : [enemy.barrel ?? -1];
       for (const side of barrels) {
         const muzzle = enemyMuzzlePoint(enemy, angle, side);

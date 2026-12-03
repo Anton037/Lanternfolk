@@ -1,8 +1,64 @@
 import { Node, Material, MeshNode } from "../engine/scene.js";
+import { Color } from "../engine/math.js";
 import { Geometry, mergeGeometries } from "../engine/geometry.js";
 import { emissiveMaterial, hexColor } from "./materials.js";
 import { octahedron, RL_BIOME_TINT } from "./arena-kit.js";
 import { biomeAtmosphere, atmosphereDensity } from "../data/atmosphere.js";
+
+const LIGHT_SHAFT_LOOK = {
+  stormCourt: { color: 0x8cd8ff, opacity: 0.14, height: 18, width: 2.35 },
+  snowRidge: { color: 0xbce8ff, opacity: 0.135, height: 17, width: 2.25 },
+  mossBog: { color: 0x9ef6be, opacity: 0.155, height: 15.5, width: 2.2 },
+  starHall: { color: 0xd0a0ff, opacity: 0.145, height: 18, width: 2.25 },
+  emberHill: { color: 0xffad5c, opacity: 0.145, height: 16.5, width: 2.35 },
+  sunDunes: { color: 0xffd98a, opacity: 0.165, height: 17.5, width: 2.55 },
+};
+
+/** Single-draw-call sun-synced volumetric light shafts with drifting dust motes for every biome. */
+export function createLightShafts(biomeId, W, H) {
+  const look = LIGHT_SHAFT_LOOK[biomeId] || LIGHT_SHAFT_LOOK.stormCourt;
+  const mat = new Material({
+    shader: "lightShaft",
+    uniforms: {
+      uColor: { value: new Color().setHex(look.color) },
+      uOpacity: { value: look.opacity },
+    },
+    transparent: true,
+    additive: true,
+    depthWrite: false,
+    doubleSide: true,
+    fog: false,
+  });
+  // Six staggered shafts framing the mid-field & perimeter so 2-3 gentle diagonal rays always grace the diorama.
+  const anchors = [
+    [-W * 0.42, -H * 0.26, 0.96, 0.11, 1.38],
+    [W * 0.38, -H * 0.2, 0.9, 0.29, 1.42],
+    [-W * 0.64, H * 0.28, 1.06, 0.47, 1.34],
+    [W * 0.62, H * 0.26, 0.94, 0.63, 1.4],
+    [-W * 0.18, -H * 0.72, 1.12, 0.79, 1.46],
+    [W * 0.24, H * 0.66, 1.02, 0.93, 1.36],
+  ];
+  const pos = [],
+    norm = [],
+    uv = [],
+    idx = [];
+  for (let i = 0; i < anchors.length; i++) {
+    const [ax, az, wMul, seed, spread] = anchors[i];
+    const h = look.height * (0.9 + (i % 3) * 0.09);
+    const hw = look.width * wMul;
+    const base = i * 4;
+    // aPos = (anchorX, beamHeight, anchorZ); aNorm = (halfWidth, seed, topSpread)
+    pos.push(ax, h, az, ax, h, az, ax, h, az, ax, h, az);
+    norm.push(hw, seed, spread, hw, seed, spread, hw, seed, spread, hw, seed, spread);
+    uv.push(0, 0, 1, 0, 0, 1, 1, 1);
+    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  }
+  const mesh = new MeshNode(new Geometry(pos, norm, uv, idx), mat);
+  mesh.renderOrder = 4;
+  mesh.frustumCulled = false;
+  mesh.freezeStatic();
+  return mesh;
+}
 
 export function createAurora(W, H) {
   const group = new Node();

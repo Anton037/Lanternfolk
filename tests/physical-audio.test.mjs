@@ -163,13 +163,13 @@ test("ambient weather, wildlife and machinery stay independent of weapon and imp
 
 test("hits and critical hits use the target material; only crystal targets use glass", () => {
   const families = {
-    kettleGuard: "hitArmor",
+    coilWalker: "hitArmor",
     longshot: "hitArmor",
     healingStone: "hitStone",
     crystalTower: "hitCrystal",
     smallBug: "hitOrganic",
     mossHealer: "hitOrganic",
-    supplyKite: "hitArmor",
+    stormCarrier: "hitArmor",
     starHeart: "hitStone",
     emberKing: "hitStone",
     iceCrystal: "hitCrystal",
@@ -184,7 +184,7 @@ test("hits and critical hits use the target material; only crystal targets use g
     assert.equal(hit.sample === "glass", family === "hitCrystal", type);
     assert.ok(crit.gain > hit.gain && hit.dur <= 0.17, type);
   }
-  assert.equal(physicalProfile("hit", { type: "kettleGuard", shield: true }).family, "hitEnergy");
+  assert.equal(physicalProfile("hit", { type: "coilWalker", shield: true }).family, "hitEnergy");
 });
 
 test("physical voice cache distinguishes filters and excitation without changing procedural weather", () => {

@@ -3,7 +3,7 @@ const MEDAL_NAMES = ["", "Bronze", "Silver", "Gold"],
   // Sand Dragon hunts alone (no escorts), putting its par just under Ice Crystal's 70 s.
   // Explicit par keeps medal timings clear across all six guardians.
   // silver and gold thresholds were never actually chosen.
-  PAR = { bellKeeper: 60, iceCrystal: 70, mossQueen: 75, starHeart: 85, emberKing: 65, sandDragon: 68 };
+  PAR = { stormWarden: 60, iceCrystal: 70, mossQueen: 75, starHeart: 85, emberKing: 65, sandDragon: 68 };
 
 /* 3.39.0: the par time of a boss at the current threat (the end screen shows it with the medal) */
 function bossPar(id, hpMul = 1) {

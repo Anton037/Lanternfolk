@@ -137,7 +137,7 @@ const RUN_BIOMES = 6;
 const RUN_WAVES = WAVES_PER_BIOME * RUN_BIOMES;
 
 // All 6 biomes appear in the normal 42-wave run (7 waves each):
-// 1. Storm Court (waves 1–7, Bell Keeper)
+// 1. Storm Court (waves 1–7, Storm Warden)
 // 2–5. Snow Ridge, Moss Bog, Ember Hill, and Sun Dunes in random order (waves 8–35)
 // 6. Star Hall (waves 36–42, Star Heart final boss). Endless begins at wave 43.
 function planBiomeRoute(rng) {
@@ -157,9 +157,9 @@ function planBiomeRoute(rng) {
 const RL_BIOME_INFO = {
   stormCourt: {
     tag: "Lightning terrace",
-    enemies: ["lanternMoth", "kettleGuard", "brassGuard", "bellCannon", "supplyKite"],
-    introEnemies: ["lanternMoth", "kettleGuard", "brassGuard"],
-    mix: { lanternMoth: 2.2, kettleGuard: 2.0, brassGuard: 1.9, bellCannon: 1.5, supplyKite: 1.3 },
+    enemies: ["sparkMoth", "coilWalker", "voltGunner", "thunderMortar", "stormCarrier"],
+    introEnemies: ["sparkMoth", "coilWalker", "voltGunner"],
+    mix: { sparkMoth: 2.2, coilWalker: 2.0, voltGunner: 1.9, thunderMortar: 1.5, stormCarrier: 1.3 },
   },
   snowRidge: {
     tag: "Glacier drift",

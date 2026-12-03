@@ -172,11 +172,11 @@ const milestones = [
   },
   { id: "wave5", name: "Wave 5", desc: "Reach wave 5", reward: 40, test: (save) => save.stats.bestWave >= 5 },
   {
-    id: "bellKeeper",
-    name: "Bell Keeper Down",
-    desc: "Defeat the Bell Keeper",
+    id: "stormWarden",
+    name: "Storm Warden Down",
+    desc: "Defeat the Storm Warden",
     reward: 100,
-    test: (save) => (save.stats.bosses.bellKeeper || 0) > 0,
+    test: (save) => (save.stats.bosses.stormWarden || 0) > 0,
   },
   {
     id: "mossQueen",

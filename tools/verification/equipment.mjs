@@ -80,7 +80,7 @@ try {
       w.player.aim = 0;
       w.player.firing = true;
       w.enemies.length = 0;
-      ["kettleGuard", "smallBug", "sporePod", "shieldGuard"].forEach((id, i) => {
+      ["coilWalker", "smallBug", "sporePod", "shieldGuard"].forEach((id, i) => {
         const e = w.spawnEnemy(id, (i % 2 ? 1 : -1) * 3, Math.floor(i / 2) * 5, {});
         e.spawnT = 0;
       });
@@ -161,18 +161,18 @@ try {
   }
   const groups = {
     machines: [
-      "kettleGuard",
-      "brassGuard",
+      "coilWalker",
+      "voltGunner",
       "firePot",
       "longshot",
       "shieldGuard",
-      "bellCannon",
+      "thunderMortar",
       "watchTower",
       "wildBoar",
       "bombMaker",
       "burrowMole",
     ],
-    organics: ["smallBug", "littlePod", "sporePod", "mushroomNest", "bogHopper", "mossHealer", "supplyKite"],
+    organics: ["smallBug", "littlePod", "sporePod", "mushroomNest", "bogHopper", "mossHealer", "stormCarrier"],
     others: [
       "ironGolem",
       "blinkBlade",

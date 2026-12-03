@@ -10,7 +10,7 @@ import { makeRng, hashString } from "../core/util.js";
 import { buildEdgeDressing, buildMenuPlinth } from "./arena-dressing.js";
 import { setWorldShadows } from "./materials.js";
 import { getExteriorTemplate, cloneExteriorNode } from "./arena-exterior.js";
-import { createAurora } from "./arena-atmosphere.js";
+import { createAurora, createLightShafts } from "./arena-atmosphere.js";
 
 export class ArenaView {
   constructor(scene, engine = null) {
@@ -171,6 +171,7 @@ export class ArenaView {
       const aurora = createAurora(layout.W, layout.H);
       group.add(aurora);
     }
+    group.add(createLightShafts(biome.id, layout.W, layout.H));
 
     const keep = new Set(rlAnim.map((a) => a.o));
     if (extTpl.lampLens) keep.add(extTpl.lampLens);

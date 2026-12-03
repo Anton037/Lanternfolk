@@ -38,7 +38,7 @@ export class ActorEffectsView {
         ];
         for (const muzzle of origins) {
           r.burst(muzzle.x, muzzle.y, muzzle.height, boss ? 5 : 2, 2.2, color, 0.15, 0.09, {
-            spark: source !== "mossQueen" && source !== "supplyKite",
+            spark: source !== "mossQueen" && source !== "stormCarrier",
             drag: 5,
           });
           if (boss) r.flash(muzzle.x, muzzle.y, 1.6, 0.28, color, 12);

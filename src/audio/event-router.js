@@ -392,7 +392,7 @@ export function consume(engine, events, listener) {
       case "seal":
         engine.play("seal");
         break;
-      case "bellCage":
+      case "arcCage":
         engine.play("bcCage");
         break;
       case "lockOn":

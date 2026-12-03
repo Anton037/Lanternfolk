@@ -20,12 +20,10 @@ import {
   G_CYL8,
   G_SPH,
   G_BELL,
-  G_CAST_BELL,
   G_BOX,
   IRON,
   G_CYL6,
   G_OCT,
-  G_LANTERN,
   addMesh,
   G_BUG,
   COPPER,
@@ -34,7 +32,7 @@ import { TAU, dampFactor } from "../../core/util.js";
 
 const attackWindup = {
   barrage: 0.8,
-  carillon: 0.95,
+  arcVolley: 0.95,
   firestorm: 1.15,
   frostbeam: 0.95,
   frostnova: 0.9,
@@ -74,42 +72,55 @@ export function buildBossModel(type, accentHex = 0xff6644) {
   phase2.visible = false;
   group.add(phase2);
 
-  if (type === "bellKeeper") {
-    // A mobile casting frame with a bell that swings as the Keeper tolls.
+  if (type === "stormWarden") {
+    // STORM COURT — Towering storm-slate & copper Tesla Colossus with a swinging induction core and shoulder lightning rods.
+    const SLATE = 0x1e2c3e;
+    const SLATE_LIGHT = 0x30445c;
     const hull = [
-      part(G_BEV, IRON, { y: 0.7, sx: 1.65, sy: 0.44, sz: 2.82 }),
-      part(G_BEV, BRONZE, { x: -0.27, y: 3.61, sx: 1.14, sy: 0.35, sz: 3.26 }),
-      part(G_BEV, COPPER, { x: -0.27, y: 3.81, sx: 0.92, sy: 0.14, sz: 3.04 }),
-      part(G_BEV, IVORY, { x: 0.23, y: 3.59, sx: 0.33, sy: 0.38, sz: 1.12 }),
-      part(G_DOME, IRON, { x: -0.26, y: 3.79, sx: 0.84, sy: 0.42, sz: 0.85 }),
+      part(G_BEV, SLATE, { y: 0.72, sx: 1.68, sy: 0.46, sz: 2.86 }),
+      part(G_BEV, SLATE_LIGHT, { x: -0.24, y: 3.58, sx: 1.18, sy: 0.36, sz: 3.28 }),
+      part(G_BEV, COPPER, { x: -0.24, y: 3.8, sx: 0.96, sy: 0.14, sz: 3.06 }),
+      part(G_BEV, IVORY, { x: 0.26, y: 3.56, sx: 0.3, sy: 0.36, sz: 1.08 }),
+      part(G_DOME, SLATE, { x: -0.24, y: 3.82, sx: 0.86, sy: 0.44, sz: 0.88 }),
+      // Central crown lightning rod
+      part(G_CONE6, COPPER, { x: -0.24, y: 4.46, sx: 0.24, sy: 0.92, sz: 0.24 }),
+      part(G_TOR_SM, BRASS, { x: -0.24, y: 4.18, rx: Math.PI / 2, sx: 0.54, sy: 0.54, sz: 0.54 }),
     ];
     for (const side of [-1, 1]) {
       hull.push(
-        part(G_BEV, BRONZE, {
-          x: -0.52,
+        part(G_BEV, SLATE_LIGHT, {
+          x: -0.48,
           y: 2.21,
           z: side * 1.33,
-          rz: 0.18,
-          rx: side * 0.09,
-          sx: 0.46,
-          sy: 2.8,
-          sz: 0.35,
+          rz: 0.16,
+          rx: side * 0.08,
+          sx: 0.48,
+          sy: 2.82,
+          sz: 0.38,
         }),
-        part(G_BOX, COPPER, { x: -0.72, y: 1.15, z: side * 1.48, sx: 0.59, sy: 0.48, sz: 0.49 }),
-        part(G_CYL6, BRASS, { x: 0.19, y: 3.61, z: side * 1.24, rz: Math.PI / 2, sx: 0.23, sy: 0.1, sz: 0.23 }),
+        part(G_BOX, COPPER, { x: -0.7, y: 1.15, z: side * 1.48, sx: 0.58, sy: 0.48, sz: 0.48 }),
+        // Shoulder lightning-rod spires with copper insulator coils
+        part(G_CYL6, SLATE, { x: -0.24, y: 4.02, z: side * 1.42, sx: 0.28, sy: 0.52, sz: 0.28 }),
+        part(G_TOR_SM, COPPER, { x: -0.24, y: 4.06, z: side * 1.42, rx: Math.PI / 2, sx: 0.48, sy: 0.48, sz: 0.48 }),
+        part(G_TOR_SM, BRASS, { x: -0.24, y: 4.28, z: side * 1.42, rx: Math.PI / 2, sx: 0.38, sy: 0.38, sz: 0.38 }),
+        part(G_CONE6, COPPER, { x: -0.24, y: 4.58, z: side * 1.42, sx: 0.16, sy: 0.62, sz: 0.16 }),
+        part(G_CYL6, BRASS, { x: 0.22, y: 3.58, z: side * 1.24, rz: Math.PI / 2, sx: 0.24, sy: 0.12, sz: 0.24 }),
       );
     }
     group.add(new MeshNode(mergeGeometries(hull), bodyMat));
 
+    // Suspended swinging Tesla induction coil & plasma storm core
     const casting = new Node();
     casting.position.set(0, 3.38, 0);
     casting.add(
       new MeshNode(
         mergeGeometries([
-          part(G_CAST_BELL, 0xb38957, { y: -2.02, sx: 1.98, sy: 2.15, sz: 2.08 }),
-          part(G_TOR_SM, COPPER, { y: -1.96, rx: Math.PI / 2, sx: 2.29, sy: 2.4, sz: 0.66 }),
-          part(G_CYL6, IRON, { y: -1.63, sx: 0.16, sy: 1.03, sz: 0.16 }),
-          part(G_OCT, BRONZE, { y: -2.21, sx: 0.42, sy: 0.42, sz: 0.42 }),
+          part(G_CYL8, SLATE, { y: -1.48, sx: 0.72, sy: 1.56, sz: 0.72 }),
+          part(G_TOR_SM, COPPER, { y: -0.96, rx: Math.PI / 2, sx: 1.56, sy: 1.56, sz: 0.56 }),
+          part(G_TOR_SM, BRASS, { y: -1.36, rx: Math.PI / 2, sx: 1.88, sy: 1.88, sz: 0.62 }),
+          part(G_TOR_SM, COPPER, { y: -1.78, rx: Math.PI / 2, sx: 1.98, sy: 1.98, sz: 0.64 }),
+          part(G_TOR_SM, BRONZE, { y: -2.14, rx: Math.PI / 2, sx: 1.42, sy: 1.42, sz: 0.52 }),
+          part(G_CONE6, IRON, { y: -2.42, rx: Math.PI, sx: 0.42, sy: 0.52, sz: 0.42 }),
         ]),
         bodyMat,
       ),
@@ -117,8 +128,9 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     casting.add(
       new MeshNode(
         mergeGeometries([
-          part(G_OCT, 0xffffff, { x: 0.94, y: -1.53, sx: 0.28, sy: 0.49, sz: 0.46 }),
-          part(G_OCT, 0xffffff, { y: -2.22, sx: 0.38, sy: 0.24, sz: 0.35 }),
+          part(G_SPH, 0xffffff, { y: -1.56, sx: 0.74, sy: 0.88, sz: 0.74 }),
+          part(G_OCT, 0xffffff, { x: 0.92, y: -1.52, sx: 0.28, sy: 0.52, sz: 0.46 }),
+          part(G_OCT, 0xffffff, { y: -2.48, sx: 0.34, sy: 0.34, sz: 0.34 }),
         ]),
         glowMat,
       ),
@@ -126,15 +138,15 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     group.add(casting);
     pose.casting = casting;
 
-    const makeBellLeg = (side) => {
+    const makeStormLeg = (side) => {
       const leg = new Node();
       leg.position.set(0.06, 0.78, side * 0.84);
       leg.add(
         new MeshNode(
           mergeGeometries([
-            part(G_CYL8, 0x223444, { y: -0.26, sx: 0.68, sy: 0.56, sz: 0.66 }),
-            part(G_TOR_SM, BRASS, { y: -0.44, rx: Math.PI / 2, sx: 0.74, sy: 0.74, sz: 0.74 }),
-            part(G_DOME, 0x1a2632, { x: 0.1, y: -0.78, sx: 1.24, sy: 0.68, sz: 0.88 }),
+            part(G_CYL8, SLATE, { y: -0.26, sx: 0.68, sy: 0.56, sz: 0.66 }),
+            part(G_TOR_SM, COPPER, { y: -0.44, rx: Math.PI / 2, sx: 0.76, sy: 0.76, sz: 0.76 }),
+            part(G_DOME, 0x162230, { x: 0.1, y: -0.78, sx: 1.24, sy: 0.68, sz: 0.88 }),
           ]),
           bodyMat,
         ),
@@ -142,8 +154,8 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       group.add(leg);
       return leg;
     };
-    pose.legL = makeBellLeg(-1);
-    pose.legR = makeBellLeg(1);
+    pose.legL = makeStormLeg(-1);
+    pose.legR = makeStormLeg(1);
 
     const makeArm = (side) => {
       const arm = new Node();
@@ -151,16 +163,21 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       arm.add(
         new MeshNode(
           mergeGeometries([
-            part(G_SPH, BRASS, { sx: 0.56, sy: 0.56, sz: 0.56 }),
-            part(G_BELL, IRON, { x: 0.58, y: -0.06, rz: -Math.PI / 2, sx: 0.68, sy: 1.66, sz: 0.68 }),
-            part(G_TOR_SM, BRASS, { x: 1.74, y: -0.06, ry: Math.PI / 2, sx: 0.66, sy: 0.66, sz: 0.66 }),
+            part(G_SPH, COPPER, { sx: 0.56, sy: 0.56, sz: 0.56 }),
+            part(G_CYL8, SLATE_LIGHT, { x: 0.96, y: -0.06, rz: -Math.PI / 2, sx: 0.56, sy: 1.62, sz: 0.56 }),
+            part(G_TOR_SM, COPPER, { x: 0.86, y: -0.06, ry: Math.PI / 2, sx: 0.72, sy: 0.72, sz: 0.72 }),
+            part(G_TOR_SM, BRASS, { x: 1.42, y: -0.06, ry: Math.PI / 2, sx: 0.78, sy: 0.78, sz: 0.78 }),
+            part(G_TOR_SM, COPPER, { x: 1.84, y: -0.06, ry: Math.PI / 2, sx: 0.66, sy: 0.66, sz: 0.66 }),
           ]),
           bodyMat,
         ),
       );
       arm.add(
         new MeshNode(
-          part(G_CYL6, 0xffffff, { x: 2.24, y: -0.06, rz: Math.PI / 2, sx: 0.36, sy: 0.12, sz: 0.36 }),
+          mergeGeometries([
+            part(G_CYL6, 0xffffff, { x: 2.18, y: -0.06, rz: Math.PI / 2, sx: 0.34, sy: 0.18, sz: 0.34 }),
+            part(G_OCT, 0xffffff, { x: 2.34, y: -0.06, sx: 0.24, sy: 0.24, sz: 0.24 }),
+          ]),
           glowMat,
         ),
       );
@@ -173,25 +190,27 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     group.add(
       new MeshNode(
         mergeGeometries([
-          part(G_BEV, 0xffffff, { x: 0.43, y: 3.63, sx: 0.15, sy: 0.115, sz: 0.7 }),
-          part(G_LANTERN, 0xffffff, { x: -0.57, y: 3.84, sx: 0.32, sy: 0.38, sz: 0.32 }),
+          part(G_BEV, 0xffffff, { x: 0.44, y: 3.6, sx: 0.16, sy: 0.12, sz: 0.72 }),
+          part(G_OCT, 0xffffff, { x: -0.24, y: 4.94, sx: 0.22, sy: 0.28, sz: 0.22 }),
+          part(G_OCT, 0xffffff, { x: -0.24, y: 4.92, z: -1.42, sx: 0.18, sy: 0.22, sz: 0.18 }),
+          part(G_OCT, 0xffffff, { x: -0.24, y: 4.92, z: 1.42, sx: 0.18, sy: 0.22, sz: 0.18 }),
         ]),
         glowMat,
       ),
     );
 
-    // The carillon lights its five bells in overdrive.
-    phase2.position.set(-0.74, 3.42, 0);
+    // Phase 2 overdrive ignites a 5-spire crackling lightning crown across its shoulders.
+    phase2.position.set(-0.74, 3.48, 0);
     phase2.add(
       new MeshNode(
         mergeGeometries(
           [-2, -1, 0, 1, 2].map((i) =>
-            part(G_CAST_BELL, 0xffffff, {
-              y: 0.32 + Math.abs(i) * 0.21,
-              z: i * 0.48,
-              sx: 0.29,
-              sy: 0.78 - Math.abs(i) * 0.14,
-              sz: 0.32,
+            part(G_CONE6, 0xffffff, {
+              y: 0.46 + (2 - Math.abs(i)) * 0.22,
+              z: i * 0.52,
+              sx: 0.18,
+              sy: 0.92 - Math.abs(i) * 0.12,
+              sz: 0.18,
             }),
           ),
         ),
@@ -888,7 +907,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       }
 
       if (pose.casting) {
-        const swing = st === "carillon" && active ? 0.28 : winding ? 0.12 : 0.045;
+        const swing = st === "arcVolley" && active ? 0.28 : winding ? 0.12 : 0.045;
         pose.casting.rotation.x = Math.sin(time * (active ? 9 : 3.4)) * swing;
         pose.casting.rotation.z += ((rushing ? -0.22 : 0) - pose.casting.rotation.z) * k;
       }
@@ -903,7 +922,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         pose.abdomen.rotation.z = spawning ? (winding ? 0.16 : -0.1) : Math.sin(time * 2.2) * 0.04;
       }
 
-      // Articulated walking strides for bipedal bosses (Bell Keeper & Ember King)
+      // Articulated walking strides for bipedal bosses (Storm Warden & Ember King)
       if (pose.legL && pose.legR) {
         const strideFreq = rushing ? 13.5 : 6.2;
         const strideAmp = rushing ? 0.54 : walking ? 0.36 : 0;
@@ -932,12 +951,12 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         let pitchR = -pitchL;
         let splayL = 0;
         let splayR = 0;
-        if (st === "stomp" || st === "ring" || st === "bellCage" || st === "crucible" || st === "trench") {
+        if (st === "stomp" || st === "ring" || st === "arcCage" || st === "crucible" || st === "trench") {
           // Overhead double-arm seismic/anvil slam
           pitchL = pitchR = winding ? 1.12 : active ? -0.78 : 0;
           splayL = winding ? 0.22 : -0.12;
           splayR = -splayL;
-        } else if (st === "carillon") {
+        } else if (st === "arcVolley") {
           // Alternating rhythmic bell-tower tolls
           const toll = Math.sin(time * 11.5);
           pitchL = winding ? 0.92 : toll * 0.68;

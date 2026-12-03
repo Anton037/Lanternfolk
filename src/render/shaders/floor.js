@@ -41,11 +41,13 @@ void main() {
     float brassDot = (1.0 - smoothstep(0.014, 0.036, max(cell.x, cell.y))) * inside;
     albedo = mix(albedo, uFloorTrim * 0.50, clamp(conduitMask * 0.42 + edgeRail * 0.45 + brassDot * 0.30, 0.0, 0.58));
     float arcSurge = pow(0.5 + 0.5 * sin(radius * 1.35 - uTime * 3.1 + n2 * 2.2), 4.0);
+    float skyFlash = clamp((uSunIntensity - 1.50) * 1.6, 0.0, 1.0);
     float boltSpark = step(0.955, hash21(floor(p * 5.2))) * exp(-dot(fract(p * 5.2) - 0.5, fract(p * 5.2) - 0.5) * 28.0) * borderRich;
     albedo *= 1.0 - wakeTrack * 0.16 * inside;
-    emissive += (uFloorAccent * (conduitMask * (0.16 + 0.34 * arcSurge) + edgeRail * 0.18 + boltSpark * 0.22 + max(0.0, ripWave) * 0.16)
+    emissive += (uFloorAccent * (conduitMask * (0.16 + 0.34 * arcSurge + skyFlash * 0.38) + edgeRail * (0.18 + skyFlash * 0.14) + boltSpark * 0.22 + max(0.0, ripWave) * 0.16)
               + uFloorTrim * wakeGlow * 0.16) * inside;
-    specBoost = mix(0.09, 0.24, clamp(conduitMask * 0.65 + borderRich * 0.45 + wakeRip * 0.3, 0.0, 1.0)) * inside;
+    specBoost = mix(0.09, 0.26, clamp(conduitMask * 0.65 + borderRich * 0.45 + wakeRip * 0.3 + skyFlash * 0.25, 0.0, 1.0)) * inside;
+    skyShadow = mix(0.84, 1.07, smoothstep(0.24, 0.78, vnoise(p * 0.055 + vec2(uTime * 0.068, uTime * 0.024))));
 
     if (outMask > 0.001) {
       float cloudDrop = smoothstep(3.4, 5.8, outDist + (n1 - 0.5) * 1.4);
@@ -76,14 +78,15 @@ void main() {
     albedo += vec3(0.08, 0.18, 0.26) * crack * 0.42 * inside;
     albedo = mix(albedo, vec3(0.14, 0.25, 0.38), gridLine * 0.12 * inside);
     float snowCompress = wakeTrack * (1.0 - icePatch * 0.75) * inside;
-    float snowRim = exp(-sq((wakeTrack - 0.24) * 9.0)) * step(0.05, wakeTrack) * (1.0 - icePatch * 0.7) * inside;
-    albedo = mix(albedo, vec3(0.085, 0.195, 0.34), snowCompress * 0.46);
-    albedo += vec3(0.08, 0.11, 0.14) * snowRim * 0.36;
-    vec2 spF = fract(p * 6.5) - 0.5;
-    float frostSparkle = step(0.955, hash21(floor(p * 6.5))) * exp(-dot(spF, spF) * 28.0) * (0.5 + 0.5 * sin(uTime * 3.8 + p.x * 5.1 - p.y * 4.7));
+    float snowRim = exp(-sq((wakeTrack - 0.26) * 8.5)) * step(0.04, wakeTrack) * (1.0 - icePatch * 0.7) * inside;
+    albedo = mix(albedo, vec3(0.075, 0.18, 0.32), snowCompress * 0.54);
+    albedo += vec3(0.095, 0.13, 0.16) * snowRim * 0.44;
+    vec2 spF = fract(p * 6.2) - 0.5;
+    float frostSparkle = step(0.942, hash21(floor(p * 6.2))) * exp(-dot(spF, spF) * 28.0) * (0.45 + 0.55 * sin(uTime * 3.6 + p.x * 5.1 - p.y * 4.7));
     float shimmer = smoothstep(0.72, 0.96, sin(p.x * 0.55 - p.y * 0.42 + uTime * 1.2 + n2 * 4.5));
-    emissive += uFloorAccent * (shimmer * icePatch * 0.09 + frostSparkle * 0.14 * borderRich + wakeGlow * 0.12) * inside;
-    specBoost = mix(0.06, 0.42, clamp(icePatch + snowCompress * 0.35, 0.0, 1.0) * inside);
+    emissive += (uFloorAccent * (shimmer * icePatch * 0.09 + wakeGlow * 0.12) + vec3(0.78, 0.92, 1.0) * frostSparkle * (0.14 + 0.12 * borderRich)) * inside;
+    specBoost = mix(0.06, 0.44, clamp(icePatch + snowCompress * 0.35 + frostSparkle * 0.4, 0.0, 1.0) * inside);
+    skyShadow = mix(0.86, 1.06, smoothstep(0.24, 0.78, vnoise(p * 0.058 + vec2(uTime * 0.074, uTime * 0.028))));
 
     if (outMask > 0.001) {
       float fjord = smoothstep(1.35, 2.1, outDist) * (1.0 - smoothstep(6.4, 7.6, outDist + (n1 - 0.5) * 1.8));
@@ -101,14 +104,16 @@ void main() {
     }`;
 
   const block3 = `
-    // MOSS BOG: mossy peat turf, dark reflective bog shallows, pulsing mycelium veins & glowing water ripples
+    // MOSS BOG: mossy peat turf, dark reflective bog shallows with dappled water caustics, pulsing mycelium veins & mud prints
     float bogWater = smoothstep(0.56, 0.70, n1) * mix(1.0, 0.54, centerCalm);
     float mossTuft = smoothstep(0.38, 0.72, n2);
     float mycoEdge = (n2 > 0.41 && outDist < 9.5) ? crackNet(p * 0.30, vec2(n1, n2) * 0.72) : 1.0;
     float vein = (1.0 - smoothstep(0.012, 0.052, mycoEdge)) * smoothstep(0.42, 0.70, n2);
     float tide = 0.70 + 0.30 * sin(uTime * 1.4 + n1 * 3.8);
+    float mudRim = exp(-sq((wakeTrack - 0.26) * 8.5)) * step(0.04, wakeTrack) * (1.0 - bogWater * 0.6) * inside;
     albedo = mix(albedo * 0.90, albedo * 1.10, mossTuft * detailAmt);
-    albedo = mix(albedo, vec3(0.015, 0.046, 0.044), clamp(bogWater * 0.66 + wakeTrack * 0.26, 0.0, 0.78) * inside);
+    albedo = mix(albedo, vec3(0.014, 0.044, 0.042), clamp(bogWater * 0.66 + wakeTrack * 0.34, 0.0, 0.80) * inside);
+    albedo += vec3(0.026, 0.054, 0.036) * mudRim * 0.45;
     albedo = mix(albedo, albedo * 0.78, gridLine * 0.16 * inside);
     // Weathered bogwood boardwalk planks crossing the dry ground at the wave entrance.
     vec2 walk = p - vec2(0.0, 2.0);
@@ -135,9 +140,13 @@ void main() {
     float edgeMoss = smoothstep(0.56, 0.96, abs(across) / max(edge, 0.1)) * smoothstep(0.32, 0.74, mossTuft + plank2 * 0.25);
     woodCol = mix(woodCol, vec3(0.038, 0.095, 0.056), edgeMoss * 0.58);
     albedo = mix(albedo, woodCol, boards);
+    float caustic = pow(0.5 + 0.5 * sin(p.x * 2.1 + uTime * 1.4 + sin(p.y * 1.9 - uTime * 1.1) * 1.5), 3.0) * bogWater;
     float wakeVein = vein * (1.0 + wakeGlow * 1.8) + max(0.0, ripWave) * (0.35 + 0.65 * bogWater);
-    emissive += uFloorAccent * (wakeVein * tide * (1.0 - bogWater * 0.45) * 0.20 + wakeGlow * 0.14) * inside * (1.0 - boards);
-    specBoost = mix(0.05, 0.42, clamp(bogWater + wakeRip * 0.4, 0.0, 1.0) * inside) * (1.0 - boards * 0.8);
+    emissive += uFloorAccent * (wakeVein * tide * (1.0 - bogWater * 0.45) * 0.20 + caustic * 0.12 + wakeGlow * 0.14) * inside * (1.0 - boards);
+    specBoost = mix(0.05, 0.44, clamp(bogWater + wakeRip * 0.4 + wakeTrack * 0.22, 0.0, 1.0) * inside) * (1.0 - boards * 0.8);
+    // Dappled swaying canopy leaf shadows filtering forest light across the bog floor
+    vec2 swayOff = vec2(sin(uTime * 0.34) * 0.38, cos(uTime * 0.27) * 0.32);
+    skyShadow = mix(0.80, 1.10, smoothstep(0.28, 0.76, vnoise(p * 0.135 + swayOff)));
 
     if (outMask > 0.001) {
       float islet = smoothstep(0.58, 0.74, n1 + smoothstep(6.8, 11.5, outDist) * 0.26);
@@ -147,7 +156,7 @@ void main() {
       vec3 mossBank = mix(vec3(0.030, 0.080, 0.052), vec3(0.062, 0.138, 0.084), mossTuft);
       albedo = mix(albedo, mix(mossBank, water, lagoon), outMask);
       float bioSwirl = smoothstep(0.74, 0.96, ripple) * lagoon * n2;
-      extEmissive += (uFloorAccent * bioSwirl * 0.13 + uFloorTrim * vein * (1.0 - lagoon) * 0.20 * tide) * outMask;
+      extEmissive += (uFloorAccent * bioSwirl * 0.15 + uFloorTrim * vein * (1.0 - lagoon) * 0.20 * tide) * outMask;
       specBoost = mix(specBoost, mix(0.10, 0.52, lagoon), outMask);
       extScale = 0.90;
     }`;
@@ -165,9 +174,14 @@ void main() {
     float riftEdge = (inside > 0.01) ? crackNet(p * 0.25, vec2(n1, n2) * 0.38) : 1.0;
     float rift = (1.0 - smoothstep(0.011, 0.052, riftEdge)) * (0.16 + 0.84 * riftMask);
     float starDust = smoothstep(0.93, 0.99, vnoise(p * 1.85 + vec2(1.7, -2.3))) * (0.5 + 0.5 * sin(uTime * 2.5 + n2 * 8.0));
+    float prismGlint = pow(0.5 + 0.5 * sin(rChart * 1.6 - uTime * 1.8 + atan(p.y, p.x) * 3.0), 6.0) * brassChart;
     emissive += mix(uFloorTrim, uFloorAccent, n2) * (rift * 0.23 * beat + max(0.0, ripWave) * 0.20) * inside;
-    emissive += (uFloorTrim * starDust * 0.12 + vec3(0.55, 0.38, 0.18) * brassChart * 0.04 * beat + uFloorAccent * wakeGlow * 0.18) * inside;
-    specBoost = (0.18 + wakeRip * 0.22) * inside;
+    emissive += (uFloorTrim * starDust * 0.14 + vec3(0.65, 0.48, 0.26) * (brassChart * 0.045 * beat + prismGlint * 0.16) + uFloorAccent * wakeGlow * 0.18) * inside;
+    specBoost = (0.19 + wakeRip * 0.22 + prismGlint * 0.18) * inside;
+    // Slowly rotating overhead celestial astrolabe ring shadow across the sanctuary floor
+    float astroAng = atan(p.y, p.x) + uTime * 0.08;
+    float astroRing = exp(-sq((rChart - 7.8) * 0.42)) * (0.5 + 0.5 * cos(astroAng * 2.0));
+    skyShadow = mix(0.86, 1.06, 1.0 - astroRing * 0.65);
 
     if (outMask > 0.001) {
       float abyss = smoothstep(0.85, 1.95, outDist);
@@ -194,7 +208,7 @@ void main() {
     }`;
 
   const block6 = `
-    // EMBER HILL: basalt flagstones, glowing pahoehoe magma seams & ember-glowing soot footprints
+    // EMBER HILL: basalt flagstones, glowing pahoehoe magma seams, subtle heat-shimmer & soot footprints
     float slab = hash21(floor(p * 0.25 + 0.5));
     albedo *= 0.90 + slab * 0.14 * detailAmt;
     albedo = mix(albedo, albedo * 0.68, gridLine * 0.26 * inside);
@@ -202,11 +216,13 @@ void main() {
     float basaltEdge = (outDist < 9.5) ? crackNet(p * 0.26, vec2(n1, n2) * 0.42) : 1.0;
     float crackLine = 1.0 - smoothstep(0.012, 0.062, basaltEdge);
     float magma = crackLine * (0.16 + 0.84 * pocket);
-    float emberGlow = 0.78 + 0.22 * sin(uTime * 2.2 + p.x * 0.35 - p.y * 0.28);
-    vec3 lavaCol = mix(vec3(0.80, 0.12, 0.015), vec3(1.32, 0.50, 0.065), smoothstep(0.24, 0.88, magma * emberGlow));
+    float heatWave = 0.78 + 0.22 * sin(uTime * 2.6 + p.x * 0.42 - p.y * 0.34 + sin(p.y * 0.65 - uTime * 1.8) * 0.9);
+    vec3 lavaCol = mix(vec3(0.80, 0.12, 0.015), vec3(1.32, 0.50, 0.065), smoothstep(0.24, 0.88, magma * heatWave));
+    float rimShimmer = borderRich * (0.5 + 0.5 * sin(p.x * 1.4 - p.y * 1.1 + uTime * 3.2)) * 0.055;
     albedo *= 1.0 - wakeTrack * 0.22 * inside;
-    emissive += (lavaCol * magma * 0.26 + vec3(1.10, 0.36, 0.05) * (wakeTrack * 0.10 + wakeGlow * 0.15)) * inside;
+    emissive += (lavaCol * magma * 0.27 + vec3(1.10, 0.36, 0.05) * (wakeTrack * 0.10 + wakeGlow * 0.15 + rimShimmer)) * inside;
     specBoost = (0.11 + wakeTrack * 0.12) * inside;
+    skyShadow = mix(0.85, 1.06, smoothstep(0.24, 0.78, vnoise(p * 0.068 + vec2(-uTime * 0.044, uTime * 0.032))));
 
     if (outMask > 0.001) {
       float moat = smoothstep(1.25, 1.95, outDist) * (1.0 - smoothstep(5.8, 6.9, outDist + (n1 - 0.5) * 1.4));
@@ -224,7 +240,7 @@ void main() {
     }`;
 
   const block1 = `
-    // SUN DUNES: pure sunlit golden desert with wind-carved sand ridges, warm sandstone paving & crisp sand footprints
+    // SUN DUNES: pure sunlit golden desert with wind-carved sand ridges, warm sandstone paving, quartz sparkles & crisp sand prints
     float sandDrift = smoothstep(0.30, 0.78, n1);
     float windRipple = sin(p.y * 2.1 + p.x * 0.45 + n2 * 2.6) * 0.5 + 0.5;
     float sandstone = smoothstep(0.45, 0.72, borderRich + (1.0 - n1) * 0.35) * inside;
@@ -233,13 +249,14 @@ void main() {
     albedo = mix(duneTone, slabTone, sandstone * 0.34);
     albedo = mix(albedo, albedo * 0.78, gridLine * (0.12 + sandstone * 0.26) * inside);
     float sandPrint = wakeTrack * inside;
-    float sandRim = exp(-sq((wakeTrack - 0.24) * 9.0)) * step(0.05, wakeTrack) * inside;
-    albedo *= 1.0 - sandPrint * 0.28;
-    albedo += vec3(0.12, 0.085, 0.04) * sandRim * 0.36;
-    vec2 mcF = fract(p * 6.5) - 0.5;
-    float sunMica = step(0.955, hash21(floor(p * 6.5))) * exp(-dot(mcF, mcF) * 30.0) * borderRich;
-    emissive += uFloorTrim * (sunMica * 0.12 + wakeGlow * 0.10) * inside;
-    specBoost = mix(0.05, 0.14, sunMica + sandstone * 0.35) * inside;
+    float sandRim = exp(-sq((wakeTrack - 0.26) * 8.5)) * step(0.04, wakeTrack) * inside;
+    albedo *= 1.0 - sandPrint * 0.34;
+    albedo += vec3(0.14, 0.10, 0.048) * sandRim * 0.44;
+    vec2 mcF = fract(p * 6.4) - 0.5;
+    float sunMica = step(0.946, hash21(floor(p * 6.4))) * exp(-dot(mcF, mcF) * 30.0) * (0.45 + 0.55 * sin(uTime * 2.8 + p.x * 4.3 + p.y * 3.7));
+    emissive += uFloorTrim * (sunMica * (0.11 + 0.08 * borderRich) + wakeGlow * 0.10) * inside;
+    specBoost = mix(0.05, 0.18, sunMica + sandstone * 0.35) * inside;
+    skyShadow = mix(0.88, 1.06, smoothstep(0.24, 0.78, vnoise(p * 0.048 + vec2(uTime * 0.036, -uTime * 0.018))));
 
     if (outMask > 0.001) {
       float duneWave = sin(p.y * 0.48 + p.x * 0.20 + fbm(p * 0.10) * 3.2) * 0.5 + 0.5;
@@ -362,6 +379,7 @@ void main() {
   vec3 extEmissive = vec3(0.0);
   float specBoost = 0.05;
   float extScale = 0.82;
+  float skyShadow = 1.0;
 
   vec2 cell = abs(fract(p * 0.25 + 0.5) - 0.5);
   vec2 cellFw = fwidth(p * 0.25);
@@ -401,7 +419,7 @@ void main() {
   float reliefH =
     dot(brush, vec3(0.299, 0.587, 0.114)) * 0.92 +
     orgRelief -
-    wakeTrack * 0.08 * inside +
+    wakeTrack * 0.11 * inside +
     ripWave * 0.045 * inside;
   vec3 dPosX = dFdx(vWorldPos);
   vec3 dPosY = dFdy(vWorldPos);
@@ -419,10 +437,10 @@ void main() {
   float shadow = sampleShadow(vWorldPos, vec3(0.0, 1.0, 0.0));
   float darkScale = 1.0 - uFloorDark * 0.40;
   float reliefShade = mix(0.86, 1.14, clamp(dot(N, uSunDir) * 1.06, 0.0, 1.0));
-  vec3 key = mix(uShadowTint * 0.50, uSunColor * uSunIntensity * 0.62 * reliefShade, mix(0.22, 1.0, shadow)) * darkScale;
+  vec3 key = mix(uShadowTint * 0.50, uSunColor * uSunIntensity * 0.62 * reliefShade * skyShadow, mix(0.22, 1.0, shadow)) * darkScale;
   vec3 hemi = uHemiSky * uHemiIntensity * 0.32 * darkScale;
   vec3 H = normalize(uSunDir + V);
-  float spec = pow(max(dot(N, H), 0.0), 34.0) * specBoost * 0.52 * shadow * darkScale;
+  float spec = pow(max(dot(N, H), 0.0), 34.0) * specBoost * 0.52 * shadow * skyShadow * darkScale;
 
   vec3 lit = albedo * (key + hemi) + uSunColor * spec;
   lit += evalPointLights(vWorldPos, N, albedo * 1.15);

@@ -552,7 +552,7 @@ export function killEnemy(world, enemy) {
     });
   }
   if (enemy.boss || world.kills <= kills0 || !world.player.alive) return;
-  if (enemy.type === "supplyKite" && world.state === "fight" && world.rng.chance(0.55)) {
+  if (enemy.type === "stormCarrier" && world.state === "fight" && world.rng.chance(0.55)) {
     const value = rlCacheShards(world, 5),
       pickup = world.mkPickup("shard", enemy.x, enemy.y, value);
     pickup.vx = 0;

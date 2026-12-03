@@ -16,6 +16,7 @@ import {
   floorProgram,
   emissiveProgram,
   auroraProgram,
+  lightShaftProgram,
   aegisProgram,
   flameProgram,
   abilityWaveProgram,
@@ -572,6 +573,9 @@ const WebGL2Engine = class {
       case "aurora":
         src = auroraProgram();
         break;
+      case "lightShaft":
+        src = lightShaftProgram();
+        break;
       case "aegis":
         src = aegisProgram();
         break;
@@ -951,6 +955,10 @@ const WebGL2Engine = class {
       if (mu.uColor) this._uniformLinear3(u.uColor, mu.uColor.value, prog, "uColor");
       if (mu.uHit) this._u1f(prog, "uHit", mu.uHit.value);
       if (mu.uFade) this._u1f(prog, "uFade", mu.uFade.value);
+    } else if (mat.shader === "lightShaft") {
+      const mu = mat.uniforms;
+      if (mu.uColor) this._uniformLinear3(u.uColor, mu.uColor.value, prog, "uColor");
+      if (mu.uOpacity) this._u1f(prog, "uOpacity", mu.uOpacity.value);
     } else if (mat.shader === "zoneTelegraph") {
       const mu = mat.uniforms;
       if (mu.uWarn) this._uniformLinear3(u.uWarn, mu.uWarn.value, prog, "uWarn");

@@ -382,7 +382,7 @@ test(
     await page.evaluate(() => {
       const w = window.__riftTest.game.world;
       for (let i = 0; i < 4; i++) {
-        const e = w.spawnEnemy("kettleGuard", 5 + i, -3, {});
+        const e = w.spawnEnemy("coilWalker", 5 + i, -3, {});
         w.killEnemy(e);
       }
     });
@@ -466,7 +466,7 @@ test("first-run desktop onboarding keeps keyboard and mouse prompts when a touch
   await page.evaluate(() => {
     const w = window.__riftTest.game.world;
     for (let i = 0; i < 4; i++) {
-      const e = w.spawnEnemy("kettleGuard", 5 + i, -3, {});
+      const e = w.spawnEnemy("coilWalker", 5 + i, -3, {});
       w.killEnemy(e);
     }
   });

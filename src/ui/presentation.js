@@ -40,7 +40,7 @@ const iconPaths = {
   info: '<path d="m12 2 10 10-10 10L2 12zm0 10v5m0-10v1"/>',
   snuffedLantern: '<path d="M10 5V4a2 2 0 0 1 4 0v1M6 9l2-4h8l2 4zM7 9v9l2 3h6l2-3V9m-10 9h10m-7-5 4 3m0-3-4 3"/>',
   target: '<circle cx="12" cy="12" r="9"/><path d="m12 6 6 6-6 6-6-6z"/><circle cx="12" cy="12" r="1.2"/>',
-  bellCage: '<path d="M8 4h8l2 5v8l-6 4-6-4V9zm4-2v2m-4 5h8m-4 0v9m-3-4h6"/>',
+  arcCage: '<path d="M5 5h14v14H5zm0 5h14M5 14h14M13 4l-3.5 6H13l-2 10 5-9h-3.5z"/>',
   mossHelpers: '<path d="m12 4 5 6 1 6-6 5-6-5 1-6zm-5 6-4-3m14 3 4-3M7 16l-4 2m14-2 4 2"/>',
   collapse: '<path d="m12 2 10 10-10 10L2 12zm0 5 5 5-5 5-5-5z"/>',
   forgeGift: '<path d="m12 3 5 7-5 8-5-8zM4 15l3 5h10l3-5"/>',
@@ -82,7 +82,7 @@ export function closePauseSettings(ui) {
 
 export const RL_BIOME_CARD = {
   stormCourt:
-    "A high-altitude lightning terrace of storm-slate and copper conduits guarded by Lantern Moths, Kettle Guards, and Bell Cannons. Weave around storm pylons and watch for Sparked rings.",
+    "A high-altitude lightning terrace of storm-slate and copper conduits guarded by Spark Moths, Coil Walkers, and Thunder Mortars. Weave around storm pylons and watch for Sparked arcs.",
   snowRidge:
     "Slippery glacier ice makes both you and Snow Ridge constructs slide. Watch for Longshot sightlines and Crystal Tower prism beams.",
   mossBog:

@@ -97,7 +97,7 @@ const damageSources = {
   prop: ["Interactive objects", "#f2c879"],
   starfall: ["Starfall", "#ffd872"],
   crucible: ["Forge blast", "#ff8438"],
-  bellCage: ["Bell Cage", "#f08e70"],
+  arcCage: ["Arc Cage", "#64dcff"],
   shard: ["Ice Shards", "#bacfd9"],
   fang: ["Dragon Fang", "#ffd98a"],
   mossHelpers: ["Moss Helpers", "#c1d291"],

@@ -718,6 +718,7 @@ void main() {
 export { floorProgram } from "../render/shaders/floor.js";
 export {
   auroraProgram,
+  lightShaftProgram,
   aegisProgram,
   flameProgram,
   abilityWaveProgram,

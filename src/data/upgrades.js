@@ -504,14 +504,14 @@ const upgradeList = [
 
   // Boss Rewards (Rarity 6)
   {
-    id: "bellCage",
-    name: "Bell Cage",
+    id: "arcCage",
+    name: "Arc Cage",
     rarity: 6,
     max: 1,
-    boss: "bellKeeper",
-    icon: "bellCage",
+    boss: "stormWarden",
+    icon: "arcCage",
     desc: () =>
-      "Every 7 s a 3.4 m gilded cage drops on the largest pack (50 DPS for 3 s), binding enemies and slowing bosses by 30%",
+      "Every 7 s a 3.4 m lightning cage drops on the largest pack (50 DPS for 3 s), binding enemies and slowing bosses by 30%",
   },
   {
     id: "iceShards",
