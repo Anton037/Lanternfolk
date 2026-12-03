@@ -12,6 +12,23 @@ const CORROSION_PIP = ["#8ef2a8", [0, -3, 2.2, 0, 2.2, 1.5, 0, 2.8, -2.2, 1.5, -
 const VULNERABLE_PIP = ["#e6b4ff", [0, -3, 2.8, 0, 0, 3, -2.8, 0]];
 const STUN_PIP = ["#ffe470", null];
 
+function enemyStatusPips(enemy, pips) {
+  pips.length = 0;
+  if (enemy.burnT > 0) pips.push(BURN_PIP);
+  if (enemy.slowT > 0) pips.push(SLOW_PIP);
+  if (enemy.corrodeT > 0) pips.push(CORROSION_PIP);
+  if (enemy.glazeT > 0 || enemy.chimeVulnT > 0) pips.push(VULNERABLE_PIP);
+  if (enemy.stunT > 0) pips.push(STUN_PIP);
+  return pips;
+}
+
+function showsEnemyHealth(enemy) {
+  return (
+    (enemy.elite || healthBarTypes[enemy.type]) &&
+    (enemy.hp < enemy.maxHp || (enemy.shieldMax > 0 && enemy.shield < enemy.shieldMax))
+  );
+}
+
 const NO_INSETS = { l: 0, r: 0, t: 0, b: 0 };
 
 function pointInView(renderer, x, y, z, pos, width, height) {
@@ -269,9 +286,7 @@ const healthBarTypes = {
         for (let i = 0; i < world.enemies.length; i++) {
           const e = world.enemies[i];
           if (e.boss || e.st === 1) return true;
-          if ((e.elite || healthBarTypes[e.type]) && (e.hp < e.maxHp || (e.shieldMax > 0 && e.shield < e.shieldMax))) {
-            return true;
-          }
+          if (!e.dead && (showsEnemyHealth(e) || enemyStatusPips(e, this._pips).length)) return true;
         }
       }
       if (world.hazards?.length) {
@@ -372,49 +387,42 @@ const healthBarTypes = {
         ctx.fill();
         ctx.restore();
       }
-      for (let enemy of world.enemies) {
-        if (
-          enemy.boss ||
-          (enemy.hp >= enemy.maxHp && !(enemy.shieldMax > 0 && enemy.shield < enemy.shieldMax)) ||
-          !(enemy.elite || healthBarTypes[enemy.type]) ||
-          !renderer.project(enemy.x, 1.2 + enemy.r * 1.4, enemy.y, pos).vis
-        )
+      for (const enemy of world.enemies) {
+        if (enemy.boss || enemy.dead) continue;
+        const showHealth = showsEnemyHealth(enemy);
+        const pips = enemyStatusPips(enemy, this._pips);
+        if ((!showHealth && !pips.length) || !renderer.project(enemy.x, 1.2 + enemy.r * 1.4, enemy.y, pos).vis) {
           continue;
-        let width = 24 + enemy.r * 16,
-          hpFrac = clamp(enemy.maxHp > 0 ? enemy.hp / enemy.maxHp : 0, 0, 1),
-          x0 = pos.x - width / 2;
-        // Smooth hit-drain catchup bar (kept in WeakMap so simulation entities remain pure)
-        let prev = this.hpTrails.get(enemy);
-        if (prev == null || prev < hpFrac) prev = hpFrac;
-        else prev = Math.max(hpFrac, prev - dt * 1.45);
-        this.hpTrails.set(enemy, prev);
-        ctx.fillStyle = "rgba(14,10,22,0.9)";
-        fillPill(ctx, x0 - 2, pos.y - 2, width + 4, 8.5);
-        if (prev > hpFrac + 0.015) {
-          ctx.fillStyle = "rgba(255,236,192,0.88)";
-          fillPill(ctx, x0, pos.y, Math.max(4, width * prev), 4.5);
         }
-        ctx.fillStyle = enemy.elite ? "#ffd26e" : "#e86458";
-        fillPill(ctx, x0, pos.y, Math.max(4, width * hpFrac), 4.5);
-        if (enemy.shieldMax > 0 && enemy.shield > 0) {
-          ctx.fillStyle = "rgba(14,10,22,0.84)";
-          fillPill(ctx, x0 - 1.5, pos.y - 6.5, width + 3, 5);
-          ctx.fillStyle = "#8cf4ff";
-          fillPill(ctx, x0, pos.y - 5.5, Math.max(3, width * (enemy.shield / enemy.shieldMax)), 3);
+        if (showHealth) {
+          let width = 24 + enemy.r * 16,
+            hpFrac = clamp(enemy.maxHp > 0 ? enemy.hp / enemy.maxHp : 0, 0, 1),
+            x0 = pos.x - width / 2;
+          // Smooth hit-drain catchup bar (kept in WeakMap so simulation entities remain pure)
+          let prev = this.hpTrails.get(enemy);
+          if (prev == null || prev < hpFrac) prev = hpFrac;
+          else prev = Math.max(hpFrac, prev - dt * 1.45);
+          this.hpTrails.set(enemy, prev);
+          ctx.fillStyle = "rgba(14,10,22,0.9)";
+          fillPill(ctx, x0 - 2, pos.y - 2, width + 4, 8.5);
+          if (prev > hpFrac + 0.015) {
+            ctx.fillStyle = "rgba(255,236,192,0.88)";
+            fillPill(ctx, x0, pos.y, Math.max(4, width * prev), 4.5);
+          }
+          ctx.fillStyle = enemy.elite ? "#ffd26e" : "#e86458";
+          fillPill(ctx, x0, pos.y, Math.max(4, width * hpFrac), 4.5);
+          if (enemy.shieldMax > 0 && enemy.shield > 0) {
+            ctx.fillStyle = "rgba(14,10,22,0.84)";
+            fillPill(ctx, x0 - 1.5, pos.y - 6.5, width + 3, 5);
+            ctx.fillStyle = "#8cf4ff";
+            fillPill(ctx, x0, pos.y - 5.5, Math.max(3, width * (enemy.shield / enemy.shieldMax)), 3);
+          }
         }
-        // Status pips can show corrosion and other damage amplifiers independently.
-        const pips = this._pips;
-        pips.length = 0;
-        if (enemy.burnT > 0) pips.push(BURN_PIP);
-        if (enemy.slowT > 0) pips.push(SLOW_PIP);
-        if (enemy.corrodeT > 0) pips.push(CORROSION_PIP);
-        if (enemy.glazeT > 0 || enemy.chimeVulnT > 0) pips.push(VULNERABLE_PIP);
-        if (enemy.stunT > 0) pips.push(STUN_PIP);
         if (pips.length) {
           const span = (pips.length - 1) * 7;
           for (let pi = 0; pi < pips.length; pi++) {
             const px = pos.x - span * 0.5 + pi * 7;
-            const py = pos.y + 9.5;
+            const py = pos.y + (showHealth ? 9.5 : 0);
             ctx.fillStyle = "rgba(14,10,22,0.88)";
             ctx.beginPath();
             ctx.arc(px, py, 3.2, 0, Math.PI * 2);

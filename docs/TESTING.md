@@ -40,6 +40,8 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
   cap concurrent effects and keep the aurora outside the arena at sway extrema.
   Exact rays cover thin/nearby obstacles, diagonal boxes, arena edges and zero reach; live
   beam/gadget checks exercise cover protection.
+- The combat overlay draws status markers even on full-health enemies without health bars.
+  Corrosion and vulnerability are checked separately and together through expiry.
 - Save checks cover round-trip persistence, unknown future fields, bounded imports and corrupt-save recovery
   when storage is full. Failed writes retain existing recovery copies and saved progress. The desktop flow checks
   that a boss medal is saved alongside progress from another tab.

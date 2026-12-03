@@ -932,3 +932,61 @@ test(
     assert.deepEqual(errors, []);
   },
 );
+
+test(
+  "corrosion and vulnerability remain visible on healthy enemies and clear independently",
+  { timeout: 30000 },
+  async (t) => {
+    const { page, errors } = await openGame(t, "desktop");
+    const states = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      const overlay = new window.__riftTest.overlay.constructor(canvas);
+      Object.assign(overlay, { w: 300, h: 150, dpr: 1 });
+      const renderer = {
+        w: 300,
+        h: 150,
+        nums: [],
+        project(x, _height, _z, pos) {
+          return Object.assign(pos, { x: 150 + 12 * x, y: 75, vis: true });
+        },
+      };
+      const enemies = Array.from({ length: 8 }, (_, x) => ({
+        type: "sparkMoth",
+        x,
+        y: 0,
+        r: 0.4,
+        hp: 100,
+        maxHp: 100,
+      }));
+      const target = enemies[0];
+      const world = { player: { x: 0, y: 0, alive: true, hp: 100 }, stats: { maxHp: 100 }, enemies };
+      const pixel = (x) => Array.from(overlay.g.getImageData(x, 75, 1, 1).data);
+
+      target.corrodeT = 1;
+      overlay.draw(renderer, world, null);
+      const corrosion = pixel(150);
+      target.glazeT = 1;
+      overlay.draw(renderer, world, null);
+      const both = [pixel(145), pixel(153)];
+      target.corrodeT = 0;
+      overlay.draw(renderer, world, null);
+      const vulnerability = [pixel(145), pixel(150)];
+      target.glazeT = 0;
+      overlay.draw(renderer, world, null);
+      return { corrosion, both, vulnerability, cleared: canvas.hidden && pixel(150)[3] === 0 };
+    });
+    assert.deepEqual(states, {
+      corrosion: [142, 242, 168, 255],
+      both: [
+        [142, 242, 168, 255],
+        [230, 180, 255, 255],
+      ],
+      vulnerability: [
+        [0, 0, 0, 0],
+        [230, 180, 255, 255],
+      ],
+      cleared: true,
+    });
+    assert.deepEqual(errors, []);
+  },
+);

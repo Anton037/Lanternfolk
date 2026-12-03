@@ -4,6 +4,13 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.7.1",
+    title: "Status markers on healthy enemies",
+    items: [
+      "Enemy status markers now appear as soon as an effect takes hold, including corrosion before the first hit.",
+    ],
+  },
+  {
     version: "5.7.0",
     title: "Clearer hazards and combat feedback",
     items: [
@@ -41,14 +48,6 @@ export const WHATS_NEW = [
       "Anchored softer, wider volumetric light shafts to natural environmental sources in each biome (Moss Bog canopy trees, Star Hall observatory oculus, Storm Court cloud breaks, and sun-side cliffs/ruins).",
       "Removed fake painted water and the floating boardwalk from Moss Bog, removed fake painted ice patches from Snow Ridge snow, recessed Ember Hill floor fissures, and kept edge dressing clear of pools, ice sheets, and portals.",
       "Reworked Storm Court's insulator cover and Star Hall's obsidian monolith bases, and made footprints and dash scuffs surface-accurate on snow, solid ice sheets, bog pools, sand, and stone.",
-    ],
-  },
-  {
-    version: "5.6.6",
-    title: "Storm Court electric 3D overhaul and 120 FPS mobile GPU optimizations",
-    items: [
-      "Restyled all five Storm Court enemies, the Sparked variant crown and discharge rings, Storm Warden's volt-ring volleys, and Arc Cage lightning corridors into cohesive storm-slate, copper-coil, and electric-cyan visuals and audio.",
-      "Boosted sustained 120 FPS mobile smoothness by capping 120 Hz Retina fill load, tightening high-refresh adaptive scaling so phones lock at 120 FPS instead of hovering near 100 FPS, and cutting fragment ALU across floor, light-shaft, and point-light shaders.",
     ],
   },
 ];
