@@ -108,7 +108,8 @@ void main() {
       vec3 extCol = mix(snowBench, fjordCol, fjord);
       extCol = mix(extCol, vec3(0.34, 0.50, 0.64), clamp(snowBank, 0.0, 1.0) * 0.55);
       albedo = mix(albedo, extCol, outMask);
-      extEmissive += mix(uFloorTrim, uFloorAccent, n1) * (fjordCrack * 0.26 + 0.06) * fjord * outMask;
+      // Fjord cracks glint softly; at 0.26 they read as neon tubing beside the cool snow banks.
+      extEmissive += mix(uFloorTrim, uFloorAccent, n1) * (fjordCrack * 0.16 + 0.06) * fjord * outMask;
       specBoost = mix(specBoost, mix(0.14, 0.58, fjord), outMask);
       liquid = fjord;
       extScale = 0.90;
@@ -142,7 +143,8 @@ void main() {
       albedo = mix(albedo, mix(mossBank, water, lagoon), outMask);
       liquid = lagoon;
       float bioSwirl = smoothstep(0.74, 0.96, ripple) * lagoon * n2;
-      extEmissive += (uFloorAccent * bioSwirl * 0.15 + uFloorTrim * vein * (1.0 - lagoon) * 0.20 * tide) * outMask;
+      // Lagoon swirls and bank veins shimmer instead of glowing like signage (were 0.15 and 0.20).
+      extEmissive += (uFloorAccent * bioSwirl * 0.09 + uFloorTrim * vein * (1.0 - lagoon) * 0.14 * tide) * outMask;
       specBoost = mix(specBoost, mix(0.10, 0.52, lagoon), outMask);
       extScale = 0.90;
     }`;
@@ -399,7 +401,8 @@ void main() {
   float wallApron = exp(-sq((outDist - 0.75) * 1.4)) * outMask;
   albedo *= 1.0 - wallApron * 0.26;
   float border = (1.0 - smoothstep(0.0, 0.34, abs(edgeMin))) * step(-0.2, edgeMin);
-  emissive += uFloorTrim * border * 0.34;
+  // Thin inner wall trim: a hint of the biome trim colour, not a neon tube (was 0.34).
+  emissive += uFloorTrim * border * 0.22;
   // Wave pulse sweep ring
   if (uPulse > 0.005) {
     float waveR = (1.0 - uPulse) * max(uHalf.x, uHalf.y) * 1.35;
