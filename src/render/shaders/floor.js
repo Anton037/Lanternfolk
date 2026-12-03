@@ -199,7 +199,8 @@ void main() {
   const block6 = `
     // EMBER HILL: solid basalt flagstones with narrow recessed ember seams inside (clearly distinct from real molten hazards) & glowing lava moat outside
     float slab = hash21(floor(p * 0.25 + 0.5));
-    albedo *= 0.90 + slab * 0.14 * detailAmt;
+    // Slightly paler flagstones inside the wall so the arena is not murky and cast shadows read against the stone.
+    albedo *= (0.90 + slab * 0.14 * detailAmt) * mix(1.0, 1.6, inside);
     albedo = mix(albedo, albedo * 0.68, gridLine * 0.26 * inside);
     float pocket = smoothstep(0.40, 0.78, n1);
     float basaltEdge = (outDist < 9.5) ? crackNet(p * 0.26, vec2(n1, n2) * 0.42) : 1.0;
@@ -225,7 +226,8 @@ void main() {
       vec3 moltenStream = mix(vec3(0.76, 0.11, 0.015), vec3(1.24, 0.44, 0.055), flow);
       float lavaHeat = lavaRiver * (1.0 - crust * 0.68);
       liquid = lavaRiver * (1.0 - crust * 0.6);
-      extEmissive += (moltenStream * lavaHeat * 0.72 + lavaCol * crackLine * (1.0 - lavaRiver) * 0.36) * outMask;
+      // The moat glows, but no longer outshines the arena it frames (was 0.72).
+      extEmissive += (moltenStream * lavaHeat * 0.55 + lavaCol * crackLine * (1.0 - lavaRiver) * 0.36) * outMask;
       specBoost = mix(specBoost, 0.16, outMask);
       extScale = 0.86;
     }`;

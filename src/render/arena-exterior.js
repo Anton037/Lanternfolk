@@ -786,10 +786,12 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
   // BIOME 5: EMBER HILL — Forge Bridges, Lava Aqueducts & Anvils
   // =========================================================================
   else if (biome.id === "emberHill") {
-    const basaltMat = mat("basalt", 0x3a2526);
-    const basaltDark = mat("basalt", 0x26181a);
+    // Lighter basalt and iron with a lava-warm rim so the big pillars, chimneys and aqueduct piers shade into faces
+    // and edges instead of reading as flat black blocks against the moat.
+    const basaltMat = worldMaterial({ color: 0x5a3c3a, surface: "basalt", rimStrength: 0.5 });
+    const basaltDark = worldMaterial({ color: 0x46302f, surface: "basalt", rimStrength: 0.46 });
     const copperMat = mat("metal", FINISH.copper);
-    const ironMat = mat("metal", 0x383238);
+    const ironMat = worldMaterial({ color: 0x4a4048, surface: "metal", rimStrength: 0.42 });
     const lavaGlow = glow(0xf05c18, 1.28);
     const goldFlame = glow(0xffbe48, 1.22);
 
