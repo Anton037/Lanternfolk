@@ -791,9 +791,11 @@ export function hurtPlayer(world, dmg, srcX, srcY, src, chip = false, contact = 
   if (world.barrierT > 0 && world.player.alive && world.state === "fight") return false;
   const stats = world.stats,
     player = world.player;
-  // 2.3.5: Light Armor ('armorCore') absorbs enemy hits (hazardResist handles hazard ticks separately)
+  // 2.3.5: Light Armor ('armorCore') absorbs enemy hits (hazardResist handles hazard ticks separately).
+  // Every chip tick (acid, devils, burn pools, singe) has already been scaled by hazardResist, even when an enemy
+  // or boss is its source, so Armor must not reduce it a second time.
   const armor = Math.min(0.5, stats.armor || 0);
-  if (armor > 0 && !RL_HAZARD_SRC.has(src)) dmg = dmg * (1 - armor);
+  if (armor > 0 && !chip && !RL_HAZARD_SRC.has(src)) dmg = dmg * (1 - armor);
   if (contact && stats.meleeResist > 0) dmg = dmg * (1 - stats.meleeResist);
   if (player.corrodeT > 0 && !chip) dmg = dmg * 1.15;
   let hpBefore = player.hp,

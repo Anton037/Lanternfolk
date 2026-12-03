@@ -145,14 +145,16 @@ test("an empty craft offer pays shards and reports only the HP it actually resto
 
 test("Armor Core reduces enemy hits but never stacks on map hazard resistance", () => {
   const w = new World({ seed: 42, weapon: "lanternGun", threat: 0, ws: { armor: 5 } });
-  const loss = (source) => {
+  const loss = (source, chip = true) => {
     w.player.hp = w.stats.maxHp;
     w.player.iT = 0;
     w.player.chipAcc = 0;
-    w.hurtPlayer(30, null, null, source, true);
+    w.hurtPlayer(30, null, null, source, chip);
     return w.stats.maxHp - w.player.hp;
   };
-  assert.equal(loss("coilWalker"), 24);
+  assert.equal(loss("coilWalker", false), 24);
+  // Chip ticks (burn pools, singe) arrive already scaled by hazardResist, whatever their source.
+  assert.equal(loss("emberKing"), 30);
   for (const source of ["lava", "shock", "acid", "trap", "devil"]) assert.equal(loss(source), 30, source);
 });
 
