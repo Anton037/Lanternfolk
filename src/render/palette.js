@@ -38,7 +38,7 @@ export const GLAZES = {
     shadowTint: 0x1e3362,
     rimColor: 0x8ae2f8,
     sun: 0xf4ece0,
-    sunDir: [0.22, 0.94, 0.26],
+    sunDir: [0.42, 0.8, 0.44],
     fillDir: [-0.55, 0.48, -0.68],
     hemi: 0.82,
     sunI: 1.34,
