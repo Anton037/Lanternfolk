@@ -249,9 +249,15 @@ void main() {
     : smoothstep(-0.15, 0.2, cos(orbit * 8.0 - uTime * 4.0)) * exp(-sq((h - 0.62) * 10.0)) * 0.36;
   float alpha = (lead + echo + arcs) * pow(1.0 - age, 1.15) * smoothstep(0.0, 0.05, age) * vState.b;
   if (alpha < 0.01) discard;
-  vec3 hue = vState.g < 0.5 ? vec3(1.16, 0.34, 0.09) : vState.g < 1.5 ? vec3(0.72, 0.32, 1.12) : vec3(1.12, 0.68, 0.18);
-  vec3 crest = vState.g < 0.5 ? vec3(1.30, 0.88, 0.36) : vec3(1.18, 1.14, 0.96);
+  // The player's Fire Burst is amber-gold with a thin teal lip at its outer front, so it never reads as hostile fire.
+  vec3 hue = vState.g < 0.5 ? vec3(1.14, 0.58, 0.16) : vState.g < 1.5 ? vec3(0.72, 0.32, 1.12) : vec3(1.12, 0.68, 0.18);
+  vec3 crest = vState.g < 0.5 ? vec3(1.24, 1.02, 0.58) : vec3(1.18, 1.14, 0.96);
   vec3 col = mix(hue, crest, lead * 0.58 + (vState.g < 0.5 ? echo * 0.24 : 0.0));
+  if (vState.g < 0.5) {
+    float lip = exp(-sq((h - 0.035) * 20.0));
+    col = mix(col, vec3(0.12, 0.86, 0.74), lip * 0.85);
+    alpha = max(alpha, lip * 0.55 * pow(1.0 - age, 1.15) * smoothstep(0.0, 0.05, age) * vState.b);
+  }
   fragColor = vec4(col, alpha);
 }`;
   return { vs, fs };
@@ -385,15 +391,19 @@ void main() {
       float heart = exp(-rWarp * rWarp * 3.6) * (0.86 + 0.14 * sin(uTime * 3.0 + seed));
       float cracks = (1.0 - crust) * (1.0 - rWarp * 0.32);
       float charEdge = smoothstep(0.64, 0.88, rWarp);
-      vec3 dark = vec3(0.052, 0.020, 0.016);
-      vec3 lavaRed = vec3(0.86, 0.12, 0.014);
-      vec3 lavaGold = vec3(1.22, 0.44, 0.042);
-      vec3 hotCore = vec3(1.38, 0.74, 0.14);
+      // vI.b marks the player's own burn pool: amber-gold fire with a teal rim instead of hostile red-orange lava.
+      float own = step(0.5, vI.b);
+      vec3 dark = mix(vec3(0.052, 0.020, 0.016), vec3(0.040, 0.030, 0.022), own);
+      vec3 lavaRed = mix(vec3(0.86, 0.12, 0.014), vec3(0.92, 0.40, 0.05), own);
+      vec3 lavaGold = mix(vec3(1.22, 0.44, 0.042), vec3(1.16, 0.70, 0.16), own);
+      vec3 hotCore = mix(vec3(1.38, 0.74, 0.14), vec3(1.26, 0.96, 0.44), own);
       float heat = clamp(heart * 0.72 + cracks * 0.54, 0.0, 1.0);
       vec3 magma = mix(lavaRed, lavaGold, smoothstep(0.14, 0.74, heat));
       magma = mix(magma, hotCore, smoothstep(0.82, 1.0, heat));
       col = mix(dark, magma, clamp((cracks * 0.80 + heart * 0.84) * (1.0 - charEdge * 0.86) * strength, 0.0, 1.0));
       alpha = (1.0 - smoothstep(0.86, 0.995, rWarp)) * 0.96 * strength;
+      float ownRim = own * exp(-sq((rWarp - 0.84) * 16.0)) * strength;
+      col = mix(col, vec3(0.24, 0.80, 0.70), ownRim * 0.55);
     `,
     ice: `
       // Translucent glacier ice sheet with organic scalloped snow-bank shore & delicate branching alpine fractures

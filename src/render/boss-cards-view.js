@@ -13,6 +13,8 @@ const VOLT = hexColor(0x56dcff);
 const VOLT_WHITE = hexColor(0xdcf8ff);
 const EMBER = hexColor(0xff8a2a);
 const HOT = hexColor(0xffd27a);
+// The player's own fire carries a teal edge so it never reads as hostile.
+const OWN_TEAL = hexColor(0x5ee8d0);
 const ICE = hexColor(0x9ae6ff);
 const ICE_WHITE = hexColor(0xe8fbff);
 const ACID = hexColor(FINISH.jade);
@@ -167,7 +169,7 @@ export class BossCardView {
       const rawSeed = Math.sin((pool.id || 1) * 12.9898 + pool.x * 4.13 + pool.y * 7.71) * 43758.5453;
       const seed = rawSeed - Math.floor(rawSeed);
       r.shadows.y(pool.x, 0.02, pool.y, 0, rad * 2.1);
-      r.hazardView.put(molten, pool.x, 0.036, pool.y, 0, rad * 1.22, fade, seed);
+      r.hazardView.put(molten, pool.x, 0.036, pool.y, 0, rad * 1.22, fade, seed, pool.hostile ? 0 : 1);
       if (Math.random() < dt * 40 * quality * fade) {
         const a = Math.random() * TAU;
         const d = Math.sqrt(Math.random()) * rad * 0.85;
@@ -180,7 +182,7 @@ export class BossCardView {
           (Math.random() - 0.5) * 0.4,
           0.45,
           0.26,
-          Math.random() < 0.6 ? EMBER : HOT,
+          pool.hostile ? (Math.random() < 0.6 ? EMBER : HOT) : Math.random() < 0.7 ? HOT : OWN_TEAL,
           { drag: 1.5, grow: 1, grav: -1 },
         );
       }
