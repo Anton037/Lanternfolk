@@ -321,13 +321,16 @@ const Input = class {
       if (action === "dash") this.dashPoint = dashPoint;
     }
   }
-  consume(action, ready, dt) {
+  /* hold: the action is only waiting on something about to end (a dash still running with a charge left):
+       the buffer does not run out, so no false "deny" plays */
+  consume(action, ready, dt, hold = false) {
     const left = this.pending[action];
     if (!(left > 0)) return false;
     if (ready) {
       this.pending[action] = 0;
       return true;
     }
+    if (hold) return false;
     const next = left - (dt || 1 / 60);
     if (next > 0) {
       this.pending[action] = next;
@@ -365,7 +368,8 @@ const Input = class {
     const stepDt = dt || 1 / 60,
       player = world.player,
       fighting = world.state === "fight";
-    const dash = this.consume("dash", player.dashT <= 0 && (player.dashN > 0 || player.dashCdT <= stepDt), stepDt);
+    const dashCharged = player.dashN > 0 || player.dashCdT <= stepDt,
+      dash = this.consume("dash", player.dashT <= 0 && dashCharged, stepDt, player.dashT > 0 && dashCharged);
     const dashPoint = dash ? this.dashPoint : null;
     if (!this.pending.dash) this.dashPoint = null;
     let fireBurst = false;

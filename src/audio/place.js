@@ -1,7 +1,9 @@
 // Spatial soundscapes use their own timers and never consume simulation randomness.
 import { updateSpatialBed } from "./beds.js";
 import { stormLandmarks } from "../data/storm-landmarks.js";
+import { RUN_WAVES } from "../data/biomes.js";
 
+const ACID_GAP = 0.25; // seconds: the shortest gap between two acid bubbles, whichever pools they come from
 const HEAR = 16; // metres: how far a hazard is heard
 // the level of a hazard at distance d (1 on top of it, 0 at HEAR)
 const near = (d) => Math.pow(Math.max(0, 1 - d / HEAR), 1.6);
@@ -66,10 +68,8 @@ const PLACE = Object.fromEntries(
 const SCAPE = {
   stormCourt: {
     bed: [["wind", 6.5, 12.0, 0.34]],
-    far: [
-      { id: "farBoom", every: [15, 28], big: true },
-      { id: "stoneEcho", every: [22, 42] },
-    ],
+    // its thunder follows the sky flashes instead (placeTick), so no boom comes from a clear sky
+    far: [{ id: "stoneEcho", every: [22, 42] }],
   },
   snowRidge: {
     bed: [
@@ -295,8 +295,9 @@ const STORM_ACCENTS = [
 ];
 
 /* One step of the sounds of the place (called every frame of a running fight). st keeps the timers of each
-   hazard; they start anew in a new arena. At most three one-shot accents start in one frame. */
-function placeTick(e, world, dt) {
+   hazard; they start anew in a new arena. At most three one-shot accents start in one frame.
+   skyFlashes: the count of Storm Court sky flashes drawn so far (render/lighting.js), or null. */
+function placeTick(e, world, dt, skyFlashes = null) {
   const arena = world.arena,
     player = world.player;
   const isStorm = arena.biome.id === "stormCourt";
@@ -342,10 +343,18 @@ function placeTick(e, world, dt) {
   }
   // Acid pools: bubbles near the Lantern Keeper, stronger at close range, plus a sizzle while standing in one
   if (arena.acid.length) {
+    // Pools share one clock: two bubbles never land closer than ACID_GAP s; a pool that comes due too soon waits.
+    st.acidT = (st.acidT ?? -ACID_GAP) + dt;
     for (const pool of arena.acid) {
       if (pool.mine) continue;
       const a = at(pool.x, pool.y, 0.58);
-      if (due(pool, a.d < (pool.r || 2) + 4 ? 1.4 : 2.8, a.d < (pool.r || 2) + 4 ? 3.0 : 5.8)) play("acidBubble", a);
+      if (!due(pool, a.d < (pool.r || 2) + 4 ? 1.4 : 2.8, a.d < (pool.r || 2) + 4 ? 3.0 : 5.8)) continue;
+      if (st.acidT < ACID_GAP) {
+        st.featureTimers.set(pool, ACID_GAP - st.acidT + rand(0.02, 0.2));
+        continue;
+      }
+      if (a.g > 0.02 && budget.n > 0) st.acidT = 0;
+      play("acidBubble", a);
     }
     if (player.inAcid && fight && due("sizzle", 0.55, 0.8)) play("acidSizzle", { g: 0.65, pan: 0 });
   }
@@ -368,7 +377,7 @@ function placeTick(e, world, dt) {
   // Ember Hill perimeter lava moat: warm hearth crackle rises when walking near the molten rim
   if (arena.biome.id === "emberHill") {
     const rim = edgeProximity(arena, player, 4.8);
-    if (rim.k > 0.15 && due("emberRim", 1.8, 3.6)) play("emberPop", { g: 0.24 + rim.k * 0.36, pan: rim.pan });
+    if (rim.prox > 0.15 && due("emberRim", 1.8, 3.6)) play("emberPop", { g: 0.24 + rim.prox * 0.36, pan: rim.pan });
   }
   // Storm Court inlaid copper conduit rings: soft static zip when moving briskly across r≈5.2m or r≈10.4m
   if (isStorm && player.alive) {
@@ -376,6 +385,22 @@ function placeTick(e, world, dt) {
     const onRing = Math.abs(rDist - 5.2) < 0.75 || Math.abs(rDist - 10.4) < 0.75;
     if (onRing && Math.hypot(player.vx, player.vy) > 4.2 && due("conduitZip", 0.9, 1.8)) {
       play("stormArc", { g: 0.26, pan: Math.max(-0.6, Math.min(0.6, player.x / 16)) });
+    }
+  }
+  // Storm Court sky flashes: a distant thunder roll follows each one 1-3 s later (sound travels about 1 km in 3 s),
+  // quieter and duller the further the strike, so what the player sees and hears line up.
+  if (isStorm && skyFlashes != null) {
+    st.skyT = (st.skyT || 0) + dt;
+    if (st.skyFlashes == null) st.skyFlashes = skyFlashes;
+    else if (skyFlashes !== st.skyFlashes) {
+      st.skyFlashes = skyFlashes;
+      const delay = rand(1, 3);
+      st.thunder = { at: st.skyT + delay, g: rand(0.3, 0.42) * (1.2 - delay * 0.15), pan: rand(-0.85, 0.85) };
+    }
+    if (st.thunder && st.skyT >= st.thunder.at && budget.n > 0) {
+      const { g, pan } = st.thunder;
+      st.thunder = null;
+      play(Math.random() < 0.7 ? "thunderRoll" : "farBoom", { g: g * (world.boss ? 0.6 : 1), pan });
     }
   }
   if (st.landmarks) {
@@ -394,10 +419,10 @@ function placeTick(e, world, dt) {
       pan: Math.max(-0.82, Math.min(0.82, (prop.x - player.x) / 16)),
     });
   }
-  // Biome soundscape: a boss fight thins it out; Endless slowly intensifies past wave 20
+  // Biome soundscape: a boss fight thins it out; Endless slowly intensifies past the last expedition wave
   const scape = SCAPE[arena.biome.id];
   if (!scape) return;
-  const creep = world.endless ? 1 + Math.min(0.45, Math.max(0, world.wave - 20) * 0.012) : 1,
+  const creep = world.endless ? 1 + Math.min(0.45, Math.max(0, world.wave - RUN_WAVES) * 0.012) : 1,
     thin = world.boss ? 0.5 : creep,
     t = (st.t = (st.t || 0) + dt);
   const calm = e.musVol > 0 && e.playKind === "fight";

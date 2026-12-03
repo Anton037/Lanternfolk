@@ -465,3 +465,115 @@ test("projectiles in flight cannot add damage or defeat a Guardian after hull fa
   assert.equal(boss.hp, 1);
   assert.ok(!w.fx.some((event) => event.k === "bossDown"));
 });
+
+test("boss medals of the run survive Save & Continue", () => {
+  const a = world();
+  a.runMedals.push({ id: "stormWarden", name: "Storm Warden", medal: 3, secs: 41, par: 65 });
+  const b = new World({ snap: cleanRun(JSON.parse(JSON.stringify(a.snapshot()))), ws: {} });
+  assert.deepEqual(b.runMedals, a.runMedals);
+  const junk = cleanRun({ ...JSON.parse(JSON.stringify(a.snapshot())), runMedals: [{ id: "nope", name: 1 }, null] });
+  assert.deepEqual(junk.runMedals, []);
+});
+
+test("velocity damping never accelerates, even with a retention above 1", async () => {
+  const { dampVelocity } = await import("../src/core/util.js");
+  const actor = { vx: 6, vy: -3 };
+  for (let i = 0; i < 30; i++) dampVelocity(actor, 10, 1 / 60);
+  assert.ok(Math.abs(actor.vx) <= 6 && Math.abs(actor.vy) <= 3);
+  dampVelocity(actor, 0.85, 1 / 60);
+  assert.ok(Math.abs(actor.vx) < 6);
+});
+
+test("windup enemies brake instead of accelerating while they aim", () => {
+  for (const type of ["cinderSlinger", "sunLancer", "astralOrb"]) {
+    const w = world();
+    const enemy = w.spawnEnemy(type, 6, 0, { noVariant: true });
+    enemy.spawnT = 0;
+    enemy.st = 1;
+    enemy.t = 0.4;
+    enemy.vx = 3;
+    enemy.vy = 0;
+    for (let i = 0; i < 12; i++) updateEnemy(w, enemy, 1 / 60);
+    assert.ok(Math.hypot(enemy.vx, enemy.vy) < 3, `${type} should slow down during its windup`);
+  }
+});
+
+test("Ice Shards splinters chill as frost so Glacier Break can use them", async () => {
+  const { updateBossCards } = await import("../src/core/boss-cards.js");
+  const w = world();
+  const enemy = w.spawnEnemy("coilWalker", 3, 0, { noVariant: true });
+  enemy.spawnT = 0;
+  enemy.hp = enemy.maxHp = 9999;
+  w.hash.build(w.enemies);
+  w.splinters = [{ x: enemy.x, y: enemy.y, vx: 0, vy: 0, life: 1, dmg: 1, from: -1 }];
+  updateBossCards(w, 1 / 60);
+  assert.ok(enemy.frostT > 0 && enemy.slowT > 0);
+});
+
+test("boss hit relics keep a minimum gap so rapid-fire builds cannot chain them", async () => {
+  const { bossCardBossHit } = await import("../src/core/boss-cards.js");
+  const w = world();
+  w.up.dragonFang = 1;
+  w.stats = computeStats(w.weapon, w.up, w.ws);
+  const boss = { boss: true, dead: false, x: 0, y: 4, r: 1.5, id: 999 };
+  w.lances = [];
+  for (let i = 0; i < 160; i++) bossCardBossHit(w, boss);
+  assert.equal(w.lances.length > 0, true, "the first proc fires");
+  const first = w.lances.length;
+  w.time += 1.3;
+  for (let i = 0; i < 16; i++) bossCardBossHit(w, boss);
+  assert.equal(w.lances.length, first * 2, "one more proc once the gap has passed, not ten");
+});
+
+test("enemy beams and Cinder Slinger bolts lay the debuff their look promises", async () => {
+  const { shoot } = await import("../src/core/projectiles.js");
+  const w = world();
+  w.state = "fight";
+  const p = w.player;
+  p.iT = 0;
+  const bolt = shoot(w, p.x - 0.6, p.y, 0, 0.01, 1, { kind: "cinderBolt", burn: true, src: "cinderSlinger" });
+  assert.equal(bolt.burn, true);
+  w.updateEBullets(1 / 60);
+  assert.ok(p.singeT > 0, "a Cinder Slinger bolt singes");
+});
+
+test("every boss ground attack gives at least the minimum warning, in both phases", async () => {
+  const { MIN_TELEGRAPH } = await import("../src/core/bosses/shared.js");
+  const { bossOrder } = await import("../src/data/enemies.js");
+  for (const id of bossOrder) {
+    const w = world();
+    w.wave = 7;
+    w.startWave(7);
+    w.planIdx = w.plan.length;
+    w.enemies.length = 0;
+    w.bossPending = null;
+    const boss = w.spawnBoss(id);
+    let shortest = Infinity;
+    const seen = new Set();
+    for (let i = 0; i < 60 * 45 && !boss.dead; i++) {
+      if (i === 60 * 20) boss.hp = boss.maxHp * 0.3; // into phase 2 / 3
+      w.player.hp = w.stats.maxHp;
+      w.step(1 / 60, {});
+      for (const h of w.hazards)
+        if (!seen.has(h)) {
+          seen.add(h);
+          if (h.dmg > 0 && !h.friendly && !h.shootable && !h.mine && h.src === id)
+            shortest = Math.min(shortest, h.delay);
+        }
+      w.fx.length = 0;
+    }
+    assert.ok(Number.isFinite(shortest), `${id}: no ground attack seen in 45 s`);
+    assert.ok(shortest >= MIN_TELEGRAPH - 1e-9, `${id}: a ground attack warned for only ${shortest.toFixed(2)} s`);
+  }
+});
+
+test("Moss Queen's plague pools form where the rain lands, not before", () => {
+  const w = world();
+  const before = w.arena.acid.length;
+  w.hazard({ x: 3, y: 3, r: 1.5, delay: 0.8, dmg: 5, kind: "rain", src: "mossQueen", acidAfter: { r: 1.4, life: 6 } });
+  w.state = "fight";
+  for (let i = 0; i < 30; i++) w.updateHazards(1 / 60);
+  assert.equal(w.arena.acid.length, before, "no pool while the drop is still falling");
+  for (let i = 0; i < 40; i++) w.updateHazards(1 / 60);
+  assert.equal(w.arena.acid.length, before + 1);
+});

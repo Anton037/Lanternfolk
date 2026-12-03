@@ -63,8 +63,25 @@ export function ring(renderer, x, z, r0, r1, color, life, y = 0.06) {
   if (renderer.rings.length <= 100) renderer.rings.push({ x, z, r0, r1, col: color, life, max: life, y });
 }
 
+// Screen shake is a "trauma" value (the camera offset grows with its square). Each source may only push it up to a
+// ceiling that matches its size: a pack of small hits and kills settles into a light rumble instead of stacking
+// into the shake of a boss slam, while big moments (taking a heavy hit, boss down, death) still read clearly.
+export const SHAKE_CEILINGS = [
+  [0.2, 0.32],
+  [0.5, 0.55],
+  [Infinity, 0.75],
+];
 export function addShake(renderer, amount) {
-  renderer.shake = Math.min(0.75, renderer.shake + amount * renderer.motion);
+  if (!(amount > 0)) return;
+  let ceil = 0.75;
+  for (const [upTo, c] of SHAKE_CEILINGS) {
+    if (amount < upTo) {
+      ceil = c;
+      break;
+    }
+  }
+  const next = Math.min(ceil, renderer.shake + amount * renderer.motion);
+  if (next > renderer.shake) renderer.shake = next;
 }
 
 export function flash(renderer, x, z, radius, intensity, color, decay = 6, y = 1.1, muzzle = false) {
@@ -208,4 +225,9 @@ export function clearTransient(renderer) {
   renderer.smokeView.clear();
   renderer.engine.clearWake();
   renderer.flashT = renderer.biomeFadeT = renderer.kick = renderer.wavePulse = 0;
+  if (renderer.grade) {
+    renderer.grade.waves.length = 0;
+    renderer.grade.waveCount = 0;
+    renderer.grade.danger = 0;
+  }
 }

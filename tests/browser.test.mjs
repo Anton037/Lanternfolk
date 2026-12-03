@@ -454,7 +454,8 @@ test(
   "desktop player flow (keyboard + mouse)",
   { timeout: process.env.TEST_DRAW === "1" ? 180000 : 35000 },
   async (t) => {
-    const { page, press, errors } = await openGame(t, "desktop");
+    // Its live run would wedge the shared browser's GPU process for the next test (headless shell 1254+)
+    const { page, press, errors } = await openGame(t, "desktop", { isolatedBrowser: true });
     const health = await page.evaluate(() => window.__riftTest.health({ context: "browser-desktop" }));
     assert.deepEqual(
       health.filter((check) => check.status === "FAIL"),
@@ -835,7 +836,7 @@ test(
       localStorage.setItem("riftline.save.v1", JSON.stringify(foreign));
       game.world.emit("bossDown", { id: "stormWarden", secs: 12, damage: 0 });
     });
-    await page.waitForFunction(() => window.__riftTest.game.runMedals.some(({ id }) => id === "stormWarden"));
+    await page.waitForFunction(() => window.__riftTest.game.world.runMedals.some(({ id }) => id === "stormWarden"));
     const merged = await page.evaluate(() => JSON.parse(localStorage.getItem("riftline.save.v1")));
     assert.equal(merged.shards, 987);
     assert.equal(merged.stats.medals.stormWarden.medal, 3);

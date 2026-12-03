@@ -145,14 +145,16 @@ test("an empty craft offer pays shards and reports only the HP it actually resto
 
 test("Armor Core reduces enemy hits but never stacks on map hazard resistance", () => {
   const w = new World({ seed: 42, weapon: "lanternGun", threat: 0, ws: { armor: 5 } });
-  const loss = (source) => {
+  const loss = (source, chip = true) => {
     w.player.hp = w.stats.maxHp;
     w.player.iT = 0;
     w.player.chipAcc = 0;
-    w.hurtPlayer(30, null, null, source, true);
+    w.hurtPlayer(30, null, null, source, chip);
     return w.stats.maxHp - w.player.hp;
   };
-  assert.equal(loss("coilWalker"), 24);
+  assert.equal(loss("coilWalker", false), 24);
+  // Chip ticks (burn pools, singe) arrive already scaled by hazardResist, whatever their source.
+  assert.equal(loss("emberKing"), 30);
   for (const source of ["lava", "shock", "acid", "trap", "devil"]) assert.equal(loss(source), 30, source);
 });
 
@@ -881,7 +883,7 @@ test("late-run Master Crafts frostShatter, starEcho, and venomNova apply their c
   w3.up.superCrit = 2;
   w3.up.starEcho = 1;
   w3.stats = computeStats(w3.weapon, w3.up, w3.ws);
-  w3.player.nova = 0.2;
+  w3.player.fireBurst = 20;
   w3.player.gadgetN = 0;
   w3.player.gadgetT = 4.0;
   const target = w3.spawnEnemy("ironGolem", 4, 0, { noVariant: true });
@@ -890,7 +892,8 @@ test("late-run Master Crafts frostShatter, starEcho, and venomNova apply their c
   w3.fire(0, { mul: 0.95 });
   assert.equal(w3.pb[0].isEcho, true);
   w3.bulletHit(w3.pb[0], target);
-  assert.ok(w3.player.nova >= 0.24, "starEcho Super-Crit should add Fire Burst charge");
+  assert.ok(w3.player.fireBurst >= 24, "starEcho Super-Crit should add Fire Burst charge");
+  assert.equal(w3.player.nova, undefined, "starEcho must not write a stray player.nova");
   assert.ok(w3.player.gadgetT <= 3.5, "starEcho Super-Crit should refund Gravity Bell cooldown");
 });
 
@@ -971,4 +974,55 @@ test("Healing Stone wards wounded allies before healthy neighbors and heals them
   assert.equal(wounded.hp, 48);
   assert.equal(fullNear.hp, fullNear.maxHp);
   assert.equal(fullFar.wardedT, undefined);
+});
+
+test("aim assist does not pull a shot aimed at a shootable bomb onto a nearby enemy", () => {
+  const w = new World({ seed: 708, weapon: "lanternGun", threat: 0, ws: {} });
+  w.hold = true;
+  w.plan = [];
+  w.arena.obs = [];
+  w.player.x = w.player.y = 0;
+  const foe = w.spawnEnemy("coilWalker", 6 * Math.cos(0.14), 6 * Math.sin(0.14), { noVariant: true });
+  foe.spawnT = 0;
+  assert.ok(w.assistAim(0) != null, "the enemy is inside the assist cone");
+  w.hazard({ x: 4.5, y: 0, r: 1.45, delay: 7, dmg: 10, kind: "mine", shootable: true, hitR: 0.72 });
+  assert.equal(w.assistAim(0), null, "aiming straight at a live bomb must keep the manual aim");
+  w.hazards[0].t = 7;
+  assert.ok(w.assistAim(0) != null, "a bomb that already went off no longer blocks the assist");
+});
+
+test("Sun Dunes sand slides and Ember Hill basalt plants, while dashes keep their length", () => {
+  const dt = 1 / 60;
+  const feel = (id) => {
+    const w = new World({ seed: 42, weapon: "lanternGun", threat: 0, ws: {} });
+    w.startWave(w.route.indexOf(id) * 7 + 2);
+    Object.assign(w.arena, { obs: [], ice: [] });
+    const p = w.player;
+    const run = () => {
+      Object.assign(p, { x: -6, y: 0, vx: 0, vy: 0 });
+      for (let i = 0; i < 90; i++) w.updatePlayer(dt, { mx: 1, my: 0 });
+    };
+    run();
+    const top = p.vx;
+    const x0 = p.x;
+    for (let i = 0; i < 90; i++) w.updatePlayer(dt, {});
+    const stop = p.x - x0;
+    run();
+    let turn = 0;
+    while (p.vy < 0.9 * top && turn < 2) {
+      w.updatePlayer(dt, { mx: 0, my: 1 });
+      turn += dt;
+    }
+    Object.assign(p, { x: -6, y: 0, vx: 0, vy: 0, dashN: 3 });
+    w.updatePlayer(dt, { mx: 1, my: 0, dash: true });
+    for (let i = 0; i < 90; i++) w.updatePlayer(dt, {});
+    return { stop, turn, dash: p.x + 6 };
+  };
+  const court = feel("stormCourt"),
+    sand = feel("sunDunes"),
+    basalt = feel("emberHill");
+  assert.ok(sand.stop > court.stop * 1.25 && sand.stop < court.stop * 1.8, `sand stops in ${sand.stop.toFixed(2)} m`);
+  assert.ok(sand.turn > court.turn, "sand ploughs into a turn");
+  assert.ok(basalt.stop < court.stop * 0.8, `basalt stops in ${basalt.stop.toFixed(2)} m`);
+  for (const ground of [sand, basalt]) assert.ok(Math.abs(ground.dash - court.dash) < 0.25, "a dash keeps its length");
 });

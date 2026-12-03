@@ -680,6 +680,30 @@ const P = {
     ascend: true,
   },
   wind: { dur: 0.42, sample: "soft", body: 196, air: 0.24, grain: 0.04, gain: 0.2, gate: 0.09, lowpass: 2200 },
+  // Voices that used to fall through to a generic family and sounded wrong for their action.
+  // Bell Wave: a low struck-bell toll with a wide air tail instead of the coin-pickup chime.
+  surge: {
+    dur: 0.62,
+    sample: "metal",
+    body: 98,
+    air: 0.2,
+    grain: 0.03,
+    gain: 0.27,
+    gate: 0.12,
+    lowpass: 2600,
+    modal: "brass",
+    subDrop: 0.18,
+  },
+  // Helper Wisps: a quiet glassy flick, well under the main weapon's report.
+  wing: { dur: 0.09, sample: "glass", body: 880, air: 0.14, grain: 0.02, gain: 0.07, gate: 0.05, lowpass: 5600 },
+  // Mortar lob: a hollow launch thump rather than a gunshot.
+  lob: { dur: 0.24, sample: "wood", body: 88, air: 0.16, grain: 0.05, gain: 0.19, gate: 0.06, lowpass: 1500 },
+  // Enemy bullets popped by the player's clears: a light soft pop instead of a heavy armour clang.
+  bulletPop: { dur: 0.08, sample: "soft", body: 420, air: 0.14, grain: 0.02, gain: 0.09, gate: 0.04, lowpass: 4400 },
+  // Charging enemies: a heavy rushing lunge; the burrowing mole grinds stone as it drills.
+  ram: { dur: 0.3, sample: "heavy", body: 92, air: 0.24, grain: 0.06, gain: 0.21, gate: 0.08, lowpass: 2000 },
+  ramDrill: { dur: 0.34, sample: "stone", body: 118, air: 0.12, grain: 0.22, gain: 0.2, gate: 0.08, lowpass: 2400 },
+  windDrill: { dur: 0.5, sample: "stone", body: 104, air: 0.18, grain: 0.2, gain: 0.17, gate: 0.12, lowpass: 2000 },
   warning: {
     dur: 0.65,
     sample: "plate",
@@ -1118,6 +1142,8 @@ export function physicalProfile(id, arg, place = false) {
   if (id === "heart")
     Object.assign(p, P.organic, { family: "organic", sample: "soft", body: 52, dur: 0.34, gain: 0.19 });
   if (id === "hurt") Object.assign(p, P.organic, { family: "organic", body: 78, gain: 0.38 });
+  // Player dash: a short airy swish that ends with the dash (the generic wind voice ran 2.5x longer).
+  if (id === "dash") Object.assign(p, { dur: 0.16, body: 246, air: 0.32, gain: 0.17, gate: 0.06, lowpass: 3200 });
   if (id === "dPop") Object.assign(p, { sample: "soft", body: 175, dur: 0.17, gain: 0.16 });
   if (id === "dGhost") Object.assign(p, P.wind, { family: "wind", body: 96, dur: 0.5, gain: 0.18 });
   if (id === "dZap") Object.assign(p, P.sparkWand, { family: "sparkWand", dur: 0.27, gain: 0.23 });
@@ -1273,11 +1299,12 @@ export function physicalProfile(id, arg, place = false) {
       p.sample = "snow";
       p.body = 196;
       p.lowpass = 3000;
-    } else if (/acid|grass/.test(ground)) {
+    } else if (/grass/.test(ground)) {
       p.sample = "grass";
       p.body = 148;
       p.lowpass = 2200;
-    } else if (/peat|mud|water/.test(ground)) {
+    } else if (/acid|peat|mud|water/.test(ground)) {
+      // acid pools are wet ground: the bog squelch, not dry grass
       p.sample = "bog";
       p.body = 122;
       p.lowpass = 1900;

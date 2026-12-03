@@ -28,8 +28,9 @@ function turnToward(angle, target, maxStep) {
   return Math.abs(diff) <= maxStep ? target : angle + Math.sign(diff) * maxStep;
 }
 const dampFactor = (rate, dt) => 1 - Math.exp(-rate * dt);
+/* retention: the share of velocity kept per 1/60 s frame (0..1); anything above 1 would accelerate */
 function dampVelocity(actor, retention, dt) {
-  const factor = retention ** (dt * 60);
+  const factor = Math.min(1, Math.max(0, retention)) ** (dt * 60);
   actor.vx *= factor;
   actor.vy *= factor;
 }

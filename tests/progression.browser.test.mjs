@@ -90,7 +90,7 @@ test("entering Endless writes the exact reward checkpoint before the next frame"
   assert.ok(saved.run.offer.length > 0);
   assert.equal(saved.shards, 50);
   await page.reload();
-  assert.match(await page.locator("#continueBtn").textContent(), /BOSS REWARD/);
+  assert.match(await page.locator("#continueBtn").textContent(), /BOSS REWARD/i);
   await press("#continueBtn");
   await page.locator("#choose").waitFor();
   assert.equal(await page.locator("#chooseEyebrow").textContent(), "Star Heart Defeated");
@@ -337,7 +337,14 @@ test("a short phone can browse, reroll and resume a five-card boss offer", { tim
   assert.ok(rerolled.some((id) => !original.includes(id)));
 
   await page.setViewportSize({ width: 844, height: 390 });
-  await hint.waitFor({ state: "hidden" });
+  // the five cards fit sideways here; the hint may only remain to point at text that runs below the card box
+  await page.waitForFunction(() => {
+    const el = document.getElementById("chooseScrollHint"),
+      cards = document.getElementById("cards");
+    return el.hidden
+      ? !cards.classList.contains("more-below")
+      : !/Swipe/.test(el.textContent) && cards.scrollHeight > cards.clientHeight + 1;
+  });
   await page.setViewportSize(landscape);
   await hint.waitFor({ state: "visible" });
   await page.waitForFunction(() => navigator.serviceWorker.controller);
@@ -441,7 +448,9 @@ test(
 );
 
 test("first-run desktop onboarding keeps keyboard and mouse prompts when a touch arrives", { timeout }, async (t) => {
-  const { page, press, errors } = await openGame(t, "desktop", { fresh: true });
+  // A live run left behind on the shared browser wedges Chromium's GPU process in newer headless shells (1254+):
+  // the next test's page then never finishes loading. This flow gets a browser of its own that closes with it.
+  const { page, press, errors } = await openGame(t, "desktop", { fresh: true, isolatedBrowser: true });
   await press('[data-go="settings"]');
   await page.locator("#setAuto").uncheck();
   await press("#settings [data-back]");
@@ -609,7 +618,7 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
   await page.locator("#anvil").waitFor({ state: "visible" });
   assert.equal(await page.locator("#resumeCount").isVisible(), false);
   await page.reload();
-  assert.match(await page.locator("#continueBtn").textContent(), /ROADSIDE FORGE/);
+  assert.match(await page.locator("#continueBtn").textContent(), /ROADSIDE FORGE/i);
   assert.equal(await page.locator("#continueNote").isVisible(), false);
   await press("#continueBtn");
   await page.locator("#anvil").waitFor({ state: "visible" });
@@ -641,5 +650,28 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
   assert.ok(continueBox.y >= 0 && continueBox.y + continueBox.height <= 320);
   await press("#anvilContinueBtn");
   await page.waitForFunction(() => window.__riftTest.game.world?.wave === 8);
+  assert.deepEqual(errors, []);
+});
+
+test("Continue does not start a fresh run after another tab ended the saved one", { timeout }, async (t) => {
+  const { page, press, errors } = await openGame(t, "phone", { viewport: { width: 667, height: 375 } });
+  await press("#playBtn");
+  await page.waitForFunction(() => window.__riftTest.game.world?.time > 0.1);
+  await page.evaluate(() => window.__riftTest.game.goHome());
+  await page.locator("#continueBtn").waitFor({ state: "visible" });
+  const runs = await page.evaluate(() => window.__riftTest.store.data.stats.runs);
+  // Another tab settles the run; its storage event has not arrived yet.
+  await page.evaluate(() => {
+    const key = "riftline.save.v1";
+    const save = JSON.parse(localStorage.getItem(key));
+    save.run = null;
+    save.savedAt += 1;
+    localStorage.setItem(key, JSON.stringify(save));
+  });
+  await press("#continueBtn");
+  assert.equal(await page.evaluate(() => window.__riftTest.game.mode), "menu");
+  assert.equal(await page.evaluate(() => window.__riftTest.game.world), null);
+  assert.equal(await page.evaluate(() => window.__riftTest.store.data.stats.runs), runs);
+  await page.locator("#continueBtn").waitFor({ state: "hidden" });
   assert.deepEqual(errors, []);
 });

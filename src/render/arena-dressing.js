@@ -22,8 +22,10 @@ function clearOfHazards(layout, x, z, pad = 0.65) {
   for (const p of layout.acid || []) {
     if (Math.hypot(x - p.x, z - p.y) < (p.r || 2) + pad) return false;
   }
+  // portals are pairs of mouths ({ ax, ay, bx, by }), not points
   for (const g of layout.portals || []) {
-    if (Math.hypot(x - g.x, z - g.y) < (g.r || 1.2) + pad + 0.4) return false;
+    const clear = (g.r || 1.2) + pad + 0.4;
+    if (Math.hypot(x - g.ax, z - g.ay) < clear || Math.hypot(x - g.bx, z - g.by) < clear) return false;
   }
   return true;
 }

@@ -4,50 +4,51 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.8.0",
+    title: "Tougher Guardians, boss music and a polish pass",
+    items: [
+      "Guardians have far more health, and burning and beam-skinned enemies now apply their effects.",
+      "Every Guardian has its own boss theme, a refreshed design, and an arena that stirs with weather in later phases.",
+      "Boss ground attacks always warn for at least 0.45 s, warnings look the same in every area, and off-screen windups show an arrow at the screen edge.",
+      "Heavy hits send a shockwave through the screen, each area has its own colour grade, and Android phones vibrate on big moments.",
+      "Snow Ridge and Storm Court shadows now fall into view, water has a flat surface with a sun glint, and the mix is louder and clearer.",
+      "Dashing off ice keeps 60% of its speed, the Forge shows the true Workshop cost, and phone layouts no longer cut off buttons.",
+      "Light Armor no longer reduces hazard damage twice, and Continue no longer starts a fresh run after another tab ended it.",
+    ],
+  },
+  {
     version: "5.7.1",
     title: "Status markers on healthy enemies",
-    items: [
-      "Enemy status markers now appear as soon as an effect takes hold, including corrosion before the first hit.",
-    ],
+    items: ["Status markers now appear the moment an effect lands, even on an enemy that has not been hit yet."],
   },
   {
     version: "5.7.0",
     title: "Clearer hazards and combat feedback",
     items: [
-      "Moss Bog and Snow Ridge now use their visible shorelines for acid and ice contact, and temporary pools show their full active area until they expire.",
-      "Enemy status markers use distinct shapes, Healing Stones favor wounded allies, and ability buttons expose readiness to screen readers.",
-      "The Keeper’s glow follows the ground, teleports snap consistently in every direction, and dash and burrow particles hold their density across frame rates.",
-      "Audio samples recover after interrupted loads, the marsh has a quieter distant river layer, and desert and ember gusts have distinct sounds.",
-      "Solid arena props and moving models now cast sun shadows across the visible floor and scenery in all six biomes.",
-      "The surface atlas is smaller, and the Sand Dragon tail follows its trail without allocating a new point every time it moves.",
+      "Moss Bog acid and Snow Ridge ice now start exactly at the shoreline you see, and temporary pools show their full size until they fade.",
+      "Each enemy status has its own marker shape, Healing Stones favour wounded allies, and screen readers announce when abilities are ready.",
+      "The Keeper’s glow sits on the ground, teleports land the same way in every direction, and dash and burrow dust looks the same at any frame rate.",
+      "Sounds no longer go missing after a slow load, the marsh has a distant river, and desert and ember gusts each sound different.",
+      "Arena props and moving models now cast sun shadows in all six areas.",
+      "Arena textures use less memory, and the Sand Dragon’s tail runs more smoothly.",
     ],
   },
   {
     version: "5.6.9",
-    title: "Stable light shafts and grounded glows",
+    title: "Steady light shafts and grounded glows",
     items: [
-      "Rebuilt the light shafts in all six biomes so they stay anchored as the camera moves, fade softly around scenery, and carry drifting dust in 3D.",
-      "Anchored the Home plinth and Guardian glows to their surfaces and spread ambient particles evenly near arena edges.",
+      "Light shafts in all six areas now stay in place as the camera moves, fade softly around scenery and carry drifting dust.",
+      "The Home plinth and boss glows sit on their surfaces, and floating particles spread evenly near the arena edges.",
     ],
   },
   {
     version: "5.6.8",
-    title: "Organic biome shorelines, richer light shafts & motes, jewel pickups, and biome reactivity",
+    title: "Natural shorelines, richer light and lively areas",
     items: [
-      "Made volumetric light rays and dancing dust motes clearer across every biome and doubled GPU-driven multi-layered airborne particles (snowflakes, fireflies, spores, embers, stardust, static sparks, and sand wisps).",
-      "Rebuilt Shards into faceted 3-crystal gem clusters with metallic collars, dynamic tilt precession, and magnetic pull comet trails, and upgraded Medkits and Orbit Blades into handcrafted brass-and-crystal relics.",
-      "Replaced clean circular swamp bogs, lava burn pools, dust devil skirts, and star-shaped combat scars with irregular organic shorelines, shoreline-hugging mossy boulders, lily pads, glacier shards, natural outer fjord/lagoon/moat banks, grid-free snow & moss floors, and sculpted perimeter snowdrifts, ferns, mushrooms, basalt chunks, and desert boulders.",
-      "Added playful interactive environment reactions in every biome: ice-shaving skate sprays on Snow Ridge, lantern-circling fireflies that scatter on dashes in Moss Bog, static conduit sparks & cover arcs in Storm Court, swirling Dust Devil sand pull in Sun Dunes, molten rim embers in Ember Hill, and portal-bound starlight motes & spatial proximity sounds in Star Hall.",
-    ],
-  },
-  {
-    version: "5.6.7",
-    title: "Seamless boss-wave music, natural biome light shafts, and grounded surface realism",
-    items: [
-      "Silenced regular combat music on boss waves before the Guardian appears and after it falls so boss themes enter cleanly out of tense biome ambience with no harsh transition.",
-      "Anchored softer, wider volumetric light shafts to natural environmental sources in each biome (Moss Bog canopy trees, Star Hall observatory oculus, Storm Court cloud breaks, and sun-side cliffs/ruins).",
-      "Removed fake painted water and the floating boardwalk from Moss Bog, removed fake painted ice patches from Snow Ridge snow, recessed Ember Hill floor fissures, and kept edge dressing clear of pools, ice sheets, and portals.",
-      "Reworked Storm Court's insulator cover and Star Hall's obsidian monolith bases, and made footprints and dash scuffs surface-accurate on snow, solid ice sheets, bog pools, sand, and stone.",
+      "Light rays and dust are clearer in every area, with twice as many snowflakes, fireflies, spores, embers, stardust, sparks and sand wisps.",
+      "Shards are now faceted crystal clusters that trail towards you, and Medkits and Spinning Blades have a brass-and-crystal look.",
+      "Bogs, lava pools, dust devils and scorch marks have natural edges, with boulders, lily pads, ferns, mushrooms and snowdrifts along shores and arena rims.",
+      "Every area reacts to you: ice spray on Snow Ridge, fireflies that scatter as you dash in Moss Bog, sparks in Storm Court, sand pull in Sun Dunes, rim embers in Ember Hill and starlight by the Star Hall portals.",
     ],
   },
 ];

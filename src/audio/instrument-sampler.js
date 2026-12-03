@@ -21,6 +21,20 @@ export function pickInstrumentSample(wave, freq) {
   return best;
 }
 
+/* playback rates a recorded zone can be stretched to without sounding wrong (about -1.15 / +1.1 octaves) */
+export const SAMPLE_RATE_MIN = 0.45;
+export const SAMPLE_RATE_MAX = 2.2;
+export function sampleRateInRange(rate) {
+  return rate >= SAMPLE_RATE_MIN && rate <= SAMPLE_RATE_MAX;
+}
+/* the rate moved by whole octaves into the usable range: the pitch class (so the key) is kept */
+export function foldSampleRate(rate) {
+  if (!(rate > 0)) return 1;
+  while (rate < SAMPLE_RATE_MIN) rate *= 2;
+  while (rate > SAMPLE_RATE_MAX) rate *= 0.5;
+  return rate;
+}
+
 export function getPercussionClip(name) {
   return (name && PERCUSSION_CLIPS[name]) || null;
 }

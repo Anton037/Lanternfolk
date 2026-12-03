@@ -242,7 +242,11 @@ function updateSplinters(world, dt) {
       s.struck.add(enemy.id);
       s.hits = (s.hits || 0) + 1;
       world.hurtEnemy(enemy, s.dmg, s.vx, s.vy, 0.6, false, "shard");
-      if (!enemy.dead && !enemy.shielded) enemy.slowT = Math.max(enemy.slowT || 0, 1.8);
+      if (!enemy.dead && !enemy.shielded) {
+        // the 1.8 s chill counts as frost (Glacier Break, thermal shatter), like every other chill the player deals
+        enemy.slowT = Math.max(enemy.slowT || 0, 1.8);
+        enemy.frostT = Math.max(enemy.frostT || 0, 1.8);
+      }
       world.emit("splinterHit", { x: s.x, y: s.y });
       // Splinters pierce 2 foes before expiring
       if (s.hits >= 2) s.life = 0;
@@ -493,22 +497,32 @@ function bossCardKill(world, enemy) {
   }
 }
 
-// Guardian hit cadence triggers so kill-counter relics are impactful in 1v1 Guardian boss fights
+// Guardian hit cadence triggers so kill-counter relics are impactful in 1v1 Guardian boss fights.
+// 5.7.2: each relic also waits a minimum gap between procs on a boss, so rapid multi-hit builds (Brass Shotgun,
+// echo volleys) no longer fire it 10-25x as often as a slow weapon such as Star Spear
+const BOSS_RELIC_GAP = { shard: 1.2, hatch: 1.5, ingot: 2, fang: 1.2 };
+function bossRelicReady(world, boss, key, every) {
+  const relic = (boss._relic ||= {}),
+    r = (relic[key] ||= { n: 0, at: -1e9 });
+  r.n++;
+  if (r.n < every || world.time - r.at < BOSS_RELIC_GAP[key]) return false;
+  r.n = 0;
+  r.at = world.time;
+  return true;
+}
 function bossCardBossHit(world, boss) {
   const stats = world.stats;
   if (!boss || !boss.boss || boss.dead) return;
-  boss._relicHits = (boss._relicHits || 0) + 1;
-  const h = boss._relicHits;
-  if (stats.shardField && h % 15 === 0) {
+  if (stats.shardField && bossRelicReady(world, boss, "shard", 15)) {
     shatter(world, boss, true);
   }
-  if (stats.mossHelpers && h % 18 === 0) {
+  if (stats.mossHelpers && bossRelicReady(world, boss, "hatch", 18)) {
     hatch(world, boss);
   }
-  if (stats.forgeGift && h % 20 === 0) {
+  if (stats.forgeGift && bossRelicReady(world, boss, "ingot", 20)) {
     dropMoltenIngot(world, boss);
   }
-  if (stats.fang && h % 16 === 0) {
+  if (stats.fang && bossRelicReady(world, boss, "fang", 16)) {
     fangBurst(world, boss, true);
   }
 }

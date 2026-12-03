@@ -7,7 +7,7 @@ import { MUTATORS } from "../../core/mutators.js";
 import { touchInput } from "../input.js";
 import { upgradesById, rarityNames, upgradeList } from "../../data/upgrades.js";
 import { computeStats, buildStatRows } from "../../core/stats.js";
-import { threatLevels } from "../../data/progression.js";
+import { threatLevels, threatMods } from "../../data/progression.js";
 import { weaponDefs } from "../../data/weapons.js";
 import { MEDAL_NAMES } from "../../core/medals.js";
 
@@ -101,6 +101,7 @@ const damageSources = {
   shard: ["Ice Shards", "#bacfd9"],
   fang: ["Dragon Fang", "#ffd98a"],
   mossHelpers: ["Moss Helpers", "#c1d291"],
+  forgeGift: ["Forge Gift", "#ff9a4a"],
   frostShatter: ["Glacier Break", "#98e2ff"],
   venomNova: ["Blight Bloom", "#8ce6a2"],
   other: ["Other", "#93a2bf"],
@@ -172,17 +173,29 @@ export function renderNextWave(ui, world) {
 }
 
 export function updateChooseScrollHint(ui) {
-  if (!touchInput) return;
   const cards = getById("cards");
+  // cards taller than the strip (short phones): fade the bottom edge until it is scrolled to the end
+  cards.classList.toggle("more-below", cards.scrollHeight - cards.clientHeight - cards.scrollTop > 2);
+  if (!touchInput) return;
   const hint = getById("chooseScrollHint");
   const width = cards.clientWidth;
   const max = cards.scrollWidth - width;
-  const hidden = width === 0 || max <= 1;
+  // On short phones the cards can also run taller than their box: say so and fade the cut edge
+  const maxDown = cards.scrollHeight - cards.clientHeight;
+  const sideways = width > 0 && max > 1;
+  const down = width > 0 && maxDown > 1;
+  const below = down && cards.scrollTop < maxDown - 1;
+  cards.classList.toggle("more-below", below);
+  const hidden = !sideways && !down;
   if (hint.hidden !== hidden) hint.hidden = hidden;
   if (hidden) return;
   const left = cards.scrollLeft > 1;
   const right = cards.scrollLeft < max - 1;
-  const text = `${left ? "← " : ""}Swipe for more${right ? " →" : ""}`;
+  const text = sideways
+    ? `${left ? "← " : ""}Swipe for more${right ? " →" : ""}`
+    : below
+      ? "Scroll the cards for more ↓"
+      : "↑ Scroll the cards back up";
   if (hint.textContent !== text) hint.textContent = text;
 }
 
@@ -196,6 +209,9 @@ export function resumeChoose(ui) {
   ui.restoreChooseScroll();
   ui.coverHud(true);
 }
+
+// A number and its unit never break apart in card text ("5.5" at a line end, "m" alone on the next)
+const keepUnits = (text) => String(text).replace(/(\d) (m|s|HP)\b/g, "$1\u00a0$2");
 
 export function renderCards(ui, world, { resetScroll = false } = {}) {
   const tierCrests = ["", "\u25c7", "\u25c6", "\u25c8", "\u2605", "\u2726", "\u265b"];
@@ -238,7 +254,7 @@ export function renderCards(ui, world, { resetScroll = false } = {}) {
       }
       const seal = up.boss ? `<span class="seal" aria-hidden="true">${iconSvg("star")}</span>` : "";
       const protectedReward = ui.banishMode && world.offerBoss && id === world.offerExclusive;
-      return `<button class="card r${up.rarity}" data-pick="${id}"${protectedReward ? " disabled" : ""}>${seal}<span class="cico">${iconSvg(up.icon)}</span><span><span class="ctop"><b>${escapeHtml(up.name)}<span class="kbd-hint" aria-hidden="true">${index + 1}</span></b><span class="lv">${escapeHtml(tag)}</span></span><span class="craft-effect" title="${escapeHtml(up.desc(level))}">${escapeHtml(effect)}</span>${delta}${evo}</span></button>`;
+      return `<button class="card r${up.rarity}" data-pick="${id}"${protectedReward ? " disabled" : ""}>${seal}<span class="cico">${iconSvg(up.icon)}</span><span><span class="ctop"><b>${escapeHtml(up.name)}<span class="kbd-hint" aria-hidden="true">${index + 1}</span></b><span class="lv">${escapeHtml(tag)}</span></span><span class="craft-effect" title="${escapeHtml(up.desc(level))}">${escapeHtml(keepUnits(effect))}</span>${delta}${evo}</span></button>`;
     })
     .join("");
   for (let card of cards.querySelectorAll("[data-pick]")) {
@@ -318,11 +334,19 @@ export function showAnvil(ui, world) {
   const hpFrac = clamp(world.player.hp / world.stats.maxHp, 0, 1);
   getById("anvilHp").style.transform = `scaleX(${hpFrac})`;
   getById("anvilHpNum").textContent = `${Math.ceil(world.player.hp)}/${world.stats.maxHp}`;
+  // run shards are multiplied when the run ends (threat, Extra Shards, +25% on a clear): say what a purchase really costs
+  const keep = workshopShardRate(world),
+    clearKeep = keep * 1.25;
+  getById("anvilNote").textContent =
+    keep > 1.001
+      ? `Each run shard you keep becomes \xD7${keep.toFixed(2)} Workshop shards (\xD7${clearKeep.toFixed(2)} on a clear).`
+      : "Each run shard you keep goes to the Workshop (+25% on a clear).";
   const grid = getById("anvilOffers");
   grid.innerHTML = world.anvilOffers
     .map((offer, i) => {
       const disabled = offer.bought || !offer.available || world.shards < offer.cost;
-      return `<div class="anvil-card${offer.bought ? " bought" : ""}"><b>${escapeHtml(offer.name)}<span class="kbd-hint" aria-hidden="true">${i + 1}</span></b><p>${escapeHtml(offer.desc)}</p><button class="btn buy small" data-anvil="${i}" ${disabled ? "disabled" : ""}>${offer.bought ? "FORGED" : `<span class="shard-ico"></span>${offer.cost}`}</button></div>`;
+      const trueCost = `\u2248 ${Math.round(offer.cost * keep)}\u2013${Math.round(offer.cost * clearKeep)} Workshop shards`;
+      return `<div class="anvil-card${offer.bought ? " bought" : ""}"><b>${escapeHtml(offer.name)}<span class="kbd-hint" aria-hidden="true">${i + 1}</span></b><p>${escapeHtml(offer.desc)}</p>${offer.bought ? "" : `<p class="anvil-true">${trueCost}</p>`}<button class="btn buy small" data-anvil="${i}" ${disabled ? "disabled" : ""}>${offer.bought ? "FORGED" : `<span class="shard-ico"></span>${offer.cost}`}</button></div>`;
     })
     .join("");
   for (const btn of grid.querySelectorAll("[data-anvil]")) {
@@ -330,6 +354,11 @@ export function showAnvil(ui, world) {
   }
   ui.coverHud(true);
   box.hidden = false;
+}
+
+/* how many Workshop shards one run shard turns into at the end of a run (main.js endRun, before the clear bonus) */
+export function workshopShardRate(world) {
+  return threatMods(world.threat).shards * (1 + 0.1 * ((world.ws && world.ws.extraShards) || 0));
 }
 
 export function hideAnvil(ui) {
@@ -355,7 +384,7 @@ export function showPause(ui, world) {
   getById("pauseTitle").textContent = `Wave ${world.wave}${world.endless ? " \xB7 Endless" : ""}`;
   getById("abandonBtn").textContent = "Abandon run";
   getById("pauseStats").innerHTML =
-    `<span>${formatTime(world.time)}</span><span>${formatCount(world.kills)} KILLS</span><span>${formatCount(world.shards)} SHARDS</span>`;
+    `<span>${formatTime(world.time)}</span><span>${formatCount(world.kills)} ${world.kills === 1 ? "KILL" : "KILLS"}</span><span>${formatCount(world.shards)} ${world.shards === 1 ? "SHARD" : "SHARDS"}</span>`;
   ui.renderStatRows(world);
   ui.coverHud(true);
   getById("pause").hidden = false;
@@ -457,6 +486,8 @@ export function showOver(ui, result) {
   getById("endlessBtn").hidden = !result.canEndless;
   getById("retryBtn").hidden = false;
   getById("retryBtn").classList.toggle("primary", !result.canEndless);
+  // R picks Endless when it is offered, so only one button may claim the key in its tooltip
+  getById("retryBtn").title = result.canEndless ? "Play again" : "Play again (R)";
   overEl.hidden = false;
   ui.countUp(getById("payTotal"), result.total);
   ui.renderRunExtra();
@@ -617,10 +648,15 @@ export function biomeCard(ui, biome, wave, ms = 9000) {
 export function bossCard(ui, id, biome, ms = 9000) {
   const boss = bossDefs[id];
   if (!boss) return null;
+  // the eyebrow already reads "Boss · <area>": skip a subtitle that only repeats it ("Boss of <area>")
+  const subtitle =
+    boss.title && !(biome && boss.title.toLowerCase() === `boss of ${biome.name}`.toLowerCase())
+      ? `<i class="tc-line"></i><div class="tc-title">${escapeHtml(boss.title)}</div>`
+      : "";
   holdTitleCard(
     ui,
     "boss",
-    `<div class="tcard boss hold" data-boss="${escapeHtml(id)}" style="--bc:${rlHex(boss.color)}"><div class="tc-panel"><i class="tc-accent"></i><div class="tc-eye">Boss${biome ? " \xB7 " + escapeHtml(biome.name) : ""}</div><div class="tc-name">${escapeHtml(boss.name)}</div><i class="tc-line"></i><div class="tc-title">${escapeHtml(boss.title)}</div></div></div>`,
+    `<div class="tcard boss hold" data-boss="${escapeHtml(id)}" style="--bc:${rlHex(boss.color)}"><div class="tc-panel"><i class="tc-accent"></i><div class="tc-eye">Boss${biome ? " \xB7 " + escapeHtml(biome.name) : ""}</div><div class="tc-name">${escapeHtml(boss.name)}</div>${subtitle}</div></div>`,
     2800,
     ms,
   );

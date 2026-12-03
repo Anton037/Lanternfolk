@@ -1,7 +1,7 @@
 import { MAX_MUSIC_VOICES, MUSIC_RESERVE, MAX_VOICES } from "./sound-data.js";
 import { holdParam } from "./audio-effects.js";
 import { setNaturalWave } from "./physical-voices.js";
-import { pickInstrumentSample, getPercussionClip } from "./instrument-sampler.js";
+import { pickInstrumentSample, getPercussionClip, sampleRateInRange } from "./instrument-sampler.js";
 
 /* Voice limit: at most MAX_VOICES oscillators/sources are alive. A new voice that finds the list
      full takes the place of the oldest voice of lower (or, for sounds, equal) priority; music (0)
@@ -147,11 +147,13 @@ export function tone(engine, freq, dur, wave, vol, opts = {}) {
   engine.logMusic(voice, "t", freq, level, opts);
   if (engine.budgetOnly) return;
   const instBuf = engine.instruments?.buffer;
-  const sample = !opts.to && instBuf ? pickInstrumentSample(wave, freq) : null;
+  let sample = !opts.to && instBuf ? pickInstrumentSample(wave, freq) : null;
+  // A note too far from every recorded zone would have to be clamped to a wrong pitch: the synth voice plays it instead
+  if (sample && !sampleRateInRange(freq / sample.rootHz)) sample = null;
   if (sample) {
     const src = ctx.createBufferSource();
     const amp = ctx.createGain();
-    const rate = Math.max(0.45, Math.min(2.2, freq / sample.rootHz));
+    const rate = freq / sample.rootHz;
     src.buffer = instBuf;
     src.playbackRate.setValueAtTime(rate, start);
     if (opts.detune) src.detune.value = opts.detune;

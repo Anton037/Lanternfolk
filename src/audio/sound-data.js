@@ -60,6 +60,10 @@ export const RL_CHARGE_VOICE = {
   blinkBlade: "windSlash",
   burrowMole: "windDrill",
   bogHopper: "windLeap",
+  // short aim beats: a glassy shimmer on Star Hall's rift shards and Snow Ridge's ice runners, a dry scuffle in the sand
+  dartSprite: "windSlash",
+  frostSkater: "windSlash",
+  sandScarab: "windLeap",
   stormWarden: "bWind",
   iceCrystal: "bWind",
   emberKing: "bWind",
@@ -227,6 +231,11 @@ export const ROOM_TONE_LEVEL = {
   sunDunes: 0.024,
 };
 
+// [Hz, gain]: the sampled room tone of a biome whose recording is mostly inaudible low rumble is high-passed and
+// made up in level. Storm Court's wind loop carries ~80% of its energy below 120 Hz, so on speakers its audible wind
+// sat ~10 dB under the other biomes and the arena centre was near silent between accents.
+export const ROOM_TONE_HIGHPASS = { stormCourt: [110, 2.2] };
+
 export const ROOM_TONE_RECIPES = {
   stormCourt: [238, 2.1, 0.08, 65, 1280],
   snowRidge: [940, 1.7, 0.053, 113, 2810],
@@ -238,7 +247,11 @@ export const ROOM_TONE_RECIPES = {
 
 // 3.9.0: the default of the Ambience slider; at it the atmospheres of the music play at the level they had before
 export const AMB_REF = 0.8;
-export const MUSIC_SCALE = 0.3;
+export const MUSIC_SCALE = 0.65;
+/* The output level after the limiter, and a fixed lift of the whole world mix (sfx, music, ambience) ahead of
+     the glue compressor: a busy fight lands near -19 dBFS RMS, the usual level of web and mobile games. */
+export const MASTER_LEVEL = 1;
+export const MIX_DRIVE = 2;
 export const MAX_VOICES = 24;
 export const MAX_MUSIC_VOICES = 44;
 export const MUSIC_RESERVE = 8;

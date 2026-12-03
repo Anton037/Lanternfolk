@@ -50,6 +50,32 @@ void main() {
 }
 
 // 2. Stylized Painterly Cel Surface Shader (Actors, Bosses, Cover, Architecture, Props)
+// Tall cover between the camera and the player (or a nearby enemy) dithers out so nobody hides behind an awning.
+// Each target is xyz plus a radius in w; the fade keeps a quarter of the pixels so the prop still reads as a ghost.
+const OCCLUSION_FADE_FN = `
+uniform float uOcclusionFade;
+uniform vec4 uFadeTargets[4];
+void applyOcclusionFade(vec3 worldPos) {
+  if (uOcclusionFade < 0.5) return;
+  float fade = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 t = uFadeTargets[i];
+    if (t.w <= 0.0) continue;
+    vec3 seg = t.xyz - uCamPos;
+    float segLen = length(seg);
+    vec3 dir = seg / segLen;
+    float along = dot(worldPos - uCamPos, dir);
+    float off = length(worldPos - uCamPos - dir * along);
+    fade = max(fade, (1.0 - smoothstep(t.w * 0.55, t.w, off)) * smoothstep(0.25, 0.8, segLen - along));
+  }
+  fade *= smoothstep(0.35, 0.95, worldPos.y) * 0.75;
+  if (fade <= 0.0) return;
+  const float bayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+  ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
+  if ((bayer[q.x + q.y * 4] + 0.5) / 16.0 < fade) discard;
+}
+`;
+
 export function stylizedProgram(mode = false) {
   const isMat4 = mode === true || mode === "mat4";
   const isCompact = mode === "compact";
@@ -127,6 +153,7 @@ uniform float uInkStrength;
 uniform float uBiomeSkin;
 uniform float uFogEnabled;
 uniform float uDustFade;
+${OCCLUSION_FADE_FN}
 
 in vec3 vWorldPos;
 in vec3 vWorldNorm;
@@ -240,6 +267,8 @@ void main() {
     alpha *= smoothstep(0.0, 0.35, vLocalPos.y) * (1.0 - smoothstep(2.05, 2.75, vLocalPos.y));
   }
   if (uFogEnabled > 0.5) lit = applyFog(lit, vWorldPos);
+
+  applyOcclusionFade(vWorldPos);
   fragColor = vec4(lit, alpha);
 }
 `;
@@ -304,6 +333,7 @@ uniform float uEmissiveIntensity;
 uniform float uOpacity;
 uniform float uFogEnabled;
 uniform float uAdditive;
+${OCCLUSION_FADE_FN}
 in vec3 vWorldPos;
 in vec3 vWorldNorm;
 in vec2 vUv;
@@ -333,6 +363,7 @@ void main() {
     col *= mix(0.84, 1.08, smoothstep(0.08, 0.72, ndv)) + fres * 0.14;
   }
   if (uFogEnabled > 0.5 && uAdditive < 0.5) col = applyFog(col, vWorldPos);
+  applyOcclusionFade(vWorldPos);
   fragColor = vec4(col, alpha);
 }`;
   return { vs, fs };
@@ -628,6 +659,13 @@ uniform float uBloomStrength;
 uniform float uFlash;
 uniform float uAaFallback;
 uniform float uSharpen;
+uniform vec3 uGradeShadow;
+uniform vec3 uGradeHigh;
+uniform vec2 uGradeSatCon;
+uniform float uDanger;
+uniform float uAspect;
+uniform int uWaveCount;
+uniform vec4 uWaves[4];
 in vec2 vUv;
 out vec4 fragColor;
 
@@ -639,11 +677,26 @@ float hdrLuma(vec3 c) {
 
 void main() {
   vec2 tx = 1.0 / vec2(textureSize(uScene, 0));
-  vec3 hdr = texture(uScene, vUv).rgb;
-  vec3 cN = texture(uScene, vUv + vec2(0.0, tx.y)).rgb;
-  vec3 cS = texture(uScene, vUv - vec2(0.0, tx.y)).rgb;
-  vec3 cE = texture(uScene, vUv + vec2(tx.x, 0.0)).rgb;
-  vec3 cW = texture(uScene, vUv - vec2(tx.x, 0.0)).rgb;
+  // Shockwave ripples: a thin ring per impact pushes the image outward around it.
+  vec2 uv = vUv;
+  float lift = 0.0;
+  for (int i = 0; i < 4; i++) {
+    if (i >= uWaveCount) break;
+    vec4 w = uWaves[i];
+    vec2 d = (vUv - w.xy) * vec2(uAspect, 1.0);
+    float dist = length(d);
+    float width = 0.035 + w.z * 0.18;
+    float x = (dist - w.z) / width;
+    float band = exp(-x * x) * x;
+    uv -= (d / max(dist, 1e-4)) * vec2(1.0 / uAspect, 1.0) * band * w.w;
+    lift += max(band, 0.0) * w.w * 4.0;
+  }
+  uv = clamp(uv, tx * 0.5, 1.0 - tx * 0.5);
+  vec3 hdr = texture(uScene, uv).rgb * (1.0 + lift);
+  vec3 cN = texture(uScene, uv + vec2(0.0, tx.y)).rgb;
+  vec3 cS = texture(uScene, uv - vec2(0.0, tx.y)).rgb;
+  vec3 cE = texture(uScene, uv + vec2(tx.x, 0.0)).rgb;
+  vec3 cW = texture(uScene, uv - vec2(tx.x, 0.0)).rgb;
   // Fast luma-contrast edge-smoothing fallback when hardware MSAA is skipped
   if (uAaFallback > 0.0) {
     float lM = hdrLuma(hdr);
@@ -655,7 +708,7 @@ void main() {
       vec2 dir = vec2(-(lN - lS), lE - lW);
       float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + max(range * 0.25, 1e-4));
       dir = clamp(dir * rcp, vec2(-1.6), vec2(1.6)) * tx;
-      vec3 alongEdge = 0.5 * (texture(uScene, vUv + dir * 0.42).rgb + texture(uScene, vUv - dir * 0.42).rgb);
+      vec3 alongEdge = 0.5 * (texture(uScene, uv + dir * 0.42).rgb + texture(uScene, uv - dir * 0.42).rgb);
       hdr = mix(hdr, alongEdge, uAaFallback);
     }
   }
@@ -667,14 +720,20 @@ void main() {
     vec3 w = sqrt(amp) * (-uSharpen * 0.19);
     hdr = max((hdr + (cN + cS + cE + cW) * w) / (vec3(1.0) + 4.0 * w), vec3(0.0));
   }
-  vec3 bloom = texture(uBloom, vUv).rgb;
+  vec3 bloom = texture(uBloom, uv).rgb;
   vec3 col = hdr + bloom * uBloomStrength;
   // Boss-down celebratory pulse (restrained to avoid screen whiteout)
   col += vec3(uFlash * 0.26);
   // Calibrated ACES filmic tone map + subtle painterly storybook vibrance
   col = acesFilm(col * 0.96);
   float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(luma), col, 1.08);
+  // Per-biome grade: split-tone tint of shadows and highlights, then saturation and contrast around mid grey.
+  vec3 tone = mix(uGradeShadow, uGradeHigh, smoothstep(0.08, 0.7, luma));
+  col *= tone;
+  luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  // Low HP drains colour from the world (the HUD's red edge vignette marks the same state).
+  col = mix(vec3(luma), col, 1.08 * uGradeSatCon.x * (1.0 - uDanger * 0.55));
+  col = max((col - 0.18) * uGradeSatCon.y + 0.18, vec3(0.0));
   // Subtle miniature diorama peripheral depth framing (keeps central combat crisp)
   vec2 q = vUv * 2.0 - 1.0;
   float rad2 = dot(q, q);

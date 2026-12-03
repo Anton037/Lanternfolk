@@ -11,6 +11,7 @@ import {
   MUSIC_DUCK,
   SFX_ROOM_BIOME,
   QUIET_FADE,
+  MASTER_LEVEL,
   trackInfo,
 } from "./sound-data.js";
 import { buildGraph, _wantMuffle, _syncMuffle, setMuffleState, setVolumes, mixFor } from "./audio-graph.js";
@@ -234,10 +235,10 @@ const SoundEngine = class {
     }
   }
   /* 3.9.0: the sounds of the place of a running fight (main.js calls it every frame; see audio/place.js) */
-  place(world, dt) {
+  place(world, dt, skyFlashes = null) {
     if (!this.live() || this.ambVol <= 0 || !world || !world.arena) return;
     try {
-      placeTick(this, world, dt);
+      placeTick(this, world, dt, skyFlashes);
     } catch (err) {
       this.fail(err);
     }
@@ -279,7 +280,7 @@ const SoundEngine = class {
           now = ctx.currentTime;
         holdParam(gain, now);
         if (!wasSuspending) gain.setValueAtTime(0.001, now);
-        gain.linearRampToValueAtTime(0.82, now + 0.045);
+        gain.linearRampToValueAtTime(MASTER_LEVEL, now + 0.045);
       }
       if (ctx.state === "running") {
         this.audioStarted = true;

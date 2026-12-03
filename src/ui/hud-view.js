@@ -61,7 +61,7 @@ export function hud(ui, world) {
   // 3.45.0: one lag ghost was enough (the boss keeps its) - the hull is bar + number now
   update("hpf", Math.round(hpFrac * 100), () => {
     getById("hpFill").style.transform = `scaleX(${hpFrac})`;
-    getById("hpFill").parentElement.classList.toggle("low", hpFrac < 0.3);
+    getById("hpFill").parentElement.classList.toggle("low", hpFrac < 0.25);
   });
   update("shieldOn", stats.shieldCd > 0, (on) => {
     getById("shieldPip").hidden = !on;

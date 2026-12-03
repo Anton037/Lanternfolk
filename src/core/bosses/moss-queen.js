@@ -150,8 +150,9 @@ export function plague(game, boss, dt, aim, dist, shotDmg) {
         src: "mossQueen",
         sx: boss.x,
         sy: boss.y,
+        // the acid pool forms where the drop lands, when it lands (it used to sit there before the rain fell)
+        acidAfter: { r: 1.4, life: 6 },
       });
-      if (arena.acid.filter((puddle) => puddle.life != null).length < 16) arena.acid.push({ x, y, r: 1.4, life: 6 });
     }
     for (let k = 0; k < 2; k++) {
       const angle = aim + (k ? 0.75 : -0.75),

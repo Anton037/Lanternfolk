@@ -23,11 +23,7 @@ function computeStats(weaponId, run, workshop) {
     wingLv = level("helperWisps"),
     droneBayLv = moduleLevel("sparkHelper"),
     wingmen =
-      wingLv > 0
-        ? 2 + (wingLv > 1 ? 1 : 0) + (has("wispSwarm") ? 1 : 0) + (droneBayLv >= 2 ? 1 : 0)
-        : droneBayLv >= 1
-          ? 1
-          : 0,
+      wingLv > 0 ? 2 + (wingLv > 1 ? 1 : 0) + (has("wispSwarm") ? 1 : 0) + (droneBayLv >= 2 ? 1 : 0) : droneBayLv,
     wingDmgMul = wingLv > 0 ? 1 : droneBayLv >= 1 ? 0.55 : 0,
     wingCycle = (wingLv > 1 ? 0.35 : 0.48) / (droneBayLv >= 2 ? 1.25 : 1);
 

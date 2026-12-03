@@ -49,6 +49,8 @@ const ARC = new Color(0x56dcff);
 const ARC_HOT = new Color(0xdaf8ff);
 const FROST_SHOT = new Color(0x28a4f0);
 const RIFT_RIM_SHOT = new Color(FINISH.lavender);
+// Pollen-bright spore core: the queen's sage green vanished against the bog floor and its green debris.
+const SPORE_HOT = new Color(0xeaff7c);
 
 const SHOT = {
   orb: new Color(0xff4284),
@@ -171,8 +173,9 @@ const MODELS = {
     glow: [ringM(0xffffff, 0.68, 0.08, { rx: Math.PI / 2 }, 12), fac(0xffffff, 0.38, { sy: 0.65 })],
   }),
   spore: () => ({
-    body: [fac(0x4c8a66, 0.95, { sy: 0.76 }), fac(0x88c882, 0.62, { y: 0.25, sy: 0.55 })],
-    glow: [fac(0xffffff, 0.46, { y: 0.18 })],
+    // Warm pollen shell with a lit crown: the old sage body read as leaf debris on the bog floor.
+    body: [fac(0x8a8f34, 0.95, { sy: 0.76 }), fac(0xcfd66a, 0.62, { y: 0.25, sy: 0.55 })],
+    glow: [fac(0xffffff, 0.44, { y: 0.46, sy: 0.7 })],
   }),
   ringshot: () => ({
     glow: [ringM(0xffffff, 0.82, 0.11, { rx: Math.PI / 2 }, 14), fac(0xffffff, 0.38, {})],
@@ -266,8 +269,9 @@ export class AttackView {
   shotRims() {
     if (!this.shotRimPool) {
       const geo = mergeGeometries([
-        meshPart(ring(0.56, 0.78, 4).rotateX(Math.PI / 2), 0xfff0d4),
-        meshPart(ring(0.78, 1, 4).rotateX(Math.PI / 2), 0x18111a),
+        // Smooth round halo (was a 4-sided diamond that read as a flat sticker).
+        meshPart(ring(0.6, 0.8, 16).rotateX(Math.PI / 2), 0xfff0d4),
+        meshPart(ring(0.8, 0.9, 16).rotateX(Math.PI / 2), 0x18111a),
       ]);
       const mat = emissiveMaterial({
         vertexColors: true,
@@ -962,6 +966,9 @@ export class AttackView {
         this.mark(x, z, rr * 0.75, M.burn);
         shake(kind === "thunderMortar" ? 0.25 : 0.1);
     }
+    // Heavy enemy blasts bend the air around them; small pops do not.
+    if (rr >= 2.2 || kind === "thunderMortar" || kind === "stomp" || kind === "rain")
+      r.addShockwave?.(x, z, Math.min(0.0055, 0.0025 + rr * 0.0008), rr * 1.5, 0.45);
     return true;
   }
   shots(world, dt = 1 / 60) {
@@ -972,7 +979,7 @@ export class AttackView {
       if (shot.life <= 0) continue;
       const h = enemyShotHeight(shot);
       const kind = shot.kind;
-      const color = shot.frost ? FROST_SHOT : SHOT[kind] || SHOT.orb;
+      let color = shot.frost ? FROST_SHOT : SHOT[kind] || SHOT.orb;
       const rim = this.shotRims();
       rim.colC(
         rim.bb(
@@ -1061,8 +1068,14 @@ export class AttackView {
           const P = this.get("cinder"),
             s = shot.r * 1.4,
             roll = time * 3 + shot.x;
+          // The dark slug vanished on the lava-lit floor: a molten bead rides on top and the halo is wider and hotter.
+          if (!shot.frost) color = FIRE;
           P.body.col(P.body.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), 1, 1, 1);
           P.glow.colC(P.glow.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), FIRE_HOT, 1.35);
+          r.ebCore.colC(r.ebCore.y(shot.x, h + s * 0.72, shot.y, roll, shot.r * 1.15), FIRE, 1.3);
+          r.ebCore.col(r.ebCore.y(shot.x, h + s * 0.86, shot.y, 0.7, shot.r * 0.62), 1.0, 0.94, 0.78);
+          halo = 3.6;
+          light = 0.62;
           if (Math.random() < dt * 8)
             r.emit(shot.x - ca * 0.25, h - 0.04, shot.y - sa * 0.25, 0, 0.35, 0, 0.4, 0.09, FIRE_HOT, {
               grav: 3,
@@ -1083,10 +1096,13 @@ export class AttackView {
           const P = this.get("spore"),
             s = shot.r * 1.2,
             roll = time * 2 + shot.x;
+          if (!shot.frost) color = SPORE_HOT;
           P.body.col(P.body.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), 1, 1, 1);
-          P.glow.colC(P.glow.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), color, 0.9);
+          P.glow.colC(P.glow.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), color, 1.2);
           if (Math.random() < dt * 5)
             r.emit(shot.x, h - 0.08, shot.y, 0, -0.3, 0, 0.45, 0.1, ACID_LITE, { grav: 3, drag: 1 });
+          halo = 3;
+          light = 0.42;
           break;
         }
         case "riftorb": {

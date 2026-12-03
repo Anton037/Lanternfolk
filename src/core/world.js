@@ -184,6 +184,12 @@ const World = class {
             chip: !!h.chip,
             n: Math.max(1, h.n | 0),
           });
+    // the boss medals of this run, for the end screen (main.js awardBossMedal fills it; it survives Save & Continue)
+    this.runMedals = [];
+    if (snap && Array.isArray(snap.runMedals))
+      for (const m of snap.runMedals)
+        if (m && typeof m.id === "string" && typeof m.name === "string" && m.medal > 0)
+          this.runMedals.push({ id: m.id, name: m.name, medal: m.medal | 0, secs: +m.secs || 0, par: +m.par || 0 });
     if (snap && snap.takenBy && typeof snap.takenBy == "object")
       for (let src in snap.takenBy) {
         if (Number.isFinite(snap.takenBy[src])) {
@@ -550,6 +556,7 @@ const World = class {
       // after it (hitLog: at most twelve plain entries; takenBy: the totals by source)
       hitLog: this.hitLog.map((h) => ({ t: h.t, wave: h.wave, src: h.src, dmg: h.dmg, chip: h.chip, n: h.n })),
       takenBy: { ...this.takenBy },
+      runMedals: this.runMedals.map((m) => ({ ...m })),
     };
     if (this.state === "choose" && this.offer) {
       snap.offer = [...this.offer];

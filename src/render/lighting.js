@@ -3,6 +3,7 @@ import { goldColor, warnColor } from "./scene-colors.js";
 import { hexColor } from "./materials.js";
 import { weaponDefs } from "../data/weapons.js";
 import { GLAZES } from "./palette.js";
+import { updateOcclusionTargets } from "./occlusion-fade.js";
 
 function flashOrder(a, b) {
   return b.i - a.i;
@@ -96,8 +97,8 @@ export function updateLights(renderer, dt, world) {
     lights[0].r = lc.r * (1 - muzzleMix) + renderer._muzzleCol.r * muzzleMix;
     lights[0].g = lc.g * (1 - muzzleMix) + renderer._muzzleCol.g * muzzleMix;
     lights[0].b = lc.b * (1 - muzzleMix) + renderer._muzzleCol.b * muzzleMix;
-    lights[0].radius = 6.2 + dashBoost * 3.0 + novaBoost * 2.4;
-    lights[0].intensity = (0.88 + dashBoost + novaBoost + (renderer.muzzle || 0) * 0.35) * flicker;
+    lights[0].radius = 5.6 + dashBoost * 3.0 + novaBoost * 2.4;
+    lights[0].intensity = (0.8 + dashBoost + novaBoost + (renderer.muzzle || 0) * 0.35) * flicker;
   } else if (!world) {
     // Cozy warm lantern accent on Home menu hero pedestal
     const flicker = 0.94 + 0.06 * Math.sin(renderer.time * 8.5);
@@ -132,6 +133,7 @@ export function updateLights(renderer, dt, world) {
   }
 
   renderer.scene.darkness = renderer.rlDarkK || 0;
+  updateOcclusionTargets(renderer, world);
 
   // Slowly turn the biome's directional sun/moon azimuth over time so cast shadows gently sweep across the arena.
   const biomeId = renderer.biome?.id;
@@ -150,6 +152,8 @@ export function updateLights(renderer, dt, world) {
     if (biomeId === "stormCourt") {
       // Subtle, tasteful distant sky sheet-lightning pulse every ~11 seconds (never harsh or blinding).
       const phase = (t * 0.58) % 6.4;
+      // counts the flashes so the sound can follow each with its thunder (audio/place.js)
+      renderer.skyFlashes = Math.floor((t * 0.58) / 6.4);
       const pulse =
         (phase < 0.16 ? Math.sin((phase / 0.16) * Math.PI) : 0) +
         (phase > 0.24 && phase < 0.44 ? Math.sin(((phase - 0.24) / 0.2) * Math.PI) * 0.65 : 0);

@@ -3,6 +3,13 @@
 import { clamp, TAU, turnToward, dampVelocity } from "./util.js";
 import { enemyMuzzlePoint, SENTINEL_BEAMS as SENTINEL_SKIN } from "../data/combat-effects.js";
 
+// Short aim beats (s) before shots and lunges that used to come with no warning. Each comes off the cooldown that
+// follows, so the attack rhythm (and so the damage over time) stays the same.
+const CARRIER_WINDUP = 0.32;
+const DART_WINDUP = 0.3;
+const SKATER_WINDUP = 0.28;
+const SCARAB_WINDUP = 0.25;
+
 const RL_KITERS = new Set([
   "voltGunner",
   "longshot",
@@ -860,7 +867,19 @@ function updateCarrier(game, enemy, dt, ctx) {
   }
   enemy.face = turnToward(enemy.face, ang, 7 * dt);
   enemy.t -= dt;
-  if (alive && dist < 15 && dist > 5.5 && enemy.t <= 0 && enemy.los) {
+  if (enemy.st === 0) {
+    if (alive && dist < 15 && dist > 5.5 && enemy.t <= 0 && enemy.los) {
+      // The dynamo cannon crackles and ratchets for a beat before the broadside (the beat comes off the reload).
+      enemy.st = 1;
+      enemy.t = CARRIER_WINDUP;
+      game.emit("aim", { x: enemy.x, y: enemy.y, type: "stormCarrier" });
+    }
+    return true;
+  }
+  if (enemy.t <= 0) {
+    enemy.st = 0;
+    enemy.t = 2.4 - CARRIER_WINDUP + game.rng.next() * 1.0;
+    if (!alive) return true;
     // Fire heavy brass broadside cannonball
     game.shoot(enemy.x, enemy.y, ang, 16, enemy.dmg * 1.05, {
       kind: "stormCarrier",
@@ -892,7 +911,6 @@ function updateCarrier(game, enemy, dt, ctx) {
       game.emit("hatch", { x: enemy.x, y: enemy.y, src: "stormCarrier" });
     }
     enemy.recoilT = 0.25;
-    enemy.t = 2.4 + game.rng.next() * 1.0;
     game.emit("eshot", { x: enemy.x, y: enemy.y, type: "stormCarrier" });
   }
   return true;
@@ -913,12 +931,23 @@ function updateDrone(game, enemy, dt, ctx) {
   }
   enemy.face = turnToward(enemy.face, ang, 7 * dt);
   enemy.t -= dt;
-  if (alive && dist < 16 && dist > 4.5 && enemy.t <= 0 && enemy.los) {
+  if (enemy.st === 0) {
+    if (alive && dist < 16 && dist > 4.5 && enemy.t <= 0 && enemy.los) {
+      // A starlight glint gathers on the shard for a beat before the needles fly (the beat comes off the reload).
+      enemy.st = 1;
+      enemy.t = DART_WINDUP;
+      game.emit("charge", { x: enemy.x, y: enemy.y, type: "dartSprite" });
+    }
+    return true;
+  }
+  if (enemy.t <= 0) {
+    enemy.st = 0;
+    enemy.t = 2.2 - DART_WINDUP + game.rng.next() * 0.8;
+    if (!alive) return true;
     for (const off of [-0.18, 0.18]) {
       game.shoot(enemy.x, enemy.y, ang + off, 18, enemy.dmg * 0.72, { kind: "dartSprite", life: 2.8, homing: 1.6 });
     }
     enemy.recoilT = 0.25;
-    enemy.t = 2.2 + game.rng.next() * 0.8;
     game.emit("eshot", { x: enemy.x, y: enemy.y, type: "dartSprite" });
   }
   return true;
@@ -1112,6 +1141,20 @@ function updateWeaver(game, enemy, dt, ctx) {
 function updateSkater(game, enemy, dt, ctx) {
   const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
   if (enemy.st === 1) {
+    // Crouch on the runners and keep gliding while the heading tracks the Keeper; it locks as the lunge starts.
+    dampVelocity(enemy, 0.97, dt);
+    enemy.ta = turnToward(enemy.ta, ang, 3 * dt);
+    enemy.face = enemy.ta;
+    enemy.t -= dt;
+    if (enemy.t <= 0) {
+      enemy.st = 2;
+      enemy.t = 0.55;
+      enemy.hitWall = false;
+      game.emit("edash", { x: enemy.x, y: enemy.y, a: enemy.ta, type: "frostSkater" });
+    }
+    return true;
+  }
+  if (enemy.st === 2) {
     // Icy lunge glide along locked heading
     enemy.vx = Math.cos(enemy.ta) * speed * 1.85;
     enemy.vy = Math.sin(enemy.ta) * speed * 1.85;
@@ -1119,7 +1162,7 @@ function updateSkater(game, enemy, dt, ctx) {
     enemy.t -= dt;
     if (enemy.t <= 0 || enemy.hitWall) {
       enemy.st = 0;
-      enemy.t = 1.6 + game.rng.next() * 0.9;
+      enemy.t = 1.6 - SKATER_WINDUP + game.rng.next() * 0.9;
     }
     return true;
   }
@@ -1133,8 +1176,8 @@ function updateSkater(game, enemy, dt, ctx) {
   if (alive && dist < 8.5 && dist > 2.2 && enemy.t <= 0 && enemy.los) {
     enemy.st = 1;
     enemy.ta = Math.atan2(dy, dx);
-    enemy.t = 0.55;
-    game.emit("edash", { x: enemy.x, y: enemy.y, type: "frostSkater" });
+    enemy.t = SKATER_WINDUP;
+    game.emit("charge", { x: enemy.x, y: enemy.y, type: "frostSkater" });
   }
   enemy.face = turnToward(enemy.face, ang, 10 * dt);
   return true;
@@ -1143,7 +1186,7 @@ function updateSkater(game, enemy, dt, ctx) {
 function updateCinderSlinger(game, enemy, dt, ctx) {
   const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
   if (enemy.st === 1) {
-    dampVelocity(enemy, 10, dt);
+    dampVelocity(enemy, 0.85, dt);
     enemy.face = turnToward(enemy.face, ang, 10 * dt);
     enemy.t -= dt;
     if (enemy.t <= 0) {
@@ -1186,14 +1229,24 @@ function updateCinderSlinger(game, enemy, dt, ctx) {
 }
 
 function updateScarab(game, enemy, dt, ctx) {
-  const { dist, cdx, cdy, speed } = ctx;
+  const { dist, ang, cdx, cdy, speed } = ctx;
   enemy.t -= dt;
   if (enemy.st === 1) {
+    // Digs its legs into the sand and rears for a beat, then bursts forward.
+    dampVelocity(enemy, 0.85, dt);
+    enemy.face = turnToward(enemy.face, ang, 12 * dt);
+    if (enemy.t <= 0) {
+      enemy.st = 2;
+      enemy.t = 0.42;
+    }
+    return true;
+  }
+  if (enemy.st === 2) {
     enemy.vx = cdx * speed * 1.65;
     enemy.vy = cdy * speed * 1.65;
     if (enemy.t <= 0) {
       enemy.st = 0;
-      enemy.t = 1.1 + game.rng.next() * 0.6;
+      enemy.t = 1.1 - SCARAB_WINDUP + game.rng.next() * 0.6;
     }
     return;
   }
@@ -1202,14 +1255,20 @@ function updateScarab(game, enemy, dt, ctx) {
   enemy.vy = (cdy + cdx * skitter) * speed * 0.92;
   if (dist < 8 && enemy.t <= 0) {
     enemy.st = 1;
-    enemy.t = 0.42;
+    enemy.t = SCARAB_WINDUP;
+    // A swarm rears together: one voice per short window keeps a pack from drowning out the other warnings.
+    const since = game.time - (game.scarabCueAt ?? -9);
+    if (since < 0 || since >= 0.35) {
+      game.scarabCueAt = game.time;
+      game.emit("charge", { x: enemy.x, y: enemy.y, type: "sandScarab" });
+    }
   }
 }
 
 function updateSunLancer(game, enemy, dt, ctx) {
   const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
   if (enemy.st === 1) {
-    dampVelocity(enemy, 10, dt);
+    dampVelocity(enemy, 0.85, dt);
     enemy.face = turnToward(enemy.face, ang, 10 * dt);
     enemy.t -= dt;
     if (enemy.t <= 0) {
@@ -1252,7 +1311,7 @@ function updateSunLancer(game, enemy, dt, ctx) {
 function updateAstralOrb(game, enemy, dt, ctx) {
   const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
   if (enemy.st === 1) {
-    dampVelocity(enemy, 8, dt);
+    dampVelocity(enemy, 0.875, dt);
     enemy.face += dt * 3.6;
     enemy.t -= dt;
     if (enemy.t <= 0) {
@@ -1384,4 +1443,4 @@ function updateEnemy(game, enemy, dt) {
 
 const _aiCtx = { player: null, dx: 0, dy: 0, dist: 0, ang: 0, cdx: 0, cdy: 0, speed: 0, alive: false };
 
-export { updateEnemy, ENEMY_HANDLERS };
+export { updateEnemy, ENEMY_HANDLERS, CARRIER_WINDUP, DART_WINDUP, SKATER_WINDUP, SCARAB_WINDUP };

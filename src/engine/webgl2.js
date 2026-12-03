@@ -214,6 +214,8 @@ function _defaultShadowSize(requested, isMobile) {
   return isMobile ? 1024 : 2048;
 }
 
+const ONE3 = new Float32Array([1, 1, 1]);
+
 const WebGL2Engine = class {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
@@ -400,7 +402,8 @@ const WebGL2Engine = class {
       this._ctxGen++;
       this._curVao = null;
       const gl = this.gl;
-      this.hdrExt = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
+      this.floatHdrExt = gl.getExtension("EXT_color_buffer_float");
+      this.hdrExt = this.floatHdrExt || gl.getExtension("EXT_color_buffer_half_float");
       this.linearExt = gl.getExtension("OES_texture_half_float_linear");
       this.dummyVao = gl.createVertexArray();
       this.whiteTex = this._makeSolidTex(255, 255, 255, 255);
@@ -882,6 +885,15 @@ const WebGL2Engine = class {
     }
   }
 
+  _occlusionFade(prog, mat) {
+    this._u1f(prog, "uOcclusionFade", mat.occlusionFade ? 1 : 0);
+    const loc = prog.uniforms.uFadeTargets;
+    if (mat.occlusionFade && loc && this._fadeTargets && prog.cache.fadeFrame !== this.info.render.frame) {
+      prog.cache.fadeFrame = this.info.render.frame;
+      this.gl.uniform4fv(loc, this._fadeTargets);
+    }
+  }
+
   _uModel(prog, node) {
     const loc = prog.uniforms.uModel;
     if (!loc) return;
@@ -927,7 +939,9 @@ const WebGL2Engine = class {
       this._u1f(prog, "uUseVertexColors", mat.vertexColors ? 1 : 0);
       this._u1f(prog, "uReedWind", mat.reedWind ? 1 : 0);
       this._u1f(prog, "uWakeReact", mat.wakeReact || 0);
+      this._occlusionFade(prog, mat);
     } else if (mat.shader === "emissive") {
+      this._occlusionFade(prog, mat);
       this._uniformLinear3(u.uBaseColor, mat.color, prog, "uBaseColor");
       this._u1f(prog, "uEmissiveIntensity", mat.emissiveIntensity);
       this._u1f(prog, "uOpacity", mat.opacity);
@@ -1058,6 +1072,7 @@ const WebGL2Engine = class {
     stats.uboUploads = 0;
     stats.renderScale = this.renderScale;
 
+    this._fadeTargets = scene.fadeTargets;
     Node._matrixUpdates = 0;
     scene.updateWorldMatrix(true);
     stats.matrixUpdates = Node._matrixUpdates;
@@ -1318,6 +1333,19 @@ const WebGL2Engine = class {
       gl.bindTexture(gl.TEXTURE_2D, useBloom ? this.bloomA.tex : this.zeroTex);
       gl.uniform1f(comp.uniforms.uBloomStrength, useBloom ? scene.bloomStrength * bloomRange : 0);
       gl.uniform1f(comp.uniforms.uFlash, this.flash);
+      const grade = this.grade;
+      if (comp.uniforms.uGradeShadow) {
+        gl.uniform3fv(comp.uniforms.uGradeShadow, grade ? grade.shadow : ONE3);
+        gl.uniform3fv(comp.uniforms.uGradeHigh, grade ? grade.high : ONE3);
+        gl.uniform2f(comp.uniforms.uGradeSatCon, grade ? grade.sat : 1, grade ? grade.con : 1);
+        gl.uniform1f(comp.uniforms.uDanger, grade ? grade.danger : 0);
+      }
+      if (comp.uniforms.uWaveCount) {
+        const waves = grade ? grade.waveCount : 0;
+        gl.uniform1i(comp.uniforms.uWaveCount, waves);
+        gl.uniform1f(comp.uniforms.uAspect, this.pixelWidth / Math.max(1, this.pixelHeight));
+        if (waves && comp.uniforms.uWaves) gl.uniform4fv(comp.uniforms.uWaves, grade.waveData);
+      }
       const sceneDpr = this.dpr * this.renderScale;
       const aaStrength = sceneDpr >= 1.6 ? 0.68 : 1;
       gl.uniform1f(comp.uniforms.uAaFallback, this.msaaTarget ? 0 : aaStrength);

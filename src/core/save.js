@@ -251,6 +251,7 @@ function cleanRun(raw) {
     dmgSrc: {},
     hitLog: [],
     takenBy: {},
+    runMedals: [],
   };
   for (const id of Array.isArray(raw.banished) ? raw.banished : [])
     if (own(upgradesById, id) && !run.banished.includes(id) && run.banished.length < 6) run.banished.push(id);
@@ -295,6 +296,18 @@ function cleanRun(raw) {
         dmg: cleanNumber(h.dmg, 0, 0, 1e9),
         chip: !!h.chip,
         n: Math.max(1, Math.floor(cleanNumber(h.n, 1, 1, 1e6))),
+      });
+    }
+  if (Array.isArray(raw.runMedals))
+    for (const m of raw.runMedals) {
+      if (run.runMedals.length >= 64) break;
+      if (!m || typeof m !== "object" || !bossOrder.includes(m.id) || typeof m.name !== "string") continue;
+      run.runMedals.push({
+        id: m.id,
+        name: m.name.slice(0, 40),
+        medal: Math.floor(cleanNumber(m.medal, 1, 1, 3)),
+        secs: Math.round(cleanNumber(m.secs, 0, 0, 1e6)),
+        par: Math.round(cleanNumber(m.par, 0, 0, 1e6)),
       });
     }
   if (Array.isArray(raw.anvil)) {

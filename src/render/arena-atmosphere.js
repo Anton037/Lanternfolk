@@ -6,13 +6,15 @@ import { emissiveMaterial, hexColor } from "./materials.js";
 import { octahedron, RL_BIOME_TINT } from "./arena-kit.js";
 import { biomeAtmosphere, atmosphereDensity } from "../data/atmosphere.js";
 
+// Soft sun beams, not haze: peak opacity ~0.12 and radii ~2.6-3.3 keep a shaft to a slanted beam of light instead of a
+// fog bank over a quarter of a phone screen. Each biome keeps its own tint, width and length.
 const LIGHT_SHAFT_LOOK = {
-  stormCourt: { color: 0x9ce0ff, opacity: 0.175, length: 22, radius: 3.9 },
-  snowRidge: { color: 0xd8f2ff, opacity: 0.145, length: 21, radius: 3.7 },
-  mossBog: { color: 0xc6f8ac, opacity: 0.155, length: 19.5, radius: 3.5 },
-  starHall: { color: 0xd2a8ff, opacity: 0.15, length: 22, radius: 3.7 },
-  emberHill: { color: 0xffb86e, opacity: 0.155, length: 20, radius: 3.8 },
-  sunDunes: { color: 0xffe49e, opacity: 0.185, length: 21, radius: 4.1 },
+  stormCourt: { color: 0x9ce0ff, opacity: 0.12, length: 22, radius: 3.1 },
+  snowRidge: { color: 0xd8f2ff, opacity: 0.11, length: 21, radius: 3.0 },
+  mossBog: { color: 0xc6f8ac, opacity: 0.12, length: 19.5, radius: 2.5 },
+  starHall: { color: 0xd2a8ff, opacity: 0.115, length: 22, radius: 2.9 },
+  emberHill: { color: 0xffb86e, opacity: 0.11, length: 20, radius: 3.0 },
+  sunDunes: { color: 0xffe49e, opacity: 0.13, length: 21, radius: 3.3 },
 };
 
 const SHAFT_PROXY = box(2, 2, 2);
@@ -20,13 +22,14 @@ const SHAFT_PROXY = box(2, 2, 2);
 /** Biome-specific natural anchor layouts (trees/canopy, gantry cloud-breaks, observatory oculus, cliff rims). */
 function lightShaftAnchors(biomeId, W, H) {
   if (biomeId === "mossBog") {
-    // Filtered sunlit gaps slanting inward from the overhanging perimeter cypress canopy & corners
+    // Narrow forest beams on the sun side (north-east): each slants in from the cypress and toadstool canopy past the
+    // north and east boardwalks, so it starts at the tree line instead of mid-air over open bog.
     return [
-      [-W * 0.66, -H * 0.56, 0.96, 0.11],
-      [W * 0.62, -H * 0.52, 0.94, 0.29],
-      [-W * 0.78, H * 0.28, 1.04, 0.49],
-      [W * 0.76, H * 0.34, 0.96, 0.67],
-      [-W * 0.16, -H * 0.68, 1.08, 0.85],
+      [W * 0.18, -H * 0.74, 0.92, 0.11],
+      [W * 0.66, -H * 0.62, 1.0, 0.29],
+      [W * 0.8, -H * 0.06, 0.94, 0.49],
+      [-W * 0.38, -H * 0.8, 0.88, 0.67],
+      [W * 0.76, H * 0.46, 0.9, 0.85],
     ];
   }
   if (biomeId === "starHall") {

@@ -1,5 +1,5 @@
-// Storybook Endless Omens (Mutators). From wave 21 on, every tenth wave (21, 31, 41 …) awakens an omen for the rest of
-// the run; the order is shuffled deterministically per seed.
+// Storybook Endless Omens (Mutators). In Endless, from wave RUN_WAVES + 1 on, every tenth wave (43, 53, 63 …) awakens an
+// omen for the rest of the run; the order is shuffled deterministically per seed.
 
 import { makeRng, hashString } from "./util.js";
 import { RUN_WAVES } from "../data/biomes.js";

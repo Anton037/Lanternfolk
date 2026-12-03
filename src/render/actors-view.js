@@ -10,6 +10,17 @@ import { Vec3 } from "../engine/math.js";
 import { RL_BIOME_TINT } from "./arena-view.js";
 import { enemyMuzzlePoint } from "../data/combat-effects.js";
 import { logError } from "../core/error-log.js";
+import { CARRIER_WINDUP, DART_WINDUP, SKATER_WINDUP } from "../core/enemy-ai.js";
+
+// How enemies enter each biome (cosmetic; the simulation spawn is unchanged).
+const SPAWN_ENTRY = {
+  stormCourt: "drop",
+  snowRidge: "freeze",
+  mossBog: "rise",
+  starHall: "warp",
+  emberHill: "rise",
+  sunDunes: "rise",
+};
 
 const beamColor = hexColor(0xff5268);
 
@@ -29,7 +40,14 @@ const WINDUP_GLOW_TYPES = new Set([
   "cinderSlinger",
   "sunLancer",
   "astralOrb",
+  "stormCarrier",
+  "dartSprite",
+  "frostSkater",
+  "sandScarab",
 ]);
+const SAND_KICK = hexColor(0xffe2a8);
+const FROST_KICK = hexColor(0xdff6ff);
+const STORM_SPARK = hexColor(0xa8ecff);
 
 const CHIME_VULN_COLOR = hexColor(0x88f4d4);
 
@@ -224,7 +242,28 @@ export function drawWorld(renderer, dt, world) {
             0.16,
             0.08,
             0.76 + jump * 0.4,
-          );
+          ); // Biome ground spray kicked up along the dash path (snow, sand, mud, embers, sparks, stardust).
+          const wake = BIOME_WAKE_VFX[world.arena?.biome?.id];
+          if (wake && renderer.motion) {
+            const len = Math.sqrt(ddx * ddx + ddz * ddz);
+            const bx = -ddx / len,
+              bz = -ddz / len;
+            for (let i = 0; i < 2; i++) {
+              const side = (Math.random() - 0.5) * 0.5;
+              renderer.emit(
+                player.x - bz * side,
+                0.08,
+                player.y + bx * side,
+                bx * (1.2 + Math.random()) - bz * side * 2,
+                wake.up * (0.6 + Math.random() * 0.6),
+                bz * (1.2 + Math.random()) + bx * side * 2,
+                wake.life * 1.1,
+                wake.size * (0.8 + Math.random() * 0.4),
+                wake.color,
+                { spark: wake.spark, drag: 3, grav: Math.max(wake.grav, 1.5) },
+              );
+            }
+          }
         }
       }
       renderer._dashPrevX = player.x;
@@ -578,6 +617,7 @@ export function drawWorld(renderer, dt, world) {
   }
 
   let boss = null;
+  const entry = SPAWN_ENTRY[world.arena?.biome?.id] || "warp";
   for (const enemy of world.enemies) {
     if (enemy.boss) {
       boss = enemy;
@@ -586,7 +626,9 @@ export function drawWorld(renderer, dt, world) {
     const pools = renderer.enemyPools[enemy.type];
     if (!pools) continue;
     const grow = enemy.spawnT > 0 ? 1 - enemy.spawnT / (enemy.spawnDur || 0.35) : 1;
-    let scale = (enemy.r / enemyDefs[enemy.type].r) * easeOutBack(clamp(grow, 0, 1));
+    // Rising and dropping entrances keep the body at near full size; the warp entrance pops it in.
+    const entryScale = grow >= 1 || entry === "warp" ? easeOutBack(clamp(grow, 0, 1)) : 0.82 + 0.18 * clamp(grow, 0, 1);
+    let scale = (enemy.r / enemyDefs[enemy.type].r) * entryScale;
     let scaleY = scale;
     let lift = 0;
     let angle = enemy.face;
@@ -599,6 +641,8 @@ export function drawWorld(renderer, dt, world) {
     }
     if (enemy.type === "ironGolem" && enemy.st === 1) scaleY *= 0.9;
     if (enemy.type === "thunderMortar" && enemy.st === 1) scaleY *= 0.88;
+    // a skater crouches on its runners and a scarab digs in low before they lunge
+    if (enemy.type === "frostSkater" && enemy.st === 1) scaleY *= 1 - 0.14 * clamp(1 - enemy.t / SKATER_WINDUP, 0, 1);
     if (enemy.type === "blinkBlade" && enemy.st === 1) {
       scale *= 0.96;
       scaleY *= 0.89;
@@ -620,8 +664,21 @@ export function drawWorld(renderer, dt, world) {
     scaleY *= 1 + breath;
     scale *= 1 - breath * 0.5;
     if (grow < 1) {
-      lift += Math.sin(clamp(grow, 0, 1) * Math.PI) * 0.35 * scale;
-      angle += (1 - clamp(grow, 0, 1)) * 2.4;
+      const g = clamp(grow, 0, 1);
+      if (entry === "rise") {
+        // Climbs out of the ground (bog, sand, lava crust): starts below the floor and surfaces with a small hop.
+        lift += -(1 - g) * (1 - g) * 1.6 * scale + Math.sin(g * Math.PI) * 0.12 * scale;
+      } else if (entry === "drop") {
+        // Drops in from the storm above and lands with a squash.
+        lift += (1 - g) * (1 - g) * 3.4;
+        if (g > 0.75) scaleY *= 1 - (1 - (g - 0.75) / 0.25) * 0.18;
+      } else if (entry === "freeze") {
+        // Crystallises in place: grows up from the floor like frost.
+        scaleY *= 0.35 + 0.65 * g;
+      } else {
+        lift += Math.sin(g * Math.PI) * 0.35 * scale;
+        angle += (1 - g) * 2.4;
+      }
     }
     if (enemy.flash > 0) {
       scale *= 1 + enemy.flash * 0.16;
@@ -630,6 +687,11 @@ export function drawWorld(renderer, dt, world) {
     if (enemy.type === "voltGunner" && enemy.st === 1) {
       scaleY *= 1 - 0.11 * clamp((0.45 - enemy.t2) / 0.18, 0, 1);
       pitch = 0;
+    }
+    if (enemy.type === "sandScarab" && enemy.st === 1) {
+      // rears back on its hind legs, horn up, before it bursts forward
+      pitch = 0.5;
+      lift += 0.08 * scale;
     }
     const mendPulse = enemy.mendT > 0 ? Math.sin(Math.PI * clamp(enemy.mendT / 0.4, 0, 1)) : 0;
     if (mendPulse > 0) {
@@ -966,6 +1028,71 @@ export function drawWorld(renderer, dt, world) {
           0.86,
         );
       }
+    }
+    if (enemy.type === "stormCarrier" && enemy.st === 1) {
+      // the dynamo cannon gathers a crackling storm-blue charge at its bow
+      const k = clamp(1 - enemy.t / CARRIER_WINDUP, 0, 1),
+        f = enemy.r * 1.3;
+      const bx = enemy.x + Math.cos(angle) * f,
+        bz = enemy.y + Math.sin(angle) * f,
+        by = lift + 0.95 * scaleY;
+      renderer.sprites.colC(renderer.sprites.bb(bx, by, bz, 0.5 + k * 0.9, basis), STORM_SPARK, 0.9);
+      if (Math.random() < dt * 26)
+        renderer.emit(bx, by, bz, (Math.random() - 0.5) * 2, 0.6, (Math.random() - 0.5) * 2, 0.14, 0.1, STORM_SPARK, {
+          spark: true,
+          drag: 3,
+        });
+    }
+    if (enemy.type === "dartSprite" && enemy.st === 1) {
+      // a starlight glint swells on the rift shard
+      const k = clamp(1 - enemy.t / DART_WINDUP, 0, 1);
+      renderer.sprites.colC(
+        renderer.sprites.bb(enemy.x, lift + 0.88 * scaleY, enemy.y, 0.4 + k * 0.85, basis),
+        pools.color,
+        0.7 + k * 0.25,
+      );
+    }
+    if (enemy.type === "frostSkater" && enemy.st === 1) {
+      // the runners scrape frost and the lunge path lights up on the ice
+      renderer.chargeLine(
+        enemy.x,
+        enemy.y,
+        enemy.ta,
+        enemy.speed * 1.85 * 0.55,
+        0.6,
+        1 - clamp(enemy.t / SKATER_WINDUP, 0, 1),
+      );
+      if (Math.random() < dt * 30)
+        renderer.emit(
+          enemy.x,
+          0.08,
+          enemy.y,
+          (Math.random() - 0.5) * 1.6,
+          0.9,
+          (Math.random() - 0.5) * 1.6,
+          0.3,
+          0.12,
+          FROST_KICK,
+          {
+            drag: 3,
+          },
+        );
+    }
+    for (let n = enemy.type === "sandScarab" && enemy.st === 1 ? particleCount(40, dt) : 0; n > 0; n--) {
+      // sand sprays from the digging legs (no lane: scarabs come in swarms)
+      const back = enemy.face + Math.PI + (Math.random() - 0.5) * 1.4;
+      renderer.emit(
+        enemy.x + Math.cos(back) * 0.3,
+        0.1,
+        enemy.y + Math.sin(back) * 0.3,
+        Math.cos(back) * 2.4,
+        2.2,
+        Math.sin(back) * 2.4,
+        0.4,
+        0.16,
+        SAND_KICK,
+        { drag: 2.5, grav: 6 },
+      );
     }
     if (enemy.type === "watchTower" && enemy.st === 1) {
       const muzzle = enemyMuzzlePoint(enemy, enemy.ta, 0);

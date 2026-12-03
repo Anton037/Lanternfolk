@@ -4,6 +4,8 @@ import { DASH_TIME, walkStep } from "./walk.js";
 import { aimFromMuzzle, muzzlePoint } from "../data/weapons.js";
 import { MAX_PLAYER_BULLETS } from "./world-rules.js";
 import { bossCardNova, novaBlast } from "./boss-cards.js";
+// share of the dash burst kept when a dash ends on an ice sheet (Snow Ridge)
+const ICE_DASH_EXIT = 0.6;
 
 const RL_HAZARD_SRC = new Set(["lava", "shock", "acid", "trap", "devil"]);
 
@@ -158,11 +160,13 @@ export function updatePlayer(world, dt, input) {
     }
     world.emit("dash", { x: player.x, y: player.y, a: Math.atan2(player.dashY, player.dashX) });
   }
+  let dashEnded = false;
   if (player.dashT > 0) {
     player.air = true;
     player.dashT = Math.max(0, player.dashT - dt);
     player.vx = player.dashX * 28;
     player.vy = player.dashY * 28;
+    dashEnded = player.dashT <= 0;
     if (stats.shockDash) {
       world.dashHits();
     }
@@ -190,13 +194,23 @@ export function updatePlayer(world, dt, input) {
     if (player.slowT > 0) {
       player.slowT -= dt;
     }
-    let baseGrip = onIce ? 2.4 : world.arena.biome.grip || 16;
-    if (!onIce && world.arena.biome.id === "snowRidge") {
+    const biome = world.arena.biome;
+    let baseGrip = onIce ? 2.4 : biome.grip || 16;
+    if (!onIce && biome.id === "snowRidge") {
       baseGrip *= 1 + RL_THAW_K * (0.5 - 0.5 * Math.cos((world.time / RL_THAW_PERIOD) * Math.PI * 2));
     }
-    const mudMul = world.arena.biome.mud || 1;
-    let grip = dampFactor(baseGrip, dt),
-      speed = stats.speed * (onIce ? 1.14 : 1) * mudMul * (player.slowT > 0 ? 0.65 : 1);
+    const mudMul = biome.mud || 1;
+    const speed = stats.speed * (onIce ? 1.14 : 1) * mudMul * (player.slowT > 0 ? 0.65 : 1);
+    // A ground's own walking footing (Sun Dunes sand slides and ploughs into turns, Ember Hill basalt plants hard).
+    // Above walking speed (the end of a dash, a knockback) the plain grip still sheds the burst, so dashes keep
+    // their length.
+    const v = Math.hypot(player.vx, player.vy);
+    if (!onIce && biome.footing && v <= speed * 1.05) {
+      const foot = biome.footing;
+      if (!player.moving) baseGrip = foot.stop;
+      else baseGrip = foot.go * (foot.turn && player.vx * mx + player.vy * my < 0.7 * v ? foot.turn : 1);
+    }
+    const grip = dampFactor(baseGrip, dt);
     player.vx += (mx * speed - player.vx) * grip;
     player.vy += (my * speed - player.vy) * grip;
   }
@@ -206,6 +220,11 @@ export function updatePlayer(world, dt, input) {
   player.y += player.vy * dt;
   world.arena.resolve(player, player.r);
   player.onIce = world.arena.onIce(player.x, player.y);
+  // a dash that ends on ice carries 60% of its burst into the slide: still long, but not the 9-12 m it was
+  if (dashEnded && player.onIce) {
+    player.vx *= ICE_DASH_EXIT;
+    player.vy *= ICE_DASH_EXIT;
+  }
   // 3.17.0: the walker: footsteps and the landing after a dash
   walkStep(world, x0, y0, dt);
   if (player.moving && player.dashT <= 0) {
@@ -309,6 +328,19 @@ export function assistAim(world, angle) {
         bestErr = err;
         bestDist = dist;
       }
+    }
+  }
+  // A live bomb the player can shoot (Mine Cart pots, Ember King crucibles) closer to the aim line than the
+  // assisted enemy is the intended target: keep the manual aim so the shot can set it off.
+  if (bestAim != null) {
+    for (const hazard of world.hazards) {
+      if (!hazard.shootable || hazard.t >= hazard.delay) continue;
+      const dx = hazard.x - player.x,
+        dy = hazard.y - player.y,
+        dist = Math.hypot(dx, dy);
+      if (dist > range || dist < 0.01) continue;
+      const err = Math.abs(angleDiff(angle, Math.atan2(dy, dx)));
+      if (err < bestErr && err < Math.atan2(hazard.hitR || 0.7, dist) + 0.06) return null;
     }
   }
   return bestAim;
@@ -791,9 +823,11 @@ export function hurtPlayer(world, dmg, srcX, srcY, src, chip = false, contact = 
   if (world.barrierT > 0 && world.player.alive && world.state === "fight") return false;
   const stats = world.stats,
     player = world.player;
-  // 2.3.5: Light Armor ('armorCore') absorbs enemy hits (hazardResist handles hazard ticks separately)
+  // 2.3.5: Light Armor ('armorCore') absorbs enemy hits (hazardResist handles hazard ticks separately).
+  // Every chip tick (acid, devils, burn pools, singe) has already been scaled by hazardResist, even when an enemy
+  // or boss is its source, so Armor must not reduce it a second time.
   const armor = Math.min(0.5, stats.armor || 0);
-  if (armor > 0 && !RL_HAZARD_SRC.has(src)) dmg = dmg * (1 - armor);
+  if (armor > 0 && !chip && !RL_HAZARD_SRC.has(src)) dmg = dmg * (1 - armor);
   if (contact && stats.meleeResist > 0) dmg = dmg * (1 - stats.meleeResist);
   if (player.corrodeT > 0 && !chip) dmg = dmg * 1.15;
   let hpBefore = player.hp,
