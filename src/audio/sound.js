@@ -106,6 +106,9 @@ const SoundEngine = class {
     this.mbed = null;
     this.held = null;
     this.resumeWanted = false;
+    this.sampleRetryAt = 5;
+    this.sampleRetries = 0;
+    this.sampleRetry = null;
     this.lowWard = false;
     this.muffleState = { paused: false, choosing: false, lowWard: false };
     this._muffleWant = 18000;
@@ -270,6 +273,7 @@ const SoundEngine = class {
         this.suspendTimer = null;
       }
       if (!ctx || this.offline || ctx.state === "closed") return;
+      if (wasSuspending || fromGesture) this.retrySampleBanks(true);
       if (ctx.state !== "running" || wasSuspending) {
         const gain = this.master.gain,
           now = ctx.currentTime;
@@ -653,6 +657,28 @@ const SoundEngine = class {
     return syncAudio(this);
   }
 
+  retrySampleBanks(reset = false) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state === "closed" || this.offline || this.budgetOnly) return;
+    if (reset) {
+      this.sampleRetries = 0;
+      this.sampleRetryAt = ctx.currentTime;
+    }
+    if (this.sampleRetry || this.sampleRetries >= 3 || ctx.currentTime < this.sampleRetryAt) return;
+    const missing = [];
+    if (!this.physical?.bank && this.physical) missing.push(this.physical);
+    if (!this.instruments?.buffer && this.instruments) missing.push(this.instruments);
+    if (!this.ambience?.buffer && this.ambience) missing.push(this.ambience);
+    if (!missing.length) {
+      this.sampleRetryAt = Infinity;
+      return;
+    }
+    this.sampleRetryAt = ctx.currentTime + 5 * 2 ** this.sampleRetries++;
+    this.sampleRetry = Promise.all(missing.map((sampler) => sampler.load())).finally(() => {
+      this.sampleRetry = null;
+    });
+  }
+
   startScheduler() {
     if (!this.timer && !this.suspendRequested) {
       this.nextT = this.ctx.currentTime + 0.1;
@@ -679,6 +705,7 @@ const SoundEngine = class {
   schedule() {
     let ctx = this.ctx;
     if (!ctx || ctx.state !== "running") return;
+    this.retrySampleBanks();
     try {
       this.syncAudio();
       this.syncTone();
@@ -686,7 +713,8 @@ const SoundEngine = class {
       this.fail(err);
     }
     this.syncTrack();
-    if (!this.mbed && this.musVol > 0) this.startMusicBed(this.playKind, this.playBiome);
+    if (this.musVol > 0 && (!this.mbed || (this.ambience?.buffer && !this.mbed.sampled)))
+      this.startMusicBed(this.playKind, this.playBiome);
     if (this.nextT < ctx.currentTime) {
       this.nextT = ctx.currentTime + 0.025;
     }

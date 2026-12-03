@@ -950,3 +950,25 @@ test("partial movement input moves at full speed, stationary dash follows aim/cu
     "full-HP wave-clear heal orb must not emit a zero-HP heal event",
   );
 });
+
+test("Healing Stone wards wounded allies before healthy neighbors and heals them when the chant ends", async () => {
+  const { ENEMY_HANDLERS } = await import("../src/core/enemy-ai.js");
+  const beacon = { id: 1, type: "healingStone", x: 0, y: 0, face: 0, st: 0, t: 0 };
+  const fullNear = { id: 2, x: 1, y: 0, r: 0.5, hp: 100, maxHp: 100 };
+  const fullFar = { ...fullNear, id: 3, x: 2 };
+  const wounded = { ...fullNear, id: 4, x: 4, hp: 40 };
+  const enemies = [beacon, fullNear, fullFar, wounded];
+  const game = {
+    enemies,
+    hash: { query: (_x, _y, _r, visit) => enemies.forEach(visit) },
+    emit() {},
+    rng: { next: () => 0 },
+  };
+  const context = { dist: 11, ang: 0, cdx: 1, cdy: 0, speed: 1 };
+  ENEMY_HANDLERS.healingStone(game, beacon, 0.01, context);
+  assert.deepEqual(beacon.tetherIds, [wounded.id, fullNear.id]);
+  ENEMY_HANDLERS.healingStone(game, beacon, 1.21, context);
+  assert.equal(wounded.hp, 48);
+  assert.equal(fullNear.hp, fullNear.maxHp);
+  assert.equal(fullFar.wardedT, undefined);
+});

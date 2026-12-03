@@ -564,3 +564,32 @@ test("six-biome CC0 ambience loop bank covers all biomes and drives seamless sam
   assert.equal(accentStarted, 1);
   assert.equal(playAmbienceAccent(accentEngine, "kilnResonance"), false);
 });
+
+test("sample banks retry interrupted downloads and invalid decodes on the same context", async (t) => {
+  const { createSampleBank } = await import("../src/audio/sample-bank.js");
+  let downloads = 0;
+  let decodes = 0;
+  const buffer = { sampleRate: 44100 };
+  t.mock.method(globalThis, "fetch", async () => {
+    downloads++;
+    if (downloads === 1) throw new Error("offline");
+    return new Response(new Uint8Array([downloads]));
+  });
+  const context = {
+    async decodeAudioData(bytes) {
+      decodes++;
+      if (new Uint8Array(bytes)[0] === 2) throw new Error("invalid bank");
+      return buffer;
+    },
+  };
+  const bank = createSampleBank("audio/test.mp3");
+  assert.equal(await bank.decode(context), null);
+  assert.equal(await bank.decode(context), null);
+  const a = bank.decode(context);
+  const b = bank.decode(context);
+  assert.equal(a, b);
+  assert.equal(await a, buffer);
+  assert.equal(await bank.decode(context), buffer);
+  assert.equal(downloads, 3);
+  assert.equal(decodes, 2);
+});

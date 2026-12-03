@@ -13,7 +13,7 @@ export class InstancedNode extends Node {
     this.material = material;
     this.max = max;
     this.count = 0;
-    this.castShadow = false;
+    this.castShadow = null;
     this.receiveShadow = false;
     this.renderOrder = 0;
     this.instanceMatrix = new Float32Array(max * 16);
@@ -197,7 +197,7 @@ export class CompactInstancedNode extends Node {
     this.material = material;
     this.max = max;
     this.count = 0;
-    this.castShadow = false;
+    this.castShadow = null;
     this.receiveShadow = false;
     this.renderOrder = 0;
     // 12 floats (48 bytes) per instance: aInstPosScale (4), aInstRotAnim (4), aInstTintFlash (4)

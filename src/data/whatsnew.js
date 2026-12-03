@@ -4,6 +4,18 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.7.0",
+    title: "Clearer hazards and combat feedback",
+    items: [
+      "Moss Bog and Snow Ridge now use their visible shorelines for acid and ice contact, and temporary pools show their full active area until they expire.",
+      "Enemy status markers use distinct shapes, Healing Stones favor wounded allies, and ability buttons expose readiness to screen readers.",
+      "The Keeper’s glow follows the ground, teleports snap consistently in every direction, and dash and burrow particles hold their density across frame rates.",
+      "Audio samples recover after interrupted loads, the marsh has a quieter distant river layer, and desert and ember gusts have distinct sounds.",
+      "Solid arena props and moving models now cast sun shadows across the visible floor and scenery in all six biomes.",
+      "The surface atlas is smaller, and the Sand Dragon tail follows its trail without allocating a new point every time it moves.",
+    ],
+  },
+  {
     version: "5.6.9",
     title: "Stable light shafts and grounded glows",
     items: [
@@ -37,16 +49,6 @@ export const WHATS_NEW = [
     items: [
       "Restyled all five Storm Court enemies, the Sparked variant crown and discharge rings, Storm Warden's volt-ring volleys, and Arc Cage lightning corridors into cohesive storm-slate, copper-coil, and electric-cyan visuals and audio.",
       "Boosted sustained 120 FPS mobile smoothness by capping 120 Hz Retina fill load, tightening high-refresh adaptive scaling so phones lock at 120 FPS instead of hovering near 100 FPS, and cutting fragment ALU across floor, light-shaft, and point-light shaders.",
-    ],
-  },
-  {
-    version: "5.6.5",
-    title: "Storm Warden & electric roster, sun-synced light shafts, and sharper full-speed controls",
-    items: [
-      "Always move at full speed as soon as the touch stick leaves the center deadzone, with snappier aim-stick response, cursor/aim-directed stationary dashes, and precision Gravity Bell targeting.",
-      "Reworked Storm Court's boss into the Storm Warden (with its electric Arc Cage reward) and rethemed all five Storm Court enemies into Spark Moths, Coil Walkers, Volt Gunners, Thunder Mortars, and Storm Carriers.",
-      "Added single-draw-call sun-synced diagonal light shafts with drifting dust motes across all six biomes, plus zero-cost drifting overhead cloud/canopy shadows, animated floor glints, and crisper soft-ground footprints and dash scuffs.",
-      "Silenced post-clear ability deny buzzers, removed +0 HP full-health heal bursts, and made raising any volume slider automatically unmute audio.",
     ],
   },
 ];

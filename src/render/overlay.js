@@ -5,6 +5,13 @@ import { enemyShotHeight } from "../data/combat-effects.js";
 import { clamp } from "../core/util.js";
 import { touchInput } from "../ui/input.js";
 
+// Shape and color both identify statuses on a crowded health bar.
+const BURN_PIP = ["#ff8a3d", [0, -3, 2.8, 2, -2.8, 2]];
+const SLOW_PIP = ["#8ee8ff", [-2.2, -2.2, 2.2, -2.2, 2.2, 2.2, -2.2, 2.2]];
+const CORROSION_PIP = ["#8ef2a8", [0, -3, 2.2, 0, 2.2, 1.5, 0, 2.8, -2.2, 1.5, -2.2, 0]];
+const VULNERABLE_PIP = ["#e6b4ff", [0, -3, 2.8, 0, 0, 3, -2.8, 0]];
+const STUN_PIP = ["#ffe470", null];
+
 const NO_INSETS = { l: 0, r: 0, t: 0, b: 0 };
 
 function pointInView(renderer, x, y, z, pos, width, height) {
@@ -395,13 +402,14 @@ const healthBarTypes = {
           ctx.fillStyle = "#8cf4ff";
           fillPill(ctx, x0, pos.y - 5.5, Math.max(3, width * (enemy.shield / enemy.shieldMax)), 3);
         }
-        // Compact status pips below HP bar (burn, chill, corrode/glaze, stun)
+        // Status pips can show corrosion and other damage amplifiers independently.
         const pips = this._pips;
         pips.length = 0;
-        if (enemy.burnT > 0) pips.push("#ff8a3d");
-        if (enemy.slowT > 0) pips.push("#8ee8ff");
-        if (enemy.inAcid || enemy.glazeT > 0 || enemy.chimeVulnT > 0) pips.push("#8ef2a8");
-        if (enemy.stunT > 0) pips.push("#ffe470");
+        if (enemy.burnT > 0) pips.push(BURN_PIP);
+        if (enemy.slowT > 0) pips.push(SLOW_PIP);
+        if (enemy.corrodeT > 0) pips.push(CORROSION_PIP);
+        if (enemy.glazeT > 0 || enemy.chimeVulnT > 0) pips.push(VULNERABLE_PIP);
+        if (enemy.stunT > 0) pips.push(STUN_PIP);
         if (pips.length) {
           const span = (pips.length - 1) * 7;
           for (let pi = 0; pi < pips.length; pi++) {
@@ -411,9 +419,16 @@ const healthBarTypes = {
             ctx.beginPath();
             ctx.arc(px, py, 3.2, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = pips[pi];
+            const [color, points] = pips[pi];
+            ctx.fillStyle = color;
             ctx.beginPath();
-            ctx.arc(px, py, 2.1, 0, Math.PI * 2);
+            if (points) {
+              ctx.moveTo(px + points[0], py + points[1]);
+              for (let i = 2; i < points.length; i += 2) ctx.lineTo(px + points[i], py + points[i + 1]);
+              ctx.closePath();
+            } else {
+              ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+            }
             ctx.fill();
           }
         }

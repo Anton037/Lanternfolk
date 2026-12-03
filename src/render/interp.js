@@ -10,7 +10,7 @@
 import { angleDiff } from "../core/util.js";
 
 // A move longer than this in one step is drawn where it lands.
-const JUMP = 2.5;
+const JUMP_DISTANCE_SQ = 2.5 ** 2;
 
 let refs = [],
   prev = new Float64Array(1024),
@@ -79,7 +79,7 @@ function apply(alpha) {
       cur[offset + 2] = e.a;
       e.a = lastAngle + angleDiff(lastAngle, e.a) * alpha;
     }
-    if (!(Math.abs(x - px) < JUMP && Math.abs(y - py) < JUMP)) continue;
+    if (!((x - px) ** 2 + (y - py) ** 2 < JUMP_DISTANCE_SQ)) continue;
     e.x = px + (x - px) * alpha;
     e.y = py + (y - py) * alpha;
   }

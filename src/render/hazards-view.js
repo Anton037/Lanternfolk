@@ -12,6 +12,7 @@ import {
 } from "../engine/geometry.js";
 import { Material } from "../engine/scene.js";
 import { worldMaterial, emissiveMaterial } from "./materials.js";
+import { BOG_SHORE, ICE_SHORE, shoreEdge, surfaceSeed } from "../core/shoreline.js";
 import { TAU, makeRng } from "../core/util.js";
 import { FINISH } from "./palette.js";
 
@@ -28,29 +29,6 @@ const LILY_PAD = [new Color(0x3b8a56), new Color(0x2e7648)];
 
 const fac = (color, r, p) => meshPart(octahedron(r), color, p);
 const baseDisk = (color, r, h, y, segs = 12) => meshPart(cylinder(r * 0.91, r, h, segs), color, { y });
-
-// Shoreline radius multipliers matching hazard_ice and hazard_acid shaders 1:1 (when disc rot === 0)
-const iceEdge = (a, seed) => {
-  const s = seed * 6.283;
-  return (
-    0.83 +
-    0.048 * Math.cos(a * 2 + s * 0.9) +
-    0.056 * Math.sin(a * 3 + s * 1.6) +
-    0.034 * Math.cos(a * 5 - s * 1.3) +
-    0.018 * Math.sin(a * 7 + s * 2.1)
-  );
-};
-
-const bogEdge = (a, seed) => {
-  const s = seed * 6.283;
-  return (
-    0.82 +
-    0.052 * Math.cos(a * 2 - s * 1.1) +
-    0.062 * Math.sin(a * 3 + s * 1.7) +
-    0.036 * Math.cos(a * 5 - s * 2.3) +
-    0.018 * Math.sin(a * 7 + s * 0.9)
-  );
-};
 
 const MODELS = {
   // Shelf: beveled glacier crystals & slate-ice rim stones
@@ -94,11 +72,11 @@ function shardsOf(rr, seed) {
   const rng = makeRng(Math.floor(seed * 1e9));
   const count = Math.max(5, Math.round(rr * 1.8));
   const start = rng.range(0, TAU);
-  const discR = rr * 1.2;
+  const discR = rr * ICE_SHORE.scale;
   const out = [];
   for (let i = 0; i < count; i++) {
     const a = start + (i / count) * TAU + rng.range(-0.26, 0.26);
-    const d = discR * iceEdge(a, seed) * rng.range(0.82, 0.93);
+    const d = discR * shoreEdge(ICE_SHORE, a, seed) * rng.range(0.82, 0.93);
     const w = rng.range(0.16, 0.27);
     out.push({
       dx: Math.cos(a) * d,
@@ -115,7 +93,7 @@ function shardsOf(rr, seed) {
 
 function bogBankOf(rr, seed) {
   const rng = makeRng(Math.floor(seed * 1e9) ^ 0x51a7c3);
-  const discR = rr * 1.22;
+  const discR = rr * BOG_SHORE.scale;
   const stones = [];
   // Place mossy boulders in natural shoreline clusters (leaving open mossy banks & coves between groups)
   const clusterCount = Math.max(3, Math.round(rr * 1.25));
@@ -124,7 +102,7 @@ function bogBankOf(rr, seed) {
     const groupLen = 2 + (c % 2);
     for (let j = 0; j < groupLen; j++) {
       const a = baseA + (j - (groupLen - 1) * 0.5) * rng.range(0.14, 0.26);
-      const d = discR * bogEdge(a, seed) * rng.range(0.93, 1.05);
+      const d = discR * shoreEdge(BOG_SHORE, a, seed) * rng.range(0.93, 1.05);
       const s = rng.range(0.24, 0.52) * Math.min(1.25, 0.7 + rr * 0.16);
       stones.push({
         dx: Math.cos(a) * d,
@@ -142,7 +120,7 @@ function bogBankOf(rr, seed) {
   const padStart = rng.range(0, TAU);
   for (let i = 0; i < padCount; i++) {
     const a = padStart + (i / padCount) * TAU + rng.range(-0.34, 0.34);
-    const d = discR * bogEdge(a, seed) * rng.range(0.56, 0.78);
+    const d = discR * shoreEdge(BOG_SHORE, a, seed) * rng.range(0.56, 0.78);
     const rPad = rng.range(0.32, 0.56) * Math.min(1.18, 0.74 + rr * 0.14);
     pads.push({
       dx: Math.cos(a) * d,
@@ -157,10 +135,6 @@ function bogBankOf(rr, seed) {
   return { stones, pads };
 }
 
-const seedOf = (x, y) => {
-  const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return s - Math.floor(s);
-};
 const MAX = { surf: 24, part: 24, bubble: 64, stone: 64, bogStone: 180, lily: 72 };
 
 export class HazardView {
@@ -213,7 +187,7 @@ export class HazardView {
     let pool = this.pl["s:" + kind];
     if (pool) return pool;
     const mat = new Material({ shader: `hazard_${kind}`, transparent: true, depthWrite: false });
-    pool = this.pl["s:" + kind] = new this.Pool(discXZ(1, 36), mat, max);
+    pool = this.pl["s:" + kind] = new this.Pool(discXZ(1 / Math.cos(Math.PI / 36), 36), mat, max);
     pool.mesh.renderOrder = 1;
     this.add(pool);
     return pool;
@@ -277,8 +251,8 @@ export class HazardView {
       const x = patch.x,
         z = patch.y,
         rr = patch.r;
-      const seed = seedOf(x, z);
-      this.put(sheet, x, 0.03, z, 0, rr * 1.2, 1, seed);
+      const seed = surfaceSeed(x, z);
+      this.put(sheet, x, 0.03, z, 0, rr * ICE_SHORE.scale, 1, seed);
       let list = this.shards.get(patch);
       if (!list) this.shards.set(patch, (list = shardsOf(rr, seed)));
       for (const s of list) {
@@ -286,7 +260,7 @@ export class HazardView {
       }
       if (Math.random() < dt * 2 * rr * quality) {
         const a = Math.random() * TAU;
-        const d = Math.random() * rr * 1.12 * iceEdge(a, seed);
+        const d = Math.random() * rr * 1.12 * shoreEdge(ICE_SHORE, a, seed);
         r.emit(x + Math.cos(a) * d, 0.08, z + Math.sin(a) * d, 0, 0.3, 0, 0.5, 0.16, WHITE, { spark: true, drag: 0 });
       }
     }
@@ -306,13 +280,13 @@ export class HazardView {
     for (const puddle of world.arena.acid) {
       const x = puddle.x,
         z = puddle.y;
-      const fade = puddle.life != null ? Math.min(1, puddle.life / 1.2) : 1;
-      const rr = puddle.r * (0.75 + 0.25 * fade);
-      const seed = seedOf(x, z);
+      const fade = puddle.life != null ? Math.max(0.35, Math.min(1, puddle.life / 1.2)) : 1;
+      const rr = puddle.r;
+      const seed = surfaceSeed(x, z);
       const coat = !!puddle.mine;
       const permanent = puddle.life == null && !coat;
-      const discR = rr * (permanent ? 1.22 : 1.18);
-      this.put(pool, x, 0.035, z, 0, discR, fade, seed, coat ? 1 : 0);
+      const discR = rr * (permanent ? BOG_SHORE.scale : 1);
+      this.put(pool, x, 0.035, z, 0, discR, fade, seed, permanent ? 0 : coat ? 1 : 2);
       if (permanent) {
         bogStones = bogStones || this.get("bogStone", MAX.bogStone).body;
         lilyPads = lilyPads || this.get("lilyPad", MAX.lily).body;
@@ -331,7 +305,7 @@ export class HazardView {
       for (let i = 0; i < 3; i++) {
         const f = (time * (0.45 + 0.1 * i) + seed * 5 + i / 3) % 1;
         const a = seed * 40 + i * 2.4 + Math.floor(time * (0.45 + 0.1 * i) + seed * 5 + i / 3) * 1.7;
-        const d = discR * bogEdge(a, seed) * (0.2 + 0.52 * ((i * 0.37 + seed) % 1));
+        const d = discR * (permanent ? shoreEdge(BOG_SHORE, a, seed) : 1) * (0.2 + 0.52 * ((i * 0.37 + seed) % 1));
         const s = (0.04 + 0.07 * f) * fade;
         bubbles.colC(
           bubbles.y(x + Math.cos(a) * d, 0.04 + f * 0.12, z + Math.sin(a) * d, 0, s, s * 0.8, s),
@@ -354,7 +328,7 @@ export class HazardView {
         const px = blue ? portal.bx : portal.ax;
         const pz = blue ? portal.by : portal.ay;
         const color = blue ? PORTAL_B : PORTAL_A;
-        const seed = seedOf(px, pz);
+        const seed = surfaceSeed(px, pz);
         this.put(swirl, px, 0.05, pz, 0, 1.08, 1, seed, blue);
         for (let i = 0; i < 5; i++) {
           const a = (i / 5) * TAU + time * (blue ? -0.35 : 0.35) + seed * TAU;

@@ -1,3 +1,4 @@
+import { particleCount } from "./particle-count.js";
 import { Node, Material, MeshNode } from "../engine/scene.js";
 import { Color } from "../engine/math.js";
 import { box, Geometry, mergeGeometries } from "../engine/geometry.js";
@@ -175,8 +176,7 @@ export function rlAmbient(renderer, dt, world, opts = {}) {
   if (!atm) return;
   const density = atmosphereDensity(renderer.maxParticles, renderer.P.n);
   if (density <= 0) return;
-  const rate = (opts.menu ? 26 : 42) * density * dt;
-  const count = Math.floor(rate) + (Math.random() < rate - Math.floor(rate) ? 1 : 0);
+  const count = particleCount((opts.menu ? 26 : 42) * density, dt);
   const W = world?.arena?.W || biome.W || 18;
   const H = world?.arena?.H || biome.H || 18;
   const cx = opts.menu ? 0 : renderer.camX;

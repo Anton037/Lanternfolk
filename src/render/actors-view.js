@@ -1,3 +1,4 @@
+import { particleCount } from "./particle-count.js";
 import { hexColor } from "./materials.js";
 import { biomeVariants, enemyDefs, eliteAffixes } from "../data/enemies.js";
 import { FINISH } from "./palette.js";
@@ -103,7 +104,6 @@ export function drawMenuPlayer(renderer, dt) {
   hero.updateDetails(renderer.time, dt, false, false, 0, false);
   renderer.corpses.length = 0;
   for (const mat of hero.mats) mat.emissive.setScalar(0);
-  renderer.shadows.y(0, 0.025, 0, 0, 2.2);
   renderer.ringPool.colC(
     renderer.ringPool.y(0, 0.04, 0, renderer.time * 0.5, 1.45),
     hexColor(weaponDefs[renderer.playerWeapon].color),
@@ -269,7 +269,6 @@ export function drawWorld(renderer, dt, world) {
         0.55,
       );
     }
-    renderer.shadows.y(player.x, 0.025, player.y, 0, 1.9);
     if (player.manual) {
       const mouth = world.shotOrigin(player.aim);
       const barrel = hero.muzzle.getWorldPosition(renderer._aimMuzzle || (renderer._aimMuzzle = new Vec3()));
@@ -301,7 +300,7 @@ export function drawWorld(renderer, dt, world) {
       }
     }
     renderer.sprites.colC(
-      renderer.sprites.bb(player.x, 0.22, player.y, 1.9, basis),
+      renderer.sprites.yr(player.x, 0.032, player.y, 0, 1.9, 1.9, 1, 0, -Math.PI / 2),
       hexColor(weaponDefs[world.weapon].color),
       0.2,
     );
@@ -321,14 +320,15 @@ export function drawWorld(renderer, dt, world) {
         0.95,
         0.42,
       );
-      if (Math.random() < dt * 68) {
-        const dashCol = inAcid
-          ? hexColor(0x6cf6ae)
-          : onIce
-            ? hexColor(0xe6f8ff)
-            : biomeId === "emberHill"
-              ? hexColor(0xffb44c)
-              : wake.color;
+      const dashCol = inAcid
+        ? hexColor(0x6cf6ae)
+        : onIce
+          ? hexColor(0xe6f8ff)
+          : biomeId === "emberHill"
+            ? hexColor(0xffb44c)
+            : wake.color;
+      const count = particleCount(68, dt);
+      for (let i = 0; i < count; i++) {
         renderer.emit(
           player.x + (Math.random() - 0.5) * 0.28,
           0.22,
@@ -500,7 +500,6 @@ export function drawWorld(renderer, dt, world) {
         }
       }
     }
-    const sun = renderer.scene.sunDir;
     const count = world.stats.orbit;
     for (let i = 0; i < count; i++) {
       const angle = world.time * 3.3 + (i * TAU) / count;
@@ -510,7 +509,6 @@ export function drawWorld(renderer, dt, world) {
         renderer.blades.y(bx, 0, bz, angle + Math.PI / 2, 1.2 * world.stats.bladeScale),
         FINISH.brass,
       );
-      renderer.shadows.y(bx - sun.x * 0.14, 0.022, bz - sun.z * 0.14, 0, 0.48 * world.stats.bladeScale);
       renderer.sprites.colHex(renderer.sprites.bb(bx, 0.62, bz, 0.78, basis), FINISH.copper, 0.28);
     }
     for (const wing of player.wings) {
@@ -520,13 +518,6 @@ export function drawWorld(renderer, dt, world) {
         renderer.sprites.bb(wing.x, wingLift + 0.05, wing.y, 1.05, basis),
         weaponDefs[world.weapon].color,
         0.55,
-      );
-      renderer.shadows.y(
-        wing.x - sun.x * 0.22 * wingLift,
-        0.025,
-        wing.y - sun.z * 0.22 * wingLift,
-        0,
-        0.9 * (1 - (wingLift - 0.75) * 0.2),
       );
     }
   } else if (dying) {
@@ -541,7 +532,6 @@ export function drawWorld(renderer, dt, world) {
     for (const mat of hero.mats) {
       mat.emissive.setRGB(hurtGlow * 0.55, hurtGlow * 0.18, hurtGlow * 0.06);
     }
-    renderer.shadows.y(player.x, 0.025, player.y, 0, 2.2);
     if (deathT < 1.35 && dt > 0 && Math.random() < dt * 22 * (1 - deathT / 1.5)) {
       renderer.emit(
         player.x + (Math.random() - 0.5) * 0.7,
@@ -928,15 +918,6 @@ export function drawWorld(renderer, dt, world) {
         { spark: enemy.variant !== "bloomed", drag: 1.4 },
       );
 
-    const shadowScale = clamp(1 - jumpZ * 0.25 + burrowY * 0.75, 0.35, 1.05);
-    const eSun = renderer.scene.sunDir;
-    renderer.shadows.y(
-      enemy.x - eSun.x * jumpZ * 0.25,
-      0.022,
-      enemy.y - eSun.z * jumpZ * 0.25,
-      0,
-      enemy.r * 2.8 * scale * shadowScale,
-    );
     renderer.sprites.colC(
       renderer.sprites.bb(enemy.x, 0.35 + jumpZ * 0.6, enemy.y, enemy.r * (enemy.elite ? 3.8 : 2.8) * scale, basis),
       enemy.elite ? goldColor : pools.color,
@@ -1182,14 +1163,10 @@ export function drawWorld(renderer, dt, world) {
   }
   renderer.attackView.shots(world, dt);
 
-  const sun = renderer.scene.sunDir;
-  const shOffX = -sun.x * 0.22;
-  const shOffZ = -sun.z * 0.22;
   for (const pickup of world.pickups) {
     const bob = Math.sin(time * 4 + pickup.id);
     const pullLift = pickup.pull ? 0.18 : 0;
     const lift = 0.45 + bob * 0.12 + pullLift;
-    const shScale = Math.max(0.45, 1 - (lift - 0.35) * 0.42);
     if (pickup.kind === "shard") {
       const tier = pickup.v >= 25 ? 25 : pickup.v >= 5 ? 5 : 1;
       const color = shardColors[tier];
@@ -1201,7 +1178,6 @@ export function drawWorld(renderer, dt, world) {
         color,
         1.08,
       );
-      renderer.shadows.y(pickup.x + shOffX * lift, 0.022, pickup.y + shOffZ * lift, 0, 0.58 * scale * shScale);
       renderer.sprites.colC(
         renderer.sprites.bb(pickup.x, lift, pickup.y, (1.15 + Math.sin(time * 5 + pickup.id) * 0.12) * scale, basis),
         color,
@@ -1246,7 +1222,6 @@ export function drawWorld(renderer, dt, world) {
       if (!pickup.cache && pickup.t > 11 && !pickup.pull && Math.floor(time * (pickup.t > 13 ? 12 : 6)) % 2) continue;
       const color = healColor;
       renderer.healPool.colC(renderer.healPool.y(pickup.x, lift + 0.2, pickup.y, time * 2, 1), color, 1);
-      renderer.shadows.y(pickup.x + shOffX * (lift + 0.2), 0.022, pickup.y + shOffZ * (lift + 0.2), 0, 0.72 * shScale);
       renderer.ringPool.colC(
         renderer.ringPool.y(pickup.x, 0.045, pickup.y, time * 1.5, 0.62 + Math.sin(time * 4) * 0.06),
         color,

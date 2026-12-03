@@ -3,6 +3,7 @@ import {
   COMMON_UNIFORMS,
   COMPACT_ACTOR_FN,
   BALLISTIC_DEBRIS_FN,
+  WORLD_VERTEX_FN,
   NORMAL_FN,
   FOG_FN,
   SHADOW_FN,
@@ -21,6 +22,7 @@ ${isDebris ? "layout(location=1) in vec3 aNorm;\nlayout(location=4) in vec4 aSpa
 ${COMMON_UNIFORMS}
 ${isCompact ? COMPACT_ACTOR_FN : ""}
 ${isDebris ? BALLISTIC_DEBRIS_FN : ""}
+${!isCompact && !isDebris ? WORLD_VERTEX_FN : ""}
 uniform mat4 uModel;
 void main() {
   ${
@@ -36,7 +38,7 @@ void main() {
   }
   gl_Position = uLightSpace * vec4(wp, 1.0);`
         : `mat4 M = ${isMat4 ? "uModel * aInstMat" : "uModel"};
-  gl_Position = uLightSpace * M * vec4(aPos, 1.0);`
+  gl_Position = uLightSpace * worldVertex(M, aPos);`
   }
 }`;
   const fs = `${HEADER}
@@ -73,12 +75,9 @@ layout(location=9) in float aInstFlash;`
 }
 ${COMMON_UNIFORMS}
 ${NORMAL_FN}
-${isCompact ? COMPACT_ACTOR_FN : ""}
-uniform sampler2D uWakeMap;
+${isCompact ? COMPACT_ACTOR_FN : WORLD_VERTEX_FN}
 uniform mat4 uModel;
 uniform float uUseVertexColors;
-uniform float uReedWind;
-uniform float uWakeReact;
 out vec3 vWorldPos;
 out vec3 vWorldNorm;
 out vec3 vLocalPos;
@@ -98,32 +97,8 @@ void main() {
   vWorldNorm = wn;
   vFlash = fl;
   vec3 instCol = aInstTintFlash.rgb;`
-      : `if (uReedWind > 0.5) {
-    float bend = smoothstep(0.05, 1.4, pos.y);
-    float ph = pos.x * 0.7 + pos.z * 0.5 + uTime * 2.1;
-    pos.x += sin(ph) * 0.12 * bend;
-    pos.z += cos(ph * 0.8) * 0.09 * bend;
-  }
-  mat4 M = ${isMat4 ? "uModel * aInstMat" : "uModel"};
-  vec4 wp4 = M * vec4(pos, 1.0);
-  if ((uReedWind > 0.5 || uWakeReact > 0.05) && uWakeEnabled > 0.5) {
-    vec2 wUv = (wp4.xz + uWakeHalf) / max(uWakeHalf * 2.0, vec2(1.0));
-    if (wUv.x > 0.01 && wUv.x < 0.99 && wUv.y > 0.01 && wUv.y < 0.99) {
-      float txl = 1.6 / 256.0;
-      float wE = textureLod(uWakeMap, wUv + vec2(txl, 0.0), 0.0).b;
-      float wW = textureLod(uWakeMap, wUv - vec2(txl, 0.0), 0.0).b;
-      float wN = textureLod(uWakeMap, wUv + vec2(0.0, txl), 0.0).b;
-      float wS = textureLod(uWakeMap, wUv - vec2(0.0, txl), 0.0).b;
-      float wC = textureLod(uWakeMap, wUv, 0.0).b;
-      vec2 push = -vec2(wE - wW, wN - wS) * 2.4;
-      float pLen = length(push);
-      if (pLen > 1e-4) push = (push / pLen) * min(pLen, 1.0);
-      float reactK = max(uReedWind * 0.9, uWakeReact);
-      float swayH = smoothstep(0.06, 1.35, pos.y) * reactK;
-      float osc = sin(uTime * 10.5 + wp4.x * 1.9 + wp4.z * 1.7) * wC * 0.08 * swayH;
-      wp4.xz += push * (0.22 * swayH * uWakeStrength) + vec2(osc, -osc * 0.7);
-    }
-  }
+      : `mat4 M = ${isMat4 ? "uModel * aInstMat" : "uModel"};
+  vec4 wp4 = worldVertex(M, pos);
   vWorldPos = wp4.xyz;
   vWorldNorm = transformNormal(mat3(M), aNorm);
   vFlash = ${isMat4 ? "aInstFlash" : "0.0"};
@@ -203,7 +178,7 @@ void main() {
   if (uBiomeSkin > 0.5) {
     vec3 biomeTint = 0.90 + uHemiSky * 0.12 + uRimColor * 0.08;
     albedo = mix(albedo, albedo * biomeTint, 0.09);
-    float footMask = smoothstep(0.45, 0.02, vWorldPos.y) * (0.65 + 0.35 * brush);
+    float footMask = (1.0 - smoothstep(0.02, 0.45, vWorldPos.y)) * (0.65 + 0.35 * brush);
     vec3 weatherCol = mix(uHemiGround, uHemiSky, 0.45) * 0.80 + uRimColor * 0.06;
     albedo = mix(albedo, mix(albedo, weatherCol, 0.24), footMask * 0.16);
   }
@@ -246,7 +221,7 @@ void main() {
   vec3 lit = albedo * (keyLight + hemi + fill) * groundShade + spec + rim;
   lit += evalPointLights(vWorldPos, N, albedo);
 
-  float inkMask = smoothstep(0.30, 0.05, ndv) * (1.0 - smoothstep(0.42, 0.80, max(N.y, 0.0)));
+  float inkMask = (1.0 - smoothstep(0.05, 0.30, ndv)) * (1.0 - smoothstep(0.42, 0.80, max(N.y, 0.0)));
   float inkAmt = inkMask * uInkStrength * (1.0 - uDustFade) * 0.16;
   vec3 inkCol = mix(uShadowTint * 0.34, albedo * 0.38, 0.45);
   lit = mix(lit, inkCol, clamp(inkAmt, 0.0, 0.22));

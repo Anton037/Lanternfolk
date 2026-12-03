@@ -1,22 +1,10 @@
 // Seamless CC0 biome ambience, spatial river loop, studio string pad, and nature accent loader (public/audio/ambience.mp3).
 import { AMBIENCE_CLIPS, RIVER_LOOP_CLIP, MUSIC_PAD_CLIP, AMBIENCE_ACCENTS } from "./ambience-bank.js";
 
-let bytesPromise;
-const decodedByCtx = new WeakMap();
+import { createSampleBank } from "./sample-bank.js";
 
-export function preloadAmbienceAudio() {
-  if (!bytesPromise && typeof fetch === "function")
-    bytesPromise = fetch("audio/ambience.mp3")
-      .then((r) => {
-        if (!r.ok) throw new Error("Ambience audio bank unavailable");
-        return r.arrayBuffer();
-      })
-      .catch(() => {
-        bytesPromise = null;
-        return null;
-      });
-  return bytesPromise;
-}
+const sampleBank = createSampleBank("audio/ambience.mp3");
+export const preloadAmbienceAudio = sampleBank.preload;
 
 export function getAmbienceClip(biome) {
   return (biome && AMBIENCE_CLIPS[biome]) || AMBIENCE_CLIPS.stormCourt || null;
@@ -40,13 +28,17 @@ const ACCENT_MAP = {
   chirp: { key: "cricket", gain: 0.1, lo: 1.14, hi: 1.28, lp: 6600 },
   wind: { key: "gust", gain: 0.14, lo: 0.86, hi: 1.02, lp: 1850 },
   gust: { key: "gust", gain: 0.15, lo: 0.95, hi: 1.12, lp: 2100 },
-  cinderGust: { key: "gust", gain: 0.15, lo: 0.76, hi: 0.9, lp: 1500 },
-  dustRush: { key: "gust", gain: 0.16, lo: 0.82, hi: 0.98, lp: 1750 },
+  cinderGust: { biome: "emberHill", offset: 2.4, duration: 0.95, gain: 0.14, lo: 0.9, hi: 1.03, lp: 2100 },
+  dustRush: { biome: "sunDunes", offset: 2.1, duration: 1.05, gain: 0.16, lo: 0.9, hi: 1.08, lp: 1750 },
 };
 
 export function getAmbienceAccent(id) {
   const spec = id && ACCENT_MAP[id];
-  const clip = spec && AMBIENCE_ACCENTS[spec.key];
+  if (!spec) return null;
+  if (spec.biome) {
+    return { ...spec, start: AMBIENCE_CLIPS[spec.biome].start + spec.offset };
+  }
+  const clip = AMBIENCE_ACCENTS[spec.key];
   return clip ? { ...spec, ...clip } : null;
 }
 
@@ -93,20 +85,14 @@ export class AmbienceSampler {
   constructor(ctx, { decode = true } = {}) {
     this.ctx = ctx;
     this.buffer = null;
-    this.ready = decode
-      ? Promise.resolve(preloadAmbienceAudio()).then(async (bytes) => {
-          if (!bytes) return false;
-          let p = decodedByCtx.get(ctx);
-          if (!p) {
-            p = ctx.decodeAudioData(bytes.slice(0)).catch(() => {
-              decodedByCtx.delete(ctx);
-              return null;
-            });
-            decodedByCtx.set(ctx, p);
-          }
-          this.buffer = await p;
-          return !!this.buffer;
-        })
-      : Promise.resolve(false);
+    this.ready = decode ? this.load() : Promise.resolve(false);
+  }
+  load() {
+    if (this.buffer) return this.ready;
+    this.ready = sampleBank.decode(this.ctx).then((buffer) => {
+      this.buffer = buffer;
+      return !!buffer;
+    });
+    return this.ready;
   }
 }

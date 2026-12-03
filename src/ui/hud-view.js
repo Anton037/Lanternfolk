@@ -192,7 +192,10 @@ export function hud(ui, world) {
       }
     }
     btn.classList.toggle("multi", dashMax > 1);
-    btn.setAttribute("aria-label", dashMax > 1 ? `Dash, ${dashN} of ${dashMax} ready` : "Dash");
+    btn.setAttribute(
+      "aria-label",
+      dashMax > 1 ? `Dash, ${dashN} of ${dashMax} ready` : dashN > 0 ? "Dash, ready" : "Dash, cooling down",
+    );
   });
   let dashPct = dashN >= dashMax || !(stats.dashCd > 0) ? 0 : Math.round((player.dashCdT / stats.dashCd) * 20) * 5;
   // 3.45.0: the ring (and the dimmed tint) say the cooldown - the per-decisecond seconds text is gone
@@ -213,6 +216,9 @@ export function hud(ui, world) {
   update("fireBurst", fireBurst, (pct) => {
     getById("fireBurstBtn").style.setProperty("--p", pct + "%");
     getById("fireBurstBtn").classList.toggle("ready", pct >= 100);
+  });
+  update("fireBurstReady", fireBurst >= 100, (ready) => {
+    getById("fireBurstBtn").setAttribute("aria-label", ready ? "Fire Burst, ready" : "Fire Burst, charging");
   });
   // 3.0.0: gadget charges as pips, recharge ring from gadgetT/gadgetCd
   const gadgetN = player.gadgetN | 0,

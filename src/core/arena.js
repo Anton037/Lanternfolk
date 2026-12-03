@@ -1,5 +1,6 @@
 // Runtime movement, cover collision, rays, and spawn clearance.
 import { FlowField } from "./spatial.js";
+import { BOG_SHORE, ICE_SHORE, surfaceContains } from "./shoreline.js";
 import { clamp } from "./util.js";
 import { segmentHitsBox, rayBoxEntry, featureRadius, circlesClear } from "./arena-collision.js";
 
@@ -36,9 +37,7 @@ export const Arena = class {
   inAcid(x, y) {
     for (let puddle of this.acid) {
       if (puddle.mine) continue;
-      let dx = x - puddle.x,
-        dy = y - puddle.y;
-      if (dx * dx + dy * dy < puddle.r * puddle.r) return true;
+      if (surfaceContains(puddle, x, y, puddle.life == null ? BOG_SHORE : null)) return true;
     }
     return false;
   }
@@ -47,9 +46,7 @@ export const Arena = class {
   }
   iceAt(x, y) {
     for (let patch of this.ice) {
-      let dx = x - patch.x,
-        dy = y - patch.y;
-      if (dx * dx + dy * dy < patch.r * patch.r) return patch;
+      if (surfaceContains(patch, x, y, ICE_SHORE)) return patch;
     }
     return null;
   }

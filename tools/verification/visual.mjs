@@ -203,14 +203,19 @@ try {
           r.time = 8;
           // Settle transforms, weather and pools without submitting eleven discarded pixel frames.
           const draw = r.renderer.render;
+          Math.random = T.makeRng(T.hashString(`${id}:${scene}`)).next;
           try {
-            r.renderer.render = () => {};
-            for (let i = 0; i < 11; i++) r.frame(1 / 12, w);
+            try {
+              r.renderer.render = () => {};
+              for (let i = 0; i < 11; i++) r.frame(1 / 12, w);
+            } finally {
+              r.renderer.render = draw;
+            }
+            r.frame(1 / 12, w);
+            T.ui.hud(w);
           } finally {
-            r.renderer.render = draw;
+            Math.random = random;
           }
-          r.frame(1 / 12, w);
-          T.ui.hud(w);
           let bossMeshes = 0;
           if (boss)
             r.bossView?.group.traverse((o) => {

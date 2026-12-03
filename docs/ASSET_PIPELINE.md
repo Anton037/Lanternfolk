@@ -23,6 +23,7 @@ bash tools/setup-asset-tools.sh --with-blender
 ## 2. Textures & Painterly Atlases
 
 Riftline's terrain, surface, and VFX atlases (`public/textures/*.webp`) are compiled by `python3 tools/build-art.py` from seamless source maps in `tools/texture-sources/`.
+The surface atlas rounds independent data channels by at most one 8-bit value before lossless WebP encoding.
 
 ### Fetching Free CC0 PBR Materials (No Account Needed)
 Use `tools/fetch-cc0-texture.py` to search and download CC0 textures from **Poly Haven** or **ambientCG**:

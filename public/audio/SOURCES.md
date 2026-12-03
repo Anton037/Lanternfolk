@@ -46,4 +46,7 @@ Sources (all CC0 1.0 Universal):
 - **Spatial wildlife & weather accents** (OpenGameArt.org):
   - `birds-isaiah658_0.ogg` (woodland songbird), `croak_01_0.mp3` & `ribbit_01.mp3` (marsh frogs), `water drops.mp3` (raindrops & water drips), `cricketsounds090613.wav` (evening crickets), and `wind woosh loop.ogg` (natural wind gusts).
 
+Moss Bog uses the existing river recording as distant water that grows louder near the banks.
+Ember Hill and Sun Dunes use excerpts from their own ambience loops for cinder gusts and dust rushes.
+
 All music arrangements (Title, 6 Biomes Fight/Boss, Victory, and Defeat), chimes, room-tone beds, dynamic proximity-reactive spatial loops, harmonic string pads, and biome soundscapes play these banks locally and offline via Web Audio (`src/audio/instrument-sampler.js`, `src/audio/ambience-sampler.js`, `src/audio/beds.js`, `src/audio/physical-voices.js`, `src/audio/voice-pool.js`, and `src/audio/score.js`).

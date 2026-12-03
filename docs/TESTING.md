@@ -10,6 +10,7 @@ The routine gate runs focused Node contracts and sequential browser checks.
 | `npm run e2e` | Desktop KB/mouse, touch, onboarding/audio, progression and worker update | Game flows 25–35 s; worker 20 s; process 180 s |
 | `npm run test:render` | Same browser checks with actual drawing | Game flows 180 s each; process 600 s |
 | `npm run audit:visual` | Six biomes and bosses on tablet and landscape phone | 240 s per layout |
+| `node tools/verify.js lighting` | Rendered directional shadows and light-shaft occlusion | 60 s |
 | `node tools/verify.js equipment <tag>` | Seven weapons, all 31 enemies, smoke/rockets and FPS controls | 240 s |
 | `npm run verify:combat` | Every current boss pattern/Overdrive, seven weapons and biome beam skins | 300 s |
 | `npm run verify:abilities` | Power phases across all biomes, shield, portals and nine Snow Ridge views on tablet/phone | 300 s per layout |
@@ -104,6 +105,11 @@ middle phase, Overdrives and close-ups of every boss. Node contracts exercise al
 The capture freezes the live loop after boot, advances twelve settling updates with only the final WebGL
 submission, and captures real pixels. FPS limits are pacing ceilings; the staged capture is not a sustained performance benchmark.
 Use a physical device for that.
+
+Run `node tools/verify.js lighting` for direct and post-processed WebGL checks of the shaft silhouette,
+opaque occlusion, and a camera inside the volume. It also checks real-time directional shadows,
+including the overlap of two casters and an off-center camera. Staged visual captures seed cosmetic particles
+during settling so repeated captures can be compared reliably.
 
 For lighting changes, watch the Home camera complete an orbit and move the Keeper across an arena.
 Use the centre, edge and corner views to check that shafts stay anchored and that motes keep their

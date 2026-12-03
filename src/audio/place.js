@@ -257,9 +257,11 @@ function updateBiomeProximity(engine, world) {
     hiCut = 2050;
   }
 
-  const level = prox * maxGain * bossDip;
+  // A quiet centered river distinguishes the marsh even before the player approaches a pool.
+  const background = biome === "mossBog" ? 0.022 : 0;
+  const level = background + prox * (maxGain - background);
   const cutoff = loCut + (hiCut - loCut) * prox;
-  updateSpatialBed(engine, biome, level, pan, cutoff);
+  updateSpatialBed(engine, biome, level * bossDip, level ? (pan * (level - background)) / level : 0, cutoff);
 }
 
 function nearestProp(arena, player) {

@@ -8,7 +8,6 @@ import { createSkyBackdrop } from "./arena-backdrop.js";
 import { buildCover } from "./arena-cover.js";
 import { makeRng, hashString } from "../core/util.js";
 import { buildEdgeDressing, buildMenuPlinth } from "./arena-dressing.js";
-import { setWorldShadows } from "./materials.js";
 import { getExteriorTemplate, cloneExteriorNode } from "./arena-exterior.js";
 import { createAurora, createLightShafts } from "./arena-atmosphere.js";
 
@@ -156,7 +155,6 @@ export class ArenaView {
       layout,
     );
     if (isMenu) buildMenuPlinth(edgeView, biome);
-    setWorldShadows(edgeGroup);
     mergeStaticNodes(edgeGroup, new Set());
     edgeGroup.freezeStatic();
     sceneryGroup.add(edgeGroup);
@@ -183,7 +181,6 @@ export class ArenaView {
 
     const keep = new Set(rlAnim.map((a) => a.o));
     if (extTpl.lampLens) keep.add(extTpl.lampLens);
-    setWorldShadows(obsGroup);
     mergeStaticNodes(obsGroup, keep);
 
     extInstance.updateWorldMatrix(true);

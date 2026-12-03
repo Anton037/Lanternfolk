@@ -110,7 +110,6 @@ export function _initPools(renderer) {
     16,
     2,
   );
-  renderer.wing.mesh.castShadow = true;
   renderer.glassSpirePool = renderer._addPool(
     sculptedCrystal(1.38, 2.65, 1.38, 709),
     worldMaterial({ surface: "crystal", color: 0x4ad8ca, emissive: 0x185c58, emissiveIntensity: 0.45 }),
@@ -147,7 +146,6 @@ export function _initPools(renderer) {
     const glowMat = emissiveMaterial({ color: 0xffffff, emissiveIntensity: 1.18, vertexColors: true });
     const cap = type === "smallBug" || type === "littlePod" || type === "sparkMoth" ? 180 : 96;
     const body = renderer._addCompactPool(kit.body, bodyMat, cap, 1);
-    body.mesh.castShadow = true;
     body.mesh.receiveShadow = true;
     const glow = renderer._addCompactPool(kit.glow, glowMat, cap, 2);
     renderer.enemyPools[type] = { body, glow, color: hexColor(def.color), gearY: kit.gearY };
@@ -161,7 +159,6 @@ export function _initPools(renderer) {
   for (const v of Object.values(biomeVariants)) {
     const kit = variantAttachmentGeometry(v.id);
     const body = renderer._addCompactPool(kit.body, attachBodyMat, 56, 1);
-    body.mesh.castShadow = true;
     const glow = renderer._addCompactPool(kit.glow, attachGlowMat, 56, 2);
     renderer.variantPools[v.id] = { body, glow };
     renderer._attachPools.push(body, glow);
@@ -170,7 +167,6 @@ export function _initPools(renderer) {
   for (const af of Object.keys(eliteAffixes)) {
     const kit = affixAttachmentGeometry(af);
     const body = renderer._addCompactPool(kit.body, attachBodyMat, 36, 1);
-    body.mesh.castShadow = true;
     const glow = renderer._addCompactPool(kit.glow, attachGlowMat, 36, 2);
     renderer.affixPools[af] = { body, glow };
     renderer._attachPools.push(body, glow);

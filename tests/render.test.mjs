@@ -423,3 +423,32 @@ test("GPU particles spawned in the same frame as a clear remain drawable", async
   assert.equal(ring.mesh.count, 1);
   assert.ok(ring.data[3] >= clearTime);
 });
+
+test("interpolation snaps equal-distance teleports regardless of direction and restores ordinary motion", async () => {
+  const { interpCapture, interpApply, interpRestore, interpReset } = await import("../src/render/interp.js");
+  for (const [x, y, snap] of [
+    [3, 0, true],
+    [3 / Math.SQRT2, 3 / Math.SQRT2, true],
+    [1.4, 1.4, false],
+  ]) {
+    const player = { x: 0, y: 0 };
+    interpCapture({ player, beams: [] });
+    Object.assign(player, { x, y });
+    interpApply(0.5);
+    assert.deepEqual(player, snap ? { x, y } : { x: x * 0.5, y: y * 0.5 });
+    interpRestore();
+    assert.deepEqual(player, { x, y });
+  }
+  interpReset();
+});
+
+test("dash and burrow emission rates can exceed one particle per frame", async (t) => {
+  const { particleCount } = await import("../src/render/particle-count.js");
+  t.mock.method(Math, "random", () => 0.9);
+  assert.equal(particleCount(68, 1 / 30), 2);
+  assert.equal(particleCount(42, 1 / 30), 1);
+  assert.equal(particleCount(68, 0), 0);
+  Math.random.mock.mockImplementation(() => 0.1);
+  assert.equal(particleCount(42, 1 / 30), 2);
+  assert.equal(particleCount(68, 1 / 120), 1);
+});

@@ -322,6 +322,8 @@ const WebGL2Engine = class {
     this._lightCam = new Mat4();
     this._lightView = new Mat4();
     this._lightProj = new Mat4();
+    this._shadowRayOrigin = new Vec3();
+    this._shadowRayDirection = new Vec3();
     this._lightSpace = new Mat4();
     this._identity = new Mat4();
     this._nextProgId = 1;
@@ -990,7 +992,8 @@ const WebGL2Engine = class {
       if (node.isInstancedMesh && node.count <= 0) return;
       const mat = node.material;
       const inst = !!node.isInstancedMesh;
-      const casts = checkShadow && node.castShadow && !mat.transparent && !mat.additive;
+      const solid = mat.shader === "stylized" || (mat.shader === "emissive" && mat.spriteTile < 0);
+      const casts = checkShadow && (node.castShadow ?? solid) && mat.depthWrite && !mat.transparent && !mat.additive;
 
       let camVis = true;
       let shadVis = casts;
@@ -1102,6 +1105,8 @@ const WebGL2Engine = class {
 
     // 1. GPU Arena Wake Field Pass (256x256 ping-pong decay + instanced footprint/dash/blast stamps)
     const wakeTex = this._updateWakeField(scene);
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindTexture(gl.TEXTURE_2D, wakeTex);
 
     // 2. Directional Shadow Pass (texel-snapped ortho cascade, 60 Hz cadence on 120 Hz mobile)
     if (renderShadows) {
@@ -1124,6 +1129,8 @@ const WebGL2Engine = class {
           const node = this._shadowsStatic[i];
           this._setCull(!node.material.doubleSide);
           this._uModel(spStatic, node);
+          this._u1f(spStatic, "uReedWind", node.material.reedWind ? 1 : 0);
+          this._u1f(spStatic, "uWakeReact", node.material.wakeReact || 0);
           const base = this._ensureGeometry(node.geometry);
           this._bindVao(base.vao);
           if (base.ibo) gl.drawElements(gl.TRIANGLES, base.count, base.indexType, 0);
@@ -1153,6 +1160,8 @@ const WebGL2Engine = class {
           const node = this._shadowsInst[i];
           this._setCull(!node.material.doubleSide);
           this._uModel(spInst, node);
+          this._u1f(spInst, "uReedWind", node.material.reedWind ? 1 : 0);
+          this._u1f(spInst, "uWakeReact", node.material.wakeReact || 0);
           const { base, vao } = this._ensureInstanced(node);
           this._bindVao(vao);
           if (base.ibo) gl.drawElementsInstanced(gl.TRIANGLES, base.count, base.indexType, 0, node.count);
@@ -1189,8 +1198,6 @@ const WebGL2Engine = class {
     gl.bindTexture(gl.TEXTURE_2D, this._syncTexture(this.textures.vfx));
     gl.activeTexture(gl.TEXTURE4);
     gl.bindTexture(gl.TEXTURE_2D, this._syncTexture(this.textures.occlusion));
-    gl.activeTexture(gl.TEXTURE5);
-    gl.bindTexture(gl.TEXTURE_2D, wakeTex);
 
     // 3. Main Scene Pass (into 4x MSAA HDR renderbuffer when available, else single-sample HDR FBO)
     const usePost = this.postEnabled && this.hdrTarget;

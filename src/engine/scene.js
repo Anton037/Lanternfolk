@@ -84,7 +84,7 @@ export function mergeStaticNodes(root, keep = new Set()) {
         mat.inkStrength,
         mat.depthWrite,
         mat.depthTest,
-        node.castShadow ? 1 : 0,
+        node.castShadow ?? "auto",
         node.receiveShadow ? 1 : 0,
         node.renderOrder,
         sector,

@@ -135,6 +135,7 @@ export function bindPageLifecycle({ onHide, onShow, onPageShow }) {
 }
 
 export function bindAudioUnlock(sound, onUnlock) {
+  window.addEventListener("online", () => sound.retrySampleBanks(true));
   const events = ["pointerdown", "touchend", "keydown", "click"];
   let controller;
   const arm = () => {

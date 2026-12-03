@@ -303,5 +303,49 @@ bool evalGpuDebris(
 }
 `;
 
+const WORLD_VERTEX_FN = `
+uniform sampler2D uWakeMap;
+uniform float uReedWind;
+uniform float uWakeReact;
+vec4 worldVertex(mat4 model, vec3 pos) {
+  if (uReedWind > 0.5) {
+    float bend = smoothstep(0.05, 1.4, pos.y);
+    float ph = pos.x * 0.7 + pos.z * 0.5 + uTime * 2.1;
+    pos.x += sin(ph) * 0.12 * bend;
+    pos.z += cos(ph * 0.8) * 0.09 * bend;
+  }
+  vec4 wp4 = model * vec4(pos, 1.0);
+  if ((uReedWind > 0.5 || uWakeReact > 0.05) && uWakeEnabled > 0.5) {
+    vec2 wUv = (wp4.xz + uWakeHalf) / max(uWakeHalf * 2.0, vec2(1.0));
+    if (wUv.x > 0.01 && wUv.x < 0.99 && wUv.y > 0.01 && wUv.y < 0.99) {
+      float txl = 1.6 / 256.0;
+      float wE = textureLod(uWakeMap, wUv + vec2(txl, 0.0), 0.0).b;
+      float wW = textureLod(uWakeMap, wUv - vec2(txl, 0.0), 0.0).b;
+      float wN = textureLod(uWakeMap, wUv + vec2(0.0, txl), 0.0).b;
+      float wS = textureLod(uWakeMap, wUv - vec2(0.0, txl), 0.0).b;
+      float wC = textureLod(uWakeMap, wUv, 0.0).b;
+      vec2 push = -vec2(wE - wW, wN - wS) * 2.4;
+      float pLen = length(push);
+      if (pLen > 1e-4) push = (push / pLen) * min(pLen, 1.0);
+      float reactK = max(uReedWind * 0.9, uWakeReact);
+      float swayH = smoothstep(0.06, 1.35, pos.y) * reactK;
+      float osc = sin(uTime * 10.5 + wp4.x * 1.9 + wp4.z * 1.7) * wC * 0.08 * swayH;
+      wp4.xz += push * (0.22 * swayH * uWakeStrength) + vec2(osc, -osc * 0.7);
+    }
+  }
+  return wp4;
+}
+`;
+
 // 1. Directional Shadow Depth Shader (supports static, mat4 instanced, compact actor, and GPU ballistic debris)
-export { HEADER, COMMON_UNIFORMS, FOG_FN, SHADOW_FN, POINT_LIGHT_FN, NORMAL_FN, COMPACT_ACTOR_FN, BALLISTIC_DEBRIS_FN };
+export {
+  HEADER,
+  COMMON_UNIFORMS,
+  FOG_FN,
+  SHADOW_FN,
+  POINT_LIGHT_FN,
+  NORMAL_FN,
+  COMPACT_ACTOR_FN,
+  BALLISTIC_DEBRIS_FN,
+  WORLD_VERTEX_FN,
+};

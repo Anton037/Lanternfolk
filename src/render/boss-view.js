@@ -1,5 +1,6 @@
+import { particleCount } from "./particle-count.js";
 import { clamp, easeOutBack, dampFactor, angleDiff } from "../core/util.js";
-import { hexColor, setWorldShadows } from "./materials.js";
+import { hexColor } from "./materials.js";
 import { buildBossModel } from "./models.js";
 import { bossDefs } from "../data/enemies.js";
 import { BOSS_CHARGES } from "../data/boss-charges.js";
@@ -8,6 +9,7 @@ import { Vec3 } from "../engine/math.js";
 import { whiteColor } from "./scene-colors.js";
 
 const exhaustPosition = new Vec3();
+const TAIL_SAMPLES = 48;
 
 export function drawBoss(renderer, dt, world, boss) {
   if (!boss) {
@@ -79,7 +81,6 @@ export function drawBoss(renderer, dt, world, boss) {
     }
     const model = buildBossModel(boss.type, bossDefs[boss.type].color);
     model.id = boss.type;
-    setWorldShadows(model.group);
     renderer.bossView = model;
     renderer._wyrmTrail = null;
     renderer._wyrmBurrow = 0;
@@ -121,50 +122,52 @@ export function drawBoss(renderer, dt, world, boss) {
   group.position.set(boss.x, lift, boss.y);
   group.scale.setScalar(Math.max(0.01, scale));
   if (group.userData.tail) {
-    // World-position trail ring buffer so Sand Dragon's 7 segments curve naturally along its path
-    if (!renderer._wyrmTrail) {
-      renderer._wyrmTrail = [];
-      for (let k = 0; k < 40; k++) {
-        renderer._wyrmTrail.push({
-          x: boss.x - Math.cos(boss.face) * k * 0.22,
-          z: boss.y - Math.sin(boss.face) * k * 0.22,
-          face: boss.face,
-        });
-      }
-    }
-    const headPt = renderer._wyrmTrail[0];
+    const cf = Math.cos(boss.face);
+    const sf = Math.sin(boss.face);
+    const trail = (renderer._wyrmTrail ||= {
+      samples: Array.from({ length: TAIL_SAMPLES }, () => ({ x: Infinity, z: Infinity })),
+      head: 0,
+    });
+    const headPt = trail.samples[trail.head];
     const moved = Math.hypot(boss.x - headPt.x, boss.y - headPt.z);
     if (moved > 8) {
-      // Teleported / respawned — reset trail smoothly behind new head
-      for (let k = 0; k < renderer._wyrmTrail.length; k++) {
-        renderer._wyrmTrail[k].x = boss.x - Math.cos(boss.face) * k * 0.22;
-        renderer._wyrmTrail[k].z = boss.y - Math.sin(boss.face) * k * 0.22;
-        renderer._wyrmTrail[k].face = boss.face;
+      // A new boss or a teleport starts with a straight tail behind the head.
+      trail.head = 0;
+      for (let i = 0; i < TAIL_SAMPLES; i++) {
+        trail.samples[i].x = boss.x - cf * i * 0.22;
+        trail.samples[i].z = boss.y - sf * i * 0.22;
       }
     } else if (moved >= 0.18) {
-      renderer._wyrmTrail.unshift({ x: boss.x, z: boss.y, face: boss.face });
-      if (renderer._wyrmTrail.length > 48) renderer._wyrmTrail.pop();
+      trail.head = (trail.head + TAIL_SAMPLES - 1) % TAIL_SAMPLES;
+      trail.samples[trail.head].x = boss.x;
+      trail.samples[trail.head].z = boss.y;
     }
-    const cf = Math.cos(boss.face),
-      sf = Math.sin(boss.face);
+
+    // Tail segments are ordered nearest to farthest, so the path needs one traversal.
+    let sample = 0;
+    let acc = 0;
+    let ax = boss.x;
+    let az = boss.y;
+    let next = trail.samples[trail.head];
+    let length = Math.hypot(next.x - ax, next.z - az);
     for (const seg of group.userData.tail) {
       const wantDist = seg.i * 0.88;
-      let acc = 0,
-        sx = boss.x - cf * wantDist,
-        sz = boss.y - sf * wantDist,
-        sFace = boss.face;
-      for (let ti = 0; ti < renderer._wyrmTrail.length - 1; ti++) {
-        const a = renderer._wyrmTrail[ti],
-          b = renderer._wyrmTrail[ti + 1];
-        const segLen = Math.hypot(b.x - a.x, b.z - a.z);
-        if (acc + segLen >= wantDist && segLen > 1e-4) {
-          const frac = (wantDist - acc) / segLen;
-          sx = a.x + (b.x - a.x) * frac;
-          sz = a.z + (b.z - a.z) * frac;
-          sFace = Math.atan2(a.z - b.z, a.x - b.x);
-          break;
-        }
-        acc += segLen;
+      while (sample < TAIL_SAMPLES - 1 && acc + length < wantDist) {
+        acc += length;
+        ax = next.x;
+        az = next.z;
+        sample++;
+        next = trail.samples[(trail.head + sample) % TAIL_SAMPLES];
+        length = Math.hypot(next.x - ax, next.z - az);
+      }
+      let sx = boss.x - cf * wantDist;
+      let sz = boss.y - sf * wantDist;
+      let sFace = boss.face;
+      if (acc + length >= wantDist && length > 1e-4) {
+        const frac = (wantDist - acc) / length;
+        sx = ax + (next.x - ax) * frac;
+        sz = az + (next.z - az) * frac;
+        sFace = Math.atan2(az - next.z, ax - next.x);
       }
       const dx = sx - boss.x,
         dz = sz - boss.y;
@@ -209,7 +212,6 @@ export function drawBoss(renderer, dt, world, boss) {
     }
   }
   view.glowMat.opacity = boss.ghost ? 0.18 : 1 - burrow * 0.52;
-  renderer.shadows.y(boss.x, 0.025, boss.y, 0, boss.r * 3.4 * scale * (1 - burrow * 0.45));
   const glowSize = boss.r * 5 * scale;
   renderer.sprites.colHex(
     renderer.sprites.yr(boss.x, 0.032, boss.y, 0, glowSize, glowSize, 1, 0, -Math.PI / 2),
@@ -234,7 +236,8 @@ export function drawBoss(renderer, dt, world, boss) {
     );
   if (boss.type === "sandDragon" && (dive || burrow > 0.15)) {
     renderer.engine.stampWake(boss.x, boss.y, 2.2, 0.9, 0.72, 0.65, 0.85, 0.6);
-    if (Math.random() < dt * 42) {
+    const count = particleCount(42, dt);
+    for (let i = 0; i < count; i++) {
       renderer.emit(
         boss.x + (Math.random() - 0.5) * 3.2,
         0.25 + Math.random() * 0.6,

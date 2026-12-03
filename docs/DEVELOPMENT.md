@@ -26,6 +26,16 @@ The shaft shader in `src/render/shaders/effects.js` computes haze along each vie
 samples against opaque scenery. All shafts in an arena share one draw call. Lit dust uses the existing
 particle pool, and the Home plinth and Guardian glows sit on their respective surfaces.
 
+The sun shadow map fits the camera's visible ground and models, with room in the light direction
+for offscreen casters. Opaque solid meshes and instances cast by default, using the same wind
+deformation in the color and depth passes. Ice and bog surfaces receive the same directional
+shadows as the floor. Projected combat markers remain separate from this
+lighting. High-refresh mobile mode updates the map every other frame.
+
+Permanent acid and ice use the radial shoreline profiles in `src/core/shoreline.js` for contact,
+shader edges, and dressing. Temporary acid keeps a circular gameplay radius and a visible edge
+until expiry.
+
 Keep gameplay randomness in the seeded simulation. Geometry and placement checks live in
 `src/core/layout-gen.js`, with enemy placement in `src/core/spawning.js`.
 Cosmetic randomness belongs in rendering and audio.

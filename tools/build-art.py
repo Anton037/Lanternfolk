@@ -157,7 +157,8 @@ def make_surface_atlas():
       (0,1) basalt     (1,1) stone/wood  (2,1) ice/crystal
     R = painterly value/brush height, G = stylized micro-roughness, B = edge/ridge glint accent.
     Blends CC0 Poly Haven real material diffuse & roughness maps with directional gouache strokes.
-    Saved as lossless WebP so linear R/G/B data channels never suffer YUV chroma subsampling bleed.
+    Round each channel to 2/255 steps before lossless WebP encoding. This limits error
+    to one 8-bit value and keeps the independent data channels free of chroma bleeding.
     """
     size = ATLAS_TILE - 2 * ATLAS_GUTTER
     tile_size = ATLAS_TILE // 2
@@ -188,7 +189,8 @@ def make_surface_atlas():
         # Bake the first mip level while keeping the periodic gutter around each tile.
         tile = add_gutter(rgb).resize((tile_size, tile_size), Image.Resampling.BOX)
         atlas.paste(tile, (tile_size * (idx % 3), tile_size * (idx // 3)))
-    atlas.save(PUBLIC / "textures" / "surface-atlas.webp", "WEBP", lossless=True, method=6)
+    levels = [min(255, ((value + 1) // 2) * 2) for value in range(256)]
+    atlas.point(levels * 3).save(PUBLIC / "textures" / "surface-atlas.webp", "WEBP", lossless=True, method=6)
 
 
 def make_vfx_atlas():

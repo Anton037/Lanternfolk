@@ -114,13 +114,3 @@ export function enemySurface(type) {
   const surface = actorMaterial(type);
   return surface === "energy" ? "crystal" : surface;
 }
-
-export function setWorldShadows(root) {
-  root.traverse((obj) => {
-    const mat = obj.material;
-    if (obj.isMesh && mat && mat.shader === "stylized" && (!mat.transparent || mat.opacity >= 0.5)) {
-      obj.castShadow = true;
-      obj.receiveShadow = true;
-    }
-  });
-}

@@ -3,21 +3,10 @@ import { SOURCE_CLIPS } from "./source-bank.js";
 import { playAmbienceAccent } from "./ambience-sampler.js";
 import { hash, physicalProfile, P } from "./voice-profiles.js";
 
-let bytesPromise;
-const decodedByCtx = new WeakMap();
-export function preloadPhysicalAudio() {
-  if (!bytesPromise && typeof fetch === "function")
-    bytesPromise = fetch("audio/physical-bank.wav")
-      .then((r) => {
-        if (!r.ok) throw new Error("Physical audio bank unavailable");
-        return r.arrayBuffer();
-      })
-      .catch(() => {
-        bytesPromise = null;
-        return null;
-      });
-  return bytesPromise;
-}
+import { createSampleBank } from "./sample-bank.js";
+
+const sampleBank = createSampleBank("audio/physical-bank.wav");
+export const preloadPhysicalAudio = sampleBank.preload;
 const sample = {
   report: "reed_release",
   rifle: "compressed_coil",
@@ -85,22 +74,16 @@ export class PhysicalVoices {
     this.flamePhase = 0;
     this.serial = 0;
     this.bank = null;
-    this.ready = decode
-      ? Promise.resolve(preloadPhysicalAudio()).then(async (bytes) => {
-          if (!bytes) return false;
-          let p = decodedByCtx.get(ctx);
-          if (!p) {
-            p = ctx.decodeAudioData(bytes.slice(0)).catch(() => {
-              decodedByCtx.delete(ctx);
-              return null;
-            });
-            decodedByCtx.set(ctx, p);
-          }
-          this.bank = await p;
-          this.buffers.clear();
-          return !!this.bank;
-        })
-      : Promise.resolve(false);
+    this.ready = decode ? this.load() : Promise.resolve(false);
+  }
+  load() {
+    if (this.bank) return this.ready;
+    this.ready = sampleBank.decode(this.ctx).then((buffer) => {
+      this.bank = buffer;
+      if (buffer) this.buffers.clear();
+      return !!buffer;
+    });
+    return this.ready;
   }
   buffer(p, variant) {
     const modal = resolveModalKind(p);

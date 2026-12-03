@@ -219,7 +219,7 @@ export class MeshNode extends Node {
     this.isMesh = true;
     this.geometry = geometry;
     this.material = material;
-    this.castShadow = false;
+    this.castShadow = null;
     this.receiveShadow = false;
     this.frustumCulled = true;
     this.renderOrder = 0;

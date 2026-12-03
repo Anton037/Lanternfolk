@@ -76,7 +76,7 @@ const RL_ENEMY_TIPS = {
   stormCarrier: "Storm Carriers launch swooping spark-skiffs and fire heavy electric broadsides.",
   dartSprite: "Dart Sprites fly fast and fire homing needles. Keep moving.",
   burrowMole: "Burrow Moles dig underground where shots miss, then pop out of a warning ring.",
-  healingStone: "Healing Stones project golden beams that shield and heal nearby enemies.",
+  healingStone: "Healing Stones project golden beams that shield and heal nearby enemies, favoring wounded allies.",
   starSpider: "Star Spiders leave glowing beams along their teleport path that slow you if touched.",
   littlePod: "Little Pods hatch when a Spore Pod splits and rush toward you in packs.",
   frostSkater: "Frost Skaters glide swiftly across Snow Ridge and weave into sudden icy lunges.",

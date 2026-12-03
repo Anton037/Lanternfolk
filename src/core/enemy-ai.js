@@ -981,7 +981,7 @@ function updateDriller(game, enemy, dt, ctx) {
 }
 
 // Healing Stone ('beacon'): anchors in place during its 1.2s chant and projects a visible golden warding tether
-// to the 2 nearest allies (granting -30% damage taken + 8% mend on completion).
+// to up to two allies, preferring wounded targets, then the nearest available allies.
 function updateBeacon(game, enemy, dt, ctx) {
   const { dist, ang, cdx, cdy, speed } = ctx;
   if (enemy.st === 1) {
@@ -1034,9 +1034,9 @@ function updateBeacon(game, enemy, dt, ctx) {
     game.hash.query(enemy.x, enemy.y, 7.5, (ally) => {
       if (ally === enemy || ally.dead || ally.boss || ally.type === "healingStone") return;
       const d = Math.hypot(ally.x - enemy.x, ally.y - enemy.y);
-      if (d <= 7.5 + ally.r) candidates.push({ ally, d });
+      if (d <= 7.5 + ally.r) candidates.push({ ally, d, healthy: Number(ally.hp >= ally.maxHp) });
     });
-    candidates.sort((a, b) => a.d - b.d);
+    candidates.sort((a, b) => a.healthy - b.healthy || a.d - b.d);
     const chosen = candidates.slice(0, 2).map((c) => c.ally);
     if (chosen.length) {
       enemy.st = 1;

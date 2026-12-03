@@ -1,6 +1,6 @@
 import { GLAZES, FINISH } from "./palette.js";
 import { buildStormCourt } from "./arena-storm-court.js";
-import { worldMaterial, emissiveMaterial, setWorldShadows } from "./materials.js";
+import { worldMaterial, emissiveMaterial } from "./materials.js";
 import {
   place,
   beveledBox,
@@ -1328,7 +1328,6 @@ function getExteriorTemplate(biome, W, H) {
   const lampLens = buildArchitectureAndVistas(tmpView, biome, W, H, makeRng(hashString(`${extKey}:arch`)));
   const keep = new Set(tmpView.rlAnim.map((a) => a.o));
   if (lampLens) keep.add(lampLens);
-  setWorldShadows(root);
 
   root.updateWorldMatrix(true);
   const sceneryInv = root.worldMatrix.clone().invert();
@@ -1369,9 +1368,6 @@ function getExteriorTemplate(biome, W, H) {
       const whx = Math.abs(e[0]) * hx + Math.abs(e[4]) * hy + Math.abs(e[8]) * hz;
       const why = Math.abs(e[1]) * hx + Math.abs(e[5]) * hy + Math.abs(e[9]) * hz;
       const whz = Math.abs(e[2]) * hx + Math.abs(e[6]) * hy + Math.abs(e[10]) * hz;
-      if (Math.abs(wcx) > W + 3.0 || Math.abs(wcz) > H + 3.0 || wcy + why <= 0.4) {
-        child.castShadow = false;
-      }
       let sec = -1;
       if (wcy + why <= 0.78) sec = 4;
       else if (wcz + whz <= -H + 0.001) sec = 0;

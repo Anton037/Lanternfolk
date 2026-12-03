@@ -1,4 +1,5 @@
-import { HEADER, COMMON_UNIFORMS, NORMAL_FN, FOG_FN } from "../../engine/shader-parts.js";
+import { BOG_SHORE, ICE_SHORE } from "../../core/shoreline.js";
+import { HEADER, COMMON_UNIFORMS, NORMAL_FN, FOG_FN, SHADOW_FN } from "../../engine/shader-parts.js";
 
 export function auroraProgram() {
   const vs = `${HEADER}
@@ -327,8 +328,19 @@ void main() {
 }
 
 // 9. Hazard Surface Shader (molten, ice, acid, portal, dust, pyro)
+function shoreExpression(profile) {
+  return [
+    profile.base.toFixed(3),
+    ...profile.waves.map(
+      ([wave, amplitude, frequency, phase]) =>
+        `${amplitude.toFixed(3)} * ${wave}(a * ${frequency.toFixed(1)} + seed * (${phase.toFixed(1)}))`,
+    ),
+  ].join(" + ");
+}
+
 export function hazardSurfaceProgram(kind) {
   const fire = kind === "pyro";
+  const receivesSun = kind === "ice" || kind === "acid";
   const vs = `${HEADER}
 layout(location=0) in vec3 aPos;
 layout(location=4) in mat4 aInstMat;
@@ -379,19 +391,15 @@ void main() {
     `,
     ice: `
       // Translucent glacier ice sheet with organic scalloped snow-bank shore & delicate branching alpine fractures
-      float edgeR = 0.83
-        + 0.048 * cos(a * 2.0 + seed * 0.9)
-        + 0.056 * sin(a * 3.0 + seed * 1.6)
-        + 0.034 * cos(a * 5.0 - seed * 1.3)
-        + 0.018 * sin(a * 7.0 + seed * 2.1);
+      float edgeR = ${shoreExpression(ICE_SHORE)};
       float rWarp = r / edgeR;
       if (rWarp > 1.0) discard;
       float cs = cos(seed), sn = sin(seed);
       vec2 ip = vec2(vP.x * cs - vP.y * sn, vP.x * sn + vP.y * cs);
       float w1 = sin(ip.x * 4.6 + ip.y * 3.1 + seed) * 0.12 + sin(ip.y * 8.2 - ip.x * 5.4) * 0.045;
       float w2 = cos(ip.x * 3.7 - ip.y * 4.9 + seed * 1.7) * 0.11 + cos(ip.x * 7.8 + ip.y * 6.1) * 0.04;
-      float crackA = (1.0 - smoothstep(0.009, 0.030, abs(ip.x * 0.76 + ip.y * 0.58 - 0.10 + w1))) * smoothstep(0.92, 0.45, rWarp);
-      float crackB = (1.0 - smoothstep(0.009, 0.032, abs(ip.y * 0.88 - ip.x * 0.46 + 0.18 + w2))) * smoothstep(0.86, 0.35, rWarp) * smoothstep(-0.35, 0.25, ip.x + w1);
+      float crackA = (1.0 - smoothstep(0.009, 0.030, abs(ip.x * 0.76 + ip.y * 0.58 - 0.10 + w1))) * (1.0 - smoothstep(0.45, 0.92, rWarp));
+      float crackB = (1.0 - smoothstep(0.009, 0.032, abs(ip.y * 0.88 - ip.x * 0.46 + 0.18 + w2))) * (1.0 - smoothstep(0.35, 0.86, rWarp)) * smoothstep(-0.35, 0.25, ip.x + w1);
       float sheen = smoothstep(0.24, 0.86, 0.5 + 0.5 * (ip.x * 0.75 - ip.y * 0.65 + w1 * 2.2));
       float snowBank = smoothstep(0.74, 0.97, rWarp);
       vec3 deepIce = vec3(0.055, 0.22, 0.40);
@@ -400,15 +408,14 @@ void main() {
       float cracks = max(crackA * 0.42, crackB * 0.34) * (1.0 - snowBank * 0.75);
       col = mix(deepIce, midIce, clamp(sheen * 0.58 + cracks * 0.65, 0.0, 1.0));
       col = mix(col, paleFrost, clamp(snowBank * 0.50 + cracks * 0.34, 0.0, 1.0));
-      alpha = (1.0 - smoothstep(0.79, 0.995, rWarp)) * 0.84;
+      float boundary = smoothstep(0.94, 0.98, rWarp);
+      col = mix(col, paleFrost, boundary * 0.42);
+      alpha = mix(0.84, 0.56, smoothstep(0.79, 0.97, rWarp))
+        * (1.0 - smoothstep(0.995, 1.0, rWarp));
     `,
     acid: `
       // Organic scalloped emerald bog pool with damp dark peat shore, drifting jade algae wisps & gentle water caustics
-      float edgeR = 0.82
-        + 0.052 * cos(a * 2.0 - seed * 1.1)
-        + 0.062 * sin(a * 3.0 + seed * 1.7)
-        + 0.036 * cos(a * 5.0 - seed * 2.3)
-        + 0.018 * sin(a * 7.0 + seed * 0.9);
+      float edgeR = vI.b > 0.5 ? 1.0 : ${shoreExpression(BOG_SHORE)};
       float rWarp = r / edgeR;
       if (rWarp > 1.0) discard;
       float cs = cos(seed), sn = sin(seed);
@@ -421,13 +428,16 @@ void main() {
       float depth = 1.0 - smoothstep(0.15, 0.88, rWarp);
       float shoreBank = smoothstep(0.72, 0.95, rWarp);
       float shoreGlow = exp(-sq((rWarp - 0.82) * 11.0)) * 0.30;
-      float coat = clamp(vI.b, 0.0, 1.0);
+      float coat = 1.0 - step(0.5, abs(vI.b - 1.0));
       vec3 deepBog = mix(vec3(0.014, 0.072, 0.056), vec3(0.015, 0.095, 0.115), coat);
       vec3 pig = mix(vec3(0.095, 0.44, 0.26), vec3(0.09, 0.54, 0.58), coat);
       vec3 mudBank = mix(vec3(0.028, 0.052, 0.036), vec3(0.045, 0.16, 0.18), coat);
       col = mix(deepBog, pig, 0.22 + depth * 0.14 + caustic * 0.52 + shoreGlow * (0.45 + coat * 0.65));
       col = mix(col, mudBank, shoreBank * (0.62 - coat * 0.25));
-      alpha = (1.0 - smoothstep(0.82, 0.995, rWarp)) * 0.88 * strength;
+      float boundary = smoothstep(0.94, 0.98, rWarp);
+      col = mix(col, pig, boundary * 0.28);
+      alpha = mix(0.88 * strength, 0.45, smoothstep(0.82, 0.97, rWarp))
+        * (1.0 - smoothstep(0.995, 1.0, rWarp));
     `,
     portal: `
       vec3 ribbon = mix(vec3(0.64, 0.30, 1.05), vec3(0.20, 0.82, 0.68), vI.b);
@@ -470,12 +480,13 @@ void main() {
     : `${HEADER}
 ${COMMON_UNIFORMS}
 ${FOG_FN}
+${receivesSun ? SHADOW_FN : ""}
 in vec2 vP;
 in vec3 vI;
 in vec3 vWorldPos;
 out vec4 fragColor;
 void main() {
-  float r = length(vP), a = atan(vP.y, vP.x + 1e-5);
+  float r = length(vP), a = abs(vP.x) > 1e-6 ? atan(vP.y, vP.x) : sign(vP.y) * 1.5707963;
   if (r > 1.0) discard;
   float seed = vI.g * 6.283;
   float strength = vI.r;
@@ -483,6 +494,7 @@ void main() {
   float alpha = 1.0 - smoothstep(0.92, 1.0, r);
   vec3 col = vec3(0.0);
   ${bodies[kind] || bodies.molten}
+  ${receivesSun ? "col *= mix(0.55, 1.0, sampleShadow(vWorldPos, vec3(0.0, 1.0, 0.0)));" : ""}
   col = applyFog(col, vWorldPos);
   fragColor = vec4(col, clamp(alpha, 0.0, 1.0));
 }`;
@@ -640,7 +652,7 @@ void main() {
     a = tex.a * vAlpha;
   } else {
     float d = length(vUv * 2.0 - 1.0);
-    a = smoothstep(1.0, 0.25, d) * vAlpha;
+    a = (1.0 - smoothstep(0.25, 1.0, d)) * vAlpha;
   }
   if (a < 0.015) discard;
   vec3 col = mix(uShadowTint * 0.55, vColor * (0.64 + uSunColor * 0.32), smoothstep(0.38, 0.84, shade));

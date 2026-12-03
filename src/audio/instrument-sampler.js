@@ -1,22 +1,10 @@
 // Multi-sampled CC0 acoustic instrument & chamber percussion loader (public/audio/instruments.mp3).
 import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "./instrument-bank.js";
 
-let bytesPromise;
-const decodedByCtx = new WeakMap();
+import { createSampleBank } from "./sample-bank.js";
 
-export function preloadInstrumentAudio() {
-  if (!bytesPromise && typeof fetch === "function")
-    bytesPromise = fetch("audio/instruments.mp3")
-      .then((r) => {
-        if (!r.ok) throw new Error("Instrument audio bank unavailable");
-        return r.arrayBuffer();
-      })
-      .catch(() => {
-        bytesPromise = null;
-        return null;
-      });
-  return bytesPromise;
-}
+const sampleBank = createSampleBank("audio/instruments.mp3");
+export const preloadInstrumentAudio = sampleBank.preload;
 
 export function pickInstrumentSample(wave, freq) {
   const zones = INSTRUMENT_CLIPS[wave];
@@ -41,20 +29,14 @@ export class InstrumentSampler {
   constructor(ctx, { decode = true } = {}) {
     this.ctx = ctx;
     this.buffer = null;
-    this.ready = decode
-      ? Promise.resolve(preloadInstrumentAudio()).then(async (bytes) => {
-          if (!bytes) return false;
-          let p = decodedByCtx.get(ctx);
-          if (!p) {
-            p = ctx.decodeAudioData(bytes.slice(0)).catch(() => {
-              decodedByCtx.delete(ctx);
-              return null;
-            });
-            decodedByCtx.set(ctx, p);
-          }
-          this.buffer = await p;
-          return !!this.buffer;
-        })
-      : Promise.resolve(false);
+    this.ready = decode ? this.load() : Promise.resolve(false);
+  }
+  load() {
+    if (this.buffer) return this.ready;
+    this.ready = sampleBank.decode(this.ctx).then((buffer) => {
+      this.buffer = buffer;
+      return !!buffer;
+    });
+    return this.ready;
   }
 }

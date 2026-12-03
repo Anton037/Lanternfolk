@@ -471,7 +471,6 @@ export function buildPlayerModel(weapon = "lanternGun", weaponColor = 0x5ce8ff) 
     muzzle: rig.muzzle,
     shield,
     mats: [...matSet],
-    noShadowNodes: [lantern, scarf, rig.mover],
     lean: 0,
     bank: 0,
     recoil: 0,

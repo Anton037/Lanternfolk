@@ -7,7 +7,7 @@ import { WebGL2Engine } from "../engine/webgl2.js";
 import { RL_BIOME_LOOK, ArenaView, rlSkinParticles, rlAmbient } from "./arena-view.js";
 import { plane } from "../engine/geometry.js";
 import { debrisGeometry, buildPlayerModel } from "./models.js";
-import { worldMaterial, setWorldShadows } from "./materials.js";
+import { worldMaterial } from "./materials.js";
 import { SmokeView } from "./smoke-view.js";
 import { AbilityEffectsView } from "./ability-effects-view.js";
 import { WeaponEffectsView } from "./weapon-effects-view.js";
@@ -356,14 +356,6 @@ const Renderer = class {
     this.player = buildPlayerModel(weapon, weaponDefs[weapon].color);
     if (swapped) this.player.inspectT = 0.55;
     this.playerWeapon = weapon;
-    setWorldShadows(this.player.group);
-    if (this.player.noShadowNodes) {
-      for (const n of this.player.noShadowNodes) {
-        n.traverse((o) => {
-          if (o.isMesh) o.castShadow = false;
-        });
-      }
-    }
     this.scene.add(this.player.group);
   }
   emit(x, y, z, vx, vy, vz, life, size, color, opts = {}) {

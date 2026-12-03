@@ -87,3 +87,32 @@ test("Star Heart's arrival clears the portal and keeps the boss facing the arena
   checkPlacement(w.arena, [w.boss], "boss arrival");
   assert.ok(w.boss.y < w.player.y);
 });
+
+test("the organic shoreline determines ice and permanent acid contact, while temporary acid stays circular", async () => {
+  const { BOG_SHORE, ICE_SHORE, shoreEdge, surfaceSeed } = await import("../src/core/shoreline.js");
+  const { arena } = world();
+  const surface = { x: -3.2, y: 1.6, r: 2.4 };
+  const seed = surfaceSeed(surface.x, surface.y);
+  arena.ice = [surface];
+  arena.acid = [surface];
+  for (let i = 0; i < 16; i++) {
+    const angle = (i * Math.PI) / 8;
+    for (const [profile, contains] of [
+      [ICE_SHORE, (x, y) => arena.onIce(x, y)],
+      [BOG_SHORE, (x, y) => arena.inAcid(x, y)],
+    ]) {
+      const edge = surface.r * profile.scale * shoreEdge(profile, angle, seed);
+      for (const offset of [-0.01, 0.01]) {
+        const radius = edge + offset;
+        const x = surface.x + Math.cos(angle) * radius;
+        const y = surface.y + Math.sin(angle) * radius;
+        assert.equal(contains(x, y), offset < 0);
+      }
+    }
+  }
+  arena.acid = [{ ...surface, life: 0.01 }];
+  assert.equal(arena.inAcid(surface.x + surface.r - 0.01, surface.y), true);
+  assert.equal(arena.inAcid(surface.x + surface.r + 0.01, surface.y), false);
+  arena.acid[0].mine = true;
+  assert.equal(arena.inAcid(surface.x, surface.y), false);
+});
