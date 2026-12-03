@@ -33,13 +33,14 @@ export function renderHome(ui) {
   if (run) {
     btn.hidden = false;
     const stage = run.anvil
-      ? "ROADSIDE FORGE"
+      ? "Roadside Forge"
       : run.offer
         ? run.offerBoss
-          ? "BOSS REWARD"
-          : "CRAFT CHOICE"
-        : `WAVE ${run.wave}`;
-    btn.innerHTML = `${iconSvg("play")}CONTINUE \xB7 ${stage} \xB7 ${escapeHtml(weaponDefs[run.weapon].name)}`;
+          ? "Boss reward"
+          : "Craft choice"
+        : `Wave ${run.wave}`;
+    // two clean lines (a single "CONTINUE · CRAFT CHOICE · BRASS SHOTGUN" broke into 3-5 lines on phones)
+    btn.innerHTML = `${iconSvg("play")}<span class="cont-txt"><span class="cont-main">CONTINUE</span><span class="cont-sub">${escapeHtml(stage)} \xB7 ${escapeHtml(weaponDefs[run.weapon].name)}</span></span>`;
     getById("playBtn").classList.remove("primary");
   } else {
     btn.hidden = true;

@@ -536,3 +536,44 @@ test("enemy beams and Cinder Slinger bolts lay the debuff their look promises", 
   w.updateEBullets(1 / 60);
   assert.ok(p.singeT > 0, "a Cinder Slinger bolt singes");
 });
+
+test("every boss ground attack gives at least the minimum warning, in both phases", async () => {
+  const { MIN_TELEGRAPH } = await import("../src/core/bosses/shared.js");
+  const { bossOrder } = await import("../src/data/enemies.js");
+  for (const id of bossOrder) {
+    const w = world();
+    w.wave = 7;
+    w.startWave(7);
+    w.planIdx = w.plan.length;
+    w.enemies.length = 0;
+    w.bossPending = null;
+    const boss = w.spawnBoss(id);
+    let shortest = Infinity;
+    const seen = new Set();
+    for (let i = 0; i < 60 * 45 && !boss.dead; i++) {
+      if (i === 60 * 20) boss.hp = boss.maxHp * 0.3; // into phase 2 / 3
+      w.player.hp = w.stats.maxHp;
+      w.step(1 / 60, {});
+      for (const h of w.hazards)
+        if (!seen.has(h)) {
+          seen.add(h);
+          if (h.dmg > 0 && !h.friendly && !h.shootable && !h.mine && h.src === id)
+            shortest = Math.min(shortest, h.delay);
+        }
+      w.fx.length = 0;
+    }
+    assert.ok(Number.isFinite(shortest), `${id}: no ground attack seen in 45 s`);
+    assert.ok(shortest >= MIN_TELEGRAPH - 1e-9, `${id}: a ground attack warned for only ${shortest.toFixed(2)} s`);
+  }
+});
+
+test("Moss Queen's plague pools form where the rain lands, not before", () => {
+  const w = world();
+  const before = w.arena.acid.length;
+  w.hazard({ x: 3, y: 3, r: 1.5, delay: 0.8, dmg: 5, kind: "rain", src: "mossQueen", acidAfter: { r: 1.4, life: 6 } });
+  w.state = "fight";
+  for (let i = 0; i < 30; i++) w.updateHazards(1 / 60);
+  assert.equal(w.arena.acid.length, before, "no pool while the drop is still falling");
+  for (let i = 0; i < 40; i++) w.updateHazards(1 / 60);
+  assert.equal(w.arena.acid.length, before + 1);
+});

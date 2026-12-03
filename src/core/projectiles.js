@@ -873,6 +873,7 @@ export function hazard(world, opts) {
     slag: !!opts.slag,
     ownerId: opts.ownerId ?? null,
     hitR: opts.hitR ?? 0,
+    acidAfter: opts.acidAfter || null,
     ax: opts.ax,
     ay: opts.ay,
     bx: opts.bx,

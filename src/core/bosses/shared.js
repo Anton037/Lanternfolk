@@ -73,7 +73,10 @@ function findOpenSpot(game, x, y, minR, maxR) {
   }
   return null;
 }
-export { endBossAttack, moveBoss, bossVolley, shootRing, findOpenSpot };
+// The shortest warning a damaging boss ground attack gets (human reaction plus a step is about 0.4 s)
+const MIN_TELEGRAPH = 0.45;
+
+export { endBossAttack, moveBoss, bossVolley, shootRing, findOpenSpot, MIN_TELEGRAPH };
 
 const bossPatterns = {
   stormWarden: ["charge", "ring", "arcVolley", "stomp", "charge", "ring"],
