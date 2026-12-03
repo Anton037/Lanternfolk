@@ -49,6 +49,8 @@ const ARC = new Color(0x56dcff);
 const ARC_HOT = new Color(0xdaf8ff);
 const FROST_SHOT = new Color(0x28a4f0);
 const RIFT_RIM_SHOT = new Color(FINISH.lavender);
+// Pollen-bright spore core: the queen's sage green vanished against the bog floor and its green debris.
+const SPORE_HOT = new Color(0xeaff7c);
 
 const SHOT = {
   orb: new Color(0xff4284),
@@ -171,8 +173,9 @@ const MODELS = {
     glow: [ringM(0xffffff, 0.68, 0.08, { rx: Math.PI / 2 }, 12), fac(0xffffff, 0.38, { sy: 0.65 })],
   }),
   spore: () => ({
-    body: [fac(0x4c8a66, 0.95, { sy: 0.76 }), fac(0x88c882, 0.62, { y: 0.25, sy: 0.55 })],
-    glow: [fac(0xffffff, 0.46, { y: 0.18 })],
+    // Warm pollen shell with a lit crown: the old sage body read as leaf debris on the bog floor.
+    body: [fac(0x8a8f34, 0.95, { sy: 0.76 }), fac(0xcfd66a, 0.62, { y: 0.25, sy: 0.55 })],
+    glow: [fac(0xffffff, 0.44, { y: 0.46, sy: 0.7 })],
   }),
   ringshot: () => ({
     glow: [ringM(0xffffff, 0.82, 0.11, { rx: Math.PI / 2 }, 14), fac(0xffffff, 0.38, {})],
@@ -972,7 +975,7 @@ export class AttackView {
       if (shot.life <= 0) continue;
       const h = enemyShotHeight(shot);
       const kind = shot.kind;
-      const color = shot.frost ? FROST_SHOT : SHOT[kind] || SHOT.orb;
+      let color = shot.frost ? FROST_SHOT : SHOT[kind] || SHOT.orb;
       const rim = this.shotRims();
       rim.colC(
         rim.bb(
@@ -1083,10 +1086,13 @@ export class AttackView {
           const P = this.get("spore"),
             s = shot.r * 1.2,
             roll = time * 2 + shot.x;
+          if (!shot.frost) color = SPORE_HOT;
           P.body.col(P.body.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), 1, 1, 1);
-          P.glow.colC(P.glow.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), color, 0.9);
+          P.glow.colC(P.glow.yr(shot.x, h, shot.y, angle, s, s, s, 0, roll), color, 1.2);
           if (Math.random() < dt * 5)
             r.emit(shot.x, h - 0.08, shot.y, 0, -0.3, 0, 0.45, 0.1, ACID_LITE, { grav: 3, drag: 1 });
+          halo = 3;
+          light = 0.42;
           break;
         }
         case "riftorb": {
