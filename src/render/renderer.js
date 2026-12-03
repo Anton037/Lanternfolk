@@ -104,11 +104,11 @@ const Renderer = class {
     this.finishAtlasReady = false;
     this.B = { rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, fx: 0, fy: 0, fz: 1 };
 
-    // 5.1.1: no explicit shadowSize - the engine's own default gives coarse-pointer devices
+    // No explicit shadowSize - the engine's own default gives coarse-pointer devices
     // (phones/tablets) a 1024 shadow map and fine-pointer desktops 2048. The old forced 2048 had
     // every phone re-render the whole scene into an oversized depth target on top of the main pass.
     this.engine = new WebGL2Engine(canvas, { post: true });
-    // 5.1.1: link every shader program now, while the loading screen is up (see warmupPrograms).
+    // Link every shader program now, while the loading screen is up (see warmupPrograms).
     // Floor styles come from the biome GLAZES; hazard surfaces are the kinds HazardView.surf builds.
     this.engine.warmupPrograms([
       "shadow",

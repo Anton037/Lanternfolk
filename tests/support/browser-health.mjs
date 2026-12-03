@@ -64,7 +64,6 @@ let RL_REQUIRED_DOM = [
     "overBest",
     "overCause",
     "overDmg",
-    "overExtra",
     "overEyebrow",
     "overMs",
     "overStats",

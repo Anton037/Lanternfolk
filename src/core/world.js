@@ -140,7 +140,7 @@ const World = class {
     this.shards = (snap && snap.shards) || 0;
     this.shardFrac = (snap && +snap.shardFrac) || 0;
     this.rerolls = snap && snap.rerolls != null ? snap.rerolls | 0 : 1 + (this.ws.reroll || 0);
-    // 3.25.0: the upgrades banished in this run (never offered again) and the banishes that are left
+    // The upgrades banished in this run (never offered again) and the banishes that are left
     this.banished =
       snap && Array.isArray(snap.banished) ? snap.banished.filter((id) => typeof id === "string").slice(0, 6) : [];
     this.banishes = snap && snap.banishes != null ? snap.banishes | 0 : 2 * (this.ws.seal || 0);
@@ -344,7 +344,7 @@ const World = class {
       player.target = null;
       player.alive = true;
       player.shield = this.stats.shieldCd > 0;
-      // 3.0.0: every wave starts with all charges of the gadget
+      // Every wave starts with all charges of the gadget
       player.gadgetN = this.stats.gadgetMax;
       player.gadgetT = 0;
       this.singularities = [];
@@ -527,7 +527,7 @@ const World = class {
       up: { ...this.up },
       hp: Math.max(1, Math.round(this.player.hp)),
       shards: this.shards,
-      // 3.34.0: the part of a shard owed by the kills so far (a resumed run started it at 0 and dropped differently)
+      // The part of a shard owed by the kills so far (a resumed run started it at 0 and dropped differently)
       shardFrac: this.shardFrac || 0,
       kills: this.kills,
       time: this.time,
@@ -552,7 +552,7 @@ const World = class {
         critHits: this.runStats.critHits | 0,
       },
       dmgSrc: Object.fromEntries(Object.entries(this.dmgSrc).map(([src, dmg]) => [src, Math.round(dmg)])),
-      // 3.46.0: the recap survives a resume — the end screen used to show only the hits taken
+      // The recap survives a resume — the end screen used to show only the hits taken
       // after it (hitLog: at most twelve plain entries; takenBy: the totals by source)
       hitLog: this.hitLog.map((h) => ({ t: h.t, wave: h.wave, src: h.src, dmg: h.dmg, chip: h.chip, n: h.n })),
       takenBy: { ...this.takenBy },
@@ -581,7 +581,7 @@ const World = class {
     const gadgetBefore = this.stats.gadgetMax,
       dashBefore = this.stats.dashCharges || 1;
     this.stats = computeStats(this.weapon, this.up, this.ws);
-    // 3.0.0: a new gadget cell or dash charge comes charged
+    // A new gadget cell or dash charge comes charged
     player.gadgetN = Math.min(this.stats.gadgetMax, player.gadgetN + (this.stats.gadgetMax - gadgetBefore));
     player.dashN = Math.min(
       this.stats.dashCharges || 1,
@@ -645,7 +645,7 @@ const World = class {
     this.emit("reroll");
     return true;
   }
-  /* 3.25.0: banishes a card of the offer for the rest of the run (Seal Cards): it is replaced by another card and the
+  /* Banishes a card of the offer for the rest of the run (Seal Cards): it is replaced by another card and the
        upgrade is never offered again. Not the boss card, not the last card of an offer. */
   seal(id) {
     const offer = this.offer;
@@ -678,7 +678,7 @@ const World = class {
     );
     return exclusive ? [exclusive, ...picks] : picks;
   }
-  // 2.9.1: opens the upgrade choice after a wave. When nothing is left to offer (every upgrade at its
+  // Opens the upgrade choice after a wave. When nothing is left to offer (every upgrade at its
   // maximum, hull healthy) there is nothing to choose: the empty screen used to hang the run for good.
   beginChoice() {
     this.offerExclusive = this.offerBoss ? bossCardOffer(this) : null;
@@ -692,7 +692,7 @@ const World = class {
     this.offer = offer;
     this.emit("offer");
   }
-  /* 3.30.0: builds the layout of the next wave ahead of time (main.js calls it while the upgrade choice is open). A layout
+  /* Builds the layout of the next wave ahead of time (main.js calls it while the upgrade choice is open). A layout
        only depends on the biome, the seed and the wave, so this changes nothing but when the work is done: building it took
        13 to 66 ms on a desktop CPU, a hitch at the moment a card was picked. 5.1.1: the layout key embeds the wave, so every
        wave also built a fresh Arena (flow field, biome props) and SpatialHash inside the transition frame - a visible freeze
@@ -727,7 +727,7 @@ const World = class {
       this.beginChoice();
     }
   }
-  /* 3.32.0: the Endless button after the victory screen. The counters of the summary start again (shards, kills,
+  /* The Endless button after the victory screen. The counters of the summary start again (shards, kills,
        bosses, damage, the death recap of the Endless part: 3.28.1), and so does the clock (restartClock). It lived in
        main.js until 3.32.0, and the tests called continueEndless() alone, so they played a different Endless than the
        players (the old clock and counters). Game and tests now use this. */
@@ -750,7 +750,7 @@ const World = class {
     this.continueEndless();
     return true;
   }
-  // 3.7.1: the Endless part of a run starts its clock at 0 (game.endless: its summary counts only the Endless part).
+  // The Endless part of a run starts its clock at 0 (game.endless: its summary counts only the Endless part).
   restartClock() {
     const shift = this.time;
     this.time = 0;
@@ -864,7 +864,7 @@ const World = class {
         this.updateTrails(dt);
         updateBossCards(this, dt);
         this.updatePBullets(dt);
-        // 3.31.0: Chrono Dash slows the enemies' world, not the player's own Gravity Bell
+        // Chrono Dash slows the enemies' world, not the player's own Gravity Bell
         this.updateSingularities(dt);
         this.updateEBullets(slowDt);
         this.updateBeams(slowDt);

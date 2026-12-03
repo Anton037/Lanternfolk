@@ -4,6 +4,13 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.8.1",
+    title: "A tidier results screen",
+    items: [
+      "The results screen shows your best combo next to wave, time, kills and bosses, and drops the separate crits and dashes panel.",
+    ],
+  },
+  {
     version: "5.8.0",
     title: "Tougher Guardians, boss music and a polish pass",
     items: [
@@ -39,16 +46,6 @@ export const WHATS_NEW = [
     items: [
       "Light shafts in all six areas now stay in place as the camera moves, fade softly around scenery and carry drifting dust.",
       "The Home plinth and boss glows sit on their surfaces, and floating particles spread evenly near the arena edges.",
-    ],
-  },
-  {
-    version: "5.6.8",
-    title: "Natural shorelines, richer light and lively areas",
-    items: [
-      "Light rays and dust are clearer in every area, with twice as many snowflakes, fireflies, spores, embers, stardust, sparks and sand wisps.",
-      "Shards are now faceted crystal clusters that trail towards you, and Medkits and Spinning Blades have a brass-and-crystal look.",
-      "Bogs, lava pools, dust devils and scorch marks have natural edges, with boulders, lily pads, ferns, mushrooms and snowdrifts along shores and arena rims.",
-      "Every area reacts to you: ice spray on Snow Ridge, fireflies that scatter as you dash in Moss Bog, sparks in Storm Court, sand pull in Sun Dunes, rim embers in Ember Hill and starlight by the Star Hall portals.",
     ],
   },
 ];

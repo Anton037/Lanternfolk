@@ -16,7 +16,7 @@ export const RL_BIOME_SPARK = {
   sunDunes: "sparkSunDunes",
 };
 
-/* 2.7.0: each of the 31 enemy types dies with a voice of its family. 5.0.0: eleven tactile families so
+/* Each of the 31 enemy types dies with a voice of its family. 5.0.0: eleven tactile families so
    clockwork kettle-kin (dClockwork) and arcane constructs (dConstruct) stand apart from armour, flesh,
    electric drones and ghosts. Bosses and champions keep "bigkill". */
 export const RL_DEATH_FAMILY = {
@@ -105,7 +105,7 @@ export const RL_BOSS_ATK = {
   shards: "bLance",
   sunlance: null,
   sandstorm: null,
-  // 3.3.0: the Overdrive attacks (they also sound the Overdrive alarm, bOverdrive)
+  // The Overdrive attacks (they also sound the Overdrive alarm, bOverdrive)
   arcCage: "bLance",
   whiteout: "bNova",
   plague: "bSummon",
@@ -113,12 +113,12 @@ export const RL_BOSS_ATK = {
   noon: "bRain",
 };
 
-// 3.33.0: the warning voice of a beam by its skin (the rest keep "beam" / "beamSmall")
+// The warning voice of a beam by its skin (the rest keep "beam" / "beamSmall")
 export const BEAM_VOICE = Object.fromEntries(Object.entries(BEAM_EFFECTS).map(([id, effect]) => [id, effect.warning]));
 export const RL_OVERDRIVE = new Set(["arcCage", "whiteout", "plague", "collapse", "firestorm", "noon"]);
 export const BOSS_WARNING_VOICES = new Set(Object.values(RL_BOSS_ATK).filter(Boolean));
 
-/* 3.10.0: the voice of the blast of an attack zone, by its kind and, where the kind is shared, its maker (the same
+/* The voice of the blast of an attack zone, by its kind and, where the kind is shared, its maker (the same
    choice as the look in render/attacks-view.js); null: the generic explosion ("boom"). 3.32.0: a blast that chills (a
    Frost mortar's shell) cracks like ice whatever its kind */
 export function attackVoice(kind, src, biome, chill) {
@@ -138,7 +138,7 @@ export function attackVoice(kind, src, biome, chill) {
   );
 }
 
-/* 2.9.0: how far the music dips for the big hits (gain factor 1 - x, about 100 ms; the music goes on) */
+/* How far the music dips for the big hits (gain factor 1 - x, about 100 ms; the music goes on) */
 export const MUSIC_DUCK = {
   fireBurst: 0.29,
   bossIntro: 0.29,
@@ -175,7 +175,7 @@ export const MUSIC_DUCK = {
   milestone: 0.22,
 };
 
-/* 3.2.0: the room of the big sounds (send level to the sound reverb); its size follows the biome (SFX_ROOM_BIOME). */
+/* The room of the big sounds (send level to the sound reverb); its size follows the biome (SFX_ROOM_BIOME). */
 export const SFX_ROOM = {
   boom: 0.3,
   surge: 0.3,
@@ -245,7 +245,7 @@ export const ROOM_TONE_RECIPES = {
   emberHill: [189, 1.2, 0.067, 71, 1110],
 };
 
-// 3.9.0: the default of the Ambience slider; at it the atmospheres of the music play at the level they had before
+// The default of the Ambience slider; at it the atmospheres of the music play at the level they had before
 export const AMB_REF = 0.8;
 export const MUSIC_SCALE = 0.65;
 /* The output level after the limiter, and a fixed lift of the whole world mix (sfx, music, ambience) ahead of
@@ -255,7 +255,7 @@ export const MIX_DRIVE = 2;
 export const MAX_VOICES = 24;
 export const MAX_MUSIC_VOICES = 44;
 export const MUSIC_RESERVE = 8;
-// 3.18.1: how long the notes of the old track take to fade out when the track changes (SoundEngine.quietOld)
+// How long the notes of the old track take to fade out when the track changes (SoundEngine.quietOld)
 export const QUIET_FADE = 0.25;
 
 /* sounds that are never dropped in favour of others when the voice limit is reached */
@@ -351,7 +351,7 @@ export function roomImpulse(ctx, seconds) {
   return buf;
 }
 
-/* 3.7.0: six seconds of pink (-3 dB per octave, Paul Kellet's filter) or brown (-6 dB per octave) noise, made once
+/* Six seconds of pink (-3 dB per octave, Paul Kellet's filter) or brown (-6 dB per octave) noise, made once
    per sample rate. */
 const colorCache = Object.create(null);
 export function colorNoise(ctx, color) {

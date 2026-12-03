@@ -5,7 +5,7 @@ const MEDAL_NAMES = ["", "Bronze", "Silver", "Gold"],
   // silver and gold thresholds were never actually chosen.
   PAR = { stormWarden: 60, iceCrystal: 70, mossQueen: 75, starHeart: 85, emberKing: 65, sandDragon: 68 };
 
-/* 3.39.0: the par time of a boss at the current threat (the end screen shows it with the medal) */
+/* The par time of a boss at the current threat (the end screen shows it with the medal) */
 function bossPar(id, hpMul = 1) {
   return (PAR[id] || 70) * Math.max(0.5, hpMul || 1);
 }

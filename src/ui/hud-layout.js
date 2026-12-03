@@ -66,7 +66,7 @@ function hudBox() {
 }
 /* layouts that did not fit this screen in a run (see fitHudLayout): the default layout stands in for them */
 const unfit = new Set();
-/* 3.46.0: the viewport area each orientation was marked unfit at — the mark is dropped when the
+/* The viewport area each orientation was marked unfit at — the mark is dropped when the
    window has grown by a fifth over it (a layout dropped on a small window may fit a bigger one) */
 const unfitArea = {};
 const fitKey = (settings, orient) =>
@@ -166,7 +166,7 @@ function fitHudLayout(settings, radius) {
     { W, H } = hudViewport(),
     area = W * H,
     hud = getById("hud");
-  // 3.46.0: a layout dropped on a smaller window (a rotated phone with the browser bar up) gets
+  // A layout dropped on a smaller window (a rotated phone with the browser bar up) gets
   // its mark back when the window has grown by a fifth over the one it was marked at
   const marked = unfitArea[orient];
   if (marked && area >= marked * 1.2) {
@@ -175,7 +175,7 @@ function fitHudLayout(settings, radius) {
   }
   const layout = layoutOf(settings, orient);
   if (!layout || hud.hidden || hud.classList.contains("editing")) return false;
-  // 3.31.0: right after a turn the page may still wear the classes (and button sizes) of the old orientation; a layout
+  // Right after a turn the page may still wear the classes (and button sizes) of the old orientation; a layout
   // measured then looked broken and was dropped for the session. The caller asks again a frame later.
   const cls = document.body.classList;
   if (cls.contains(orient === "landscape" ? "is-portrait" : "is-landscape")) return "later";

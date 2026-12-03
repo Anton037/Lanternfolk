@@ -301,6 +301,10 @@
   grid-template-columns: repeat(2, 1fr);
 }
 .stat-grid.compact .cell .v { font-size: 20px; }
+/* An odd last cell (the results screen's best combo) spans the row instead of leaving a hole */
+.stat-grid.compact .cell:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 
 /* ---- SETTINGS ---- */
 #settings > .topbar {
@@ -1030,7 +1034,7 @@ button.bi.sel {
   gap: 5px;
   text-align: left;
 }
-.dmg-panel .dh, .run-extra .dh {
+.dmg-panel .dh {
   font: 600 11px/1 var(--display);
   letter-spacing: 0.18em;
   color: var(--dim);
@@ -1095,35 +1099,6 @@ button.bi.sel {
   margin-top: 6px;
   font-size: 12px;
   color: var(--dim);
-}
-.run-extra {
-  padding: 10px 12px;
-  display: grid;
-  gap: 8px;
-  text-align: left;
-}
-.run-extra-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
-.run-extra-grid .xcell {
-  padding: 8px 6px;
-  background: rgba(255, 244, 224, 0.04);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  text-align: center;
-}
-.run-extra-grid .xk {
-  font: 600 10px/1 var(--display);
-  letter-spacing: 0.12em;
-  color: var(--mute);
-  text-transform: uppercase;
-}
-.run-extra-grid .xv {
-  font: 700 18px/1.1 var(--display);
-  margin-top: 5px;
-  color: var(--text);
 }
 .ms-unlocked {
   display: flex;

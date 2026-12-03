@@ -1,4 +1,4 @@
-// 3.17.0: the walker. The drone became a two-legged robot (render/models.js buildPlayerModel); this is its stride. Every
+// The walker. The drone became a two-legged robot (render/models.js buildPlayerModel); this is its stride. Every
 // STEP_LEN metres the drone walks, a foot comes down: a `step` event (with the ground it comes down on) that the
 // renderer shows as a puff of dust and the sound engine plays as a footstep of that ground. A dash is a jump: the legs
 // tuck while it lasts and a `land` event comes when it ends. The stride (`player.stride`, metres walked) also drives the

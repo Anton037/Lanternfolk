@@ -8,7 +8,7 @@ import { pickInstrumentSample, getPercussionClip, sampleRateInRange } from "./in
      never drops anything and is skipped instead, loops (beds) are never dropped. */
 export function claim(engine, pri, start, end, opt) {
   let now = engine.nowT();
-  // 2.8.2: music (priority 0) is counted apart from the sounds.
+  // Music (priority 0) is counted apart from the sounds.
   if (pri === 0) {
     let music = engine.musicVoiceList;
     if (music.length >= 12) {
@@ -353,7 +353,7 @@ export function noise(engine, dur, vol, opts = {}) {
   src.stop(start + dur + 0.02);
 }
 
-/* 3.2.0: where a voice goes: its bus (opts.dest, the sounds by default), panned with opts.pan (-1..1) and sent to
+/* Where a voice goes: its bus (opts.dest, the sounds by default), panned with opts.pan (-1..1) and sent to
      the music reverb with opts.rev (send level) */
 export function route(engine, amp, opts, voice = null) {
   let dest = opts.dest || engine.curBus || engine.sfx,

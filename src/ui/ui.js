@@ -37,7 +37,6 @@ import {
   hidePause,
   openPauseSettings,
   showOver,
-  renderRunExtra,
   renderRecap,
   renderDamage,
   hideOver,
@@ -68,7 +67,7 @@ const GameUI = class {
     this.banishMode = false;
     this.chooseScroll = { left: 0, top: 0 };
     this.hudCache = {};
-    // 3.46.0: the buff row and its step bars are cached per frame (see buffs)
+    // The buff row and its step bars are cached per frame (see buffs)
     this.buffRow = null;
     this.buffNodes = new Map();
     this.dlgResolve = null;
@@ -342,7 +341,7 @@ const GameUI = class {
         this.g.resetProgress();
       }
     });
-    // 3.48.0: the stock settings come back in one tap (progress is not touched)
+    // The stock settings come back in one tap (progress is not touched)
     this.click(getById("defaultsBtn"), async () => {
       if (
         await this.confirm(
@@ -460,7 +459,7 @@ const GameUI = class {
     }
   }
   back() {
-    // 2.4.2: from settings opened in the pause menu back to the pause menu
+    // From settings opened in the pause menu back to the pause menu
     if (this.rlFromPause) {
       const keepFocus = this.focusInUse();
       closePauseSettings(this);
@@ -616,7 +615,7 @@ const GameUI = class {
         this.click(btn, () => this.closeDialog(spec.value));
         row.appendChild(btn);
       }
-      // 2.8.1: focus moves into the dialog and back to where it was on close. It lands on the main
+      // Focus moves into the dialog and back to where it was on close. It lands on the main
       // button, or on the first (Cancel) one when the main action is destructive, so Enter is safe
       this.dlgFocusBack = document.activeElement;
       getById("dialog").hidden = false;
@@ -690,7 +689,7 @@ const GameUI = class {
     }, ms + 50);
   }
   comboPop(combo, bonus) {
-    // 3.45.0: one slot - a new milestone replaces the last pop instead of stacking
+    // One slot - a new milestone replaces the last pop instead of stacking
     if (this.comboPopEl) this.comboPopEl.remove();
     let el = document.createElement("div");
     el.className = "combo-pop";
@@ -806,10 +805,6 @@ const GameUI = class {
 
   showOver(result) {
     return showOver(this, result);
-  }
-
-  renderRunExtra() {
-    return renderRunExtra(this);
   }
 
   renderRecap(result) {

@@ -13,7 +13,7 @@ export function registerServiceWorker(onUpdate, canReload) {
       .then((registration) => {
         currentRegistration = registration;
         let hadController = !!navigator.serviceWorker.controller,
-          // 3.46.0: the reload listener is registered once for the session — offer() used to add
+          // The reload listener is registered once for the session — offer() used to add
           // a fresh one every time an update was offered (each guarded, so it was noise, but the
           // closures stacked across a long session with several queued updates)
           reloaded = false,
@@ -82,7 +82,7 @@ export async function setWakeLock(on) {
   wakeLockWanted = on;
   try {
     if (on && !wakeLockSentinel && !wakeLockPending && navigator.wakeLock && document.visibilityState === "visible") {
-      // 3.31.0: one request at a time, and a lock that arrives after the run was paused or left is given back at once
+      // One request at a time, and a lock that arrives after the run was paused or left is given back at once
       // (it kept the screen awake behind the pause menu)
       wakeLockPending = true;
       let lock;

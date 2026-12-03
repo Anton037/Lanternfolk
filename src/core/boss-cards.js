@@ -498,7 +498,7 @@ function bossCardKill(world, enemy) {
 }
 
 // Guardian hit cadence triggers so kill-counter relics are impactful in 1v1 Guardian boss fights.
-// 5.7.2: each relic also waits a minimum gap between procs on a boss, so rapid multi-hit builds (Brass Shotgun,
+// Each relic also waits a minimum gap between procs on a boss, so rapid multi-hit builds (Brass Shotgun,
 // echo volleys) no longer fire it 10-25x as often as a slow weapon such as Star Spear
 const BOSS_RELIC_GAP = { shard: 1.2, hatch: 1.5, ingot: 2, fang: 1.2 };
 function bossRelicReady(world, boss, key, every) {

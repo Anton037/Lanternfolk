@@ -58,7 +58,7 @@ export function hud(ui, world) {
     getById("hpNum").textContent = text;
   });
   let hpFrac = clamp(player.hp / stats.maxHp, 0, 1);
-  // 3.45.0: one lag ghost was enough (the boss keeps its) - the hull is bar + number now
+  // One lag ghost was enough (the boss keeps its) - the hull is bar + number now
   update("hpf", Math.round(hpFrac * 100), () => {
     getById("hpFill").style.transform = `scaleX(${hpFrac})`;
     getById("hpFill").parentElement.classList.toggle("low", hpFrac < 0.25);
@@ -198,7 +198,7 @@ export function hud(ui, world) {
     );
   });
   let dashPct = dashN >= dashMax || !(stats.dashCd > 0) ? 0 : Math.round((player.dashCdT / stats.dashCd) * 20) * 5;
-  // 3.45.0: the ring (and the dimmed tint) say the cooldown - the per-decisecond seconds text is gone
+  // The ring (and the dimmed tint) say the cooldown - the per-decisecond seconds text is gone
   update("dash", dashPct + ":" + (dashN <= 0 ? 1 : 0), () => {
     let btn = getById("dashBtn");
     btn.style.setProperty("--q", 100 - dashPct + "%");
@@ -220,7 +220,7 @@ export function hud(ui, world) {
   update("fireBurstReady", fireBurst >= 100, (ready) => {
     getById("fireBurstBtn").setAttribute("aria-label", ready ? "Fire Burst, ready" : "Fire Burst, charging");
   });
-  // 3.0.0: gadget charges as pips, recharge ring from gadgetT/gadgetCd
+  // Gadget charges as pips, recharge ring from gadgetT/gadgetCd
   const gadgetN = player.gadgetN | 0,
     gadgetMax = stats.gadgetMax | 0;
   update("gravityBellPips", gadgetN + "/" + gadgetMax, () => {
@@ -244,7 +244,7 @@ export function hud(ui, world) {
       : Math.round(clamp(1 - player.gadgetT / stats.gadgetCd, 0, 1) * 20) * 5;
   update("gadgetRing", gadgetPct, (pct) => {
     let btn = getById("gravityBellBtn");
-    // 3.45.0: the pips say how many charges are ready - the ring only speaks while one recharges
+    // The pips say how many charges are ready - the ring only speaks while one recharges
     btn.querySelector(".ring").hidden = pct >= 100;
     btn.style.setProperty("--q", pct + "%");
   });

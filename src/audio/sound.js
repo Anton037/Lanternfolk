@@ -42,7 +42,7 @@ const SoundEngine = class {
     this.ok = typeof window < "u" && !!(window.AudioContext || window.webkitAudioContext);
     this.sfxVol = 0.8;
     this.musVol = 0.45;
-    // 3.9.0: the sounds of the place have their own volume and bus (Settings > Ambience): the hazards
+    // The sounds of the place have their own volume and bus (Settings > Ambience): the hazards
     // and the far sounds of the biome (audio/place.js); the atmospheres of the music follow it too (atmos)
     this.ambVol = AMB_REF;
     this.ambBus = null;
@@ -61,7 +61,7 @@ const SoundEngine = class {
     this.intensity = 0;
     this.want = 0;
     this.cycle = 0;
-    // 2.7.0: voice registry (limit), boss music mix, and lantern-craft hum
+    // Voice registry (limit), boss music mix, and lantern-craft hum
     this.voices = [];
     this.musicVoiceList = [];
     this.curPri = 1;
@@ -73,22 +73,22 @@ const SoundEngine = class {
     this.bossMix = 0;
     this.bossOver = false;
     this.beds = Object.create(null);
-    // 3.46.0: a room tone whose build threw backs off for 10 s before retrying (startTone)
+    // A room tone whose build threw backs off for 10 s before retrying (startTone)
     this.deadTone = Object.create(null);
-    // 3.46.0: audio time of the last failed track start (syncTrack backs off 2 s before retrying)
+    // Audio time of the last failed track start (syncTrack backs off 2 s before retrying)
     this.trackFailT = 0;
     this.schedFails = 0;
     this.liveT = -1e9;
     this.speed = null;
-    // 2.9.0: music ducking and counters of the music notes (the tests check that none is dropped)
+    // Music ducking and counters of the music notes (the tests check that none is dropped)
     this.duckGain = null;
     this.duckT = -1e9;
     this.duckDepth = 0;
-    // 3.48.0: the last tick of every slider preview, per bus (see previewBus)
+    // The last tick of every slider preview, per bus (see previewBus)
     this.previewT = {};
     this.musicScheduled = 0;
     this.musicSkipped = 0;
-    // 3.1.0: the music tracks: what plays now, the boss heat (0 calm, 1 after a phase change,
+    // The music tracks: what plays now, the boss heat (0 calm, 1 after a phase change,
     // 2 enraged), the stage buses and the counters of the voice budget
     this.playKind = "off";
     this.playBiome = "stormCourt";
@@ -98,7 +98,7 @@ const SoundEngine = class {
     this.musicPeak = 0;
     this.musicShed = 0;
     this.musicLog = null;
-    // 3.2.0: the music processing (see buildGraph) and the place of a track kept over a pause (held)
+    // The music processing (see buildGraph) and the place of a track kept over a pause (held)
     this.glue = null;
     this.makeup = null;
     this.musLevel = null;
@@ -113,7 +113,7 @@ const SoundEngine = class {
     this.lowWard = false;
     this.muffleState = { paused: false, choosing: false, lowWard: false };
     this._muffleWant = 18000;
-    // 3.2.0: where the sounds are: the pan and distance attenuation of the event being played (from its x/y relative
+    // Where the sounds are: the pan and distance attenuation of the event being played (from its x/y relative
     // to the listener) and its room send (SFX_ROOM)
     this.curPan = 0;
     this.curAtten = 1;
@@ -146,7 +146,7 @@ const SoundEngine = class {
     try {
       this.buildGraph(ctx);
     } catch (err) {
-      // 3.46.0: a half-built graph is worse than none (a missing bus would make every later
+      // A half-built graph is worse than none (a missing bus would make every later
       // call throw): drop it so the next gesture retries init() from scratch, and close the
       // context. buildGraph sets this.ctx first, so it has to be cleared again here.
       this.ctx = null;
@@ -225,7 +225,7 @@ const SoundEngine = class {
     return setVolumes(this, sfx, music, ambience);
   }
 
-  /* 3.9.0: one sound of the place (audio/place.js) at level a.g and pan a.pan, on the ambience bus */
+  /* One sound of the place (audio/place.js) at level a.g and pan a.pan, on the ambience bus */
   placePlay(id, a) {
     if (!this.live() || this.ambVol <= 0 || !PLACE[id]) return;
     try {
@@ -234,7 +234,7 @@ const SoundEngine = class {
       this.fail(err);
     }
   }
-  /* 3.9.0: the sounds of the place of a running fight (main.js calls it every frame; see audio/place.js) */
+  /* The sounds of the place of a running fight (main.js calls it every frame; see audio/place.js) */
   place(world, dt, skyFlashes = null) {
     if (!this.live() || this.ambVol <= 0 || !world || !world.arena) return;
     try {
@@ -444,7 +444,7 @@ const SoundEngine = class {
     return consume(this, events, listener);
   }
 
-  /* 3.1.0: mode "fight" is the calm theme of the biome, "boss" its boss track. The boss track starts on the
+  /* Mode "fight" is the calm theme of the biome, "boss" its boss track. The boss track starts on the
      spot (main.js calls this when the boss appears, at the camera pan), not with the wave. */
   /* resume: back from the pause menu (the track goes on where it was instead of starting again) */
   setMusic(mode, biome, resume) {
@@ -595,7 +595,7 @@ const SoundEngine = class {
       }
     }
   }
-  /* 3.18.1: the old track does not ring on under the new one. The sounding notes fade out over QUIET_FADE,
+  /* The old track does not ring on under the new one. The sounding notes fade out over QUIET_FADE,
      the echo line is emptied and the room is swapped for a fresh one. */
   quietOld(now, delay = this.delay.delayTime.value) {
     let end = now + QUIET_FADE,

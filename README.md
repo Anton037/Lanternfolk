@@ -62,10 +62,10 @@ Generated verification output belongs in the ignored `verification-output/` dire
 |---|---|
 | `src/core/` | Deterministic simulation, combat, hazards, waves, maps and saves |
 | `src/data/` | Weapons, actors, biomes, crafts and progression |
-| `src/engine/` | Custom GPU-First WebGL2 Engine v2 (`std140` `FrameUniforms` UBO, stateless GPU particle/debris rings, compact 48B actor instancing, `aPartMeta` GPU sub-part animation, `128×128 / 256×256` GPU wake maps, adaptive HDR resolution, GPU-selected MSAA or shader anti-aliasing, texel-snapped PCF shadows, frustum culling, Kawase bloom/ACES) |
-| `src/render/` | Diorama biomes and landmarks, articulated Lantern Keeper, 31 GPU-animated enemies, 6 multi-phase bosses and 2D HUD overlay |
-| `src/audio/` | Six per-biome musical arrangements, scale-tuned reward chimes, 6-biome tactile surface foley, acoustic material voices and spatial landmark soundscapes |
-| `src/ui/` | Storybook HUD, Home & Journal/Guide menus, illuminated craft cards, mobile touch and desktop keyboard/mouse |
+| `src/engine/` | Custom WebGL2 engine: instanced meshes, GPU particles, sun shadows, adaptive resolution, anti-aliasing, bloom and tone mapping |
+| `src/render/` | Biome dioramas and landmarks, the Lantern Keeper, enemies, bosses, attack warnings and the 2D HUD overlay |
+| `src/audio/` | Per-biome music and boss themes, sound effects, footsteps and spatial ambience |
+| `src/ui/` | HUD, Home, Journal and Settings screens, craft cards, touch and keyboard/mouse input |
 | `public/` | Fonts, painterly texture atlases, CC0 audio banks, app icons and asset notices |
 | `tests/` | Simulation, geometry, shader, browser and worker tests |
 | `tools/`, `scripts/` | Build support, verification and asset generation |

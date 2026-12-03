@@ -25,7 +25,7 @@ export const Arena = class {
     this.ice = (features.ice || []).map((patch) => ({ ...patch }));
     this.portals = (features.portals || []).map((portal) => ({ ...portal }));
     this.acid = (features.acid || []).map((puddle) => ({ ...puddle }));
-    // 3.53.0: the Sun Dunes' dust devils - the first hazards that move (World steps them)
+    // The Sun Dunes' dust devils - the first hazards that move (World steps them)
     this.devils = (features.devils || []).map((devil) => ({ ...devil }));
     this.flow = new FlowField(this);
     this.coverRevision = 0;

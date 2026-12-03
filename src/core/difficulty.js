@@ -1,4 +1,4 @@
-// 3.0.0: the Endless difficulty curve beyond the 42-wave expedition. One place for the numbers that make a long run
+// The Endless difficulty curve beyond the 42-wave expedition. One place for the numbers that make a long run
 // (Endless) keep getting harder, so that the rest of the code only asks "how much".
 
 import { RUN_WAVES } from "../data/biomes.js";

@@ -144,7 +144,7 @@ export function bindSaveControls({ store, ui, game, applySettings }) {
       );
       return;
     }
-    // 2.4.2: apply the imported settings (volume, controls, graphics, camera) right away;
+    // Apply the imported settings (volume, controls, graphics, camera) right away;
     // they used to wait for the next reload or settings change.
     applySettings();
     game.previewW = store.data.weapon;

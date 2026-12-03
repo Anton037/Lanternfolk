@@ -79,7 +79,7 @@ function formatTime(secs) {
     rest = secs % 60;
   return mins + ":" + String(rest).padStart(2, "0");
 }
-// 2.8.1: millions get an "M" (999 999 used to round to "1000k")
+// Millions get an "M" (999 999 used to round to "1000k")
 function formatCount(n) {
   n = Math.floor(n);
   if (n >= 999500) return (n / 1e6).toFixed(n >= 9.95e6 ? 0 : 1) + "M";
@@ -94,7 +94,7 @@ function easeOutBack(x) {
   return 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
 }
 const BUILD_ID = __RL_BUILD__;
-// 3.31.1: an id from a save or a snapshot is looked up as the table's own key ("constructor" or "toString" are not ids)
+// An id from a save or a snapshot is looked up as the table's own key ("constructor" or "toString" are not ids)
 const own = (table, key) => typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key);
 
 export {

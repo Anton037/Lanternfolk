@@ -63,21 +63,21 @@ export function buildGraph(engine, ctx, opts = {}) {
   engine.uiBus.connect(engine.limiter);
   engine.ambBus = ctx.createGain();
   engine.ambBus.gain.value = engine.ambVol;
-  // 3.43.0: the room gives way to the big hits a little deeper than the music does (duck)
+  // The room gives way to the big hits a little deeper than the music does (duck)
   engine.ambDuck = ctx.createGain();
   engine.ambBus.connect(engine.ambDuck);
   engine.ambDuck.connect(engine.drive);
-  // 3.2.0: mus is the input of the music at unity; its volume is musLevel at the end of the music chain, so that
+  // Mus is the input of the music at unity; its volume is musLevel at the end of the music chain, so that
   // the glue compressor works the same at every volume setting
   engine.mus = ctx.createGain();
   engine.musLevel = ctx.createGain();
   engine.musLevel.gain.value = engine.musVol * MUSIC_SCALE;
-  // 2.9.0: the music passes a gain stage of its own that dips briefly on big hits (duck)
+  // The music passes a gain stage of its own that dips briefly on big hits (duck)
   engine.duckGain = ctx.createGain();
-  // 3.1.0: a fade stage between the music and the duck (the calm theme fades back in after a boss)
+  // A fade stage between the music and the duck (the calm theme fades back in after a boss)
   engine.fade = ctx.createGain();
   engine.mus.connect(engine.fade);
-  // 3.2.0: fade -> glue compressor -> make-up gain -> volume -> duck (mixFor sets the glue per track kind)
+  // Fade -> glue compressor -> make-up gain -> volume -> duck (mixFor sets the glue per track kind)
   engine.glue = ctx.createDynamicsCompressor();
   engine.stings = ctx.createGain();
   engine.stings.connect(engine.glue);
@@ -99,7 +99,7 @@ export function buildGraph(engine, ctx, opts = {}) {
   engine.atmosPump.connect(engine.pump);
   if (opts.room !== false) {
     engine.musicImpulse = roomImpulse(ctx, 2);
-    // 3.2.0: the room of the big sounds (a shorter impulse); its level follows the biome (setMusic)
+    // The room of the big sounds (a shorter impulse); its level follows the biome (setMusic)
     engine.sfxVerbIn = ctx.createGain();
     let sfxVerb = ctx.createConvolver();
     sfxVerb.buffer = roomImpulse(ctx, 1.4);
@@ -190,7 +190,7 @@ export function setVolumes(engine, sfx, music, ambience) {
   else if (wasMuted && engine.live()) engine.startMusicBed(engine.playKind, engine.playBiome);
 }
 
-/* 3.2.0: the glue of the music: gentle on the calm themes, hard and loud on the boss tracks (a dense wall) */
+/* The glue of the music: gentle on the calm themes, hard and loud on the boss tracks (a dense wall) */
 export function mixFor(engine, kind, immediate = false) {
   if (!engine.glue) return;
   let boss = kind === "boss",
