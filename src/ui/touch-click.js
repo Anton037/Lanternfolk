@@ -35,7 +35,7 @@ export function bindClick(el, action, { playClick = null, touchOnly = false } = 
     "pointerdown",
     (ev) => {
       if (ev.pointerType !== "touch" || !touchAvailable() || touchDown) return;
-      // 3.31.0: a second finger may tap a button when no other touch is on it (pause while a thumb holds a stick;
+      // A second finger may tap a button when no other touch is on it (pause while a thumb holds a stick;
       // browsers send no click for such a tap). A second finger on a button already pressed does not take it over.
       startX = ev.clientX;
       startY = ev.clientY;

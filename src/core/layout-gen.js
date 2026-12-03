@@ -46,7 +46,7 @@ const OBSTACLE_GAP = 2.7,
       ],
       [3, (rng) => ({ t: "c", r: rng.range(0.9, 1.3) })],
     ],
-    // 3.49.0: the Ember Hill: obsidian spires and the charred slabs / lava dykes
+    // The Ember Hill: obsidian spires and the charred slabs / lava dykes
     emberHill: [
       [4, (rng) => ({ t: "c", r: rng.range(0.9, 1.3) })],
       [
@@ -57,7 +57,7 @@ const OBSTACLE_GAP = 2.7,
             : { t: "b", w: rng.range(0.6, 0.9), h: rng.range(1.6, 2.8) },
       ],
     ],
-    // 3.53.0: the Sun Dunes: fused sandstone mounds and the leaning sheets of sheet glass
+    // The Sun Dunes: fused sandstone mounds and the leaning sheets of sheet glass
     sunDunes: [
       [4, (rng) => ({ t: "c", r: rng.range(1, 1.4) })],
       [
@@ -587,7 +587,7 @@ export { placeObstacles, mapTemplates, buildLayout };
 // Biome hazard density & sizing, with two portal pairs in most Star Hall waves.
 // Hazards keep a clear ring around the spawn (their edge stays 5.2 from it, before it could come
 // within ~3.3), stay 0.95 off every obstacle and leave a lane of 1.3 between each other.
-// 3.6.0: acid pools a little smaller (2.2–3.0 before): several of them covered most of the marsh floor
+// Acid pools a little smaller (2.2–3.0 before): several of them covered most of the marsh floor
 const RL_HAZARD_SIZE_250 = { ice: [2.7, 3.7], acid: [1.9, 2.6], devils: [1.5, 2.1] },
   RL_HAZARD_COUNT_250 = 5,
   RL_HAZARD_CAP_250 = 9,

@@ -66,7 +66,7 @@ getById("gl").addEventListener("webglcontextrestored", () => {
 let _resizeRaf = 0,
   _resizeWhy = "resize",
   _resizeFollowTimer = 0;
-// 2.8.1: small viewport changes (browser bars sliding in and out, the soft keyboard) keep a held stick;
+// Small viewport changes (browser bars sliding in and out, the soft keyboard) keep a held stick;
 // only a real layout change (orientation flip or more than 20% width/height) releases it
 let _inputViewW = window.innerWidth,
   _inputViewH = window.innerHeight;
@@ -222,7 +222,7 @@ const overlay = new Overlay(getById("ov")),
         this.acc = 0;
         this.slowMo = 0;
         this.intro = null;
-        // 2.8.1: enemies queued for an intro at the end of the last run are not announced in this one
+        // Enemies queued for an intro at the end of the last run are not announced in this one
         resetRunFeedback();
         if (renderer) {
           renderer.focusOn(null);
@@ -304,7 +304,7 @@ const overlay = new Overlay(getById("ov")),
       store.data.run = this.world.snapshot();
       store.save(reason);
     },
-    /* 3.25.0: Seal Cards: the card is replaced and the craft never comes again in this run */
+    /* Seal Cards: the card is replaced and the craft never comes again in this run */
     seal(id) {
       const world = this.world;
       if (world && world.seal(id)) {
@@ -476,7 +476,7 @@ const overlay = new Overlay(getById("ov")),
         this.anvilShown = false;
         syncSoundMuffle();
         startLoop();
-        // 2.8.1: the victory screen released the wake lock; Endless needs it again
+        // The victory screen released the wake lock; Endless needs it again
         setWakeLock(true);
       }
     },
@@ -512,7 +512,7 @@ const overlay = new Overlay(getById("ov")),
       setWakeLock(false);
       rlApplyUpdateWhenIdle("home");
     },
-    // 2.8.1: a stored run that is replaced by a new one is settled like Abandon (its shards, kills and
+    // A stored run that is replaced by a new one is settled like Abandon (its shards, kills and
     // play time are credited and it is written to the history) instead of being thrown away
     discardRun() {
       store.syncForeign();
@@ -544,10 +544,10 @@ const overlay = new Overlay(getById("ov")),
       startLoop();
     },
     endRun(win, abandoned = false, silent = false) {
-      // 2.8.1: take over what another tab saved before crediting this run
+      // Take over what another tab saved before crediting this run
       store.syncForeign();
       const world = this.world;
-      // 1.6.0: run metrics for the game-over screen (ui.showOver reads game._runExtra)
+      // Run metrics for the game-over screen (ui.showOver reads game._runExtra)
       this._runExtra = world
         ? {
             dmgDealt: world.dmgDealt,
@@ -652,13 +652,13 @@ const overlay = new Overlay(getById("ov")),
           best: best,
           milestones: newMilestones,
           unlocks: unlocks,
-          // 3.39.0: the boss medals earned in this run (name, medal, time and the par they were measured against)
+          // The boss medals earned in this run (name, medal, time and the par they were measured against)
           medals: world.runMedals.splice(0),
           canEndless: win && !world.endless,
           endless: !!world.endless,
           counter,
           killer: win || abandoned ? null : world.lastHit,
-          // 3.21.0: the recap of a lost run: the last hits (seconds before the end, the final one last) and the damage taken
+          // The recap of a lost run: the last hits (seconds before the end, the final one last) and the damage taken
           lastHits: win || abandoned ? [] : world.hitLog.map((h) => ({ ...h, ago: Math.max(0, world.time - h.t) })),
           taken: win || abandoned ? {} : world.takenBy,
           dmgSrc: world.dmgSrc,
@@ -689,7 +689,7 @@ const overlay = new Overlay(getById("ov")),
       }
       afterProgressReset("Progress reset");
     },
-    // 3.48.0: the stock settings come back; afterProgressReset re-applies them, re-renders the
+    // The stock settings come back; afterProgressReset re-applies them, re-renders the
     // settings screen if it is open and says so
     resetSettings() {
       store.resetSettings();
@@ -706,7 +706,7 @@ const overlay = new Overlay(getById("ov")),
       startLoop();
     },
   };
-/* 3.24.0: the medal of a boss kill (core/medals.js): the best one per boss is kept; a banner says what was earned */
+/* The medal of a boss kill (core/medals.js): the best one per boss is kept; a banner says what was earned */
 function awardBossMedal(ev, world) {
   try {
     const def = bossDefs[ev.id];
@@ -722,7 +722,7 @@ function awardBossMedal(ev, world) {
       stats.medals[ev.id] = { medal, secs: Math.round(ev.secs * 10) / 10, damage: Math.round(ev.damage) };
       store.save("medal");
     }
-    // 3.39.0: the end screen lists every medal of the run with its par time (the toast stays for the moment)
+    // The end screen lists every medal of the run with its par time (the toast stays for the moment)
     world.runMedals.push({
       id: ev.id,
       name: def.name,
@@ -901,7 +901,7 @@ function applySettings() {
   input.stickScale = settings.stickSize;
   placeHud();
   if (renderer) {
-    // 3.57.0: the camera distance, the warning contrast and the screen-shake toggle were settings nobody
+    // The camera distance, the warning contrast and the screen-shake toggle were settings nobody
     // needed: the camera now sits at its tuned distance, warnings draw in their own colours, and the shake
     // is a fixed, gentler amount (endless mode used to stack it into something unpleasant).
     renderer.numbers = settings.numbers !== false;
@@ -1018,7 +1018,7 @@ function runFrame(dt) {
       }
       let steps = 0,
         maxSteps = 5;
-      // 3.28.1: an ended run stands still behind the end screen. An abandoned run went on in the background (it is still in
+      // An ended run stands still behind the end screen. An abandoned run went on in the background (it is still in
       // its fight) and the start of its next wave wrote it back into the save, so Continue brought the abandoned run back.
       if (game.overShown) game.acc = 0;
       if (game.interpWorld !== world) {
@@ -1026,7 +1026,7 @@ function runFrame(dt) {
         game.interpWorld = world;
       }
       for (; !(world.hitstopT > 0) && game.acc >= rlStep && steps < maxSteps;) {
-        // 3.31.0: where everything was before the step, so a frame can be drawn between two steps (render/interp.js)
+        // Where everything was before the step, so a frame can be drawn between two steps (render/interp.js)
         interpCapture(world);
         world.step(rlStep, input.sample(world, settings, rlStep));
         game.acc -= rlStep;
@@ -1037,8 +1037,8 @@ function runFrame(dt) {
         game.acc = 0;
       }
       handleWorldEvents(world);
-      // 3.9.0: the sounds of the place (hazards and the far sounds of the biome), not while the boss card shows
-      // 3.43.1: and not behind the end screen - an abandoned run stayed in its fight, so its soundscape, the
+      // The sounds of the place (hazards and the far sounds of the biome), not while the boss card shows
+      // And not behind the end screen - an abandoned run stayed in its fight, so its soundscape, the
       // heartbeat and the fight intensity played on under the menu music of the "RUN ENDED" screen
       if (!game.overShown) {
         if (!game.intro && (world.state === "fight" || world.state === "cleared"))
@@ -1074,7 +1074,7 @@ function runFrame(dt) {
     sound.consume(world.fx, world);
     haptics.consume(world.fx, world);
     world.fx.length = 0;
-    // 3.31.0: the drawing sees the moving things between the last two steps; restore() puts the simulation's own
+    // The drawing sees the moving things between the last two steps; restore() puts the simulation's own
     // positions back before anything else runs (also when a draw throws)
     // (game.noInterp: the full-QA section smooth compares with and without)
     if (game.interpWorld === world && !game.noInterp) interpApply(game.acc / rlStep);
@@ -1270,9 +1270,9 @@ setTimeout(() => {
       12000,
     );
 }, 1300);
-// 3.37.0: the run monitor (per-step sampling, spawn-plan and event checks, the post-run audit) is test-only:
+// The run monitor (per-step sampling, spawn-plan and event checks, the post-run audit) is test-only:
 // it turns on here, so every script in tests/ still gets it, while a player's run carries none of the work.
-// 3.43.1: the gate is real now (it never was: the comment promised a test session, the call ran for everyone).
+// The gate is real now (it never was: the comment promised a test session, the call ran for everyone).
 // Every in-repo harness drives the game through puppeteer/playwright, which set navigator.webdriver;
 // a player's browser does not. A player's run carries none of the per-step sampling again.
 

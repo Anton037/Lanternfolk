@@ -1437,7 +1437,6 @@ const BOSS_SCORES = {
 };
 // Section of each 4-bar phrase in the 24-bar boss loop: A1 A2 B1 B2 B1 B2.
 const BOSS_SECTIONS = [0, 1, 2, 3, 2, 3];
-export const bossScoreFor = (biome) => BOSS_SCORES[biome] || null;
 
 const SPECIAL_THEMES = { menu: MENU_THEME, victory: VICTORY_THEME, defeat: DEFEAT_THEME };
 const themeFor = (biome) => SPECIAL_THEMES[biome] || THEMES[biome] || THEMES.stormCourt;

@@ -643,7 +643,7 @@ const WebGL2Engine = class {
     return p;
   }
 
-  // 5.1.1: compile every program up front, while the loading screen is up. iOS Safari links GL
+  // Compile every program up front, while the loading screen is up. iOS Safari links GL
   // programs synchronously on first use - tens to hundreds of ms of main-thread stall per new
   // program - so the first wave that showed a new biome floor or hazard surface froze right in
   // the wave transition. Desktop drivers hide this cost; phones cannot. The renderer passes every

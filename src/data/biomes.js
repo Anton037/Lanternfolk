@@ -5,7 +5,7 @@ const RL_BIOME_HAZARD = {
   snowRidge: "ice",
   starHall: "portals",
   mossBog: "acid",
-  // 3.53.0: the Sun Dunes: dust devils - the first hazard that moves (they wander the glass)
+  // The Sun Dunes: dust devils - the first hazard that moves (they wander the glass)
   sunDunes: "devils",
 };
 const biomeList = [
@@ -207,7 +207,7 @@ for (const [id, info] of Object.entries(RL_BIOME_INFO)) {
     }
     // walking footing in place of the grip: go (moving), stop (let go) and turn (a multiplier as a turn begins)
     if (info.footing) biomesById[id].footing = info.footing;
-    // 3.50.0: the Moss Bog's mud drags (a speed multiplier, see World.step)
+    // The Moss Bog's mud drags (a speed multiplier, see World.step)
     if (info.mud) {
       biomesById[id].mud = info.mud;
     }

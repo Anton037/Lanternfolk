@@ -68,7 +68,7 @@ export function updatePlayer(world, dt, input) {
   } else if (player.dashCdT > 0) {
     player.dashCdT = Math.max(0, player.dashCdT - dt);
   }
-  // 3.0.0: gadget recharge, one charge at a time
+  // Gadget recharge, one charge at a time
   if (player.gadgetN < stats.gadgetMax && world.state === "fight") {
     player.gadgetT -= dt;
     if (player.gadgetT <= 0) {
@@ -225,7 +225,7 @@ export function updatePlayer(world, dt, input) {
     player.vx *= ICE_DASH_EXIT;
     player.vy *= ICE_DASH_EXIT;
   }
-  // 3.17.0: the walker: footsteps and the landing after a dash
+  // The walker: footsteps and the landing after a dash
   walkStep(world, x0, y0, dt);
   if (player.moving && player.dashT <= 0) {
     player.face = turnToward(player.face, Math.atan2(my, mx), 14 * dt);
@@ -283,7 +283,7 @@ export function updatePlayer(world, dt, input) {
   }
 }
 
-// 2.8.0: shots stop at walls (only the Lance slug flies through), so nothing behind a wall is a target
+// Shots stop at walls (only the Lance slug flies through), so nothing behind a wall is a target
 export function shotsCrossWalls(world) {
   return !!(world.stats.starLance && world.stats.weapon.starSpear);
 }
@@ -346,7 +346,7 @@ export function assistAim(world, angle) {
   return bestAim;
 }
 
-// 2.8.0: smarter auto-aim. Enemies behind a wall are skipped (the shots would only hit the
+// Smarter auto-aim. Enemies behind a wall are skipped (the shots would only hit the
 // wall); close enemies come first, rushers that explode or ram you even more so; enemies that
 // are immune right now (shield phase) only when nothing else is in reach; the current target is
 // kept while it is still a good one, so the aim does not flicker between two similar enemies.
@@ -740,13 +740,13 @@ export function fireBurst(world) {
     world.singularities.push({ fx: player.x, fy: player.y, tx: target.x, ty: target.y, t: 0, dur: 0.14, pullT: -1 });
     world.emit("gravityBell", { x: player.x, y: player.y, tx: target.x, ty: target.y, dur: 0.14 });
   }
-  // 3.15.0: with Event Collapse the blast comes after the pull (boss-cards.js)
+  // With Event Collapse the blast comes after the pull (boss-cards.js)
   const radius = stats.novaR;
   if (bossCardNova(world, radius)) return;
   novaBlast(world, radius);
 }
 
-// 2.8.0: raw charge (Overcharge per-kill bonus) is not scaled by the charge rate, so the card text holds
+// Raw charge (Overcharge per-kill bonus) is not scaled by the charge rate, so the card text holds
 export function addNova(world, amount, raw = false) {
   let player = world.player,
     before = player.fireBurst;
@@ -756,7 +756,7 @@ export function addNova(world, amount, raw = false) {
   }
 }
 
-/* 3.21.0: the last twelve hits of the run for the recap on the end screen; the ticks of a hazard (acid, lava) that
+/* The last twelve hits of the run for the recap on the end screen; the ticks of a hazard (acid, lava) that
        follow each other within 1.5 s are one entry */
 export function logHit(world, src, dmg, chip, lethal) {
   const key = src || "?",
@@ -823,7 +823,7 @@ export function hurtPlayer(world, dmg, srcX, srcY, src, chip = false, contact = 
   if (world.barrierT > 0 && world.player.alive && world.state === "fight") return false;
   const stats = world.stats,
     player = world.player;
-  // 2.3.5: Light Armor ('armorCore') absorbs enemy hits (hazardResist handles hazard ticks separately).
+  // Light Armor ('armorCore') absorbs enemy hits (hazardResist handles hazard ticks separately).
   // Every chip tick (acid, devils, burn pools, singe) has already been scaled by hazardResist, even when an enemy
   // or boss is its source, so Armor must not reduce it a second time.
   const armor = Math.min(0.5, stats.armor || 0);

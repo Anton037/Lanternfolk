@@ -266,7 +266,7 @@ export function renderCards(ui, world, { resetScroll = false } = {}) {
       },
       { sound: false },
     );
-    // 2.7.0: a soft tick when the mouse moves over a card (touch has no hover)
+    // A soft tick when the mouse moves over a card (touch has no hover)
     card.addEventListener("pointerenter", (ev) => {
       if (!touchInput && ev.pointerType === "mouse" && !card.disabled) ui.g.sound.play("hover");
     });
@@ -291,7 +291,7 @@ export function statDelta(ui, id, world) {
     let before = get(stats),
       after = get(next);
     if (Math.abs(before - after) < 1e-6) continue;
-    // 3.6.0: a value, its unit and the arrow never break apart (a lone "s" or "0/1" on a line of its own)
+    // A value, its unit and the arrow never break apart (a lone "s" or "0/1" on a line of its own)
     const keep = (value) => String(format(value)).replace(/ /g, "\u00a0");
     lines.push(`${label} ${keep(before)}\u00a0\u2192\u00a0${keep(after)}`);
     if (lines.length >= 4) break;
@@ -389,7 +389,7 @@ export function showPause(ui, world) {
   ui.coverHud(true);
   getById("pause").hidden = false;
   ui.screen = "pause";
-  // 2.4.2: the build in the pause menu explains each craft on tap or click
+  // The build in the pause menu explains each craft on tap or click
   const own = upgradeList.filter((upgrade) => world.up[upgrade.id] && !upgrade.repeat),
     info = getById("pauseUpInfo");
   getById("pauseCrafts").hidden = !own.length;
@@ -397,7 +397,7 @@ export function showPause(ui, world) {
   info.innerHTML = '<p class="note">Select a craft to see what it does.</p>';
 }
 
-/* 3.22.0: the numbers behind the build: the value now and, next to it, how far it is from what the weapon has without the
+/* The numbers behind the build: the value now and, next to it, how far it is from what the weapon has without the
        upgrades of the run (green: better, red: worse) */
 export function renderStatRows(ui, world) {
   const box = getById("pauseStatRows");
@@ -421,13 +421,13 @@ export function renderStatRows(ui, world) {
 }
 
 export function hidePause(ui) {
-  // 2.4.2: also closes settings opened from the pause menu
+  // Also closes settings opened from the pause menu
   closePauseSettings(ui);
   getById("pause").hidden = true;
   getById("settings").hidden = true;
 }
 
-// 2.4.2: settings from the pause menu (without backup and reset)
+// Settings from the pause menu (without backup and reset)
 export function openPauseSettings(ui) {
   if (!ui.g.paused || getById("pause").hidden) return;
   ui.rlFromPause = true;
@@ -462,6 +462,7 @@ export function showOver(ui, result) {
     ["Time", formatTime(result.time)],
     ["Kills", result.kills],
     ["Bosses", result.bosses],
+    ["Best combo", "\xD7" + formatCount(ui.g?._runExtra?.bestCombo || 0)],
   ]
     .map(([label, value]) => `<div class="cell"><div class="k">${label}</div><div class="v">${value}</div></div>`)
     .join("");
@@ -490,34 +491,6 @@ export function showOver(ui, result) {
   getById("retryBtn").title = result.canEndless ? "Play again" : "Play again (R)";
   overEl.hidden = false;
   ui.countUp(getById("payTotal"), result.total);
-  ui.renderRunExtra();
-}
-
-// 1.6.0: run metrics for the game-over screen (game._runExtra, set in game.endRun)
-export function renderRunExtra(ui) {
-  const box = getById("overExtra"),
-    extra = ui.g && ui.g._runExtra;
-  if (!box) return;
-  if (!extra) {
-    box.hidden = true;
-    return;
-  }
-  box.hidden = false;
-  // 3.39.0: the damage totals live in the panels above (Damage dealt as bars, damage taken in the recap
-  // of a lost run), so the grid keeps only what nothing else says
-  box.innerHTML =
-    '<div class="dh">Run performance</div><div class="run-extra-grid">' +
-    [
-      ["Crits", formatCount(extra.critHits || 0)],
-      ["Dashes", formatCount(extra.dashes || 0)],
-      ["Best combo", "×" + formatCount(extra.bestCombo || 0)],
-    ]
-      .map(
-        ([label, value]) =>
-          `<div class="xcell"><div class="xk">${escapeHtml(label)}</div><div class="xv num">${escapeHtml(value)}</div></div>`,
-      )
-      .join("") +
-    "</div>";
 }
 
 /* Recap of a lost run: who hit the player last, with what and how long before the end, and where most of the

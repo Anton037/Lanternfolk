@@ -48,7 +48,7 @@ export function variantTick(world, enemy, dt) {
   }
   enemy.vt = (enemy.vt || 0) - dt;
   if (enemy.variant === "sunstruck" && enemy.vt <= 0) {
-    // 3.53.0: the Sun Dunes' variant: it gleams, then sprints - a short solar burst toward
+    // The Sun Dunes' variant: it gleams, then sprints - a short solar burst toward
     // its aim (the ai reads enemy.sunT for the speed)
     enemy.vt = 2.6 + world.rng.next();
     enemy.sunT = 0.6;
@@ -212,7 +212,7 @@ export function hurtEnemy(world, enemy, dmg, dx, dy, knock, crit, src = "weapon"
       }
     }
     if (!burnDt) dmg *= world.enemyDamageMultiplier(enemy, burnDt);
-    // 3.0.0: burst cap (see core/difficulty.js); the Nova and bosses are exempt
+    // Burst cap (see core/difficulty.js); the Nova and bosses are exempt
     if (!enemy.boss && src !== "fireBurst") {
       const taken = world.burstCap(enemy, dmg);
       if (taken <= 0) {

@@ -259,8 +259,7 @@ body.device-desktop #settings > .settings-body {
     justify-self: center;
   }
   #over #overStats,
-  #over #overDmg,
-  #over #overExtra {
+  #over #overDmg {
     grid-column: 1;
   }
   #over .payout,
@@ -626,8 +625,7 @@ body.device-phone.is-landscape .hud-feedback {
     justify-self: center;
   }
   #over #overStats,
-  #over #overDmg,
-  #over #overExtra {
+  #over #overDmg {
     grid-column: 1;
   }
   #over .payout,
@@ -635,16 +633,6 @@ body.device-phone.is-landscape .hud-feedback {
   #over #overMs,
   #over .over-actions {
     grid-column: 2;
-  }
-  #over .run-extra-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
-  }
-  #over .run-extra-grid .xcell {
-    padding: 5px 4px;
-  }
-  #over .run-extra-grid .xv {
-    font-size: 14px;
   }
   #over .payout {
     padding: 6px 12px;

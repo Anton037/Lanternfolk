@@ -99,7 +99,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
     for (let ev of world.fx)
       switch (ev.k) {
         case "wave": {
-          // 3.28.1: never for a run that has ended (see runFrame)
+          // Never for a run that has ended (see runFrame)
           if (!game.overShown) game.saveCheckpoint("wave");
           let biome = world.biomeFor(ev.n);
           let newBiome = ev.n === 1 || world.biomeFor(ev.n - 1).id !== biome.id;
@@ -159,7 +159,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
           ui.actionFlash("gravityBell", "deny");
           break;
         case "boss":
-          // 3.1.0: the boss track starts on the spot, at the camera pan
+          // The boss track starts on the spot, at the camera pan
           sound.setMusic("boss", world.biomeFor(world.wave).id);
           showTipOnce("boss", "Bosses telegraph every attack. Move away from marked zones and beams.");
           if (world.player.alive && world.boss && renderer) {
@@ -296,9 +296,9 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
       logError("titlecard", err);
     }
   }
-  // 2.6.0: 1.5 s -> 3 s, so the camera pan and the boss card can be read (the world stands still meanwhile)
+  // 1.5 s -> 3 s, so the camera pan and the boss card can be read (the world stands still meanwhile)
   const BOSS_INTRO_TIME = 3;
-  // 2.6.0: how long the biome card stays, in game seconds of its wave (was 1.6)
+  // How long the biome card stays, in game seconds of its wave (was 1.6)
   const BIOME_CARD_TIME = 3.5;
   function updateBossIntro(dt, world) {
     let intro = game.intro;
@@ -396,7 +396,7 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
       ui.toast(text, "hint", 5200);
     }
   }
-  // 2.8.1: cached; it is read every frame and getComputedStyle forces a style recalculation on phones.
+  // Cached; it is read every frame and getComputedStyle forces a style recalculation on phones.
   // The insets only change with the window size, so the cache is keyed on it (and refreshed every 2 s).
 
   function resetRunFeedback() {

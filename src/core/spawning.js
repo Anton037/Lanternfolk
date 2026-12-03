@@ -49,7 +49,7 @@ export function spawnEnemy(world, type, x, y, opts = {}) {
       orbAt: null,
       dashHit: 0,
       dead: false,
-      // 3.46.0: the cached line of sight starts true to the truth (a real check at spawn —
+      // The cached line of sight starts true to the truth (a real check at spawn —
       // it used to be a blind `true` for up to 0.25 s, enough for auto-aim to pick an enemy
       // behind a wall); statusTick keeps it fresh from here on
       los: world.shotsCrossWalls() || !world.arena || world.arena.los(x, y, world.player.x, world.player.y, 0.2),
@@ -97,7 +97,7 @@ export function spawnEnemy(world, type, x, y, opts = {}) {
       enemy.speed *= 1.35;
     }
   }
-  // 3.3.0: the Endless mutators (a hash of the enemy decides, so the wave's random stream stays the same)
+  // The Endless mutators (a hash of the enemy decides, so the wave's random stream stays the same)
   const mods = world.mods;
   if (mods && type !== "littlePod" && !opts.champion) {
     const roll = (salt) => hashString(world.seed + ":" + salt + ":" + enemy.id) / 4294967296;
