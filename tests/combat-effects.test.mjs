@@ -441,3 +441,62 @@ test("enemies and Champions carry matching spawnDur and emit facing/knockback on
   assert.equal(killEv.kx, 4.5);
   assert.equal(killEv.ky, -2.25);
 });
+
+test("Dart Sprites, Storm Carriers, Frost Skaters and Sand Scarabs give a short aim beat at the old attack rhythm", () => {
+  // old: cooldown base + random range, then the attack (a lunge lasts `lunge` s)
+  const cases = [
+    { type: "dartSprite", event: "charge", base: 2.2, range: 0.8, lunge: 0 },
+    { type: "stormCarrier", event: "aim", base: 2.4, range: 1.0, lunge: 0 },
+    { type: "frostSkater", event: "charge", base: 1.6, range: 0.9, lunge: 0.55 },
+    { type: "sandScarab", event: "charge", base: 1.1, range: 0.6, lunge: 0.42 },
+  ];
+  const dt = 1 / 60;
+  for (const { type, event, base, range, lunge } of cases) {
+    const w = world();
+    w.arena.obs = [];
+    w.player.x = 0;
+    w.player.y = 0;
+    const ranged = !lunge;
+    const start = ranged ? 10 : 6;
+    const e = w.spawnEnemy(type, start, 0, { noVariant: true });
+    Object.assign(e, { spawnT: 0, t: 0, los: true });
+    w.fx = [];
+    const attacks = [];
+    let windupAt = null;
+    let prevSt = 0;
+    for (let frame = 0; frame < 60 * 14 && attacks.length < 5; frame++) {
+      w.time += dt;
+      e.los = true;
+      if (e.st === 0 && !ranged) Object.assign(e, { x: start, y: 0 });
+      const shots = w.eb.length;
+      updateEnemy(w, e, dt);
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      if (e.st === 1 && prevSt !== 1) {
+        windupAt = w.time;
+        assert.ok(
+          w.fx.some((f) => f.k === event && f.type === type),
+          `${type}: the aim beat has a sound cue`,
+        );
+      }
+      const attacked = ranged ? w.eb.length > shots : e.st === 2 && prevSt === 1;
+      if (attacked) {
+        assert.ok(windupAt != null, `${type}: attacked with no aim beat`);
+        const beat = w.time - windupAt;
+        assert.ok(beat >= 0.24 && beat <= 0.36, `${type}: aim beat ${beat.toFixed(3)} s`);
+        attacks.push(w.time);
+        windupAt = null;
+      }
+      prevSt = e.st;
+      w.fx.length = 0;
+    }
+    assert.ok(attacks.length >= 4, `${type}: ${attacks.length} attacks`);
+    for (let i = 1; i < attacks.length; i++) {
+      const gap = attacks[i] - attacks[i - 1];
+      assert.ok(
+        gap >= base + lunge - 2 * dt && gap <= base + range + lunge + 2 * dt,
+        `${type}: ${gap.toFixed(2)} s between attacks keeps the old rhythm`,
+      );
+    }
+  }
+});

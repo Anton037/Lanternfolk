@@ -184,12 +184,16 @@ const RL_BIOME_INFO = {
   },
   sunDunes: {
     tag: "Sunglass whirls",
+    // loose sand: a softer start and a short slide to a stop, and it ploughs a little as a turn begins
+    footing: { go: 13, stop: 11.5, turn: 0.85 },
     enemies: ["sandScarab", "sunLancer", "wildBoar", "burrowMole", "healingStone"],
     introEnemies: ["sandScarab", "sunLancer", "wildBoar"],
     mix: { sandScarab: 2.2, sunLancer: 2.0, wildBoar: 1.9, burrowMole: 1.7, healingStone: 1.4 },
   },
   emberHill: {
     tag: "Basalt forge",
+    // firm basalt: boots plant hard (short, snappy stops) but the Keeper gets going a touch heavier
+    footing: { go: 15, stop: 23 },
     enemies: ["firePot", "cinderSlinger", "bombMaker", "mineCart", "ironGolem"],
     introEnemies: ["firePot", "cinderSlinger", "bombMaker"],
     mix: { firePot: 2.2, cinderSlinger: 2.0, bombMaker: 1.7, mineCart: 1.7, ironGolem: 1.8 },
@@ -201,6 +205,8 @@ for (const [id, info] of Object.entries(RL_BIOME_INFO)) {
     if (info.grip) {
       biomesById[id].grip = info.grip;
     }
+    // walking footing in place of the grip: go (moving), stop (let go) and turn (a multiplier as a turn begins)
+    if (info.footing) biomesById[id].footing = info.footing;
     // 3.50.0: the Moss Bog's mud drags (a speed multiplier, see World.step)
     if (info.mud) {
       biomesById[id].mud = info.mud;

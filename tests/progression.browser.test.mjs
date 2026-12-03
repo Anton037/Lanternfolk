@@ -337,7 +337,14 @@ test("a short phone can browse, reroll and resume a five-card boss offer", { tim
   assert.ok(rerolled.some((id) => !original.includes(id)));
 
   await page.setViewportSize({ width: 844, height: 390 });
-  await hint.waitFor({ state: "hidden" });
+  // the five cards fit sideways here; the hint may only remain to point at text that runs below the card box
+  await page.waitForFunction(() => {
+    const el = document.getElementById("chooseScrollHint"),
+      cards = document.getElementById("cards");
+    return el.hidden
+      ? !cards.classList.contains("more-below")
+      : !/Swipe/.test(el.textContent) && cards.scrollHeight > cards.clientHeight + 1;
+  });
   await page.setViewportSize(landscape);
   await hint.waitFor({ state: "visible" });
   await page.waitForFunction(() => navigator.serviceWorker.controller);

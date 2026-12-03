@@ -331,6 +331,9 @@ export function consume(engine, events, listener) {
         engine.play("dash");
         break;
       case "step":
+        // Star ghosts emit glide steps for their starlight trail only: as footsteps they clattered several times a
+        // second and took the shared step gate from the player's own feet. Their blinks already voice them.
+        if (ev.ghost) break;
         engine.play("step", { ground: ev.ground, foot: ev.foot, v: ev.v });
         break;
       case "land":

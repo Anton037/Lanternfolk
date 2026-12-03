@@ -127,7 +127,7 @@ const result = await page.evaluate(async (secs) => {
         const world = new T.World({ seed: 0x3160 + take * 7919, weapon: "lanternGun", threat: 0, ws: {} });
         const index = world.route.indexOf(biome);
         if (index < 0) throw new Error(`Missing biome in probe route: ${biome}`);
-        world.startWave(2 + 5 * index);
+        world.startWave(2 + 7 * index); // WAVES_PER_BIOME = 7
         if (world.arena.biome.id !== biome) throw new Error(`Probe expected ${biome}, got ${world.arena.biome.id}`);
         world.state = "fight";
         for (let t = 0.1; t < secs; t += 0.1)

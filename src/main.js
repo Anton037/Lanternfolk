@@ -1041,7 +1041,8 @@ function runFrame(dt) {
       // 3.43.1: and not behind the end screen - an abandoned run stayed in its fight, so its soundscape, the
       // heartbeat and the fight intensity played on under the menu music of the "RUN ENDED" screen
       if (!game.overShown) {
-        if (!game.intro && (world.state === "fight" || world.state === "cleared")) sound.place(world, dt);
+        if (!game.intro && (world.state === "fight" || world.state === "cleared"))
+          sound.place(world, dt, renderer?.skyFlashes);
         rlIntroEvents(world);
         updateTutorial(dt, world);
         updateHeartbeat(dt, world);

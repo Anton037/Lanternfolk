@@ -584,7 +584,14 @@ const healthBarTypes = {
             enemy.type === "burrowMole" ||
             enemy.type === "crystalTower" ||
             enemy.type === "starSpider" ||
-            enemy.type === "astralOrb");
+            enemy.type === "astralOrb" ||
+            enemy.type === "voltGunner" ||
+            enemy.type === "cinderSlinger" ||
+            enemy.type === "sunLancer" ||
+            enemy.type === "stormCarrier" ||
+            enemy.type === "dartSprite" ||
+            enemy.type === "frostSkater" ||
+            enemy.type === "sandScarab");
         if (
           (!enemy.boss && !fewEnemies && !windingUp && !(world.state === "fight" && world.stragglerT > 3)) ||
           pointInView(renderer, enemy.x, 0.6, enemy.y, pos, this.w, this.h) ||

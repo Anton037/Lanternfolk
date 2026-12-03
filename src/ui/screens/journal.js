@@ -44,8 +44,8 @@ function rlRenderHistory(history) {
       const meta = [
         threatLevels[run.threat]?.name || "Normal",
         formatTime(run.time),
-        formatCount(run.kills) + " kills",
-        "+" + formatCount(run.shards) + " shards",
+        formatCount(run.kills) + (run.kills === 1 ? " kill" : " kills"),
+        "+" + formatCount(run.shards) + (run.shards === 1 ? " shard" : " shards"),
         killer && "by " + killer,
         run.outcome === "quit" && "abandoned",
       ]

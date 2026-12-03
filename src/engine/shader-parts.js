@@ -93,11 +93,12 @@ float sampleShadow(vec3 worldPos, vec3 worldNormal) {
 `;
 
 const POINT_LIGHT_FN = `
-vec3 evalPointLights(vec3 worldPos, vec3 N, vec3 albedo) {
+// Slot 0 is the hero lantern. lanternShade scales it so a surface can keep its sun shadow readable around the player.
+vec3 evalPointLights(vec3 worldPos, vec3 N, vec3 albedo, float lanternShade) {
   vec3 sum = vec3(0.0);
   int nLights = clamp(uPointCount, 0, 8);
   for (int i = 0; i < nLights; i++) {
-    float intensity = uPointCol[i].w;
+    float intensity = uPointCol[i].w * (i == 0 ? lanternShade : 1.0);
     if (intensity <= 0.001) continue;
     vec3 delta = uPointPos[i].xyz - worldPos;
     float rad = max(uPointPos[i].w, 0.5);
@@ -111,6 +112,9 @@ vec3 evalPointLights(vec3 worldPos, vec3 N, vec3 albedo) {
     sum += albedo * uPointCol[i].rgb * intensity * att * ndl;
   }
   return sum;
+}
+vec3 evalPointLights(vec3 worldPos, vec3 N, vec3 albedo) {
+  return evalPointLights(worldPos, N, albedo, 1.0);
 }
 `;
 

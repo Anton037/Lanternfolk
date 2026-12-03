@@ -50,8 +50,9 @@ export function renderHome(ui) {
   checkpoint.hidden = !run || !!(run.offer || run.anvil);
   ui.updatePlayState();
   getById("recBadge").hidden = !ui.g.claimable().length;
-  // a brand-new player has no earlier version to compare with, so this release's notes are not news to them
-  if (!save.stats.runs) save.seen["news_" + GAME_VERSION] = true;
+  // A brand-new player has nothing to catch up on: the notes of the version they start with count as read
+  // (kept by the next save), so the dot only appears after an update.
+  if (!save.stats.runs && !save.history?.length) save.seen["news_" + GAME_VERSION] = true;
   getById("newsBadge").hidden = !!save.seen["news_" + GAME_VERSION];
   let stats = save.stats;
   getById("bestLine").hidden = !stats.runs;

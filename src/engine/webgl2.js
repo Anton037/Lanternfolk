@@ -885,6 +885,15 @@ const WebGL2Engine = class {
     }
   }
 
+  _occlusionFade(prog, mat) {
+    this._u1f(prog, "uOcclusionFade", mat.occlusionFade ? 1 : 0);
+    const loc = prog.uniforms.uFadeTargets;
+    if (mat.occlusionFade && loc && this._fadeTargets && prog.cache.fadeFrame !== this.info.render.frame) {
+      prog.cache.fadeFrame = this.info.render.frame;
+      this.gl.uniform4fv(loc, this._fadeTargets);
+    }
+  }
+
   _uModel(prog, node) {
     const loc = prog.uniforms.uModel;
     if (!loc) return;
@@ -930,7 +939,9 @@ const WebGL2Engine = class {
       this._u1f(prog, "uUseVertexColors", mat.vertexColors ? 1 : 0);
       this._u1f(prog, "uReedWind", mat.reedWind ? 1 : 0);
       this._u1f(prog, "uWakeReact", mat.wakeReact || 0);
+      this._occlusionFade(prog, mat);
     } else if (mat.shader === "emissive") {
+      this._occlusionFade(prog, mat);
       this._uniformLinear3(u.uBaseColor, mat.color, prog, "uBaseColor");
       this._u1f(prog, "uEmissiveIntensity", mat.emissiveIntensity);
       this._u1f(prog, "uOpacity", mat.opacity);
@@ -1061,6 +1072,7 @@ const WebGL2Engine = class {
     stats.uboUploads = 0;
     stats.renderScale = this.renderScale;
 
+    this._fadeTargets = scene.fadeTargets;
     Node._matrixUpdates = 0;
     scene.updateWorldMatrix(true);
     stats.matrixUpdates = Node._matrixUpdates;

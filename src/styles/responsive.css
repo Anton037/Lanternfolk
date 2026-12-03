@@ -660,6 +660,13 @@ body.device-phone.is-landscape .hud-feedback {
     min-height: 44px;
     font-size: 16px;
   }
+  #over .over-actions > .btn {
+    padding-inline: 10px;
+    letter-spacing: 0.06em;
+  }
+  #over .over-actions > #endlessBtn {
+    font-size: 14px;
+  }
 }
 
 @media (orientation: landscape) and (max-height: 400px) {

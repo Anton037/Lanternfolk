@@ -13,7 +13,7 @@ import {
   cone,
   torus,
 } from "./arena-kit.js";
-import { lathe, mergeGeometries } from "../engine/geometry.js";
+import { discXZ, lathe, mergeGeometries } from "../engine/geometry.js";
 import { MeshNode } from "../engine/scene.js";
 
 function buildCover(view, biomeId, obstacles, rng) {
@@ -26,6 +26,8 @@ function buildCover(view, biomeId, obstacles, rng) {
     let m = matCache.get(k);
     if (!m) {
       m = worldMaterial({ color, surface });
+      // Tall cover dithers out when it stands between the camera and the player or a nearby enemy.
+      m.occlusionFade = true;
       matCache.set(k, m);
     }
     return m;
@@ -35,6 +37,7 @@ function buildCover(view, biomeId, obstacles, rng) {
     let m = matCache.get(k);
     if (!m) {
       m = emissiveMaterial({ color, emissiveIntensity: intensity });
+      m.occlusionFade = true;
       matCache.set(k, m);
     }
     return m;
@@ -425,6 +428,8 @@ function buildCover(view, biomeId, obstacles, rng) {
           10,
         );
         place(props, pot, baseMat("organic", 0x3a6a58), obs.x, h * 0.52, obs.y);
+        // Spore-mulch fill closes the open neck so the pot casts a solid shadow instead of a lit ring
+        place(props, discXZ(rad * 0.47, 10), baseMat("organic", 0x1e3a2e), obs.x, h * 0.52 + 1.24, obs.y);
         place(
           props,
           torus(rad * 0.46, 0.06, 5, 12),

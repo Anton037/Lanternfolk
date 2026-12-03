@@ -55,7 +55,7 @@ flat out float vSeed;
 flat out float vDepthSample;
 out vec3 vLocalPos;
 out vec2 vProxyClip;
-out float vWorldY;
+out vec3 vWorldP;
 void main() {
   vec3 axis = uSunDir;
   vec3 side = normalize(cross(axis, vec3(0.0, 0.0, 1.0)));
@@ -70,7 +70,7 @@ void main() {
   vEyeClip = (uViewProj * vec4(uCamPos, 1.0)).zw;
   vSeed = abs(aRadiusSignedSeed.y);
   vDepthSample = 0.5 + sign(aRadiusSignedSeed.y) * 0.19;
-  vWorldY = wp.y;
+  vWorldP = wp;
   gl_Position = uViewProj * vec4(wp, 1.0);
   vProxyClip = gl_Position.zw;
 }`;
@@ -84,7 +84,7 @@ flat in float vSeed;
 flat in float vDepthSample;
 in vec3 vLocalPos;
 in vec2 vProxyClip;
-in float vWorldY;
+in vec3 vWorldP;
 out vec4 fragColor;
 void main() {
   // The shaft is a unit sphere in local coordinates. Intersect the actual
@@ -108,12 +108,19 @@ void main() {
   // Depth-test two weighted samples along the chord so opaque scenery can
   // hide the far half of the haze while the near half still shows through.
   float sampleT = mix(entryT, exitT, vDepthSample);
-  float groundFade = smoothstep(0.2, 3.3, mix(uCamPos.y, vWorldY, sampleT));
+  // Beams thin out over the last few metres above the floor so they light the air, not a fog layer on the ground.
+  vec3 sampleWorld = mix(uCamPos, vWorldP, sampleT);
+  float groundFade = smoothstep(0.45, 4.4, sampleWorld.y);
+  // The upper end of a shaft leaning toward the camera passes a few metres from the lens and used to fog a quarter of
+  // a landscape phone screen. Thin sunlit air barely shows that close, so the beam thins to 30% near the camera
+  // (never to zero, so a camera inside a shaft still sees it).
+  float lensFade = mix(0.3, 1.0, smoothstep(6.5, 13.5, distance(sampleWorld, uCamPos)));
   float visibleFraction = min(1.0, (exitT - entryT) / (2.0 * halfChord * invLength));
-  float density = chordSq * chordSq * halfChord * visibleFraction;
+  // A steeper radial falloff keeps a bright core with soft edges, which reads as a beam rather than milky haze.
+  float density = chordSq * chordSq * chordSq * halfChord * visibleFraction;
   float breath = 0.93 + 0.07 * sin(uTime * 0.34 + vSeed * 12.6);
   float sunBoost = clamp(uSunIntensity * 0.68, 0.78, 1.52);
-  float alpha = density * groundFade * breath * sunBoost * uOpacity * 0.5;
+  float alpha = density * groundFade * lensFade * breath * sunBoost * uOpacity * 0.5;
   if (alpha < 0.0005) discard;
 
   vec2 sampleClip = vEyeClip + clipDelta * sampleT;
@@ -243,9 +250,15 @@ void main() {
     : smoothstep(-0.15, 0.2, cos(orbit * 8.0 - uTime * 4.0)) * exp(-sq((h - 0.62) * 10.0)) * 0.36;
   float alpha = (lead + echo + arcs) * pow(1.0 - age, 1.15) * smoothstep(0.0, 0.05, age) * vState.b;
   if (alpha < 0.01) discard;
-  vec3 hue = vState.g < 0.5 ? vec3(1.16, 0.34, 0.09) : vState.g < 1.5 ? vec3(0.72, 0.32, 1.12) : vec3(1.12, 0.68, 0.18);
-  vec3 crest = vState.g < 0.5 ? vec3(1.30, 0.88, 0.36) : vec3(1.18, 1.14, 0.96);
+  // The player's Fire Burst is amber-gold with a thin teal lip at its outer front, so it never reads as hostile fire.
+  vec3 hue = vState.g < 0.5 ? vec3(1.14, 0.58, 0.16) : vState.g < 1.5 ? vec3(0.72, 0.32, 1.12) : vec3(1.12, 0.68, 0.18);
+  vec3 crest = vState.g < 0.5 ? vec3(1.24, 1.02, 0.58) : vec3(1.18, 1.14, 0.96);
   vec3 col = mix(hue, crest, lead * 0.58 + (vState.g < 0.5 ? echo * 0.24 : 0.0));
+  if (vState.g < 0.5) {
+    float lip = exp(-sq((h - 0.035) * 20.0));
+    col = mix(col, vec3(0.12, 0.86, 0.74), lip * 0.85);
+    alpha = max(alpha, lip * 0.55 * pow(1.0 - age, 1.15) * smoothstep(0.0, 0.05, age) * vState.b);
+  }
   fragColor = vec4(col, alpha);
 }`;
   return { vs, fs };
@@ -379,15 +392,19 @@ void main() {
       float heart = exp(-rWarp * rWarp * 3.6) * (0.86 + 0.14 * sin(uTime * 3.0 + seed));
       float cracks = (1.0 - crust) * (1.0 - rWarp * 0.32);
       float charEdge = smoothstep(0.64, 0.88, rWarp);
-      vec3 dark = vec3(0.052, 0.020, 0.016);
-      vec3 lavaRed = vec3(0.86, 0.12, 0.014);
-      vec3 lavaGold = vec3(1.22, 0.44, 0.042);
-      vec3 hotCore = vec3(1.38, 0.74, 0.14);
+      // vI.b marks the player's own burn pool: amber-gold fire with a teal rim instead of hostile red-orange lava.
+      float own = step(0.5, vI.b);
+      vec3 dark = mix(vec3(0.052, 0.020, 0.016), vec3(0.040, 0.030, 0.022), own);
+      vec3 lavaRed = mix(vec3(0.86, 0.12, 0.014), vec3(0.92, 0.40, 0.05), own);
+      vec3 lavaGold = mix(vec3(1.22, 0.44, 0.042), vec3(1.16, 0.70, 0.16), own);
+      vec3 hotCore = mix(vec3(1.38, 0.74, 0.14), vec3(1.26, 0.96, 0.44), own);
       float heat = clamp(heart * 0.72 + cracks * 0.54, 0.0, 1.0);
       vec3 magma = mix(lavaRed, lavaGold, smoothstep(0.14, 0.74, heat));
       magma = mix(magma, hotCore, smoothstep(0.82, 1.0, heat));
       col = mix(dark, magma, clamp((cracks * 0.80 + heart * 0.84) * (1.0 - charEdge * 0.86) * strength, 0.0, 1.0));
       alpha = (1.0 - smoothstep(0.86, 0.995, rWarp)) * 0.96 * strength;
+      float ownRim = own * exp(-sq((rWarp - 0.84) * 16.0)) * strength;
+      col = mix(col, vec3(0.24, 0.80, 0.70), ownRim * 0.55);
     `,
     ice: `
       // Translucent glacier ice sheet with organic scalloped snow-bank shore & delicate branching alpine fractures
@@ -604,15 +621,18 @@ void main() {
   int look = int(vI.b * 8.0 + 0.5);
   float life = vI.r;
   float rNorm = r / max(edge, 0.2);
-  float cracks = pow(0.5 + 0.5 * sin(a * 4.0 + sin(a * 3.0 + seed) * 1.45 + rNorm * 5.4), 3.6) * (1.0 - rNorm * 0.88);
-  vec3 base = vec3(0.03, 0.02, 0.02);
+  // Jagged radial cracks: a spiral read as a live hazard swirl, and aftermath must never look like a telegraph.
+  float cracks = pow(0.5 + 0.5 * sin(a * 5.0 + sin(a * 2.0 + seed) * 1.9 + rNorm * 1.4), 5.0) * (1.0 - rNorm * 0.88);
+  // Bases are linear: 0.03 encodes to a mid grey, which painted pale discs on the dark ember and court floors.
+  vec3 base = vec3(0.007, 0.005, 0.005);
   vec3 glow = vec3(1.05, 0.24, 0.04);
   if (look == 3) { base = vec3(0.06, 0.18, 0.30); glow = vec3(0.32, 0.76, 1.02); }
-  else if (look == 4) { base = vec3(0.02, 0.09, 0.05); glow = vec3(0.10, 0.82, 0.32); }
-  else if (look == 5) { base = vec3(0.04, 0.015, 0.10); glow = vec3(0.52, 0.14, 1.04); }
-  else if (look == 1) { base = vec3(0.04, 0.035, 0.04); glow = vec3(0.20, 0.17, 0.14); }
-  vec3 col = mix(base, glow, cracks * smoothstep(0.25, 1.0, life) * 0.76);
-  float alpha = (0.52 + cracks * 0.36) * (1.0 - smoothstep(0.76, 1.0, rNorm)) * smoothstep(0.0, 0.25, life);
+  else if (look == 4) { base = vec3(0.004, 0.022, 0.012); glow = vec3(0.10, 0.82, 0.32); }
+  else if (look == 5) { base = vec3(0.01, 0.004, 0.026); glow = vec3(0.52, 0.14, 1.04); }
+  else if (look == 1) { base = vec3(0.012, 0.01, 0.012); glow = vec3(0.20, 0.17, 0.14); }
+  // Embers cool within the first couple of seconds; the rest of the mark's life is a dark, quiet scorch.
+  vec3 col = mix(base, glow, cracks * smoothstep(0.7, 1.0, life) * 0.62);
+  float alpha = (0.44 + cracks * 0.24) * (1.0 - smoothstep(0.76, 1.0, rNorm)) * smoothstep(0.0, 0.25, life);
   col = applyFog(col, vWorldPos);
   fragColor = vec4(col, alpha);
 }`;
