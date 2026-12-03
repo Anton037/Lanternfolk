@@ -19,14 +19,38 @@ const WHITE = new Color(0xffffff);
 const SAND = new Color(0xbfa48b);
 const SAND_DEEP = new Color(0x816a67);
 const ICE_SHARD = new Color(0xe4f8ff);
-const ACID = new Color(0x58f09c);
 const ACID_LITE = new Color(0xc8ffe0);
 const COAT = new Color(0x52ecff);
 const PORTAL_A = new Color(FINISH.lavender);
 const PORTAL_B = new Color(FINISH.jade);
+const BOG_STONE = [new Color(0x28523c), new Color(0x366a4c), new Color(0x204030)];
+const LILY_PAD = [new Color(0x3b8a56), new Color(0x2e7648)];
 
 const fac = (color, r, p) => meshPart(octahedron(r), color, p);
 const baseDisk = (color, r, h, y, segs = 12) => meshPart(cylinder(r * 0.91, r, h, segs), color, { y });
+
+// Shoreline radius multipliers matching hazard_ice and hazard_acid shaders 1:1 (when disc rot === 0)
+const iceEdge = (a, seed) => {
+  const s = seed * 6.283;
+  return (
+    0.83 +
+    0.048 * Math.cos(a * 2 + s * 0.9) +
+    0.056 * Math.sin(a * 3 + s * 1.6) +
+    0.034 * Math.cos(a * 5 - s * 1.3) +
+    0.018 * Math.sin(a * 7 + s * 2.1)
+  );
+};
+
+const bogEdge = (a, seed) => {
+  const s = seed * 6.283;
+  return (
+    0.82 +
+    0.052 * Math.cos(a * 2 - s * 1.1) +
+    0.062 * Math.sin(a * 3 + s * 1.7) +
+    0.036 * Math.cos(a * 5 - s * 2.3) +
+    0.018 * Math.sin(a * 7 + s * 0.9)
+  );
+};
 
 const MODELS = {
   // Shelf: beveled glacier crystals & slate-ice rim stones
@@ -41,36 +65,21 @@ const MODELS = {
     body: [meshPart(dustRibbon(0.16), 0x736560), meshPart(dustRibbon(Math.PI * 0.85), 0xa7998b)],
     glow: [meshPart(dustRibbon(Math.PI * 1.46), 0xc0b0a5)],
   }),
-  // Marsh: organic clustered mossy bog-stones & floating lily-pad tufts with tiny lotus buds
-  bank: () => ({
+  // Marsh: mossy bank boulder (tinted per-instance to blend naturally around irregular shorelines)
+  bogStone: () => ({
     body: [
-      ...Array.from({ length: 11 }, (_, i) => {
-        const jitter = Math.sin(i * 2.13);
-        const a = (i * TAU) / 11 + jitter * 0.2;
-        const r = 0.96 + Math.cos(i * 2.7) * 0.08;
-        const size = 0.14 + (i % 3) * 0.04;
-        return meshPart(icosahedron(size, 0), i % 3 === 0 ? 0x264c38 : i % 3 === 1 ? 0x326246 : 0x1e3c2e, {
-          x: Math.cos(a) * r,
-          z: Math.sin(a) * r,
-          y: 0.045 + (i % 2) * 0.02,
-          ry: -a + jitter * 0.6,
-          sx: 0.9 + (i % 3) * 0.22,
-          sy: 0.38 + (i % 2) * 0.14,
-          sz: 1.05 + Math.abs(jitter) * 0.45,
-        });
-      }),
-      ...Array.from({ length: 4 }, (_, i) => {
-        const a = (i * TAU) / 4 + 0.42 + (i % 2) * 0.24;
-        const px = Math.cos(a) * (0.82 + (i % 2) * 0.07);
-        const pz = Math.sin(a) * (0.82 + (i % 2) * 0.07);
-        const padR = 0.2 + (i % 2) * 0.05;
-        return [
-          baseDisk(i % 2 ? 0x3b8654 : 0x2f7448, padR, 0.032, 0.044, 7).translate(px, 0, pz),
-          ...(i % 2 === 0
-            ? [meshPart(octahedron(0.065), 0xf4a8bc, { x: px + 0.03, y: 0.085, z: pz - 0.02, sy: 0.85 })]
-            : []),
-        ];
-      }).flat(),
+      meshPart(icosahedron(0.54, 0), 0xd8f0df, { y: 0.16, sx: 1.12, sy: 0.44, sz: 0.92 }),
+      meshPart(icosahedron(0.32, 0), 0x9ec9ad, { x: 0.26, y: 0.11, z: -0.12, sx: 0.95, sy: 0.38, sz: 0.82 }),
+    ],
+  }),
+  // Marsh: organic floating lily-pad tuft (plain & lotus-crowned variants)
+  lilyPad: () => ({
+    body: [baseDisk(0xdff6e6, 0.52, 0.045, 0.042, 7)],
+  }),
+  lilyLotus: () => ({
+    body: [
+      baseDisk(0xdff6e6, 0.52, 0.045, 0.042, 7),
+      meshPart(octahedron(0.16), 0xf6b2c6, { x: 0.06, y: 0.14, z: -0.04, sy: 0.88 }),
     ],
   }),
   bubble: () => ({ glow: [meshPart(icosahedron(1, 0), 0xffffff, { sy: 0.84 })] }),
@@ -85,29 +94,74 @@ function shardsOf(rr, seed) {
   const rng = makeRng(Math.floor(seed * 1e9));
   const count = Math.max(5, Math.round(rr * 1.8));
   const start = rng.range(0, TAU);
+  const discR = rr * 1.2;
   const out = [];
   for (let i = 0; i < count; i++) {
-    const a = start + (i / count) * TAU + rng.range(-0.22, 0.22);
-    const d = rr * rng.range(0.86, 0.99);
-    const w = rng.range(0.12, 0.22);
+    const a = start + (i / count) * TAU + rng.range(-0.26, 0.26);
+    const d = discR * iceEdge(a, seed) * rng.range(0.82, 0.93);
+    const w = rng.range(0.16, 0.27);
     out.push({
       dx: Math.cos(a) * d,
       dz: Math.sin(a) * d,
       a,
       w,
-      h: rng.range(0.15, 0.4) * (i % 4 === 0 ? 1.5 : 1),
-      lean: rng.range(0.15, 0.5),
+      h: rng.range(0.16, 0.4) * (i % 4 === 0 ? 1.4 : 1),
+      lean: rng.range(0.15, 0.46),
       tone: [1, 0.88, 0.78][i % 3],
     });
   }
   return out;
 }
 
+function bogBankOf(rr, seed) {
+  const rng = makeRng(Math.floor(seed * 1e9) ^ 0x51a7c3);
+  const discR = rr * 1.22;
+  const stones = [];
+  // Place mossy boulders in natural shoreline clusters (leaving open mossy banks & coves between groups)
+  const clusterCount = Math.max(3, Math.round(rr * 1.25));
+  for (let c = 0; c < clusterCount; c++) {
+    const baseA = (c / clusterCount) * TAU + rng.range(-0.35, 0.35);
+    const groupLen = 2 + (c % 2);
+    for (let j = 0; j < groupLen; j++) {
+      const a = baseA + (j - (groupLen - 1) * 0.5) * rng.range(0.14, 0.26);
+      const d = discR * bogEdge(a, seed) * rng.range(0.93, 1.05);
+      const s = rng.range(0.24, 0.52) * Math.min(1.25, 0.7 + rr * 0.16);
+      stones.push({
+        dx: Math.cos(a) * d,
+        dz: Math.sin(a) * d,
+        rot: -a + rng.range(-0.8, 0.8),
+        sx: s * rng.range(0.85, 1.32),
+        sy: s * rng.range(0.75, 1.15),
+        sz: s * rng.range(0.82, 1.26),
+        col: BOG_STONE[(c + j) % BOG_STONE.length],
+      });
+    }
+  }
+  const pads = [];
+  const padCount = Math.max(3, Math.round(rr * 1.6));
+  const padStart = rng.range(0, TAU);
+  for (let i = 0; i < padCount; i++) {
+    const a = padStart + (i / padCount) * TAU + rng.range(-0.34, 0.34);
+    const d = discR * bogEdge(a, seed) * rng.range(0.56, 0.78);
+    const rPad = rng.range(0.32, 0.56) * Math.min(1.18, 0.74 + rr * 0.14);
+    pads.push({
+      dx: Math.cos(a) * d,
+      dz: Math.sin(a) * d,
+      rot: rng.range(0, TAU),
+      sx: rPad * rng.range(0.88, 1.14),
+      sz: rPad * rng.range(0.84, 1.12),
+      lotus: i % 3 === 0,
+      col: LILY_PAD[i % LILY_PAD.length],
+    });
+  }
+  return { stones, pads };
+}
+
 const seedOf = (x, y) => {
   const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
   return s - Math.floor(s);
 };
-const MAX = { surf: 24, part: 24, bubble: 64, stone: 64 };
+const MAX = { surf: 24, part: 24, bubble: 64, stone: 64, bogStone: 180, lily: 72 };
 
 export class HazardView {
   constructor(r, Pool) {
@@ -134,7 +188,14 @@ export class HazardView {
         : worldMaterial({
             color: 0xffffff,
             vertexColors: true,
-            surface: name === "funnel" ? "dust" : name === "shard" ? "ice" : "stone",
+            surface:
+              name === "funnel"
+                ? "dust"
+                : name === "shard"
+                  ? "ice"
+                  : name === "lilyPad" || name === "lilyLotus"
+                    ? "organic"
+                    : "stone",
             transparent: name === "funnel",
             opacity: name === "funnel" ? 0.52 : 1,
             depthWrite: name !== "funnel",
@@ -187,7 +248,7 @@ export class HazardView {
         seed = devil.ph;
       funnel.body.y(x, 0, z, time * (3.4 + devil.spd), rr, 1, rr);
       funnel.glow.colC(funnel.glow.y(x, 0.4, z, -time * 2.2, rr * 0.62, 1, rr * 0.62), WHITE, 0.5);
-      this.put(dust, x, 0.045, z, time * 1.3 + seed, rr, 0.9, seed);
+      this.put(dust, x, 0.045, z, time * 1.3 + seed, rr * 1.08, 0.9, seed);
       if (Math.random() < dt * 24 * quality) {
         r.emit(
           x + (Math.random() - 0.5) * rr * 1.7,
@@ -217,7 +278,7 @@ export class HazardView {
         z = patch.y,
         rr = patch.r;
       const seed = seedOf(x, z);
-      this.put(sheet, x, 0.03, z, seed * TAU, rr * 1.1, 1, seed);
+      this.put(sheet, x, 0.03, z, 0, rr * 1.2, 1, seed);
       let list = this.shards.get(patch);
       if (!list) this.shards.set(patch, (list = shardsOf(rr, seed)));
       for (const s of list) {
@@ -225,7 +286,7 @@ export class HazardView {
       }
       if (Math.random() < dt * 2 * rr * quality) {
         const a = Math.random() * TAU;
-        const d = Math.random() * rr;
+        const d = Math.random() * rr * 1.12 * iceEdge(a, seed);
         r.emit(x + Math.cos(a) * d, 0.08, z + Math.sin(a) * d, 0, 0.3, 0, 0.5, 0.16, WHITE, { spark: true, drag: 0 });
       }
     }
@@ -235,28 +296,42 @@ export class HazardView {
     const time = r.time;
     const pool = this.surf("acid");
     const bubbles = this.get("bubble", MAX.bubble).glow;
-    let bank = null;
+    if (this.bogOf !== world.arena) {
+      this.bogOf = world.arena;
+      this.bogBanks = new WeakMap();
+    }
+    let bogStones = null;
+    let lilyPads = null;
+    let lilyLotus = null;
     for (const puddle of world.arena.acid) {
       const x = puddle.x,
         z = puddle.y;
       const fade = puddle.life != null ? Math.min(1, puddle.life / 1.2) : 1;
       const rr = puddle.r * (0.75 + 0.25 * fade);
       const seed = seedOf(x, z);
-      const rot = seed * TAU;
       const coat = !!puddle.mine;
       const permanent = puddle.life == null && !coat;
-      this.put(pool, x, 0.035, z, rot, rr * (permanent ? 1.18 : 1), fade, seed, coat ? 1 : 0);
+      const discR = rr * (permanent ? 1.22 : 1.18);
+      this.put(pool, x, 0.035, z, 0, discR, fade, seed, coat ? 1 : 0);
       if (permanent) {
-        bank = bank || this.get("bank");
-        bank.body.y(x, 0, z, rot, rr, 1, rr);
+        bogStones = bogStones || this.get("bogStone", MAX.bogStone).body;
+        lilyPads = lilyPads || this.get("lilyPad", MAX.lily).body;
+        lilyLotus = lilyLotus || this.get("lilyLotus", MAX.lily).body;
+        let bank = this.bogBanks.get(puddle);
+        if (!bank) this.bogBanks.set(puddle, (bank = bogBankOf(rr, seed)));
+        for (const st of bank.stones) {
+          bogStones.colC(bogStones.y(x + st.dx, 0.01, z + st.dz, st.rot, st.sx, st.sy, st.sz), st.col, 1);
+        }
+        for (const pd of bank.pads) {
+          const target = pd.lotus ? lilyLotus : lilyPads;
+          target.colC(target.y(x + pd.dx, 0.015, z + pd.dz, pd.rot, pd.sx, 1, pd.sz), pd.col, 1);
+        }
       }
       const col = coat ? COAT : ACID_LITE;
-      if (!permanent)
-        r.ringPool.colC(r.ringPool.y(x, 0.045, z, 0, rr), coat ? COAT : ACID, (coat ? 0.35 : 0.16) * fade);
       for (let i = 0; i < 3; i++) {
         const f = (time * (0.45 + 0.1 * i) + seed * 5 + i / 3) % 1;
         const a = seed * 40 + i * 2.4 + Math.floor(time * (0.45 + 0.1 * i) + seed * 5 + i / 3) * 1.7;
-        const d = rr * (0.2 + 0.5 * ((i * 0.37 + seed) % 1));
+        const d = discR * bogEdge(a, seed) * (0.2 + 0.52 * ((i * 0.37 + seed) % 1));
         const s = (0.04 + 0.07 * f) * fade;
         bubbles.colC(
           bubbles.y(x + Math.cos(a) * d, 0.04 + f * 0.12, z + Math.sin(a) * d, 0, s, s * 0.8, s),

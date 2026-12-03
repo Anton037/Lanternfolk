@@ -1,7 +1,7 @@
 import { GLAZES, FINISH } from "./palette.js";
 import { worldMaterial, emissiveMaterial } from "./materials.js";
 import { TAU } from "../core/util.js";
-import { place, cylinder, octahedron, cone, torus } from "./arena-kit.js";
+import { place, cylinder, octahedron, cone, torus, sculptedRock, sculptedCap } from "./arena-kit.js";
 
 function clearOfObstacles(obstacles, x, z, pad = 0.85) {
   for (const ob of obstacles) {
@@ -85,21 +85,21 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
         }
       }
     } else if (biome.id === "snowRidge") {
-      // Banked perimeter snowdrifts & tiny sparkling frost-crystal clusters (maxY <= 0.4)
-      place(props, cylinder(0.45, 0.62, 0.18, 7).toFlatShaded(), stoneMat, px, 0.09, pz, rot, 1.25, 1, 0.85);
+      // Organic sculpted perimeter snowdrifts & tiny sparkling frost-crystal clusters (maxY <= 0.4)
+      place(props, sculptedRock(1.12, 0.22, 0.78, i * 7 + 3, true), stoneMat, px, 0, pz, rot);
       if (i % 2 === 0) {
-        place(props, octahedron(0.14), glowMat, px, 0.24, pz, rot, 0.75, 1.1, 0.75);
+        place(props, octahedron(0.13), glowMat, px + 0.18, 0.2, pz - 0.1, rot, 0.75, 1.15, 0.75);
       }
     } else if (biome.id === "mossBog") {
-      // Dry mossy forest floor tufts: wake-parting reed/fern blades & tiny woodland toadstools (maxY <= 0.42)
+      // Dry mossy forest floor tufts: splayed wake-parting reed/fern blades & domed woodland toadstools (maxY <= 0.42)
       if (i % 2 === 0) {
-        place(props, cone(0.08, 0.36, 5), floraMat, px + 0.12, 0.18, pz, rot);
-        place(props, cone(0.07, 0.3, 5), floraMat, px - 0.1, 0.15, pz + 0.08, rot + 0.7);
-        place(props, cone(0.06, 0.24, 5), floraMat, px + 0.02, 0.12, pz - 0.11, rot + 1.5);
+        place(props, cone(0.075, 0.35, 5), floraMat, px + 0.11, 0.16, pz, rot, 1, 1, 1, 0.18, -0.22);
+        place(props, cone(0.068, 0.29, 5), floraMat, px - 0.09, 0.13, pz + 0.08, rot + 0.7, 1, 1, 1, -0.22, 0.16);
+        place(props, cone(0.058, 0.23, 5), floraMat, px + 0.02, 0.11, pz - 0.1, rot + 1.5, 1, 1, 1, -0.18, -0.18);
       } else {
-        place(props, cylinder(0.055, 0.075, 0.18, 6), stoneMat, px, 0.09, pz, rot);
-        place(props, cone(0.22, 0.14, 7), capMat, px, 0.22, pz, rot);
-        place(props, octahedron(0.08), glowMat, px + 0.16, 0.1, pz - 0.08, rot, 1.0, 0.7, 1.0);
+        place(props, cylinder(0.052, 0.072, 0.17, 6), stoneMat, px, 0.085, pz, rot, 1, 1, 1, 0.08);
+        place(props, sculptedCap(0.24, 0.16, i * 11 + 5), capMat, px, 0.15, pz, rot);
+        place(props, octahedron(0.075), glowMat, px + 0.18, 0.09, pz - 0.09, rot, 1.0, 0.7, 1.0);
       }
     } else if (biome.id === "starHall") {
       // Levitating obsidian & brass pebble motes hovering just above the edges (maxY <= 0.4)
@@ -108,16 +108,20 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
         place(props, octahedron(0.08), glowMat, px + 0.18, 0.3, pz - 0.12, rot);
       }
     } else if (biome.id === "emberHill") {
-      // Cooled hexagonal basalt flagstones & warm ember pebbles (maxY <= 0.34)
-      place(props, cylinder(0.34, 0.42, 0.14, 6).toFlatShaded(), stoneMat, px, 0.07, pz, rot);
+      // Jagged volcanic basalt outcrops, cooled hexagonal flagstones & warm ember pebbles (maxY <= 0.34)
+      if (i % 2 === 0) {
+        place(props, sculptedRock(0.76, 0.22, 0.64, i * 13 + 7, false), stoneMat, px, 0, pz, rot);
+      } else {
+        place(props, cylinder(0.32, 0.4, 0.13, 6).toFlatShaded(), stoneMat, px, 0.065, pz, rot);
+      }
       if (i % 3 === 0) {
-        place(props, octahedron(0.09), glowMat, px + 0.14, 0.16, pz, rot);
+        place(props, octahedron(0.09), glowMat, px + 0.15, 0.15, pz, rot);
       }
     } else {
-      // Sun Dunes: warm terracotta pottery/amphora shards & turquoise glass pebbles (maxY <= 0.36)
-      place(props, cylinder(0.22, 0.3, 0.18, 7).toFlatShaded(), stoneMat, px, 0.09, pz, rot, 1.1, 0.8, 0.85);
+      // Sun Dunes: wind-carved sandstone boulders & turquoise desert-glass pebbles (maxY <= 0.36)
+      place(props, sculptedRock(0.68, 0.23, 0.52, i * 9 + 5, true), stoneMat, px, 0, pz, rot);
       if (i % 2 === 0) {
-        place(props, octahedron(0.12), glowMat, px - 0.18, 0.14, pz + 0.1, rot, 0.8, 1.1, 0.8);
+        place(props, octahedron(0.11), glowMat, px - 0.18, 0.13, pz + 0.1, rot, 0.8, 1.15, 0.8);
       }
     }
   }

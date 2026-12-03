@@ -77,28 +77,28 @@ in float vWorldY;
 out vec4 fragColor;
 void main() {
   float xp = max(sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265), 0.0);
-  float across = xp * xp * xp;
+  float across = xp * xp * (0.52 + 0.48 * xp);
   // Generous world-height & longitudinal feathering so rays dissolve softly into air above the floor and sky.
-  float groundFade = smoothstep(0.25, 3.8, vWorldY);
-  float along = groundFade * smoothstep(0.0, 0.24, vUv.y) * (1.0 - smoothstep(0.42, 1.0, vUv.y));
+  float groundFade = smoothstep(0.22, 3.3, vWorldY);
+  float along = groundFade * smoothstep(0.0, 0.22, vUv.y) * (1.0 - smoothstep(0.48, 1.0, vUv.y));
   float env = across * along;
-  if (env < 0.012) discard;
-  float veil = 0.78 + 0.22 * sin(vUv.x * 11.0 + vSeed * 19.0 + sin(vUv.y * 3.6 - uTime * 0.18) * 1.15);
+  if (env < 0.01) discard;
+  float veil = 0.76 + 0.24 * sin(vUv.x * 11.0 + vSeed * 19.0 + sin(vUv.y * 3.6 - uTime * 0.18) * 1.15);
   float breath = 0.86 + 0.14 * sin(uTime * 0.34 + vSeed * 12.6);
-  // Delicate sunlit dust motes drifting lazily inside the sunbeam (gated so 86% of cells skip falloff + twinkle)
-  vec2 mUv = vec2(vUv.x * 12.0 + vSeed * 13.0 + sin(uTime * 0.22 + vUv.y * 3.8) * 0.16, vUv.y * 17.0 + uTime * 0.16);
+  // Crisp sunlit dust motes dancing inside the sunbeam (gated so 83% of cells skip falloff + twinkle)
+  vec2 mUv = vec2(vUv.x * 12.0 + vSeed * 13.0 + sin(uTime * 0.22 + vUv.y * 3.8) * 0.16, vUv.y * 17.0 + uTime * 0.18);
   vec2 mCell = floor(mUv);
   float mh = fract(sin(dot(mCell, vec2(127.1, 311.7))) * 43758.5453);
   float mote = 0.0;
-  if (mh > 0.86) {
+  if (mh > 0.83) {
     vec2 mFrac = fract(mUv) - 0.5;
-    float mr = max(0.0, 1.0 - dot(mFrac, mFrac) * 20.0);
-    mote = mr * mr * (0.45 + 0.55 * sin(uTime * 2.1 + mh * 40.0));
+    float mr = max(0.0, 1.0 - dot(mFrac, mFrac) * 18.0);
+    mote = mr * mr * (0.5 + 0.5 * sin(uTime * 2.2 + mh * 40.0));
   }
-  float sunBoost = clamp(uSunIntensity * 0.62, 0.72, 1.48);
-  float alpha = env * (veil * breath * 0.78 + mote * 0.44) * uOpacity * sunBoost;
+  float sunBoost = clamp(uSunIntensity * 0.68, 0.78, 1.52);
+  float alpha = env * (veil * breath * 0.86 + mote * 0.72) * uOpacity * sunBoost;
   if (alpha < 0.003) discard;
-  vec3 col = uColor * (1.0 + mote * 0.55);
+  vec3 col = uColor * (1.0 + mote * 0.9);
   fragColor = vec4(col, alpha);
 }`;
   return { vs, fs };
@@ -332,53 +332,84 @@ void main() {
 
   const bodies = {
     molten: `
-      // Organic bubbling volcanic magma caldera pool with dark cooled crust islands & smooth molten convection core
-      vec2 mp = vP * 2.6;
-      float w1 = sin(mp.x * 1.9 + mp.y * 1.4 + seed - uTime * 0.85);
-      float w2 = cos(mp.x * 1.6 - mp.y * 2.2 - seed * 0.7 + uTime * 0.65);
+      // Organic jagged volcanic lava pool with irregular cooled basalt fingers, dark crust islands & glowing magma veins
+      float edgeR = 0.82
+        + 0.054 * cos(a * 2.0 + seed * 1.3)
+        + 0.064 * sin(a * 3.0 - seed * 1.8)
+        + 0.038 * cos(a * 5.0 + seed * 2.1)
+        + 0.020 * sin(a * 7.0 - seed * 0.7);
+      float rWarp = r / edgeR;
+      if (rWarp > 1.0) discard;
+      vec2 mp = vP * 2.75;
+      float w1 = sin(mp.x * 1.9 + mp.y * 1.4 + seed - uTime * 0.9);
+      float w2 = cos(mp.x * 1.6 - mp.y * 2.2 - seed * 0.7 + uTime * 0.7);
       float w3 = sin((mp.x - mp.y) * 2.4 + w1 * 1.2 + uTime * 0.55);
       float conv = clamp(0.5 + 0.34 * w1 + 0.28 * w2 + 0.20 * w3, 0.0, 1.0);
-      float crust = smoothstep(0.36, 0.78, conv) * smoothstep(0.18, 0.82, r);
-      float heart = exp(-r * r * 3.8) * (0.86 + 0.14 * sin(uTime * 3.0 + seed));
-      float cracks = (1.0 - crust) * (1.0 - r * 0.45);
-      vec3 dark = vec3(0.065, 0.028, 0.022);
-      vec3 lavaRed = vec3(0.82, 0.12, 0.015);
-      vec3 lavaGold = vec3(1.22, 0.46, 0.045);
+      float crust = smoothstep(0.36, 0.74, conv) * smoothstep(0.14, 0.72, rWarp);
+      float heart = exp(-rWarp * rWarp * 3.6) * (0.86 + 0.14 * sin(uTime * 3.0 + seed));
+      float cracks = (1.0 - crust) * (1.0 - rWarp * 0.32);
+      float charEdge = smoothstep(0.64, 0.88, rWarp);
+      vec3 dark = vec3(0.052, 0.020, 0.016);
+      vec3 lavaRed = vec3(0.86, 0.12, 0.014);
+      vec3 lavaGold = vec3(1.22, 0.44, 0.042);
       vec3 hotCore = vec3(1.38, 0.74, 0.14);
-      float heat = clamp(heart * 0.78 + cracks * 0.58, 0.0, 1.0);
-      vec3 magma = mix(lavaRed, lavaGold, smoothstep(0.12, 0.74, heat));
+      float heat = clamp(heart * 0.72 + cracks * 0.54, 0.0, 1.0);
+      vec3 magma = mix(lavaRed, lavaGold, smoothstep(0.14, 0.74, heat));
       magma = mix(magma, hotCore, smoothstep(0.82, 1.0, heat));
-      col = mix(dark, magma, clamp((cracks * 0.74 + heart * 0.84 + rim * 0.36) * strength, 0.0, 1.0));
+      col = mix(dark, magma, clamp((cracks * 0.80 + heart * 0.84) * (1.0 - charEdge * 0.86) * strength, 0.0, 1.0));
+      alpha = (1.0 - smoothstep(0.86, 0.995, rWarp)) * 0.96 * strength;
     `,
     ice: `
-      // Translucent glacier ice sheet with organic snow-feathered shore & delicate off-center crystalline fractures
+      // Translucent glacier ice sheet with organic scalloped snow-bank shore & delicate branching alpine fractures
+      float edgeR = 0.83
+        + 0.048 * cos(a * 2.0 + seed * 0.9)
+        + 0.056 * sin(a * 3.0 + seed * 1.6)
+        + 0.034 * cos(a * 5.0 - seed * 1.3)
+        + 0.018 * sin(a * 7.0 + seed * 2.1);
+      float rWarp = r / edgeR;
+      if (rWarp > 1.0) discard;
       float cs = cos(seed), sn = sin(seed);
       vec2 ip = vec2(vP.x * cs - vP.y * sn, vP.x * sn + vP.y * cs);
-      float rWarp = r + 0.055 * sin(a * 3.0 + seed) + 0.032 * cos(a * 5.0 - seed * 1.3);
-      if (rWarp > 1.0) discard;
-      float w1 = sin(ip.x * 4.2 + ip.y * 2.9 + seed);
-      float w2 = cos(ip.x * 3.1 - ip.y * 4.6 + seed * 1.7);
-      float crackA = 1.0 - smoothstep(0.012, 0.042, abs(ip.x * 0.8 + ip.y * 0.55 - 0.14 + w1 * 0.09));
-      float crackB = 1.0 - smoothstep(0.012, 0.046, abs(ip.y * 0.92 - ip.x * 0.42 + 0.22 + w2 * 0.08));
-      float crackC = 1.0 - smoothstep(0.015, 0.050, abs(rWarp - 0.58 + w2 * 0.08));
-      float sheen = smoothstep(0.28, 0.86, 0.5 + 0.5 * (ip.x * 0.75 - ip.y * 0.65 + w1 * 0.35));
-      float snowBank = smoothstep(0.76, 0.97, rWarp);
+      float w1 = sin(ip.x * 4.6 + ip.y * 3.1 + seed) * 0.12 + sin(ip.y * 8.2 - ip.x * 5.4) * 0.045;
+      float w2 = cos(ip.x * 3.7 - ip.y * 4.9 + seed * 1.7) * 0.11 + cos(ip.x * 7.8 + ip.y * 6.1) * 0.04;
+      float crackA = (1.0 - smoothstep(0.009, 0.030, abs(ip.x * 0.76 + ip.y * 0.58 - 0.10 + w1))) * smoothstep(0.92, 0.45, rWarp);
+      float crackB = (1.0 - smoothstep(0.009, 0.032, abs(ip.y * 0.88 - ip.x * 0.46 + 0.18 + w2))) * smoothstep(0.86, 0.35, rWarp) * smoothstep(-0.35, 0.25, ip.x + w1);
+      float sheen = smoothstep(0.24, 0.86, 0.5 + 0.5 * (ip.x * 0.75 - ip.y * 0.65 + w1 * 2.2));
+      float snowBank = smoothstep(0.74, 0.97, rWarp);
       vec3 deepIce = vec3(0.055, 0.22, 0.40);
       vec3 midIce = vec3(0.15, 0.39, 0.59);
-      vec3 paleFrost = vec3(0.30, 0.55, 0.73);
-      float cracks = max(max(crackA * 0.44, crackB * 0.36), crackC * 0.22) * (1.0 - snowBank * 0.7);
+      vec3 paleFrost = vec3(0.32, 0.57, 0.75);
+      float cracks = max(crackA * 0.42, crackB * 0.34) * (1.0 - snowBank * 0.75);
       col = mix(deepIce, midIce, clamp(sheen * 0.58 + cracks * 0.65, 0.0, 1.0));
-      col = mix(col, paleFrost, clamp(snowBank * 0.48 + cracks * 0.32, 0.0, 1.0));
-      alpha = (1.0 - smoothstep(0.80, 0.99, rWarp)) * 0.84;
+      col = mix(col, paleFrost, clamp(snowBank * 0.50 + cracks * 0.34, 0.0, 1.0));
+      alpha = (1.0 - smoothstep(0.79, 0.995, rWarp)) * 0.84;
     `,
     acid: `
-      // Moody translucent bioluminescent emerald bog pool with gentle swirling jade ripples
-      float rot = a + 0.45 * sin(r * 6.5 - uTime * 1.0 + seed);
-      float swirl = 0.5 + 0.5 * sin(rot * 4.0 + r * 4.2);
-      float ringGlow = smoothstep(0.62, 0.92, swirl) * (1.0 - r * 0.38);
-      vec3 pig = mix(vec3(0.10, 0.46, 0.28), vec3(0.08, 0.52, 0.56), clamp(vI.b, 0.0, 1.0));
-      col = mix(vec3(0.018, 0.085, 0.070), pig, 0.26 + ringGlow * 0.52 + rim * 0.30);
-      alpha *= 0.88;
+      // Organic scalloped emerald bog pool with damp dark peat shore, drifting jade algae wisps & gentle water caustics
+      float edgeR = 0.82
+        + 0.052 * cos(a * 2.0 - seed * 1.1)
+        + 0.062 * sin(a * 3.0 + seed * 1.7)
+        + 0.036 * cos(a * 5.0 - seed * 2.3)
+        + 0.018 * sin(a * 7.0 + seed * 0.9);
+      float rWarp = r / edgeR;
+      if (rWarp > 1.0) discard;
+      float cs = cos(seed), sn = sin(seed);
+      vec2 bp = vec2(vP.x * cs - vP.y * sn, vP.x * sn + vP.y * cs) * 3.4;
+      float w1 = sin(bp.x * 1.4 + bp.y * 1.1 - uTime * 0.72 + seed);
+      float w2 = cos(bp.x * 1.1 - bp.y * 1.7 + uTime * 0.56 - seed * 0.8);
+      float w3 = sin((bp.x + bp.y) * 1.6 + w1 * 1.1 + uTime * 0.48);
+      float ripple = clamp(0.5 + 0.30 * w1 + 0.26 * w2 + 0.22 * w3, 0.0, 1.0);
+      float caustic = smoothstep(0.60, 0.90, ripple) * (1.0 - rWarp * 0.42);
+      float depth = 1.0 - smoothstep(0.15, 0.88, rWarp);
+      float shoreBank = smoothstep(0.72, 0.95, rWarp);
+      float shoreGlow = exp(-sq((rWarp - 0.82) * 11.0)) * 0.30;
+      float coat = clamp(vI.b, 0.0, 1.0);
+      vec3 deepBog = mix(vec3(0.014, 0.072, 0.056), vec3(0.015, 0.095, 0.115), coat);
+      vec3 pig = mix(vec3(0.095, 0.44, 0.26), vec3(0.09, 0.54, 0.58), coat);
+      vec3 mudBank = mix(vec3(0.028, 0.052, 0.036), vec3(0.045, 0.16, 0.18), coat);
+      col = mix(deepBog, pig, 0.22 + depth * 0.14 + caustic * 0.52 + shoreGlow * (0.45 + coat * 0.65));
+      col = mix(col, mudBank, shoreBank * (0.62 - coat * 0.25));
+      alpha = (1.0 - smoothstep(0.82, 0.995, rWarp)) * 0.88 * strength;
     `,
     portal: `
       vec3 ribbon = mix(vec3(0.64, 0.30, 1.05), vec3(0.20, 0.82, 0.68), vI.b);
@@ -387,8 +418,11 @@ void main() {
       col = vec3(0.018, 0.012, 0.045) + ribbon * (rim * 0.92 + ring2 * 0.64 + swirl * r * 0.48) * strength;
     `,
     dust: `
+      float edgeR = 0.86 + 0.065 * sin(a * 3.0 - uTime * 2.2 + seed) + 0.042 * cos(a * 5.0 + uTime * 1.7 - seed);
+      float rWarp = r / edgeR;
+      if (rWarp > 1.0) discard;
       float ribbons = pow(0.5 + 0.5 * sin(a * 5.0 + log(r + 0.09) * 6.0 - uTime * 3.0 + seed), 4.0);
-      float edge = 1.0 - smoothstep(0.45, 0.98, r);
+      float edge = 1.0 - smoothstep(0.42, 0.99, rWarp);
       col = mix(vec3(0.36, 0.22, 0.12), vec3(0.74, 0.54, 0.30), ribbons);
       alpha = edge * (ribbons * 0.72 + 0.18) * strength;
     `,
@@ -523,11 +557,16 @@ in vec3 vWorldPos;
 out vec4 fragColor;
 void main() {
   float r = length(vP), a = atan(vP.y, vP.x + 1e-5), seed = vI.g * 6.283;
-  float edge = 0.76 + 0.14 * cos(a * 5.0 + seed) + 0.06 * sin(a * 11.0 - seed);
+  float edge = 0.74
+    + 0.075 * cos(a * 2.0 - seed * 1.2)
+    + 0.085 * sin(a * 3.0 + seed * 1.7)
+    + 0.052 * cos(a * 5.0 - seed * 2.3)
+    + 0.032 * sin(a * 7.0 + seed * 0.8);
   if (r > edge) discard;
   int look = int(vI.b * 8.0 + 0.5);
   float life = vI.r;
-  float cracks = pow(0.5 + 0.5 * sin(a * 7.0 + seed + r * 6.0), 4.0) * (1.0 - r);
+  float rNorm = r / max(edge, 0.2);
+  float cracks = pow(0.5 + 0.5 * sin(a * 4.0 + sin(a * 3.0 + seed) * 1.45 + rNorm * 5.4), 3.6) * (1.0 - rNorm * 0.88);
   vec3 base = vec3(0.03, 0.02, 0.02);
   vec3 glow = vec3(1.05, 0.24, 0.04);
   if (look == 3) { base = vec3(0.06, 0.18, 0.30); glow = vec3(0.32, 0.76, 1.02); }
@@ -535,7 +574,7 @@ void main() {
   else if (look == 5) { base = vec3(0.04, 0.015, 0.10); glow = vec3(0.52, 0.14, 1.04); }
   else if (look == 1) { base = vec3(0.04, 0.035, 0.04); glow = vec3(0.20, 0.17, 0.14); }
   vec3 col = mix(base, glow, cracks * smoothstep(0.25, 1.0, life) * 0.76);
-  float alpha = (0.55 + cracks * 0.35) * (1.0 - smoothstep(edge - 0.16, edge, r)) * smoothstep(0.0, 0.25, life);
+  float alpha = (0.52 + cracks * 0.36) * (1.0 - smoothstep(0.76, 1.0, rNorm)) * smoothstep(0.0, 0.25, life);
   col = applyFog(col, vWorldPos);
   fragColor = vec4(col, alpha);
 }`;

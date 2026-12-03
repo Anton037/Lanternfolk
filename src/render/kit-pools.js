@@ -82,13 +82,19 @@ export function _initPools(renderer) {
   );
   renderer.shardPool = renderer._addPool(
     shardGeometry(),
-    worldMaterial({ surface: "crystal", color: 0xffffff, emissive: 0x14181e, emissiveIntensity: 0.45 }),
+    worldMaterial({
+      surface: "crystal",
+      color: 0xffffff,
+      vertexColors: true,
+      emissive: 0x1a2430,
+      emissiveIntensity: 0.68,
+    }),
     260,
     2,
   );
   renderer.healPool = renderer._addPool(
     healCrossGeometry(),
-    emissiveMaterial({ color: 0xffffff, emissiveIntensity: 1.22 }),
+    emissiveMaterial({ color: 0xffffff, vertexColors: true, emissiveIntensity: 1.24 }),
     48,
     2,
   );

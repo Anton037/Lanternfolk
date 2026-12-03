@@ -305,22 +305,199 @@ export function drawWorld(renderer, dt, world) {
       hexColor(weaponDefs[world.weapon].color),
       0.2,
     );
+    const biomeId = world.arena?.biome?.id || "stormCourt";
+    const onIce = !!player.onIce;
+    const inAcid = !!world.arena?.inAcid?.(player.x, player.y);
     if (player.dashT > 0 && dt > 0) {
-      const wake = BIOME_WAKE_VFX[world.arena?.biome?.id] || BIOME_WAKE_VFX.stormCourt;
-      renderer.engine.stampWake(player.x, player.y, 1.05, Math.min(1, dt * 18), 0.72, 0.65, 0.95, 0.42);
-      if (Math.random() < dt * 65) {
+      const wake = BIOME_WAKE_VFX[biomeId] || BIOME_WAKE_VFX.stormCourt;
+      const soft = !onIce && !inAcid && (biomeId === "sunDunes" || biomeId === "snowRidge" || biomeId === "mossBog");
+      renderer.engine.stampWake(
+        player.x,
+        player.y,
+        1.05,
+        Math.min(1, dt * 18),
+        onIce ? 0.0 : inAcid ? 0.06 : soft ? 0.8 : 0.25,
+        inAcid ? 0.92 : 0.65,
+        0.95,
+        0.42,
+      );
+      if (Math.random() < dt * 68) {
+        const dashCol = inAcid
+          ? hexColor(0x6cf6ae)
+          : onIce
+            ? hexColor(0xe6f8ff)
+            : biomeId === "emberHill"
+              ? hexColor(0xffb44c)
+              : wake.color;
         renderer.emit(
-          player.x + (Math.random() - 0.5) * 0.25,
-          0.24,
-          player.y + (Math.random() - 0.5) * 0.25,
-          -player.vx * 0.18 + (Math.random() - 0.5) * 0.9,
-          wake.up * 0.45,
-          -player.vy * 0.18 + (Math.random() - 0.5) * 0.9,
+          player.x + (Math.random() - 0.5) * 0.28,
+          0.22,
+          player.y + (Math.random() - 0.5) * 0.28,
+          -player.vx * 0.18 + (Math.random() - 0.5) * 1.1,
+          wake.up * (biomeId === "snowRidge" && !onIce ? 0.72 : 0.48),
+          -player.vy * 0.18 + (Math.random() - 0.5) * 1.1,
           wake.life,
-          wake.size,
-          wake.color,
-          { spark: wake.spark, drag: 2.8, grav: wake.grav },
+          wake.size * (biomeId === "snowRidge" && !onIce ? 1.25 : 1),
+          dashCol,
+          { spark: onIce || biomeId === "emberHill" || wake.spark, drag: 2.8, grav: wake.grav },
         );
+      }
+      // Playful Moss Bog firefly scatter when dashing through the forest air
+      if (biomeId === "mossBog" && Math.random() < dt * 28) {
+        const fa = Math.random() * TAU;
+        renderer.emit(
+          player.x + Math.cos(fa) * 0.65,
+          0.7 + Math.random() * 0.8,
+          player.y + Math.sin(fa) * 0.65,
+          Math.cos(fa) * 2.8,
+          0.9 + Math.random() * 0.8,
+          Math.sin(fa) * 2.8,
+          0.95,
+          0.14,
+          hexColor(0xffe686),
+          { spark: true, drag: 1.8 },
+        );
+      }
+      // Playful Storm Court static arc snap off nearby copper cover props when dashing past
+      if (biomeId === "stormCourt" && Math.random() < dt * 26) {
+        for (const ob of world.arena.obs) {
+          const d = Math.hypot(ob.x - player.x, ob.y - player.y);
+          if (d < (ob.r || ob.w || 1.2) + 2.8) {
+            renderer.emit(
+              (ob.x + player.x) * 0.5 + (Math.random() - 0.5) * 0.5,
+              0.9 + Math.random() * 0.6,
+              (ob.y + player.y) * 0.5 + (Math.random() - 0.5) * 0.5,
+              (player.x - ob.x) * 1.1,
+              0.7,
+              (player.y - ob.y) * 1.1,
+              0.26,
+              0.13,
+              hexColor(0x7aeaff),
+              { spark: true, drag: 3 },
+            );
+            break;
+          }
+        }
+      }
+    }
+    // Playful continuous biome-reactive details around the Keeper (0 extra draw calls — pure GPU particles)
+    if (dt > 0 && renderer.maxParticles >= 400) {
+      if (biomeId === "snowRidge" && onIce && speed > 4.2 && Math.random() < dt * 24) {
+        // Sparkling ice-shaving spray kicking off boots while carving across solid glacier ice
+        const a = Math.atan2(player.vy, player.vx);
+        const side = Math.random() < 0.5 ? -1 : 1;
+        renderer.emit(
+          player.x - Math.sin(a) * side * 0.28,
+          0.12,
+          player.y + Math.cos(a) * side * 0.28,
+          -Math.cos(a) * 1.8 - Math.sin(a) * side * 2.2,
+          1.1 + Math.random() * 0.7,
+          -Math.sin(a) * 1.8 + Math.cos(a) * side * 2.2,
+          0.34,
+          0.11,
+          hexColor(0xeafaff),
+          { spark: true, grav: 5.5, drag: 2.2 },
+        );
+      } else if (biomeId === "stormCourt" && speed > 3.8) {
+        // Subtle cyan static sparks kicking off the inlaid copper floor conduit rings (r≈5.2m / 10.4m)
+        const rDist = Math.hypot(player.x, player.y);
+        if ((Math.abs(rDist - 5.2) < 0.72 || Math.abs(rDist - 10.4) < 0.72) && Math.random() < dt * 16) {
+          renderer.emit(
+            player.x + (Math.random() - 0.5) * 0.35,
+            0.14,
+            player.y + (Math.random() - 0.5) * 0.35,
+            (Math.random() - 0.5) * 2.2,
+            1.4 + Math.random() * 0.9,
+            (Math.random() - 0.5) * 2.2,
+            0.28,
+            0.12,
+            hexColor(0x7aeaff),
+            { spark: true, drag: 2.6 },
+          );
+        }
+      } else if (biomeId === "mossBog" && player.dashT <= 0 && Math.random() < dt * 4.5) {
+        // Curious golden fireflies gently drifting near the Keeper's warm guiding lantern
+        const fa = Math.random() * TAU;
+        const fr = 1.1 + Math.random() * 1.6;
+        renderer.emit(
+          player.x + Math.cos(fa) * fr,
+          0.65 + Math.random() * 0.9,
+          player.y + Math.sin(fa) * fr,
+          -Math.sin(fa) * 0.65,
+          0.25 + (Math.random() - 0.5) * 0.3,
+          Math.cos(fa) * 0.65,
+          1.45,
+          0.13,
+          hexColor(0xffe684),
+          { spark: true, drag: 0.7 },
+        );
+      } else if (biomeId === "sunDunes" && world.arena.devils?.length && Math.random() < dt * 14) {
+        // Swirling golden sand & quartz grains pulled from the ground around the Keeper toward nearby Dust Devils
+        for (const devil of world.arena.devils) {
+          const dx = devil.x - player.x,
+            dz = devil.y - player.y,
+            d = Math.hypot(dx, dz);
+          if (d > 0.4 && d < (devil.r || 2.2) + 4.4) {
+            renderer.emit(
+              player.x + (Math.random() - 0.5) * 1.4,
+              0.16,
+              player.y + (Math.random() - 0.5) * 1.4,
+              (dx / d) * 3.2 - (dz / d) * 1.4,
+              0.9 + Math.random() * 0.7,
+              (dz / d) * 3.2 + (dx / d) * 1.4,
+              0.48,
+              0.14,
+              hexColor(0xffe096),
+              { spark: Math.random() < 0.4, drag: 1.4 },
+            );
+            break;
+          }
+        }
+      } else if (biomeId === "starHall" && world.arena.portals?.length && Math.random() < dt * 12) {
+        // Sparkling violet & jade starlight motes streaming off the floor into nearby warp portals
+        for (const portal of world.arena.portals) {
+          for (const [px, pz, col] of [
+            [portal.ax, portal.ay, 0xc89cff],
+            [portal.bx, portal.by, 0x70f8d2],
+          ]) {
+            const dx = px - player.x,
+              dz = pz - player.y,
+              d = Math.hypot(dx, dz);
+            if (d > 0.4 && d < 5.2) {
+              renderer.emit(
+                player.x + (Math.random() - 0.5) * 1.2,
+                0.24 + Math.random() * 0.4,
+                player.y + (Math.random() - 0.5) * 1.2,
+                (dx / d) * 2.8,
+                0.55,
+                (dz / d) * 2.8,
+                0.52,
+                0.13,
+                hexColor(col),
+                { spark: true, drag: 1.2 },
+              );
+              break;
+            }
+          }
+        }
+      } else if (biomeId === "emberHill" && Math.random() < dt * 10) {
+        // Warm rising ember wisps curling inward when walking close to the outer glowing lava moat
+        const edgeX = world.arena.W - Math.abs(player.x);
+        const edgeZ = world.arena.H - Math.abs(player.y);
+        if (Math.min(edgeX, edgeZ) < 4.2) {
+          renderer.emit(
+            player.x + (Math.random() - 0.5) * 1.8,
+            0.2 + Math.random() * 0.4,
+            player.y + (Math.random() - 0.5) * 1.8,
+            (Math.random() - 0.5) * 0.8,
+            1.6 + Math.random() * 1.1,
+            (Math.random() - 0.5) * 0.8,
+            0.75,
+            0.13,
+            hexColor(Math.random() < 0.5 ? 0xff9a36 : 0xffe27a),
+            { spark: true, drag: 1.1 },
+          );
+        }
       }
     }
     const sun = renderer.scene.sunDir;
@@ -1016,21 +1193,54 @@ export function drawWorld(renderer, dt, world) {
     if (pickup.kind === "shard") {
       const tier = pickup.v >= 25 ? 25 : pickup.v >= 5 ? 5 : 1;
       const color = shardColors[tier];
-      const scale = tier === 25 ? 1.8 : tier === 5 ? 1.35 : 1;
-      renderer.shardPool.colC(renderer.shardPool.y(pickup.x, lift, pickup.y, time * 3 + pickup.id, scale), color, 1);
-      renderer.shadows.y(pickup.x + shOffX * lift, 0.022, pickup.y + shOffZ * lift, 0, 0.54 * scale * shScale);
-      renderer.sprites.colC(renderer.sprites.bb(pickup.x, lift, pickup.y, 1.05 * scale, basis), color, 0.58);
+      const scale = tier === 25 ? 1.8 : tier === 5 ? 1.35 : 1.06;
+      const spin = time * (pickup.pull ? 6.5 : 3.2) + pickup.id;
+      const tilt = Math.sin(time * 2.6 + pickup.id) * 0.22;
+      renderer.shardPool.colC(
+        renderer.shardPool.yr(pickup.x, lift, pickup.y, spin, scale, scale, scale, tilt, 0.14),
+        color,
+        1.08,
+      );
+      renderer.shadows.y(pickup.x + shOffX * lift, 0.022, pickup.y + shOffZ * lift, 0, 0.58 * scale * shScale);
+      renderer.sprites.colC(
+        renderer.sprites.bb(pickup.x, lift, pickup.y, (1.15 + Math.sin(time * 5 + pickup.id) * 0.12) * scale, basis),
+        color,
+        pickup.pull ? 0.78 : 0.62,
+      );
+      if (pickup.pull && Math.random() < dt * 26) {
+        // Sparkling comet trail when shards zoom magnetically toward the Keeper
+        renderer.emit(
+          pickup.x,
+          lift,
+          pickup.y,
+          (Math.random() - 0.5) * 0.8,
+          0.55,
+          (Math.random() - 0.5) * 0.8,
+          0.28,
+          0.13 * scale,
+          color,
+          {
+            spark: true,
+            drag: 2.2,
+          },
+        );
+      }
       if (pickup.v >= 5) {
         renderer.ringPool.colC(
-          renderer.ringPool.y(pickup.x, 0.045, pickup.y, -time * 1.6 + pickup.id, 0.42 * scale),
+          renderer.ringPool.y(pickup.x, 0.045, pickup.y, -time * 1.8 + pickup.id, 0.46 * scale),
           color,
-          0.34,
+          0.42,
         );
-        if (Math.random() < dt * 5)
-          renderer.emit(pickup.x, lift + 0.15, pickup.y, 0, 0.9, 0, 0.34, 0.14 * scale, color, {
+        if (Math.random() < dt * 7)
+          renderer.emit(pickup.x, lift + 0.16, pickup.y, 0, 1.05, 0, 0.36, 0.14 * scale, color, {
             spark: true,
             drag: 2,
           });
+      } else if (Math.random() < dt * 1.6) {
+        renderer.emit(pickup.x, lift + 0.12, pickup.y, 0, 0.75, 0, 0.32, 0.1, color, {
+          spark: true,
+          drag: 2.2,
+        });
       }
     } else {
       if (!pickup.cache && pickup.t > 11 && !pickup.pull && Math.floor(time * (pickup.t > 13 ? 12 : 6)) % 2) continue;

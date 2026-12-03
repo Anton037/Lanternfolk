@@ -12,8 +12,11 @@ export function wingDroneGeometry() {
 
 export function orbitBladeGeometry() {
   return mergeGeometries([
-    part(G_OCT, IVORY, { y: 0.62, sx: 0.76, sy: 0.12, sz: 0.34 }),
-    part(G_BEV, BRASS, { x: -0.18, y: 0.62, sx: 0.32, sy: 0.14, sz: 0.18 }),
+    // Forged twin-edged ivory crystal crescent blade with central brass hub & glowing wing bevels
+    part(G_OCT, IVORY, { x: 0.14, y: 0.62, sx: 0.86, sy: 0.1, sz: 0.32 }),
+    part(G_OCT, 0xe8f6ff, { x: -0.06, y: 0.62, z: -0.22, ry: 0.42, sx: 0.48, sy: 0.08, sz: 0.16 }),
+    part(G_OCT, 0xe8f6ff, { x: -0.06, y: 0.62, z: 0.22, ry: -0.42, sx: 0.48, sy: 0.08, sz: 0.16 }),
+    part(torus(0.18, 0.036, 5, 10), BRASS, { x: -0.14, y: 0.62, rx: Math.PI / 2 }),
   ]);
 }
 
@@ -34,14 +37,24 @@ export function discGeometry() {
 }
 
 export function shardGeometry() {
-  return octahedron(0.32).scale(0.85, 1.45, 0.85);
+  // Multi-faceted 3-crystal gem cluster with metallic girdle collar & bright gleaming crown facets
+  return mergeGeometries([
+    part(octahedron(0.32), 0xffffff, { sx: 0.82, sy: 1.52, sz: 0.82 }),
+    part(octahedron(0.2), 0xd2e4ec, { x: 0.22, y: -0.06, z: 0.06, rz: -0.38, sx: 0.72, sy: 1.38, sz: 0.72 }),
+    part(octahedron(0.17), 0xc2d8e4, { x: -0.2, y: -0.1, z: -0.12, rz: 0.44, rx: -0.22, sx: 0.68, sy: 1.24, sz: 0.68 }),
+    part(torus(0.27, 0.038, 5, 10), 0xead2a4, { y: -0.05, rx: Math.PI / 2, rz: 0.3 }),
+  ]);
 }
 
 export function healCrossGeometry() {
+  // Handcrafted apothecary medkit: faceted emerald crystal cross framed inside a gleaming brass halo & gold core jewel
   return mergeGeometries([
-    part(G_BEV, 0x72ffbe, { sx: 0.56, sy: 0.18, sz: 0.18 }),
-    part(G_BEV, 0x72ffbe, { sx: 0.18, sy: 0.56, sz: 0.18 }),
-    part(G_BEV, 0x72ffbe, { sx: 0.18, sy: 0.18, sz: 0.56 }),
+    part(G_BEV, 0x6cffb8, { sx: 0.58, sy: 0.17, sz: 0.17 }),
+    part(G_BEV, 0x6cffb8, { sx: 0.17, sy: 0.58, sz: 0.17 }),
+    part(G_BEV, 0x6cffb8, { sx: 0.17, sy: 0.17, sz: 0.58 }),
+    part(octahedron(0.18), 0xf6fff8, { sx: 1.0, sy: 1.0, sz: 1.0 }),
+    part(torus(0.4, 0.042, 5, 14), 0xf2c672, { rx: Math.PI / 2 }),
+    part(torus(0.38, 0.032, 5, 12), 0xffe4a0, { ry: Math.PI / 4 }),
   ]);
 }
 

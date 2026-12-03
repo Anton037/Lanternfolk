@@ -209,7 +209,15 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
       if ((side < 2 && Math.abs(fx) < 2.9) || (side >= 2 && Math.abs(fz) < 2.9)) continue;
       if (!safeExterior(fx, fz, 2.0, W, H, 0.45)) continue;
       const a = i * 0.7;
-      place(props, cylinder(rng.range(0.9, 1.5), rng.range(1.1, 1.7), 0.3, 6).toFlatShaded(), snowMat, fx, 0.15, fz, a);
+      place(
+        props,
+        sculptedRock(rng.range(1.9, 3.1), 0.34, rng.range(1.3, 2.3), i * 17 + 3, true),
+        snowMat,
+        fx,
+        0,
+        fz,
+        a,
+      );
       if (i % 3 === 0) {
         place(props, sculptedCrystal(0.9, rng.range(2.2, 3.8), 0.9, i * 23), spireMat, fx, 0.1, fz, a);
       }
@@ -495,7 +503,16 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
       const pr = rng.range(0.55, 1.15);
       if (!safeExterior(lx, lz, pr + 0.5, W, H, 0.45)) continue;
       const a = i * 1.1;
-      place(props, cylinder(pr, pr * 0.95, 0.08, 7), padMat, lx, 0.05, lz, a);
+      const sx = rng.range(0.84, 1.18);
+      const sz = rng.range(0.82, 1.14);
+      place(props, cylinder(pr, pr * 0.95, 0.08, 7), padMat, lx, 0.05, lz, a, sx, 1, sz);
+      if (i % 2 === 0) {
+        const cx = lx + Math.cos(a + 0.9) * pr * 0.92;
+        const cz = lz + Math.sin(a + 0.9) * pr * 0.92;
+        if (safeExterior(cx, cz, pr * 0.65, W, H, 0.45)) {
+          place(props, cylinder(pr * 0.56, pr * 0.52, 0.07, 7), padMat, cx, 0.045, cz, a + 1.4, 1.12, 1, 0.88);
+        }
+      }
       if (i % 3 === 0) {
         place(props, octahedron(0.22), i % 6 === 0 ? lotusGlow : sporeLamp, lx, 0.18, lz, a, 1.15, 0.7, 1.15);
       }

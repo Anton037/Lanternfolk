@@ -81,7 +81,6 @@ void main() {
     float drift = smoothstep(0.32, 0.76, mix(n1, n2, 0.28));
     float windWave = 0.5 + 0.5 * sin(p.x * 0.85 - p.y * 0.42 + n2 * 2.4);
     albedo = mix(albedo * 0.93, vec3(0.24, 0.36, 0.48), (drift * 0.22 + windWave * 0.08) * detailAmt);
-    albedo = mix(albedo, vec3(0.14, 0.25, 0.38), gridLine * 0.10 * inside);
     float snowCompress = wakeTrack * inside;
     float snowRim = exp(-sq((wakeTrack - 0.26) * 8.5)) * step(0.04, wakeTrack) * inside;
     albedo = mix(albedo, vec3(0.075, 0.18, 0.32), snowCompress * 0.54);
@@ -99,12 +98,13 @@ void main() {
     skyShadow = mix(0.86, 1.06, smoothstep(0.24, 0.78, vnoise(p * 0.058 + vec2(uTime * 0.074, uTime * 0.028))));
 
     if (outMask > 0.001) {
-      float fjord = smoothstep(1.35, 2.1, outDist) * (1.0 - smoothstep(6.4, 7.6, outDist + (n1 - 0.5) * 1.8));
+      float fjordD = outDist + (n1 - 0.5) * 0.95 + (n2 - 0.5) * 0.34;
+      float fjord = smoothstep(1.35, 2.15, fjordD) * (1.0 - smoothstep(6.4, 7.6, outDist + (n1 - 0.5) * 1.8));
       float fjordEdge = (fjord > 0.01 && outDist < 9.5) ? crackNet(p * mix(0.28, 0.34, inside), vec2(n1, n2) * mix(0.48, 0.42, inside)) : 1.0;
       float fjordCrack = 1.0 - smoothstep(0.014, 0.065, fjordEdge);
       vec3 fjordCol = mix(vec3(0.042, 0.155, 0.29), vec3(0.10, 0.30, 0.48), n2 * 0.65 + fjordCrack * 0.45);
       vec3 snowBench = mix(vec3(0.18, 0.30, 0.44), vec3(0.30, 0.45, 0.60), smoothstep(0.28, 0.76, drift));
-      float snowBank = exp(-sq((outDist - 1.55) * 2.2)) + exp(-sq((outDist - 7.3) * 1.8));
+      float snowBank = exp(-sq((fjordD - 1.55) * 2.1)) + exp(-sq((outDist + (n1 - 0.5) * 1.6 - 7.3) * 1.8));
       vec3 extCol = mix(snowBench, fjordCol, fjord);
       extCol = mix(extCol, vec3(0.34, 0.50, 0.64), clamp(snowBank, 0.0, 1.0) * 0.55);
       albedo = mix(albedo, extCol, outMask);
@@ -124,7 +124,6 @@ void main() {
     albedo = mix(albedo * 0.88, albedo * 1.12, mossTuft * detailAmt);
     albedo = mix(albedo, vec3(0.022, 0.044, 0.030), clamp(peatHollow * 0.46 + wakeTrack * 0.38, 0.0, 0.72) * inside);
     albedo += vec3(0.028, 0.056, 0.036) * mudRim * 0.46;
-    albedo = mix(albedo, albedo * 0.82, gridLine * 0.14 * inside);
     float wakeVein = vein * (1.0 + wakeGlow * 1.8) + max(0.0, ripWave) * 0.35;
     emissive += uFloorAccent * (wakeVein * tide * 0.20 + wakeGlow * 0.14) * inside;
     specBoost = mix(0.04, 0.22, clamp(peatHollow * 0.45 + wakeRip * 0.35 + wakeTrack * 0.25, 0.0, 1.0) * inside);
@@ -133,8 +132,9 @@ void main() {
     skyShadow = mix(0.80, 1.10, smoothstep(0.28, 0.76, vnoise(p * 0.135 + swayOff)));
 
     if (outMask > 0.001) {
+      float lagoonD = outDist + (n1 - 0.5) * 1.15 + (n2 - 0.5) * 0.44;
       float islet = smoothstep(0.58, 0.74, n1 + smoothstep(6.8, 11.5, outDist) * 0.26);
-      float lagoon = smoothstep(1.05, 1.75, outDist) * (1.0 - islet);
+      float lagoon = smoothstep(1.05, 1.85, lagoonD) * (1.0 - islet);
       float ripple = 0.5 + 0.5 * sin(p.x * 1.15 - p.y * 1.2 + uTime * 1.2 + n2 * 4.2);
       vec3 water = mix(vec3(0.010, 0.044, 0.042), vec3(0.020, 0.085, 0.074), ripple * 0.5 + n2 * 0.5);
       vec3 mossBank = mix(vec3(0.030, 0.080, 0.052), vec3(0.062, 0.138, 0.084), mossTuft);
@@ -210,7 +210,8 @@ void main() {
     skyShadow = mix(0.85, 1.06, smoothstep(0.24, 0.78, vnoise(p * 0.068 + vec2(-uTime * 0.044, uTime * 0.032))));
 
     if (outMask > 0.001) {
-      float moat = smoothstep(1.25, 1.95, outDist) * (1.0 - smoothstep(5.8, 6.9, outDist + (n1 - 0.5) * 1.4));
+      float moatD = outDist + (n1 - 0.5) * 0.88 + (n2 - 0.5) * 0.34;
+      float moat = smoothstep(1.25, 2.0, moatD) * (1.0 - smoothstep(5.8, 6.9, outDist + (n1 - 0.5) * 1.4));
       float trib = (1.0 - smoothstep(0.8, 2.2, abs(p.x + sin(p.y * 0.22) * 2.4))) + (1.0 - smoothstep(0.8, 2.2, abs(p.y + cos(p.x * 0.22) * 2.4)));
       float lavaRiver = clamp(moat + clamp(trib, 0.0, 1.0) * smoothstep(5.5, 8.0, outDist) * 0.72, 0.0, 1.0);
       float flow = 0.5 + 0.5 * sin(p.x * 0.6 + p.y * 0.5 - uTime * 1.3 + n2 * 4.2);
@@ -232,7 +233,7 @@ void main() {
     vec3 duneTone = mix(albedo * 0.88, albedo * 1.12, sandDrift * 0.65 + windRipple * 0.35 * detailAmt);
     vec3 slabTone = mix(vec3(0.36, 0.25, 0.14), vec3(0.46, 0.33, 0.19), hash21(floor(p * 0.25 + 0.5)));
     albedo = mix(duneTone, slabTone, sandstone * 0.34);
-    albedo = mix(albedo, albedo * 0.78, gridLine * (0.12 + sandstone * 0.26) * inside);
+    albedo = mix(albedo, albedo * 0.78, gridLine * sandstone * 0.34 * inside);
     float sandPrint = wakeTrack * inside;
     float sandRim = exp(-sq((wakeTrack - 0.26) * 8.5)) * step(0.04, wakeTrack) * inside;
     albedo *= 1.0 - sandPrint * 0.34;

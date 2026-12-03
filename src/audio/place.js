@@ -338,9 +338,13 @@ function placeTick(e, world, dt) {
       play(Math.random() < 0.55 ? "iceCrack" : "iceCreak", { g: 0.45, pan: 0 });
     for (const patch of arena.ice) if (due(patch, 5, 12)) play("iceTink", at(patch.x, patch.y, 0.5));
   }
-  // Acid pools: bubbles near the Lantern Keeper, a sizzle while standing in one
+  // Acid pools: bubbles near the Lantern Keeper, stronger at close range, plus a sizzle while standing in one
   if (arena.acid.length) {
-    for (const pool of arena.acid) if (!pool.mine && due(pool, 2.8, 6.0)) play("acidBubble", at(pool.x, pool.y, 0.45));
+    for (const pool of arena.acid) {
+      if (pool.mine) continue;
+      const a = at(pool.x, pool.y, 0.58);
+      if (due(pool, a.d < (pool.r || 2) + 4 ? 1.4 : 2.8, a.d < (pool.r || 2) + 4 ? 3.0 : 5.8)) play("acidBubble", a);
+    }
     if (player.inAcid && fight && due("sizzle", 0.55, 0.8)) play("acidSizzle", { g: 0.65, pan: 0 });
   }
   // Dust devils in Sun Dunes: spatial gusts follow each wandering whirlwind
@@ -348,14 +352,29 @@ function placeTick(e, world, dt) {
     for (const devil of arena.devils) if (due(devil, 2.2, 4.8)) play("devilHiss", at(devil.x, devil.y, 0.52));
     if (player.inDevil && fight && due("devilWind", 0.55, 0.85)) play("devilHiss", { g: 0.72, pan: 0 });
   }
-  // Warp portals in Star Hall: both ends hum, sometimes one whispers
+  // Warp portals in Star Hall: both ends hum warmly at close range, sometimes one whispers
   arena.portals.forEach((portal, i) => {
-    if (due("pa" + i, 4.5, 8.5)) play("portalHum", at(portal.ax, portal.ay, 0.45));
-    if (due("pb" + i, 4.5, 8.5)) play("portalHum", at(portal.bx, portal.by, 0.45));
+    const a = at(portal.ax, portal.ay, 0.58);
+    const b = at(portal.bx, portal.by, 0.58);
+    if (due("pa" + i, a.d < 5.5 ? 2.2 : 4.5, a.d < 5.5 ? 4.4 : 8.5)) play("portalHum", a);
+    if (due("pb" + i, b.d < 5.5 ? 2.2 : 4.5, b.d < 5.5 ? 4.4 : 8.5)) play("portalHum", b);
   });
   if (arena.portals.length && due("whisper", 9, 18)) {
     const portal = arena.portals[Math.floor(Math.random() * arena.portals.length)];
     play("portalWhisper", at(portal.ax, portal.ay, 0.5));
+  }
+  // Ember Hill perimeter lava moat: warm hearth crackle rises when walking near the molten rim
+  if (arena.biome.id === "emberHill") {
+    const rim = edgeProximity(arena, player, 4.8);
+    if (rim.k > 0.15 && due("emberRim", 1.8, 3.6)) play("emberPop", { g: 0.24 + rim.k * 0.36, pan: rim.pan });
+  }
+  // Storm Court inlaid copper conduit rings: soft static zip when moving briskly across r≈5.2m or r≈10.4m
+  if (isStorm && player.alive) {
+    const rDist = Math.hypot(player.x, player.y);
+    const onRing = Math.abs(rDist - 5.2) < 0.75 || Math.abs(rDist - 10.4) < 0.75;
+    if (onRing && Math.hypot(player.vx, player.vy) > 4.2 && due("conduitZip", 0.9, 1.8)) {
+      play("stormArc", { g: 0.26, pan: Math.max(-0.6, Math.min(0.6, player.x / 16)) });
+    }
   }
   if (st.landmarks) {
     for (const [station, id, lo, hi, gain] of STORM_ACCENTS) {

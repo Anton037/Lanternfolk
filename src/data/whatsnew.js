@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.6.8",
+    title: "Organic biome shorelines, richer light shafts & motes, jewel pickups, and biome reactivity",
+    items: [
+      "Made volumetric light rays and dancing dust motes clearer across every biome and doubled GPU-driven multi-layered airborne particles (snowflakes, fireflies, spores, embers, stardust, static sparks, and sand wisps).",
+      "Rebuilt Shards into faceted 3-crystal gem clusters with metallic collars, dynamic tilt precession, and magnetic pull comet trails, and upgraded Medkits and Orbit Blades into handcrafted brass-and-crystal relics.",
+      "Replaced clean circular swamp bogs, lava burn pools, dust devil skirts, and star-shaped combat scars with irregular organic shorelines, shoreline-hugging mossy boulders, lily pads, glacier shards, natural outer fjord/lagoon/moat banks, grid-free snow & moss floors, and sculpted perimeter snowdrifts, ferns, mushrooms, basalt chunks, and desert boulders.",
+      "Added playful interactive environment reactions in every biome: ice-shaving skate sprays on Snow Ridge, lantern-circling fireflies that scatter on dashes in Moss Bog, static conduit sparks & cover arcs in Storm Court, swirling Dust Devil sand pull in Sun Dunes, molten rim embers in Ember Hill, and portal-bound starlight motes & spatial proximity sounds in Star Hall.",
+    ],
+  },
+  {
     version: "5.6.7",
     title: "Seamless boss-wave music, natural biome light shafts, and grounded surface realism",
     items: [
@@ -38,14 +48,6 @@ export const WHATS_NEW = [
       "Reworked Biome 1 into Storm Court — a high-altitude storm-slate lightning terrace with copper grounding conduits, lightning-rod pylons, a grand arc gantry, storm dynamo, weather vane, and distant sky lightning flashes.",
       "Added slowly turning sun/moon lighting so arena shadows gently sweep over time, plus bob-reactive ground shadows under shards, medkits, and orbiting blades.",
       "Calibrated ambient sound volumes across all six biomes so lava lakes, Dust Devil wind, storm cliffs, alpine wind, marsh water, and astral portals are clearly audible without becoming fatiguing.",
-    ],
-  },
-  {
-    version: "5.6.3",
-    title: "Reworked silhouettes and sharper dioramas",
-    items: [
-      "Read Guardians by their new silhouettes and phase changes, and spot reworked enemies across Storm Court, Snow Ridge, Moss Bog, and Star Hall.",
-      "See finer ground and model detail with higher scene resolution on phones and desktop and better anti-aliasing selection for each GPU.",
     ],
   },
 ];

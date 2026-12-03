@@ -6,12 +6,12 @@ import { octahedron, RL_BIOME_TINT } from "./arena-kit.js";
 import { biomeAtmosphere, atmosphereDensity } from "../data/atmosphere.js";
 
 const LIGHT_SHAFT_LOOK = {
-  stormCourt: { color: 0x9cdcff, opacity: 0.095, height: 22, width: 3.8 },
-  snowRidge: { color: 0xd4f0ff, opacity: 0.09, height: 21, width: 3.7 },
-  mossBog: { color: 0xc2f5a8, opacity: 0.115, height: 19, width: 3.4 },
-  starHall: { color: 0xcda4ff, opacity: 0.11, height: 22, width: 3.6 },
-  emberHill: { color: 0xffb268, opacity: 0.095, height: 20, width: 3.7 },
-  sunDunes: { color: 0xffe09a, opacity: 0.115, height: 21, width: 4.1 },
+  stormCourt: { color: 0x9ce0ff, opacity: 0.175, height: 22, width: 3.9 },
+  snowRidge: { color: 0xd8f2ff, opacity: 0.145, height: 21, width: 3.7 },
+  mossBog: { color: 0xc6f8ac, opacity: 0.18, height: 19.5, width: 3.5 },
+  starHall: { color: 0xd2a8ff, opacity: 0.17, height: 22, width: 3.7 },
+  emberHill: { color: 0xffb86e, opacity: 0.155, height: 20, width: 3.8 },
+  sunDunes: { color: 0xffe49e, opacity: 0.185, height: 21, width: 4.1 },
 };
 
 /** Biome-specific natural anchor layouts (trees/canopy, gantry cloud-breaks, observatory oculus, cliff rims). */
@@ -19,37 +19,39 @@ function lightShaftAnchors(biomeId, W, H) {
   if (biomeId === "mossBog") {
     // Filtered sunlit gaps slanting inward from the overhanging perimeter cypress canopy & corners
     return [
-      [-W * 0.78, -H * 0.66, 0.95, 0.11, 1.72],
-      [W * 0.76, -H * 0.62, 0.92, 0.29, 1.68],
-      [-W * 0.84, H * 0.34, 1.04, 0.49, 1.76],
-      [W * 0.82, H * 0.42, 0.96, 0.67, 1.7],
-      [-W * 0.18, -H * 0.86, 1.08, 0.85, 1.82],
+      [-W * 0.66, -H * 0.56, 0.96, 0.11, 1.72],
+      [W * 0.62, -H * 0.52, 0.94, 0.29, 1.68],
+      [-W * 0.78, H * 0.28, 1.04, 0.49, 1.76],
+      [W * 0.76, H * 0.34, 0.96, 0.67, 1.7],
+      [-W * 0.16, -H * 0.68, 1.08, 0.85, 1.82],
     ];
   }
   if (biomeId === "starHall") {
     // Focused skylight pouring through the high domed observatory oculus onto the central star-chart ring + arch edges
     return [
-      [-W * 0.12, -H * 0.1, 1.18, 0.15, 1.52],
-      [W * 0.14, H * 0.08, 1.08, 0.41, 1.56],
-      [-W * 0.78, -H * 0.56, 0.92, 0.67, 1.78],
-      [W * 0.78, H * 0.52, 0.9, 0.89, 1.78],
+      [-W * 0.14, -H * 0.12, 1.18, 0.15, 1.54],
+      [W * 0.16, H * 0.08, 1.08, 0.41, 1.58],
+      [-W * 0.68, -H * 0.48, 0.94, 0.67, 1.76],
+      [W * 0.68, H * 0.44, 0.92, 0.89, 1.76],
     ];
   }
   if (biomeId === "stormCourt") {
     // Dramatic cloud-break rays streaming down from the high northern lightning gantry & terrace rim
     return [
-      [-W * 0.52, -H * 0.84, 1.14, 0.13, 1.88],
-      [W * 0.46, -H * 0.82, 1.08, 0.37, 1.84],
-      [-W * 0.84, H * 0.18, 1.0, 0.63, 1.76],
-      [W * 0.84, H * 0.24, 0.96, 0.83, 1.74],
+      [-W * 0.34, -H * 0.34, 1.14, 0.13, 1.84],
+      [W * 0.34, -H * 0.32, 1.08, 0.37, 1.8],
+      [-W * 0.72, H * 0.18, 1.0, 0.63, 1.76],
+      [W * 0.72, H * 0.22, 0.96, 0.83, 1.74],
+      [-W * 0.06, -H * 0.72, 1.06, 0.95, 1.84],
     ];
   }
   // Open outdoor biomes (Snow Ridge, Sun Dunes, Ember Hill): broad sun-side shafts grazing past the perimeter cliffs/ruins
   return [
-    [-W * 0.76, -H * 0.72, 1.12, 0.17, 1.9],
-    [W * 0.68, -H * 0.78, 1.04, 0.43, 1.86],
-    [-W * 0.86, H * 0.32, 1.06, 0.69, 1.82],
-    [W * 0.78, H * 0.54, 0.98, 0.91, 1.8],
+    [-W * 0.64, -H * 0.58, 1.12, 0.17, 1.88],
+    [W * 0.56, -H * 0.62, 1.04, 0.43, 1.84],
+    [-W * 0.76, H * 0.26, 1.06, 0.69, 1.82],
+    [W * 0.7, H * 0.42, 0.98, 0.91, 1.78],
+    [-W * 0.12, -H * 0.76, 1.06, 0.55, 1.86],
   ];
 }
 
@@ -157,7 +159,7 @@ export function createAurora(W, H) {
 }
 
 /** 4 distinct sculpted cover archetypes per biome (24 total), strictly bounded inside each obstacle's collision footprint. */
-/** Biome-specific ambient atmospheric particles (rain, snow, glowing spores, rift motes, embers, desert dust). */
+/** Biome-specific ambient atmospheric particles (static sparks, snow, fireflies/spores, stardust, embers, sunlit sand motes). */
 export function rlAmbient(renderer, dt, world, opts = {}) {
   const biome = renderer.biome;
   if (!biome || !(dt > 0) || dt > 0.25) return;
@@ -165,7 +167,7 @@ export function rlAmbient(renderer, dt, world, opts = {}) {
   if (!atm) return;
   const density = atmosphereDensity(renderer.maxParticles, renderer.P.n);
   if (density <= 0) return;
-  const rate = (opts.menu ? 14 : 22) * density * dt;
+  const rate = (opts.menu ? 26 : 42) * density * dt;
   const count = Math.floor(rate) + (Math.random() < rate - Math.floor(rate) ? 1 : 0);
   const W = world?.arena?.W || biome.W || 18;
   const H = world?.arena?.H || biome.H || 18;
@@ -173,113 +175,171 @@ export function rlAmbient(renderer, dt, world, opts = {}) {
   const cz = opts.menu ? 0 : renderer.camZ;
 
   for (let i = 0; i < count; i++) {
-    const x = Math.max(-W - 8, Math.min(W + 8, cx + (Math.random() * 2 - 1) * 20));
-    const z = Math.max(-H - 10, Math.min(H + 8, cz + (Math.random() * 2 - 1) * 16));
+    const x = Math.max(-W - 8, Math.min(W + 8, cx + (Math.random() * 2 - 1) * 18));
+    const z = Math.max(-H - 10, Math.min(H + 8, cz + (Math.random() * 2 - 1) * 14));
+    const layer = Math.random();
     switch (biome.id) {
       case "stormCourt":
-        renderer.emit(
-          x,
-          0.5 + Math.random() * 3.1,
-          z,
-          1.45 + Math.random() * 0.9,
-          0.22 + (Math.random() - 0.5) * 0.35,
-          0.45,
-          1.85,
-          0.14,
-          hexColor(Math.random() < 0.68 ? 0x6ae4ff : 0xf4c474),
-          {
-            ambient: true,
-            spark: true,
-            drag: 0.45,
-          },
-        );
+        if (layer < 0.72) {
+          renderer.emit(
+            x,
+            0.4 + Math.random() * 3.6,
+            z,
+            1.5 + Math.random() * 1.1,
+            0.2 + (Math.random() - 0.5) * 0.4,
+            0.48,
+            1.9,
+            0.12 + Math.random() * 0.08,
+            hexColor(layer < 0.5 ? 0x72eaff : 0xf4c878),
+            { ambient: true, spark: true, drag: 0.42 },
+          );
+        } else {
+          // Soft high-altitude storm mist wisp drifting in the wind
+          renderer.emit(
+            x,
+            0.35 + Math.random() * 1.4,
+            z,
+            2.2 + Math.random() * 0.8,
+            0.14,
+            0.55,
+            2.2,
+            0.44,
+            hexColor(0x6e98be),
+            { ambient: true, drag: 0.35, grow: 1.35 },
+          );
+        }
         break;
       case "snowRidge":
-        renderer.emit(
-          x,
-          3.2 + Math.random() * 4.5,
-          z,
-          1.8 + Math.random(),
-          -1.1 - Math.random() * 0.6,
-          0.6,
-          2.6,
-          0.22,
-          hexColor(0xe6f8ff),
-          {
-            ambient: true,
-            drag: 0.2,
-          },
-        );
-        break;
-      case "mossBog":
-        renderer.emit(
-          x,
-          0.3 + Math.random() * 2.6,
-          z,
-          (Math.random() - 0.5) * 0.7,
-          0.35 + Math.random() * 0.4,
-          (Math.random() - 0.5) * 0.7,
-          2.8,
-          0.2,
-          hexColor(Math.random() < 0.7 ? 0x66ffbe : 0xffe088),
-          {
-            ambient: true,
-            drag: 0.6,
-          },
-        );
-        break;
-      case "starHall":
-        renderer.emit(
-          x,
-          0.2 + Math.random() * 2.5,
-          z,
-          (Math.random() - 0.5) * 0.8,
-          0.9 + Math.random() * 0.8,
-          (Math.random() - 0.5) * 0.8,
-          1.9,
-          0.18,
-          hexColor(Math.random() < 0.5 ? 0xc27cff : 0xff62b8),
-          {
-            ambient: true,
-            spark: true,
-            drag: 0.5,
-          },
-        );
-        break;
-      case "emberHill":
-        renderer.emit(
-          x,
-          0.15 + Math.random() * 1.6,
-          z,
-          (Math.random() - 0.5) * 1.2,
-          1.8 + Math.random() * 1.6,
-          (Math.random() - 0.5) * 1.2,
-          1.8,
-          0.19,
-          hexColor(Math.random() < 0.6 ? 0xff8a2a : 0xffe078),
-          {
+        if (layer < 0.76) {
+          // Varied drifting powder snowflakes
+          renderer.emit(
+            x,
+            2.6 + Math.random() * 5.0,
+            z,
+            1.4 + Math.random() * 1.2,
+            -0.95 - Math.random() * 0.65,
+            0.45 + (Math.random() - 0.5) * 0.4,
+            2.8,
+            0.14 + Math.random() * 0.13,
+            hexColor(0xeefaff),
+            { ambient: true, drag: 0.22 },
+          );
+        } else {
+          // Sparkling diamond-dust ice crystals catching alpine sunlight
+          renderer.emit(x, 0.5 + Math.random() * 3.2, z, 0.85, 0.22, 0.32, 2.0, 0.12, hexColor(0x88f4ff), {
             ambient: true,
             spark: true,
             drag: 0.4,
-          },
-        );
+          });
+        }
+        break;
+      case "mossBog":
+        if (layer < 0.68) {
+          // Warm golden fireflies & bioluminescent forest spores
+          renderer.emit(
+            x,
+            0.35 + Math.random() * 2.9,
+            z,
+            (Math.random() - 0.5) * 0.85,
+            0.28 + Math.random() * 0.45,
+            (Math.random() - 0.5) * 0.85,
+            2.9,
+            0.14 + Math.random() * 0.1,
+            hexColor(layer < 0.38 ? 0xffe484 : 0x6cffbc),
+            { ambient: true, spark: layer < 0.38, drag: 0.55 },
+          );
+        } else {
+          // Soft drifting sunlit pollen / mist puffs
+          renderer.emit(
+            x,
+            0.25 + Math.random() * 1.5,
+            z,
+            (Math.random() - 0.5) * 0.4,
+            0.2,
+            (Math.random() - 0.5) * 0.4,
+            2.6,
+            0.42,
+            hexColor(0x7ac49a),
+            { ambient: true, drag: 0.5, grow: 1.3 },
+          );
+        }
+        break;
+      case "starHall":
+        if (layer < 0.72) {
+          // Twinkling violet, rose, and gold astral stardust
+          renderer.emit(
+            x,
+            0.3 + Math.random() * 3.4,
+            z,
+            (Math.random() - 0.5) * 0.75,
+            0.65 + Math.random() * 0.85,
+            (Math.random() - 0.5) * 0.75,
+            2.2,
+            0.13 + Math.random() * 0.09,
+            hexColor(layer < 0.35 ? 0xc888ff : layer < 0.58 ? 0xff78c4 : 0xffe4a0),
+            { ambient: true, spark: true, drag: 0.45 },
+          );
+        } else {
+          // Ethereal floating cosmic dust wisps
+          renderer.emit(x, 0.8 + Math.random() * 3.2, z, 0.45, 0.3, -0.25, 2.5, 0.34, hexColor(0x9a7ce0), {
+            ambient: true,
+            drag: 0.4,
+          });
+        }
+        break;
+      case "emberHill":
+        if (layer < 0.74) {
+          // Rising incandescent forge embers & orange cinders
+          renderer.emit(
+            x,
+            0.18 + Math.random() * 2.2,
+            z,
+            (Math.random() - 0.5) * 1.15,
+            1.45 + Math.random() * 1.65,
+            (Math.random() - 0.5) * 1.15,
+            2.0,
+            0.12 + Math.random() * 0.1,
+            hexColor(layer < 0.44 ? 0xff8c2c : 0xffe27c),
+            { ambient: true, spark: true, drag: 0.4 },
+          );
+        } else {
+          // Drifting warm volcanic ash flakes
+          renderer.emit(x, 1.4 + Math.random() * 3.0, z, 0.95, -0.28, -0.35, 2.6, 0.24, hexColor(0x9a7a6a), {
+            ambient: true,
+            drag: 0.35,
+          });
+        }
         break;
       default:
-        renderer.emit(
-          x,
-          0.3 + Math.random() * 2.6,
-          z,
-          2.2 + Math.random() * 1.4,
-          0.15,
-          (Math.random() - 0.5) * 0.8,
-          2.1,
-          0.2,
-          hexColor(0xf6d896),
-          {
-            ambient: true,
-            drag: 0.3,
-          },
-        );
+        if (layer < 0.72) {
+          // Sunlit golden dust motes & turquoise desert-glass glints dancing on desert air
+          renderer.emit(
+            x,
+            0.3 + Math.random() * 2.9,
+            z,
+            1.45 + Math.random() * 1.1,
+            0.22 + (Math.random() - 0.5) * 0.28,
+            0.42 + (Math.random() - 0.5) * 0.35,
+            2.1,
+            0.12 + Math.random() * 0.09,
+            hexColor(layer < 0.55 ? 0xffe69c : 0x6af0de),
+            { ambient: true, spark: true, drag: 0.38 },
+          );
+        } else {
+          // Wind-skimming warm sand wisps
+          renderer.emit(
+            x,
+            0.12 + Math.random() * 0.7,
+            z,
+            2.1 + Math.random() * 0.9,
+            0.14,
+            0.35,
+            2.0,
+            0.42,
+            hexColor(0xdcb884),
+            { ambient: true, drag: 0.35, grow: 1.3 },
+          );
+        }
     }
   }
 }

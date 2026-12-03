@@ -159,17 +159,18 @@ export class BossCardView {
   }
   burnPools(dt, world, quality) {
     const r = this.r;
-    const time = r.time;
+    const molten = r.hazardView.surf("molten");
     for (const pool of world.burnPools) {
       const fade = clamp(pool.life / 0.6, 0, 1);
       const rise = clamp((3 - pool.life) / 0.25, 0, 1);
       const rad = pool.r * (0.6 + 0.4 * rise);
-      r.shadows.y(pool.x, 0.02, pool.y, 0, rad * 2.2);
-      r.discs.colC(r.discs.y(pool.x, 0.035, pool.y, 0, rad), EMBER, (0.2 + Math.sin(time * 7 + pool.id) * 0.05) * fade);
-      r.ringPool.colC(r.ringPool.y(pool.x, 0.045, pool.y, 0, rad), HOT, 0.38 * fade);
+      const rawSeed = Math.sin((pool.id || 1) * 12.9898 + pool.x * 4.13 + pool.y * 7.71) * 43758.5453;
+      const seed = rawSeed - Math.floor(rawSeed);
+      r.shadows.y(pool.x, 0.02, pool.y, 0, rad * 2.1);
+      r.hazardView.put(molten, pool.x, 0.036, pool.y, 0, rad * 1.22, fade, seed);
       if (Math.random() < dt * 40 * quality * fade) {
         const a = Math.random() * TAU;
-        const d = Math.sqrt(Math.random()) * rad * 0.9;
+        const d = Math.sqrt(Math.random()) * rad * 0.85;
         r.emit(
           pool.x + Math.cos(a) * d,
           0.1,
