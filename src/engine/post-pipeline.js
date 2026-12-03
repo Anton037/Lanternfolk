@@ -147,8 +147,9 @@ export function updateAdaptiveScale(engine, now, targetMs) {
 
   // Several long frames in a row still indicate load. Limit the effect of a single stall on the average.
   engine._emaMs += (Math.min(dtMs, targetMs * 6) - engine._emaMs) * 0.14;
-  engine._overBudgetStreak = engine._emaMs > targetMs * 1.24 ? engine._overBudgetStreak + 1 : 0;
-  engine._underBudgetStreak = engine._emaMs < targetMs * 1.1 ? engine._underBudgetStreak + 1 : 0;
+  const highRefresh = targetMs < 11;
+  engine._overBudgetStreak = engine._emaMs > targetMs * (highRefresh ? 1.12 : 1.24) ? engine._overBudgetStreak + 1 : 0;
+  engine._underBudgetStreak = engine._emaMs < targetMs * (highRefresh ? 1.04 : 1.1) ? engine._underBudgetStreak + 1 : 0;
   const cooldown = engine.isMobile ? 2500 : 1800;
   if (now - engine._lastScaleChangeTs < cooldown) return;
   const minScale = engine.isMobile ? 0.8 : 0.85;

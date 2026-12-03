@@ -84,7 +84,7 @@ function lockTarget(world) {
       : null;
 }
 
-function updateSealgrid(world, dt) {
+function updateArcCage(world, dt) {
   const player = world.player,
     dmg = LOCK_DPS * world.stats.dmgMul;
   player.lockT = (player.lockT ?? LOCK_EVERY * 0.5) - dt;
@@ -516,7 +516,7 @@ function bossCardBossHit(world, boss) {
 function updateBossCards(world, dt) {
   const stats = world.stats;
   if (!world.player.mossHelpers) world.player.mossHelpers = [];
-  if (stats.arcCage) updateSealgrid(world, dt);
+  if (stats.arcCage) updateArcCage(world, dt);
   else if (world.cages.length) world.cages = [];
   updateBurnPools(world, dt);
   updateSplinters(world, dt);

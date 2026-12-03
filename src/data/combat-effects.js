@@ -1,8 +1,8 @@
 // Presentation identities: shared by the simulation, rendering and audio. No random draws or balance values.
 export const BOSS_EFFECTS = {
   stormWarden: {
-    projectile: "brass-seal",
-    shot: "eshotKeeper",
+    projectile: "volt-ring",
+    shot: "eshotWarden",
     height: 2.15,
     reach: 1.8,
     color: 0x56dcff,
@@ -157,7 +157,7 @@ export function attackSurface(kind, source, biome, chill) {
     if (source === "sandDragon") return "glass";
     return "crack";
   }
-  if (kind === "drill" || kind === "shorted" || kind === "brimlit") return "crack";
+  if (kind === "drill" || kind === "shorted") return "crack";
   if (kind === "fire" || kind === "volatile") return "burn";
   if (kind === "rain") {
     const who =

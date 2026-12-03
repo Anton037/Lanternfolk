@@ -184,7 +184,17 @@ const P = {
     gate: 0.11,
     lowpass: 1800,
   },
-  eshotKeeper: { dur: 0.31, sample: "metal", body: 278, air: 0.06, grain: 0.025, gain: 0.24, gate: 0.1, lowpass: 2850 },
+  eshotWarden: {
+    dur: 0.3,
+    sample: "metal",
+    body: 292,
+    air: 0.08,
+    grain: 0.04,
+    arc: 0.24,
+    gain: 0.24,
+    gate: 0.1,
+    lowpass: 3500,
+  },
   eshotQueen: { dur: 0.26, sample: "flesh", body: 92, air: 0.28, grain: 0.025, gain: 0.24, gate: 0.1, lowpass: 1600 },
   cleared: {
     dur: 0.44,

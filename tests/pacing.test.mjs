@@ -89,3 +89,23 @@ test("sustained 60 Hz callbacks replace an earlier 120 Hz display budget", () =>
   for (let i = 0; i < 80; i++) paceFrame(p, (now += 1000 / 60), 120);
   assert.ok(Math.abs(p.refreshMs - 1000 / 60) < 0.05);
 });
+
+test("120 Hz mobile adaptive scaling steps down when hovering around 100 FPS instead of staying stuck", () => {
+  const engine = {
+    adaptiveScale: true,
+    isMobile: true,
+    gl: { isContextLost: () => false },
+    renderScale: 1,
+    _targetFrameMs: 0,
+    _lastScaleChangeTs: 0,
+    _lastUpscaleTs: -Infinity,
+    _initPostTargets() {},
+  };
+  let now = 0;
+  const targetMs = 1000 / 120;
+  for (let i = 0; i < 400; i++) {
+    now += 10; // 100 FPS (10 ms/frame vs 8.33 ms 120 Hz target)
+    WebGL2Engine.prototype.updateAdaptiveScale.call(engine, now, targetMs);
+  }
+  assert.ok(engine.renderScale < 1, `expected 100 FPS on 120 Hz target to lower scale, got ${engine.renderScale}`);
+});

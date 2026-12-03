@@ -40,9 +40,18 @@ void main() {
     float edgeRail = (1.0 - smoothstep(0.03, max(0.08, fwidth(edgeMin) * 1.35), abs(edgeMin - 1.05))) * inside;
     float brassDot = (1.0 - smoothstep(0.014, 0.036, max(cell.x, cell.y))) * inside;
     albedo = mix(albedo, uFloorTrim * 0.50, clamp(conduitMask * 0.42 + edgeRail * 0.45 + brassDot * 0.30, 0.0, 0.58));
-    float arcSurge = pow(0.5 + 0.5 * sin(radius * 1.35 - uTime * 3.1 + n2 * 2.2), 4.0);
+    float arcSurge = sq(sq(0.5 + 0.5 * sin(radius * 1.35 - uTime * 3.1 + n2 * 2.2)));
     float skyFlash = clamp((uSunIntensity - 1.50) * 1.6, 0.0, 1.0);
-    float boltSpark = step(0.955, hash21(floor(p * 5.2))) * exp(-dot(fract(p * 5.2) - 0.5, fract(p * 5.2) - 0.5) * 28.0) * borderRich;
+    float boltSpark = 0.0;
+    if (borderRich > 0.01) {
+      vec2 bsUv = p * 5.2;
+      float bsH = hash21(floor(bsUv));
+      if (bsH > 0.955) {
+        vec2 bsF = fract(bsUv) - 0.5;
+        float bsR = max(0.0, 1.0 - dot(bsF, bsF) * 14.0);
+        boltSpark = bsR * bsR * borderRich;
+      }
+    }
     albedo *= 1.0 - wakeTrack * 0.16 * inside;
     emissive += (uFloorAccent * (conduitMask * (0.16 + 0.34 * arcSurge + skyFlash * 0.38) + edgeRail * (0.18 + skyFlash * 0.14) + boltSpark * 0.22 + max(0.0, ripWave) * 0.16)
               + uFloorTrim * wakeGlow * 0.16) * inside;
@@ -70,7 +79,7 @@ void main() {
   const block2 = `
     // SNOW RIDGE: powder snowfield with crisp persistent snow footprints, dash snow-plows & sapphire glacier cracks
     float icePatch = smoothstep(0.52, 0.68, n1) * mix(1.0, 0.54, centerCalm);
-    float drift = smoothstep(0.34, 0.76, fbm(p * 0.19 + vec2(0.4, -0.2)));
+    float drift = smoothstep(0.34, 0.76, mix(n1, n2, 0.28));
     albedo = mix(albedo * 0.94, vec3(0.22, 0.34, 0.46), drift * 0.24 * detailAmt);
     albedo = mix(albedo, vec3(0.07, 0.20, 0.33), icePatch * 0.52 * inside);
     float iceEdge = (icePatch > 0.01 && inside > 0.01) ? crackNet(p * mix(0.28, 0.34, inside), vec2(n1, n2) * mix(0.48, 0.42, inside)) : 1.0;
@@ -81,8 +90,14 @@ void main() {
     float snowRim = exp(-sq((wakeTrack - 0.26) * 8.5)) * step(0.04, wakeTrack) * (1.0 - icePatch * 0.7) * inside;
     albedo = mix(albedo, vec3(0.075, 0.18, 0.32), snowCompress * 0.54);
     albedo += vec3(0.095, 0.13, 0.16) * snowRim * 0.44;
-    vec2 spF = fract(p * 6.2) - 0.5;
-    float frostSparkle = step(0.942, hash21(floor(p * 6.2))) * exp(-dot(spF, spF) * 28.0) * (0.45 + 0.55 * sin(uTime * 3.6 + p.x * 5.1 - p.y * 4.7));
+    float frostSparkle = 0.0;
+    vec2 spUv = p * 6.2;
+    float spH = hash21(floor(spUv));
+    if (spH > 0.942) {
+      vec2 spF = fract(spUv) - 0.5;
+      float spR = max(0.0, 1.0 - dot(spF, spF) * 14.0);
+      frostSparkle = spR * spR * (0.45 + 0.55 * sin(uTime * 3.6 + p.x * 5.1 - p.y * 4.7));
+    }
     float shimmer = smoothstep(0.72, 0.96, sin(p.x * 0.55 - p.y * 0.42 + uTime * 1.2 + n2 * 4.5));
     emissive += (uFloorAccent * (shimmer * icePatch * 0.09 + wakeGlow * 0.12) + vec3(0.78, 0.92, 1.0) * frostSparkle * (0.14 + 0.12 * borderRich)) * inside;
     specBoost = mix(0.06, 0.44, clamp(icePatch + snowCompress * 0.35 + frostSparkle * 0.4, 0.0, 1.0) * inside);
@@ -115,32 +130,38 @@ void main() {
     albedo = mix(albedo, vec3(0.014, 0.044, 0.042), clamp(bogWater * 0.66 + wakeTrack * 0.34, 0.0, 0.80) * inside);
     albedo += vec3(0.026, 0.054, 0.036) * mudRim * 0.45;
     albedo = mix(albedo, albedo * 0.78, gridLine * 0.16 * inside);
-    // Weathered bogwood boardwalk planks crossing the dry ground at the wave entrance.
+    // Weathered bogwood boardwalk planks crossing the dry ground at the wave entrance (branch-gated so 97% of floor skips wood math).
     vec2 walk = p - vec2(0.0, 2.0);
     float along = dot(walk, vec2(0.948, 0.318));
     float across = dot(walk, vec2(-0.318, 0.948));
-    float progress = along * 1.7 + 0.5;
-    float pIdx = floor(progress);
-    float plank = hash21(vec2(pIdx, 17.0));
-    float plank2 = hash21(vec2(pIdx, 43.0));
-    float edge = 0.86 + 0.14 * plank;
-    float boards = (1.0 - smoothstep(edge - 0.06, edge, abs(across))) *
-      (1.0 - smoothstep(4.12, 4.44, abs(along))) * inside;
-    float boardShadow = (1.0 - smoothstep(edge - 0.02, edge + 0.24, abs(across))) *
-      (1.0 - smoothstep(4.24, 4.68, abs(along))) * inside * (1.0 - boards);
-    albedo *= 1.0 - boardShadow * 0.38;
-    float pf = fract(progress);
-    float seam = smoothstep(0.035, 0.11, min(pf, 1.0 - pf));
-    float fiber = 0.5 + 0.5 * sin(across * 15.0 + plank * 19.0 + sin(along * 4.0) * 1.4);
-    float knot = exp(-sq(length(vec2(pf - 0.5, across - (plank2 - 0.5) * 0.9)) * 7.5));
-    float nailDist = length(vec2((pf - 0.5) * 0.85, abs(across) - 0.62));
-    float nail = 1.0 - smoothstep(0.032, 0.068, nailDist);
-    vec3 woodCol = mix(vec3(0.062, 0.046, 0.031), vec3(0.118, 0.084, 0.052), plank * 0.65 + fiber * 0.35);
-    woodCol *= (0.42 + 0.58 * seam) * (0.86 + 0.20 * n2) * (1.0 - knot * 0.24) * (1.0 - nail * 0.52);
-    float edgeMoss = smoothstep(0.56, 0.96, abs(across) / max(edge, 0.1)) * smoothstep(0.32, 0.74, mossTuft + plank2 * 0.25);
-    woodCol = mix(woodCol, vec3(0.038, 0.095, 0.056), edgeMoss * 0.58);
-    albedo = mix(albedo, woodCol, boards);
-    float caustic = pow(0.5 + 0.5 * sin(p.x * 2.1 + uTime * 1.4 + sin(p.y * 1.9 - uTime * 1.1) * 1.5), 3.0) * bogWater;
+    float boards = 0.0;
+    if (inside > 0.001 && abs(along) < 4.75 && abs(across) < 1.35) {
+      float progress = along * 1.7 + 0.5;
+      float pIdx = floor(progress);
+      float plank = hash21(vec2(pIdx, 17.0));
+      float edge = 0.86 + 0.14 * plank;
+      boards = (1.0 - smoothstep(edge - 0.06, edge, abs(across))) *
+        (1.0 - smoothstep(4.12, 4.44, abs(along))) * inside;
+      float boardShadow = (1.0 - smoothstep(edge - 0.02, edge + 0.24, abs(across))) *
+        (1.0 - smoothstep(4.24, 4.68, abs(along))) * inside * (1.0 - boards);
+      albedo *= 1.0 - boardShadow * 0.38;
+      if (boards > 0.001) {
+        float plank2 = hash21(vec2(pIdx, 43.0));
+        float pf = fract(progress);
+        float seam = smoothstep(0.035, 0.11, min(pf, 1.0 - pf));
+        float fiber = 0.5 + 0.5 * sin(across * 15.0 + plank * 19.0 + sin(along * 4.0) * 1.4);
+        float knot = exp(-sq(length(vec2(pf - 0.5, across - (plank2 - 0.5) * 0.9)) * 7.5));
+        float nailDist = length(vec2((pf - 0.5) * 0.85, abs(across) - 0.62));
+        float nail = 1.0 - smoothstep(0.032, 0.068, nailDist);
+        vec3 woodCol = mix(vec3(0.062, 0.046, 0.031), vec3(0.118, 0.084, 0.052), plank * 0.65 + fiber * 0.35);
+        woodCol *= (0.42 + 0.58 * seam) * (0.86 + 0.20 * n2) * (1.0 - knot * 0.24) * (1.0 - nail * 0.52);
+        float edgeMoss = smoothstep(0.56, 0.96, abs(across) / max(edge, 0.1)) * smoothstep(0.32, 0.74, mossTuft + plank2 * 0.25);
+        woodCol = mix(woodCol, vec3(0.038, 0.095, 0.056), edgeMoss * 0.58);
+        albedo = mix(albedo, woodCol, boards);
+      }
+    }
+    float causticBase = 0.5 + 0.5 * sin(p.x * 2.1 + uTime * 1.4 + sin(p.y * 1.9 - uTime * 1.1) * 1.5);
+    float caustic = causticBase * causticBase * causticBase * bogWater;
     float wakeVein = vein * (1.0 + wakeGlow * 1.8) + max(0.0, ripWave) * (0.35 + 0.65 * bogWater);
     emissive += uFloorAccent * (wakeVein * tide * (1.0 - bogWater * 0.45) * 0.20 + caustic * 0.12 + wakeGlow * 0.14) * inside * (1.0 - boards);
     specBoost = mix(0.05, 0.44, clamp(bogWater + wakeRip * 0.4 + wakeTrack * 0.22, 0.0, 1.0) * inside) * (1.0 - boards * 0.8);
@@ -168,19 +189,20 @@ void main() {
     albedo *= 0.90 + slab * 0.14 * detailAmt;
     albedo = mix(albedo, albedo * 0.72, gridLine * 0.28 * inside);
     float rChart = length(p);
+    float angP = atan(p.y, p.x);
     float brassChart = (exp(-sq((rChart - 5.5) * 8.0)) + exp(-sq((rChart - 10.5) * 7.0))) * inside;
     albedo = mix(albedo, vec3(0.32, 0.22, 0.12), brassChart * 0.16);
     float riftMask = smoothstep(0.38, 0.72, n1);
     float riftEdge = (inside > 0.01) ? crackNet(p * 0.25, vec2(n1, n2) * 0.38) : 1.0;
     float rift = (1.0 - smoothstep(0.011, 0.052, riftEdge)) * (0.16 + 0.84 * riftMask);
     float starDust = smoothstep(0.93, 0.99, vnoise(p * 1.85 + vec2(1.7, -2.3))) * (0.5 + 0.5 * sin(uTime * 2.5 + n2 * 8.0));
-    float prismGlint = pow(0.5 + 0.5 * sin(rChart * 1.6 - uTime * 1.8 + atan(p.y, p.x) * 3.0), 6.0) * brassChart;
+    float prismW = 0.5 + 0.5 * sin(rChart * 1.6 - uTime * 1.8 + angP * 3.0);
+    float prismGlint = sq(prismW) * sq(prismW) * sq(prismW) * brassChart;
     emissive += mix(uFloorTrim, uFloorAccent, n2) * (rift * 0.23 * beat + max(0.0, ripWave) * 0.20) * inside;
     emissive += (uFloorTrim * starDust * 0.14 + vec3(0.65, 0.48, 0.26) * (brassChart * 0.045 * beat + prismGlint * 0.16) + uFloorAccent * wakeGlow * 0.18) * inside;
     specBoost = (0.19 + wakeRip * 0.22 + prismGlint * 0.18) * inside;
     // Slowly rotating overhead celestial astrolabe ring shadow across the sanctuary floor
-    float astroAng = atan(p.y, p.x) + uTime * 0.08;
-    float astroRing = exp(-sq((rChart - 7.8) * 0.42)) * (0.5 + 0.5 * cos(astroAng * 2.0));
+    float astroRing = exp(-sq((rChart - 7.8) * 0.42)) * (0.5 + 0.5 * cos((angP + uTime * 0.08) * 2.0));
     skyShadow = mix(0.86, 1.06, 1.0 - astroRing * 0.65);
 
     if (outMask > 0.001) {
@@ -252,8 +274,14 @@ void main() {
     float sandRim = exp(-sq((wakeTrack - 0.26) * 8.5)) * step(0.04, wakeTrack) * inside;
     albedo *= 1.0 - sandPrint * 0.34;
     albedo += vec3(0.14, 0.10, 0.048) * sandRim * 0.44;
-    vec2 mcF = fract(p * 6.4) - 0.5;
-    float sunMica = step(0.946, hash21(floor(p * 6.4))) * exp(-dot(mcF, mcF) * 30.0) * (0.45 + 0.55 * sin(uTime * 2.8 + p.x * 4.3 + p.y * 3.7));
+    float sunMica = 0.0;
+    vec2 mcUv = p * 6.4;
+    float mcH = hash21(floor(mcUv));
+    if (mcH > 0.946) {
+      vec2 mcF = fract(mcUv) - 0.5;
+      float mcR = max(0.0, 1.0 - dot(mcF, mcF) * 15.0);
+      sunMica = mcR * mcR * (0.45 + 0.55 * sin(uTime * 2.8 + p.x * 4.3 + p.y * 3.7));
+    }
     emissive += uFloorTrim * (sunMica * (0.11 + 0.08 * borderRich) + wakeGlow * 0.10) * inside;
     specBoost = mix(0.05, 0.18, sunMica + sandstone * 0.35) * inside;
     skyShadow = mix(0.88, 1.06, smoothstep(0.24, 0.78, vnoise(p * 0.048 + vec2(uTime * 0.036, -uTime * 0.018))));
@@ -339,7 +367,8 @@ vec3 sampleTerrainTile(vec2 uv, int tileIdx) {
   float row = float(tileIdx / 3);
   vec2 scale = vec2(0.875) / vec2(3.0, 2.0);
   vec2 cell = (vec2(col, row) + (vec2(0.0625) + fract(uv) * 0.875)) / vec2(3.0, 2.0);
-  return pow(max(textureGrad(uTerrainAtlas, cell, dFdx(uv) * scale, dFdy(uv) * scale).rgb, vec3(0.0)), vec3(2.2));
+  vec3 c = max(textureGrad(uTerrainAtlas, cell, dFdx(uv) * scale, dFdy(uv) * scale).rgb, vec3(0.0));
+  return c * (c * (c * 0.305306 + 0.682171) + 0.012523);
 }
 
 void main() {

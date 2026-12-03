@@ -255,8 +255,9 @@ const Renderer = class {
     const w = this.canvas.clientWidth || window.innerWidth || 800;
     const h = this.canvas.clientHeight || window.innerHeight || 600;
     const mobile = this.engine.isMobile;
-    const maxDpr = Math.min(this.dprCap, mobile ? 2.5 : 2.75);
-    const pixelBudget = mobile ? 2_900_000 : 5_200_000;
+    const highRefreshMobile = mobile && this._highRefresh;
+    const maxDpr = Math.min(this.dprCap, highRefreshMobile ? 2.0 : mobile ? 2.5 : 2.75);
+    const pixelBudget = highRefreshMobile ? 1_650_000 : mobile ? 2_900_000 : 5_200_000;
     const budgetDpr = Math.max(1, Math.sqrt(pixelBudget / (w * h)));
     // A small supersample on standard-density monitors keeps fine model edges and ground inlays readable.
     const nativeDpr = Math.max(mobile ? 1 : 1.15, window.devicePixelRatio || 1);
@@ -505,7 +506,13 @@ const Renderer = class {
     this.engine.flash = this.flashT;
     if (opts.pacer) {
       const { last, limit, refreshMs } = opts.pacer;
-      this.engine.updateAdaptiveScale(last, Math.max(1000 / limit, refreshMs));
+      const targetMs = Math.max(1000 / limit, refreshMs);
+      const highRefresh = this.engine.isMobile && targetMs < 11;
+      if (highRefresh !== !!this._highRefresh) {
+        this._highRefresh = highRefresh;
+        this.resize();
+      }
+      this.engine.updateAdaptiveScale(last, targetMs);
     }
     this.renderer.render(this.scene, this.camera);
   }

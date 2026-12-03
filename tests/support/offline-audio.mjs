@@ -67,7 +67,7 @@ export function rlSoundCatalog() {
     "eshotDrone",
     "eshotTurret",
     "eshotBoss",
-    "eshotKeeper",
+    "eshotWarden",
     "eshotQueen",
     "eshotStar",
     "eshotCrystal",

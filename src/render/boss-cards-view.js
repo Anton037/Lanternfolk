@@ -1,4 +1,4 @@
-// Boss-card active power views (Lantern Cage Pylons, Searing Collapse pools, Frost Splinters, Glass Lances, Brood Larvae).
+// Boss-card active power views (Arc Cage Pylons, Searing Collapse pools, Frost Splinters, Glass Lances, Brood Larvae).
 
 import { cylinder, octahedron, sculptedCrystal, meshPart, mergeGeometries } from "../engine/geometry.js";
 import { hexColor, worldMaterial, emissiveMaterial } from "./materials.js";

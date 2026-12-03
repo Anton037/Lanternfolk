@@ -76,21 +76,27 @@ in float vSeed;
 in float vWorldY;
 out vec4 fragColor;
 void main() {
-  float xProf = sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265);
-  float across = pow(max(xProf, 0.0), 2.35);
+  float xp = max(sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265), 0.0);
+  float across = xp * xp * (0.65 + 0.35 * xp);
   // Smooth world-height fade eliminates any hard depth-buffer clip line where the angled beam meets the floor.
   float groundFade = smoothstep(0.08, 2.6, vWorldY);
   float along = groundFade * smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.56, 1.0, vUv.y));
+  float env = across * along;
+  if (env < 0.015) discard;
   float ribs = 0.72 + 0.28 * sin(vUv.x * 16.0 + vSeed * 19.0 + sin(vUv.y * 5.0 - uTime * 0.24) * 1.35);
   float breath = 0.82 + 0.18 * sin(uTime * 0.42 + vSeed * 12.6);
-  // Delicate sunlit dust motes drifting softly inside the sunbeam
+  // Delicate sunlit dust motes drifting softly inside the sunbeam (gated so 84% of cells skip falloff + twinkle)
   vec2 mUv = vec2(vUv.x * 11.0 + vSeed * 13.0 + sin(uTime * 0.26 + vUv.y * 4.2) * 0.18, vUv.y * 16.0 + uTime * 0.20);
   vec2 mCell = floor(mUv);
-  vec2 mFrac = fract(mUv) - 0.5;
   float mh = fract(sin(dot(mCell, vec2(127.1, 311.7))) * 43758.5453);
-  float mote = step(0.84, mh) * exp(-dot(mFrac, mFrac) * 62.0) * (0.45 + 0.55 * sin(uTime * 2.4 + mh * 40.0));
+  float mote = 0.0;
+  if (mh > 0.84) {
+    vec2 mFrac = fract(mUv) - 0.5;
+    float mr = max(0.0, 1.0 - dot(mFrac, mFrac) * 18.0);
+    mote = mr * mr * (0.45 + 0.55 * sin(uTime * 2.4 + mh * 40.0));
+  }
   float sunBoost = clamp(uSunIntensity * 0.62, 0.72, 1.38);
-  float alpha = across * along * (ribs * breath * 0.82 + mote * 0.52) * uOpacity * sunBoost;
+  float alpha = env * (ribs * breath * 0.82 + mote * 0.52) * uOpacity * sunBoost;
   if (alpha < 0.004) discard;
   vec3 col = uColor * (1.0 + mote * 0.65);
   fragColor = vec4(col, alpha);

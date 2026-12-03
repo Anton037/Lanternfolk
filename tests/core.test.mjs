@@ -304,7 +304,7 @@ test("regression: Storm Warden arc-cage corridor beams span the arena and damage
   w.player.iT = 0;
   const hpBefore = w.player.hp;
   w.updateBeams(1 / 60);
-  assert.ok(w.player.hp < hpBefore, "live sealgrid corridor beam must damage the player");
+  assert.ok(w.player.hp < hpBefore, "live arcCage corridor beam must damage the player");
 });
 
 test("regression: Sand Dragon diveT sets ghost=true and mirage/rise resolve inside arena bounds", async () => {
@@ -700,7 +700,7 @@ test("player shots still detonate Ember-Pots and Crucible Bombs", () => {
   }
 });
 
-test("Storm Warden's carillon warns at four positions and still fires its ring", async () => {
+test("Storm Warden's arcVolley warns at four positions and still fires its ring", async () => {
   const { updateBoss } = await import("../src/core/boss-ai.js");
   const w = new World({ seed: 731, weapon: "lanternGun", threat: 0 });
   const boss = w.spawnBoss("stormWarden");

@@ -4,6 +4,14 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.6.6",
+    title: "Storm Court electric 3D overhaul and 120 FPS mobile GPU optimizations",
+    items: [
+      "Restyled all five Storm Court enemies, the Sparked variant crown and discharge rings, Storm Warden's volt-ring volleys, and Arc Cage lightning corridors into cohesive storm-slate, copper-coil, and electric-cyan visuals and audio.",
+      "Boosted sustained 120 FPS mobile smoothness by capping 120 Hz Retina fill load, tightening high-refresh adaptive scaling so phones lock at 120 FPS instead of hovering near 100 FPS, and cutting fragment ALU across floor, light-shaft, and point-light shaders.",
+    ],
+  },
+  {
     version: "5.6.5",
     title: "Storm Warden & electric roster, sun-synced light shafts, and sharper full-speed controls",
     items: [
@@ -38,17 +46,6 @@ export const WHATS_NEW = [
       "Removed the separate Ambient slider so Settings stays focused on Master, Effects, and Music while keeping balanced biome ambiences automatically audible whenever sound is on.",
       "Reworked Sun Dunes into pure sunlit desert sand and sandstone and smoothed Star Hall tile seams.",
       "Boosted 120 FPS mobile smoothness with packed HDR buffers, 60 Hz shadow cadence at 120 Hz, and a lighter 2D overlay canvas, plus added a Fullscreen toggle for Android browsers.",
-    ],
-  },
-  {
-    version: "5.6.1",
-    title: "Dynamic biome ambience, victory & defeat music, sharper resolution, and clearer teleports",
-    items: [
-      "Replaced persistent noisy water and background hiss with whisper-soft air and dynamic proximity-reactive ambience across all six biomes.",
-      "Added dedicated Victory and Defeat acoustic music themes for end-of-run screens, plus an unmistakable wave-clear chime and golden lantern celebration pulse.",
-      "Added departure/arrival rings, warp streaks, underground tremor rings, and leap shadows so enemy teleports, burrows, phase-glides, and boss dives are always clear to read.",
-      "Raised desktop and mobile rendering resolution and added Contrast Adaptive Sharpening (CAS) with smart MSAA skipping for crisp visuals at smooth frame rates.",
-      "Locked phones and tablets to landscape-only play with zero rendering behind the rotate prompt, and stripped all pre-5.x save migration code and stale internal names.",
     ],
   },
 ];

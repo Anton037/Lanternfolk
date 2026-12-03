@@ -12,7 +12,7 @@ const BEAM_CORE = hexColor(FINISH.ivory);
 const BEAM_SIDES = [-1, 1];
 const BEAM_LOOK = {
   acid: { main: hexColor(FINISH.jade), alt: hexColor(0xd6f5e2) },
-  laser: { main: hexColor(0xf6be58), alt: hexColor(0xfff1c4) },
+  laser: { main: hexColor(0x46dcff), alt: hexColor(0xe0faff) },
   magma: { main: hexColor(0xff7a1f), alt: hexColor(0xffd27a) },
   rift: { main: hexColor(0xae7cff), alt: hexColor(0xf4d29a) },
   iceShot: { main: hexColor(FINISH.glacier), alt: hexColor(0xe8fbff) },
@@ -33,7 +33,6 @@ const IMPACT_KINDS = new Set([
   "volatile",
   "firePot",
   "shorted",
-  "brimlit",
   "crucible",
 ]);
 const LAVA = new Color(0xff6a1f);
@@ -46,7 +45,8 @@ const RIFT_PINK = new Color(0xf092cc);
 const FIRE = new Color(0xff8a2a);
 const FIRE_HOT = new Color(0xffda7a);
 const SMOKE = new Color(0x4a4440);
-const ARC = new Color(FINISH.brass);
+const ARC = new Color(0x56dcff);
+const ARC_HOT = new Color(0xdaf8ff);
 const FROST_SHOT = new Color(0x28a4f0);
 const RIFT_RIM_SHOT = new Color(FINISH.lavender);
 
@@ -57,7 +57,7 @@ const SHOT = {
   watchTower: new Color(0xe85a4a),
   dartSprite: new Color(0xf06b62),
   starSpider: new Color(0xd684ff),
-  stormCarrier: new Color(0xf48658),
+  stormCarrier: new Color(0x66e4ff),
   cinderBolt: new Color(0xff7e30),
   sunBolt: new Color(0xffe07a),
   astralPulse: new Color(0xc89cff),
@@ -166,9 +166,9 @@ const MODELS = {
       fac(0xffffff, 0.49, { x: -0.4, sx: 1.25, sy: 0.17, sz: 0.98 }),
     ],
   }),
-  seal: () => ({
-    body: [ringM(COPPER, 0.88, 0.14, { rx: Math.PI / 2 }, 12), fac(BASALT, 0.64, { sy: 0.38 })],
-    glow: [ringM(0xffffff, 0.68, 0.08, { rx: Math.PI / 2 }, 12), fac(0xffffff, 0.35, { sy: 0.62 })],
+  voltRing: () => ({
+    body: [ringM(COPPER, 0.88, 0.14, { rx: Math.PI / 2 }, 12), fac(0x22344a, 0.64, { sy: 0.38 })],
+    glow: [ringM(0xffffff, 0.68, 0.08, { rx: Math.PI / 2 }, 12), fac(0xffffff, 0.38, { sy: 0.65 })],
   }),
   spore: () => ({
     body: [fac(0x4c8a66, 0.95, { sy: 0.76 }), fac(0x88c882, 0.62, { y: 0.25, sy: 0.55 })],
@@ -188,7 +188,7 @@ const SHOT_MODELS = new Set([
   "weavershot",
   "pod",
   "dart",
-  "seal",
+  "voltRing",
   "spore",
   "ringshot",
 ]);
@@ -424,13 +424,38 @@ export class AttackView {
       b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * 0.32, beam.w * 0.32), look.alt, 0.72);
       b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * 0.14, beam.w * 0.14), BEAM_CORE, 0.82);
     } else {
-      // Warm golden-amber lighthouse lantern ribbon
-      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.85, beam.w * 0.96 * sheen, beam.w * 0.44), look.main, 0.58);
-      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.88, beam.w * 0.4, beam.w * 0.26), look.alt, 0.72);
-      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.9, beam.w * 0.15, beam.w * 0.15), BEAM_CORE, 0.82);
-      if (Math.random() < particleDt * 16) {
+      // Storm Court high-voltage lightning corridor with crackling arc forks
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.85, beam.w * 0.92 * sheen, beam.w * 0.42), look.main, 0.54);
+      let px = beam.x,
+        pz = beam.y;
+      const segs = 6;
+      for (let i = 1; i <= segs; i++) {
+        const along = (len * i) / segs;
+        const jit = i < segs ? Math.sin(time * 34 + i * 2.9 + beam.a * 5) * beam.w * 0.34 : 0;
+        const qx = beam.x + ca * along - sa * jit;
+        const qz = beam.y + sa * along + ca * jit;
+        b.colC(b.seg(px, pz, qx, qz, 0.9, beam.w * 0.36, beam.w * 0.24), look.alt, 0.78);
+        b.colC(b.seg(px, pz, qx, qz, 0.92, beam.w * 0.14, beam.w * 0.14), BEAM_CORE, 0.9);
+        px = qx;
+        pz = qz;
+      }
+      if (Math.random() < particleDt * 18) {
         const d = Math.random() * len;
-        r.emit(beam.x + ca * d, 0.75, beam.y + sa * d, 0, 1.3, 0, 0.45, 0.15, look.alt, { spark: true, drag: 1.5 });
+        r.emit(
+          beam.x + ca * d,
+          0.78,
+          beam.y + sa * d,
+          (Math.random() - 0.5) * 2.4,
+          1.4,
+          (Math.random() - 0.5) * 2.4,
+          0.38,
+          0.14,
+          look.alt,
+          {
+            spark: true,
+            drag: 2.0,
+          },
+        );
       }
     }
     r.sprites.colC(r.sprites.bb(ex, 1, ez, 1.05, r.B), look.main, 0.36);
@@ -586,17 +611,28 @@ export class AttackView {
           });
       }
     }
-    if (hazard.kind === "shorted" || hazard.kind === "brimlit") {
-      // Courtyard Brim-Lit: warm spilled lantern-oil brass ring & rising amber flame motes
-      r.ringPool.colC(r.ringPool.y(x, 0.08, z, time * 2.2, rr * (0.45 + k * 0.52)), FIRE_HOT, 0.55 + k * 0.4);
-      r.discs.colC(r.discs.y(x, 0.06, z, seed * TAU, rr * (0.3 + k * 0.65)), FIRE, 0.14 + k * 0.16);
+    if (hazard.kind === "shorted") {
+      // Storm Court Sparked: crackling cyan lightning discharge ring & rising arc sparks
+      r.ringPool.colC(r.ringPool.y(x, 0.08, z, time * 3.4, rr * (0.45 + k * 0.52)), ARC_HOT, 0.62 + k * 0.4);
+      r.discs.colC(r.discs.y(x, 0.06, z, seed * TAU, rr * (0.3 + k * 0.65)), ARC, 0.16 + k * 0.18);
       if (Math.random() < dt * q * (12 + k * 24)) {
         const a = Math.random() * TAU,
           d = rr * (0.2 + Math.random() * 0.65);
-        r.emit(x + Math.cos(a) * d, 0.14, z + Math.sin(a) * d, 0, 1.6 + k * 2.4, 0, 0.42, 0.16, FIRE_HOT, {
-          spark: true,
-          drag: 1.8,
-        });
+        r.emit(
+          x + Math.cos(a) * d,
+          0.14,
+          z + Math.sin(a) * d,
+          (Math.random() - 0.5) * 1.4,
+          1.8 + k * 2.4,
+          (Math.random() - 0.5) * 1.4,
+          0.36,
+          0.15,
+          ARC_HOT,
+          {
+            spark: true,
+            drag: 2.0,
+          },
+        );
       }
     }
     switch (look) {
@@ -789,12 +825,12 @@ export class AttackView {
     const dust = DUST[biome] || DUST.stormCourt;
     const dustCol = this._dustCol || (this._dustCol = new Color());
     const kind = ev.kind;
-    const look = kind === "firePot" ? Z.target : lookOf(kind === "brimlit" ? "shorted" : kind, ev.src, biome, ev.chill);
+    const look = kind === "firePot" ? Z.target : lookOf(kind, ev.src, biome, ev.chill);
     if (!IMPACT_KINDS.has(kind)) {
       return false;
     }
     const shake = (amount) => r.addShake(amount * shakeK);
-    if (kind === "shorted" || kind === "brimlit") {
+    if (kind === "shorted") {
       r.burst(x, z, 0.3, 22, 6, WHITE, 0.3, 0.26, { up: 6, spark: true, drag: 1 });
       r.burst(x, z, 0.3, 12, 3.5, ARC, 0.45, 0.3, { up: 3, spark: true });
       r.ring(x, z, rr * 0.3, rr * 1.3, ARC, 0.28);
@@ -1034,8 +1070,8 @@ export class AttackView {
             });
           break;
         }
-        case "brass-seal": {
-          const P = this.get("seal"),
+        case "volt-ring": {
+          const P = this.get("voltRing"),
             size = shot.r * 1.05,
             roll = time * 2.2;
           P.body.col(P.body.yr(shot.x, h, shot.y, angle, size, size, size, 0, roll), 1, 1, 1);

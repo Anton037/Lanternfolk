@@ -426,9 +426,9 @@ export function drawWorld(renderer, dt, world) {
     let pitch = 0;
     let roll = 0;
     if (enemy.type === "firePot" && enemy.st === 1) {
-      const lanternGun = 1.05 + Math.sin(time * 7) * 0.04;
-      scale *= lanternGun;
-      scaleY *= lanternGun;
+      const pulse = 1.05 + Math.sin(time * 7) * 0.04;
+      scale *= pulse;
+      scaleY *= pulse;
     }
     if (enemy.type === "ironGolem" && enemy.st === 1) scaleY *= 0.9;
     if (enemy.type === "thunderMortar" && enemy.st === 1) scaleY *= 0.88;

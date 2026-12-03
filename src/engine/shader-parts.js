@@ -100,9 +100,11 @@ vec3 evalPointLights(vec3 worldPos, vec3 N, vec3 albedo) {
     float intensity = uPointCol[i].w;
     if (intensity <= 0.001) continue;
     vec3 delta = uPointPos[i].xyz - worldPos;
-    float dist = length(delta);
     float rad = max(uPointPos[i].w, 0.5);
-    float att = clamp(1.0 - dist / rad, 0.0, 1.0);
+    float d2 = dot(delta, delta);
+    if (d2 >= rad * rad) continue;
+    float dist = sqrt(d2);
+    float att = 1.0 - dist / rad;
     att = att * att;
     vec3 L = delta / max(dist, 0.001);
     float ndl = max(dot(N, L), 0.18);

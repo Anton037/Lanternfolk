@@ -4,7 +4,7 @@ import { BOSS_CHARGES } from "../../data/boss-charges.js";
 
 export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
   if (boss.st === "charge") {
-    // Belfry Rush: telegraphed rush leaving 2 delayed brass chime-inlays in its wake
+    // Storm Charge: telegraphed rush leaving 2 delayed lightning discharge pads in its wake
     const charges = 2 + rage;
     const charge = BOSS_CHARGES.stormWarden;
     if (boss.t2 === 0) {
@@ -70,18 +70,18 @@ export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
     return;
   }
   if (boss.st === "ring") {
-    // Brass Toll: rhythmic alternating fast outer bell-waves & slower counter-offset inner chimes
+    // Volt Ring: rhythmic alternating fast outer lightning waves & slower counter-offset inner arcs
     dampVelocity(boss, 0.85, dt);
-    const tolls = 3 + rage,
+    const volleys = 3 + rage,
       gap = 0.54;
-    if (boss.t >= 0.38 + boss.n * gap && boss.n < tolls) {
+    if (boss.t >= 0.38 + boss.n * gap && boss.n < volleys) {
       const fast = boss.n % 2 === 0,
         count = fast ? 14 + rage * 4 : 12 + rage * 4,
         spd = fast ? 8.6 + rage * 0.8 : 5.8 + rage * 0.6;
       shootRing(game, boss, count, spd, shotDmg, boss.spin + (fast ? 0 : Math.PI / count));
       boss.n++;
     }
-    if (boss.t > 0.38 + tolls * gap + 0.45) {
+    if (boss.t > 0.38 + volleys * gap + 0.45) {
       endBossAttack(boss, 2.3 - rage * 0.65);
     }
     return;
@@ -116,7 +116,7 @@ export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
     return;
   }
   if (boss.st === "stomp") {
-    // Carillon Slam: 3-beat concentric ripple — inner slam, 4 cardinal chime-pads, then outer brass seal ring
+    // Thunder Slam: 3-beat concentric ripple — inner slam, 4 cardinal storm pads, then outer lightning volley
     boss.vx = 0;
     boss.vy = 0;
     if (boss.n === 0) {
@@ -152,7 +152,7 @@ export function arcCage(game, boss, dt, aim, dist, shotDmg) {
   const arena = game.arena;
   const { W, H } = arena;
 
-  // Carillon Chime: paired golden lantern corridors clamped to the arena boundary intersection
+  // Arc Cage: paired storm-lightning corridors clamped to the arena boundary intersection
   // so every corridor beam spans the arena with cur > 0 and deals real damage!
   boss.vx = 0;
   boss.vy = 0;

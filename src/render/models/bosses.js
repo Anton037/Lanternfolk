@@ -945,7 +945,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         }
       }
 
-      // Attack-specific arm & weapon choreography (stomp/ring/carillon, crucible/trench, charge, barrage/firestorm/rain)
+      // Attack-specific arm & weapon choreography (stomp/ring/arcVolley, crucible/trench, charge, barrage/firestorm/rain)
       if (pose.armL && pose.armR) {
         let pitchL = Math.sin(time * 5.5) * (walking ? 0.2 : 0.05);
         let pitchR = -pitchL;
@@ -957,10 +957,10 @@ export function buildBossModel(type, accentHex = 0xff6644) {
           splayL = winding ? 0.22 : -0.12;
           splayR = -splayL;
         } else if (st === "arcVolley") {
-          // Alternating rhythmic bell-tower tolls
-          const toll = Math.sin(time * 11.5);
-          pitchL = winding ? 0.92 : toll * 0.68;
-          pitchR = winding ? -0.28 : -toll * 0.68;
+          // Alternating rhythmic storm-coil arc volleys
+          const pulse = Math.sin(time * 11.5);
+          pitchL = winding ? 0.92 : pulse * 0.68;
+          pitchR = winding ? -0.28 : -pulse * 0.68;
           splayL = 0.22;
           splayR = -0.22;
         } else if (st === "charge") {
