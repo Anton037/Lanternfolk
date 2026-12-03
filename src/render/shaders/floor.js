@@ -110,6 +110,7 @@ void main() {
       albedo = mix(albedo, extCol, outMask);
       extEmissive += mix(uFloorTrim, uFloorAccent, n1) * (fjordCrack * 0.26 + 0.06) * fjord * outMask;
       specBoost = mix(specBoost, mix(0.14, 0.58, fjord), outMask);
+      liquid = fjord;
       extScale = 0.90;
     }`;
 
@@ -139,6 +140,7 @@ void main() {
       vec3 water = mix(vec3(0.010, 0.044, 0.042), vec3(0.020, 0.085, 0.074), ripple * 0.5 + n2 * 0.5);
       vec3 mossBank = mix(vec3(0.030, 0.080, 0.052), vec3(0.062, 0.138, 0.084), mossTuft);
       albedo = mix(albedo, mix(mossBank, water, lagoon), outMask);
+      liquid = lagoon;
       float bioSwirl = smoothstep(0.74, 0.96, ripple) * lagoon * n2;
       extEmissive += (uFloorAccent * bioSwirl * 0.15 + uFloorTrim * vein * (1.0 - lagoon) * 0.20 * tide) * outMask;
       specBoost = mix(specBoost, mix(0.10, 0.52, lagoon), outMask);
@@ -220,6 +222,7 @@ void main() {
       albedo = mix(albedo, mix(basaltBank, vec3(0.04, 0.02, 0.018), lavaRiver), outMask);
       vec3 moltenStream = mix(vec3(0.76, 0.11, 0.015), vec3(1.24, 0.44, 0.055), flow);
       float lavaHeat = lavaRiver * (1.0 - crust * 0.68);
+      liquid = lavaRiver * (1.0 - crust * 0.6);
       extEmissive += (moltenStream * lavaHeat * 0.72 + lavaCol * crackLine * (1.0 - lavaRiver) * 0.36) * outMask;
       specBoost = mix(specBoost, 0.16, outMask);
       extScale = 0.86;
@@ -373,6 +376,8 @@ void main() {
   float specBoost = 0.05;
   float extScale = 0.82;
   float skyShadow = 1.0;
+  // Exterior water/lava/ice coverage: liquid surfaces stay flat instead of inheriting the ground texture's relief
+  float liquid = 0.0;
 
   vec2 cell = abs(fract(p * 0.25 + 0.5) - 0.5);
   vec2 cellFw = fwidth(p * 0.25);
@@ -422,7 +427,7 @@ void main() {
   vec2 gradH = abs(det) > 1e-6
     ? vec2(dHx * dPosY.z - dHy * dPosX.z, dPosX.x * dHy - dPosY.x * dHx) / det
     : vec2(0.0);
-  float reliefAmp = mix(0.68, 0.36, centerCalm) * (1.0 - outMask * 0.45);
+  float reliefAmp = mix(0.68, 0.36, centerCalm) * (1.0 - outMask * 0.45) * (1.0 - liquid * outMask * 0.88);
   vec2 slope = clamp(gradH * reliefAmp, vec2(-0.36), vec2(0.36));
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 V = normalize(uCamPos - vWorldPos);
@@ -433,7 +438,8 @@ void main() {
   vec3 key = mix(uShadowTint * 0.50, uSunColor * uSunIntensity * 0.62 * reliefShade * skyShadow, mix(0.22, 1.0, shadow)) * darkScale;
   vec3 hemi = uHemiSky * uHemiIntensity * 0.32 * darkScale;
   vec3 H = normalize(uSunDir + V);
-  float spec = pow(max(dot(N, H), 0.0), 34.0) * specBoost * 0.52 * shadow * skyShadow * darkScale;
+  // Liquids get a tight sun glint; a broad sun-coloured sheen made the water read as pale mud
+  float spec = pow(max(dot(N, H), 0.0), mix(34.0, 160.0, liquid * outMask)) * specBoost * 0.52 * shadow * skyShadow * darkScale;
 
   vec3 lit = albedo * (key + hemi) + uSunColor * spec;
   lit += evalPointLights(vWorldPos, N, albedo * 1.15);
