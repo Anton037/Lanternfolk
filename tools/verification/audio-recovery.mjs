@@ -1,4 +1,4 @@
-// Chaos checks for the audio-engine reliability fixes (audit H1/H2 + the room pool).
+// Chaos checks for the audio-engine reliability fixes (audit H1/H2) and the music room swap on track changes.
 // Usage: node tools/verify.js probe-audio, or node tools/verification/audio-recovery.mjs [base-url]   (a server must already serve the build)
 import { chromium } from "playwright";
 import { launchOptions } from "../browser.js";
@@ -66,10 +66,12 @@ const result = await page.evaluate(async () => {
   const after2 = sound.musicScheduled;
   if (!(await until(() => sound.musicScheduled > after2))) out.fail.push("music did not recover after the re-arm");
 
-  // H2: a room tone whose build throws is cleaned up, marked dead, and not rebuilt inside 10 s
-  const realOsc = sound.ctx.createOscillator.bind(sound.ctx);
-  sound.ctx.createOscillator = () => {
-    throw new Error("chaos-osc");
+  // H2: a room tone whose build throws is cleaned up, marked dead, and not rebuilt inside 10 s. The tone plays the
+  // recorded air once the ambience bank is decoded and a synthesized bed before, so both builders are broken.
+  const realOsc = sound.ctx.createOscillator.bind(sound.ctx),
+    realSource = sound.ctx.createBufferSource.bind(sound.ctx);
+  sound.ctx.createOscillator = sound.ctx.createBufferSource = () => {
+    throw new Error("chaos-tone");
   };
   sound.toneBed = null;
   sound.deadTone = Object.create(null);
@@ -80,6 +82,8 @@ const result = await page.evaluate(async () => {
     toneThrew = true;
   }
   sound.ctx.createOscillator = realOsc;
+  sound.ctx.createBufferSource = realSource;
+  if (toneThrew) out.fail.push("a failed tone build escaped startTone");
   if (sound.toneBed) out.fail.push("toneBed left registered after a failed build");
   if (sound.deadTone.stormCourt == null) out.fail.push("deadTone not marked after the throw");
   try {
@@ -91,7 +95,8 @@ const result = await page.evaluate(async () => {
   if (!sound.toneBed) out.fail.push("tone did not start after the dead mark was cleared");
   sound.stopTone();
 
-  // track switches exercise the two-room pool and the rollback paths
+  // Track switches swap the music room for a fresh one (quietOld); the old room fades out and is released
+  const rooms = new Set([sound.musicEffects]);
   for (const [kind, biome] of [
     ["boss", "stormCourt"],
     ["fight", "snowRidge"],
@@ -104,10 +109,14 @@ const result = await page.evaluate(async () => {
   ]) {
     sound.setMusic(kind, biome);
     await wait(150);
+    rooms.add(sound.musicEffects);
   }
   if (!sound.timer) out.fail.push("scheduler died across track switches");
-  if (!sound.verbPool || sound.verbPool.length !== 2) out.fail.push("room pool is not two rooms");
-  if (!sound.verb || !sound.verbOut) out.fail.push("active room lost after switches");
+  if (!sound.musicEffects?.outputs?.length) out.fail.push("active music room lost after switches");
+  if (sound.musicImpulse && !sound.verbIn) out.fail.push("music reverb input lost after switches");
+  if (rooms.size < 3) out.fail.push("track switches did not swap in fresh music rooms");
+  const before = sound.musicScheduled;
+  if (!(await until(() => sound.musicScheduled > before))) out.fail.push("music stopped stepping after the switches");
   return out;
 });
 
