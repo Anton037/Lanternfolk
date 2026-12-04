@@ -41,22 +41,22 @@ function leafShape(root = 0) {
 // kind: how it moves. n: how many. size: body length in metres. Colours are natural and muted so nothing reads as
 // an enemy, a pickup or an attack.
 export const CREATURES = {
-  stormCourt: { kind: "glider", n: 5, size: 0.34, body: 0x2c3442, wing: 0x46505e, flap: 7 },
-  snowRidge: { kind: "hopper", n: 9, size: 0.22, body: 0x7a5e4a, wing: 0xe6e0d4, flap: 16 },
-  mossBog: { kind: "darter", n: 8, size: 0.26, body: 0x248c8a, wing: 0xb8dcf0, flap: 38 },
-  starHall: { kind: "flutter", n: 9, size: 0.19, body: 0x4a3e72, wing: 0xd2bcff, flap: 11, trail: 0xc8a8ff },
-  emberHill: { kind: "flutter", n: 8, size: 0.19, body: 0x3a2420, wing: 0xe8904a, flap: 12, trail: 0xffa050 },
-  sunDunes: { kind: "flutter", n: 9, size: 0.22, body: 0x26302e, wing: [0x3cc8bc, 0xf2c050, 0xf0f0e6], flap: 8 },
+  stormCourt: { kind: "glider", n: 6, size: 0.36, body: 0x2c3442, wing: 0x46505e, flap: 7 },
+  snowRidge: { kind: "hopper", n: 11, size: 0.25, body: 0x7a5e4a, wing: 0xe6e0d4, flap: 16 },
+  mossBog: { kind: "darter", n: 10, size: 0.28, body: 0x248c8a, wing: 0xb8dcf0, flap: 38 },
+  starHall: { kind: "flutter", n: 11, size: 0.22, body: 0x4a3e72, wing: 0xd2bcff, flap: 11, trail: 0xc8a8ff },
+  emberHill: { kind: "flutter", n: 10, size: 0.22, body: 0x3a2420, wing: 0xe8904a, flap: 12, trail: 0xffa050 },
+  sunDunes: { kind: "flutter", n: 11, size: 0.25, body: 0x26302e, wing: [0x3cc8bc, 0xf2c050, 0xf0f0e6], flap: 8 },
 };
 
 // fall: metres per second. wind: drift in metres per second. len/wid: leaf size. n: leaves in view at once.
 export const FALLING = {
-  stormCourt: { n: 12, fall: 0.75, wind: [1.5, 0.5], len: 0.22, wid: 0.08, cols: [0x7f9a8a, 0x9fb4a8, 0x6d8b84] },
-  snowRidge: { n: 7, fall: 0.6, wind: [0.9, 0.3], len: 0.15, wid: 0.11, cols: [0xd9b45a, 0xc79b48, 0xe6cf8a] },
-  mossBog: { n: 14, fall: 0.55, wind: [0.3, 0.2], len: 0.17, wid: 0.11, cols: [0x6f9a4a, 0xa8a040, 0xc08a3a] },
-  starHall: { n: 10, fall: 0.35, wind: [0.15, -0.1], len: 0.1, wid: 0.09, cols: [0xd8b8ff, 0xffb8e0, 0xfff0c0] },
-  emberHill: { n: 12, fall: 0.4, wind: [0.5, -0.3], len: 0.1, wid: 0.09, cols: [0x5a504c, 0x3e3836, 0xa0583a] },
-  sunDunes: { n: 10, fall: 0.5, wind: [1.2, 0.35], len: 0.09, wid: 0.08, cols: [0xffd0dc, 0xfff2f0, 0xffb8c8] },
+  stormCourt: { n: 19, fall: 0.75, wind: [1.5, 0.5], len: 0.22, wid: 0.08, cols: [0x7f9a8a, 0x9fb4a8, 0x6d8b84] },
+  snowRidge: { n: 11, fall: 0.6, wind: [0.9, 0.3], len: 0.15, wid: 0.11, cols: [0xd9b45a, 0xc79b48, 0xe6cf8a] },
+  mossBog: { n: 22, fall: 0.55, wind: [0.3, 0.2], len: 0.17, wid: 0.11, cols: [0x6f9a4a, 0xa8a040, 0xc08a3a] },
+  starHall: { n: 16, fall: 0.35, wind: [0.15, -0.1], len: 0.13, wid: 0.12, cols: [0xd8b8ff, 0xffb8e0, 0xfff0c0] },
+  emberHill: { n: 19, fall: 0.4, wind: [0.5, -0.3], len: 0.13, wid: 0.12, cols: [0x5a504c, 0x3e3836, 0xa0583a] },
+  sunDunes: { n: 16, fall: 0.5, wind: [1.2, 0.35], len: 0.12, wid: 0.11, cols: [0xffd0dc, 0xfff2f0, 0xffb8c8] },
 };
 
 const FLEE_RADIUS = 3.2;
@@ -85,12 +85,15 @@ export class AmbientLifeView {
   constructor(renderer, Pool) {
     this.r = renderer;
     const lit = (doubleSide) => worldMaterial({ color: 0xffffff, surface: "organic", doubleSide });
-    this.bodies = new Pool(octahedron(0.5), lit(false), 32);
-    this.wings = new Pool(leafShape(0), lit(true), 128);
-    this.leaves = new Pool(leafShape(0.5), lit(true), 48);
-    this.pools = new Pool(plane(1, 1, 1, 1).rotateX(-Math.PI / 2), additiveMaterial(0, 0.9, 1), 24);
+    this.bodies = new Pool(octahedron(0.5), lit(false), 40);
+    this.wings = new Pool(leafShape(0), lit(true), 160);
+    this.leaves = new Pool(leafShape(0.5), lit(true), 64);
+    this.pools = new Pool(plane(1, 1, 1, 1).rotateX(-Math.PI / 2), additiveMaterial(0, 0.9, 1), 64);
     this.pools.mesh.renderOrder = 2;
-    this.list = [this.bodies, this.wings, this.leaves, this.pools];
+    // A soft halo around each light source itself, so it reads as a lamp glowing in the air, not just a lit floor
+    this.halos = new Pool(plane(1, 1, 1, 1), additiveMaterial(0, 0.9, 1), 64);
+    this.halos.mesh.renderOrder = 6;
+    this.list = [this.bodies, this.wings, this.leaves, this.pools, this.halos];
     for (const pool of this.list) renderer.scene.add(pool.mesh);
     this.biomeId = null;
     this.arenaKey = null;
@@ -310,7 +313,7 @@ export class AmbientLifeView {
     const height = 6.5;
     const lifeAir = height / spec.fall;
     const rate = spec.n / (lifeAir + 4);
-    if (this.falling.length < 48 && Math.random() < rate * dt * 1.0) {
+    if (this.falling.length < 64 && Math.random() < rate * dt * 1.0) {
       this.falling.push({
         x: cx + (Math.random() - 0.5) * 28 - spec.wind[0] * lifeAir * 0.5,
         y: height + Math.random() * 1.5,
@@ -388,20 +391,29 @@ export class AmbientLifeView {
     if (!spots || !spots.length) return;
     const rise = r.arena.rise ?? 1;
     const t = r.time;
-    const pools = this.pools;
+    const pools = this.pools,
+      halos = this.halos;
+    // Lamps glow brightest in the dark biomes and stay gentle in bright daylight, where strong glow looks unnatural
+    const boost =
+      this.biomeId === "emberHill" || this.biomeId === "starHall"
+        ? 1.15
+        : this.biomeId === "sunDunes" || this.biomeId === "snowRidge"
+          ? 0.7
+          : 1;
     for (const s of spots) {
       tmpCol.setHex(s.hex);
       const warm = tmpCol.r > tmpCol.b;
       // Fire and lantern flames flicker, crystals breathe slowly
       const flicker = warm
-        ? 1 + 0.12 * Math.sin(t * 7.3 + s.ph) + 0.07 * Math.sin(t * 12.7 + s.ph * 2)
-        : 1 + 0.12 * Math.sin(t * 1.1 + s.ph);
-      const size = Math.min(6.5, 4.2 + s.y * 0.8);
-      pools.colC(
-        pools.y(s.x, 0.04, s.z, 0, size, 1, size),
-        tmpCol,
-        (this.biomeId === "emberHill" ? 0.95 : 0.8) * flicker * rise,
-      );
+        ? 1 + 0.13 * Math.sin(t * 7.3 + s.ph) + 0.08 * Math.sin(t * 12.7 + s.ph * 2)
+        : 1 + 0.14 * Math.sin(t * 1.1 + s.ph);
+      // Small edge lights get a small pool; lanterns, crystals and braziers on cover light a wide circle
+      const size = s.small ? 1.9 : Math.min(7.5, 5 + s.y * 0.9);
+      const k = (s.small ? 0.75 : 1.05) * boost * flicker * rise;
+      pools.colC(pools.y(s.x, 0.04, s.z, 0, size, 1, size), tmpCol, k);
+      // The halo sits a touch above the glowing part, so the part itself stays crisp in front of it
+      const haloSize = s.small ? 0.7 : 1.5 + Math.min(0.8, s.y * 0.2);
+      halos.colC(halos.bb(s.x, s.y + 0.05, s.z, haloSize * (0.96 + 0.04 * flicker), r.B), tmpCol, 0.42 * k);
     }
   }
 }

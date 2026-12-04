@@ -158,6 +158,7 @@ export class ArenaView {
       layout,
     );
     if (isMenu) buildMenuPlinth(edgeView, biome);
+    for (const spot of collectGlowSpots(edgeGroup, 0.05)) glowSpots.push({ ...spot, small: true });
     mergeStaticNodes(edgeGroup, new Set());
     edgeGroup.freezeStatic();
     sceneryGroup.add(edgeGroup);
@@ -270,12 +271,12 @@ export class ArenaView {
 }
 
 // One floor light pool per glowing cover prop: the brightest glow part within a metre stands for its prop.
-function collectGlowSpots(obsGroup) {
+function collectGlowSpots(obsGroup, minY = 0.3) {
   const spots = [];
   for (const child of obsGroup.children) {
     const hex = child.material?.glowHex;
     // Floor inlays already glow on the floor itself; only raised lights pool light below them.
-    if (hex == null || child.position.y < 0.3) continue;
+    if (hex == null || child.position.y < minY) continue;
     const { x, y, z } = child.position;
     const near = spots.find((s) => Math.hypot(s.x - x, s.z - z) < 1.0);
     if (near) {

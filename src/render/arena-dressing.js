@@ -59,6 +59,8 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
   });
   const trimMat = worldMaterial({ color: FINISH.brass, surface: "metal" });
   const glowMat = emissiveMaterial({ color: look.accent, emissiveIntensity: 1.1 });
+  // Edge glow stones also pool a little light around them (render/ambient-life-view.js)
+  glowMat.glowHex = look.accent;
   const accents = [];
   buildGrassTufts(props, biome.id, W, H, obstacles, rng, layout);
 

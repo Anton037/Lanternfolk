@@ -437,7 +437,7 @@ void main() {
       vec2 gc = floor(ip * 9.0);
       vec2 gf = fract(ip * 9.0) - 0.5;
       float gh = fract(sin(dot(gc + seed, vec2(127.1, 311.7))) * 43758.5453);
-      float twinkle = step(0.88, gh) * max(0.0, 1.0 - dot(gf, gf) * 14.0)
+      float twinkle = step(0.84, gh) * max(0.0, 1.0 - dot(gf, gf) * 14.0)
         * pow(max(0.0, sin(uTime * (1.4 + gh * 2.2) + gh * 40.0)), 6.0) * (1.0 - snowBank);
       col += vec3(0.42, 0.62, 0.78) * glintBand * 0.2 + vec3(0.9, 0.97, 1.0) * twinkle * 0.85;
       alpha = mix(0.84, 0.56, smoothstep(0.79, 0.97, rWarp))

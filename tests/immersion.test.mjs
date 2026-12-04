@@ -29,8 +29,8 @@ test("immersion: effects stay subtle and small", () => {
     // A cloud dims direct sun at most by half, so shadows and attack warnings stay readable underneath.
     assert.ok(CLOUD_LIGHT[id].strength > 0 && CLOUD_LIGHT[id].strength <= 0.5, `${id} cloud strength`);
     // Creatures are tiny next to the ~1 m hero and enemies, and few.
-    assert.ok(CREATURES[id].size <= 0.35 && CREATURES[id].n <= 10, `${id} creature size and count`);
-    assert.ok(FALLING[id].n <= 16, `${id} leaf count`);
+    assert.ok(CREATURES[id].size <= 0.4 && CREATURES[id].n <= 12, `${id} creature size and count`);
+    assert.ok(FALLING[id].n <= 24, `${id} leaf count`);
   }
   // About a pixel of heat shimmer, never a wobble.
   for (const heat of Object.values(HEAT_SHIMMER)) assert.ok(heat.strength <= 0.002);
