@@ -143,6 +143,7 @@ ${SHADOW_FN}
 ${POINT_LIGHT_FN}
 uniform sampler2D uSurfaceAtlas;
 uniform vec2 uSurfaceTile;
+uniform float uSurfaceKind;
 uniform vec3 uBaseColor;
 uniform vec3 uEmissive;
 uniform float uEmissiveIntensity;
@@ -162,6 +163,67 @@ in vec3 vLocalNorm;
 in vec3 vColor;
 in float vFlash;
 out vec4 fragColor;
+
+float matHash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float matNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(matHash(i), matHash(i + vec3(1, 0, 0)), f.x), mix(matHash(i + vec3(0, 1, 0)), matHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(matHash(i + vec3(0, 0, 1)), matHash(i + vec3(1, 0, 1)), f.x), mix(matHash(i + vec3(0, 1, 1)), matHash(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z
+  );
+}
+// Material detail so props read as wood, stone, snow, metal and sandstone instead of flat paint.
+// Returns an albedo multiplier; sparkle receives snow glitter.
+vec3 materialDetail(float kind, vec3 lp, vec3 ln, vec3 wp, vec3 base, out float sparkle) {
+  sparkle = 0.0;
+  if (kind < 0.5) return vec3(1.0);
+  if (kind < 1.5) {
+    // planks: seams across the board, long grain along it
+    float across = abs(ln.y) > 0.6 ? lp.z : lp.y;
+    float along = abs(ln.x) > 0.6 ? lp.z : lp.x;
+    float plank = across / 0.21;
+    float seam = smoothstep(0.0, 0.07, abs(fract(plank) - 0.5) * 2.0 - 0.86);
+    float id = floor(plank);
+    float grain = matNoise(vec3(along * 1.6, across * 34.0, id * 3.1));
+    float rings = sin(across * 90.0 + grain * 7.0 + along * 0.8);
+    float m = (0.86 + matHash(vec3(id, 1.7, 3.3)) * 0.2) * (0.9 + grain * 0.14 + rings * 0.035);
+    return vec3(m * mix(1.0, 0.6, 1.0 - seam));
+  }
+  float lum = dot(base, vec3(0.299, 0.587, 0.114));
+  if (kind < 2.5) {
+    float mottle = matNoise(lp * 2.4) * 0.6 + matNoise(lp * 7.3 + 4.1) * 0.4;
+    if (lum > 0.55) {
+      // snow: blue in the hollows and on the steep sides, glitter on the top
+      vec3 tint = mix(vec3(0.78, 0.86, 1.0), vec3(1.0), smoothstep(0.35, 0.9, ln.y) * (0.75 + mottle * 0.25));
+      float h = matHash(floor(wp * 22.0));
+      sparkle = step(0.985, h) * smoothstep(0.5, 0.9, ln.y);
+      return tint;
+    }
+    // stone: mottled with darker pits and lighter weathered patches
+    float pits = smoothstep(0.72, 0.82, matNoise(lp * 13.0 + 2.0));
+    return vec3((0.8 + mottle * 0.34) * (1.0 - pits * 0.22));
+  }
+  if (kind < 3.5) {
+    // metal: brushed streaks and a little grime near the ground
+    float streak = matNoise(vec3(dot(lp, vec3(1.0, 0.0, 1.0)) * 26.0, lp.y * 1.5, 0.0));
+    return vec3((0.9 + streak * 0.16) * mix(0.8, 1.0, smoothstep(0.0, 0.6, wp.y)));
+  }
+  if (kind > 4.5) {
+    // woven canvas: a fine weave and soft sagging folds between the poles
+    float weave = sin(lp.x * 140.0) * sin(lp.z * 140.0);
+    float folds = sin(lp.x * 5.5 + matNoise(lp * 1.3) * 1.5) * 0.5 + 0.5;
+    return vec3((0.88 + folds * 0.14) * (0.96 + weave * 0.04) * (0.94 + matNoise(lp * 9.0) * 0.08));
+  }
+  // sandstone: wind-cut horizontal strata
+  float strata = sin(wp.y * 13.0 + matNoise(lp * 1.7) * 3.0) * 0.5 + 0.5;
+  return vec3(0.86 + strata * 0.16 + matNoise(lp * 6.0) * 0.08);
+}
 
 vec3 sampleSurface(vec2 uv, vec2 duvX, vec2 duvY) {
   vec2 scale = vec2(0.875) / vec2(3.0, 2.0);
@@ -198,6 +260,8 @@ void main() {
   // Painterly pigment modulation in linear space (energy-neutral around 1.0)
   vec3 albedo = uBaseColor * vColor;
   albedo *= 0.85 + brush * 0.30;
+  float snowSparkle;
+  albedo *= materialDetail(uSurfaceKind, vLocalPos, ln, vWorldPos, uBaseColor, snowSparkle);
   // Subtle painted highlight stroke lift on bevels & ridges
   albedo += albedo * smoothstep(0.68, 0.94, glint) * 0.11;
 
@@ -254,6 +318,7 @@ void main() {
   lit = mix(lit, inkCol, clamp(inkAmt, 0.0, 0.22));
 
   lit += uEmissive * uEmissiveIntensity;
+  lit += vec3(0.9, 0.95, 1.0) * snowSparkle * shadow * 0.6;
 
   // Punchy hit-flash (crisp warm-cream stylized pop preserving 3D form without blinding whiteout)
   if (vFlash > 0.001) {

@@ -613,7 +613,7 @@ const bossDefs = {
   stormWarden: {
     id: "stormWarden",
     name: "Storm Warden",
-    title: "Boss of Storm Court",
+    title: "Keeper of the Lightning Terrace",
     hp: 1500,
     r: 2,
     speed: 2.4,
@@ -624,7 +624,7 @@ const bossDefs = {
   mossQueen: {
     id: "mossQueen",
     name: "Moss Queen",
-    title: "Boss of Moss Bog",
+    title: "Mother of the Drowned Grove",
     hp: 3000,
     r: 1.9,
     speed: 2,
@@ -635,7 +635,7 @@ const bossDefs = {
   iceCrystal: {
     id: "iceCrystal",
     name: "Ice Crystal",
-    title: "Boss of Snow Ridge",
+    title: "Frozen Heart of the Ridge",
     hp: 4400,
     r: 1.6,
     speed: 3,
@@ -646,7 +646,7 @@ const bossDefs = {
   starHeart: {
     id: "starHeart",
     name: "Star Heart",
-    title: "Boss of Star Hall",
+    title: "Pulse of the Fallen Sky",
     hp: 7600,
     r: 2.4,
     speed: 1.2,
@@ -657,7 +657,7 @@ const bossDefs = {
   emberKing: {
     id: "emberKing",
     name: "Ember King",
-    title: "Boss of Ember Hill",
+    title: "Lord of the Burning Forge",
     hp: 1500,
     r: 2,
     speed: 2.2,
@@ -668,7 +668,7 @@ const bossDefs = {
   sandDragon: {
     id: "sandDragon",
     name: "Sand Dragon",
-    title: "Boss of Sun Dunes",
+    title: "Wyrm Beneath the Dunes",
     hp: 3700,
     r: 2.1,
     speed: 2.6,

@@ -46,17 +46,19 @@ import {
 import { Node } from "./scene.js";
 
 const SURFACE_SPEC = {
-  metal: [0, 0, 0.36, 56, 0.56],
-  armor: [1, 0, 0.38, 44, 0.62],
-  organic: [2, 0, 0.24, 24, 0.58],
-  rubber: [0, 1, 0.14, 14, 0.48],
-  basalt: [0, 1, 0.18, 22, 0.44],
-  wood: [1, 1, 0.18, 20, 0.5],
-  stone: [1, 1, 0.2, 26, 0.46],
-  sandstone: [1, 1, 0.18, 24, 0.46],
-  ice: [2, 1, 0.44, 72, 0.32],
-  crystal: [2, 1, 0.48, 84, 0.34],
-  dust: [0, 1, 0.08, 12, 0.0],
+  // [atlas column, atlas row, rim, specular power, ink, detail kind (0 none, 1 wood, 2 stone, 3 metal, 4 sandstone, 5 cloth)]
+  metal: [0, 0, 0.36, 56, 0.56, 3],
+  armor: [1, 0, 0.38, 44, 0.62, 0],
+  organic: [2, 0, 0.24, 24, 0.58, 0],
+  cloth: [2, 0, 0.16, 12, 0.5, 5],
+  rubber: [0, 1, 0.14, 14, 0.48, 0],
+  basalt: [0, 1, 0.18, 22, 0.44, 2],
+  wood: [1, 1, 0.18, 20, 0.5, 1],
+  stone: [1, 1, 0.2, 26, 0.46, 2],
+  sandstone: [1, 1, 0.18, 24, 0.46, 4],
+  ice: [2, 1, 0.44, 72, 0.32, 0],
+  crystal: [2, 1, 0.48, 84, 0.34, 0],
+  dust: [0, 1, 0.08, 12, 0.0, 0],
 };
 
 function _sortOpaque(a, b) {
@@ -933,6 +935,7 @@ const WebGL2Engine = class {
       this._u1f(prog, "uRimStrength", mat.rimStrength ?? spec[2]);
       this._u1f(prog, "uSpecPower", spec[3]);
       this._u1f(prog, "uInkStrength", mat.inkStrength ?? spec[4]);
+      this._u1f(prog, "uSurfaceKind", spec[5]);
       this._u1f(prog, "uBiomeSkin", mat.biomeSkin ? 1 : 0);
       this._u1f(prog, "uFogEnabled", mat.fog ? 1 : 0);
       this._u1f(prog, "uDustFade", mat.surface === "dust" ? 1 : 0);

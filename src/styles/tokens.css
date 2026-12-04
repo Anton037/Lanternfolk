@@ -30,7 +30,8 @@
   src: url(./fonts/instrument-sans-latin-700-normal.woff2) format("woff2");
 }
 
-:root, #app {
+:root,
+#app {
   --ink: #130f0c;
   --ink2: #1b1510;
   --surf-hi: #282019;
@@ -40,7 +41,7 @@
   --panel3: #2c221a;
   --page-a: rgba(18, 14, 11, 0.97);
   --page-b: rgba(26, 20, 16, 0.98);
-  --overlay-bg: rgba(11, 9, 7, 0.90);
+  --overlay-bg: rgba(11, 9, 7, 0.9);
   --hud-fade: rgba(15, 11, 8, 0.36);
   --hud-pill: rgba(18, 14, 11, 0.78);
   --hud-btn: rgba(22, 17, 13, 0.82);

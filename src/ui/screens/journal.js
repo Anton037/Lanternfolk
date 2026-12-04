@@ -112,6 +112,46 @@ function renderChronicle(save, stats) {
   }
 }
 
+// Each milestone gets its own icon and, where it counts something, how far along the player is.
+const MS_BOSS_ICON = {
+  stormWarden: "bolt",
+  mossQueen: "mossHelpers",
+  iceCrystal: "snow",
+  sandDragon: "wing",
+  emberKing: "fireBellows",
+  starHeart: "star",
+};
+const bossKills = (save) => Object.values(save.stats.bosses || {}).reduce((sum, count) => sum + count, 0);
+function milestoneLook(ms, save) {
+  const id = ms.id,
+    st = save.stats,
+    goal = Number((id.match(/(\d+)k?$/) || [])[1]) * (id.endsWith("k") ? 1000 : 1);
+  if (MS_BOSS_ICON[id]) return { icon: MS_BOSS_ICON[id] };
+  if (id.startsWith("kills")) return { icon: "crosshair", cur: st.kills, goal };
+  if (id.startsWith("wave")) return { icon: "map", cur: st.bestWave, goal };
+  if (id.startsWith("combo")) return { icon: "rate", cur: st.bestCombo, goal };
+  if (id.startsWith("bosses")) return { icon: "target", cur: bossKills(save), goal };
+  if (id === "clears5") return { icon: "trophy", cur: st.clears, goal: 5 };
+  if (id.startsWith("evolve")) return { icon: "forgeGift", cur: st.evolved, goal: goal || 1 };
+  if (id.startsWith("threat")) return { icon: "collapse", cur: st.bestClearThreat, goal };
+  if (id === "shards100k") return { icon: "shard", cur: st.shardsEarned, goal: 100000 };
+  if (id === "arsenal")
+    return {
+      icon: "burst",
+      cur: Object.keys(weaponDefs).filter((w) => save.weapons[w]).length,
+      goal: Object.keys(weaponDefs).length,
+    };
+  if (id === "allweapons" || id === "weaponClear10")
+    return {
+      icon: "burst",
+      cur: Object.values(st.clearsBy || {}).filter((count) => count > 0).length,
+      goal: id === "allweapons" ? Object.keys(weaponDefs).length : 4,
+    };
+  return {
+    icon: { flawless: "shield", legend: "star", maxed: "wrench", allbiomes: "map", clear: "trophy" }[id] || "trophy",
+  };
+}
+
 function renderMilestones(ui, save) {
   const readyIds = ui.g.claimable(),
     readySet = new Set(readyIds),
@@ -135,7 +175,12 @@ function renderMilestones(ui, save) {
           : ready
             ? `<button class="btn buy" data-claim="${ms.id}"><span class="shard-ico"></span>${ms.reward}</button>`
             : `<span class="chip"><span class="shard-ico"></span>${ms.reward}</span>`;
-      return `<div class="row panel ${done ? "done" : ready ? "claim" : ""}"><div class="rico">${iconSvg(done ? "check" : "trophy")}</div><div><b>${escapeHtml(ms.name)}</b><small>${escapeHtml(ms.desc)}</small></div>${action}</div>`;
+      const look = milestoneLook(ms, save);
+      const counted = !done && !ready && look.goal > 1 && Number.isFinite(look.cur);
+      const progress = counted
+        ? `<span class="ms-prog" style="--p:${Math.min(1, Math.max(0, look.cur / look.goal)).toFixed(3)}"><i></i><em>${formatCount(Math.min(look.cur, look.goal))} / ${formatCount(look.goal)}</em></span>`
+        : "";
+      return `<div class="row panel ms ${done ? "done" : ready ? "claim" : "open"}"><div class="rico">${iconSvg(look.icon)}${done ? `<span class="ms-tick">${iconSvg("check")}</span>` : ""}</div><div><b>${escapeHtml(ms.name)}</b><small>${escapeHtml(ms.desc)}</small>${progress}</div>${action}</div>`;
     })
     .join("");
   for (let btn of list.querySelectorAll("[data-claim]")) ui.click(btn, () => ui.claim(btn.dataset.claim));

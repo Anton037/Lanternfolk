@@ -59,6 +59,34 @@ INSTRUMENTS = [
     ("bass", "BKCtbss_Pizz_C1_v3_rr1.wav", 65.41, 0.95, 0.27, "highpass=f=36,lowpass=f=1800"),
     ("bass", "BKCtbss_Pizz_D1_v1_rr1.wav", 73.42, 0.95, 0.27, "highpass=f=40,lowpass=f=1900"),
     ("bass", "BKCtbss_Pizz_C#2_v1_rr1.wav", 138.59, 0.85, 0.25, "highpass=f=55,lowpass=f=2200"),
+    # Plain (non-vibrato) Flute: Snow Ridge's alpine lead (roots measured with YIN; VSCO file names run an octave low)
+    ("flute", "LDFlute_susNV_C4_v1_1.wav", 523.25, 1.40, 0.21, "highpass=f=180,lowpass=f=7000"),
+    ("flute", "LDFlute_susNV_C5_v1_1.wav", 1046.50, 1.35, 0.20, "highpass=f=260,lowpass=f=8000"),
+    ("flute", "LDFlute_susNV_C6_v1_1.wav", 2093.00, 1.20, 0.18, "highpass=f=400,lowpass=f=9000"),
+    # Oboe with vibrato: the nasal double reed of Sun Dunes and the Sand Dragon
+    ("oboe", "Oboe_Vib_A#3_v3_Main.wav", 466.16, 1.40, 0.21, "highpass=f=150,lowpass=f=6400"),
+    ("oboe", "Oboe_Vib_D4_v3_Main.wav", 587.33, 1.40, 0.21, "highpass=f=180,lowpass=f=6800"),
+    ("oboe", "Oboe_Vib_D5_v3_Main.wav", 1174.66, 1.30, 0.20, "highpass=f=300,lowpass=f=7400"),
+    # Bassoon: Moss Bog's woody, croaking low reed
+    ("bassoon", "PSBassoon_C2_v2_1.wav", 130.81, 1.40, 0.23, "highpass=f=55,lowpass=f=3800"),
+    ("bassoon", "PSBassoon_C3_v2_1.wav", 261.63, 1.40, 0.22, "highpass=f=80,lowpass=f=4400"),
+    ("bassoon", "PSBassoon_C4_v2_1.wav", 523.25, 1.30, 0.21, "highpass=f=120,lowpass=f=5200"),
+    # Trumpet: the Storm Warden's call
+    ("trumpet", "Sum_SHTrumpet_sus_C3_v3_rr1.wav", 261.63, 1.40, 0.22, "highpass=f=90,lowpass=f=6000"),
+    ("trumpet", "Sum_SHTrumpet_sus_G3_v3_rr1.wav", 392.00, 1.40, 0.22, "highpass=f=110,lowpass=f=6400"),
+    ("trumpet", "Sum_SHTrumpet_sus_D4_v3_rr1.wav", 587.33, 1.35, 0.21, "highpass=f=150,lowpass=f=6800"),
+    ("trumpet", "Sum_SHTrumpet_sus_C5_v3_rr1.wav", 1046.50, 1.30, 0.20, "highpass=f=250,lowpass=f=7600"),
+    # Tuba: the Ember King's low march
+    ("tuba", "Tuba3_sus_D2_v2_rr1_Mid.wav", 146.83, 1.45, 0.24, "highpass=f=45,lowpass=f=2600"),
+    ("tuba", "Tuba3_sus_F2_v2_rr1_Mid.wav", 174.61, 1.45, 0.24, "highpass=f=50,lowpass=f=2800"),
+    ("tuba", "Tuba3_sus_D3_v1_rr1_Mid.wav", 293.66, 1.40, 0.23, "highpass=f=70,lowpass=f=3400"),
+    # Solo violin: Star Hall's soaring lead
+    ("violin", "LLVln_ArcoVib_G3_p.wav", 196.00, 1.45, 0.21, "highpass=f=120,lowpass=f=6400"),
+    ("violin", "LLVln_ArcoVib_C5_p.wav", 523.25, 1.40, 0.21, "highpass=f=200,lowpass=f=7200"),
+    ("violin", "LLVln_ArcoVib_A5_p.wav", 880.00, 1.35, 0.20, "highpass=f=300,lowpass=f=8000"),
+    # Cello section pizzicato: the dry plucked oud-like comping of Sun Dunes
+    ("pizz", "pizzT_C3_v2_RR1.wav", 261.63, 0.70, 0.24, "highpass=f=90,lowpass=f=5200"),
+    ("pizz", "pizzT_B3_v2_RR1.wav", 493.88, 0.65, 0.23, "highpass=f=130,lowpass=f=6000"),
 ]
 
 # Acoustic chamber & groove percussion hits for score.js
@@ -72,6 +100,17 @@ PERCUSSION = [
     ("claves", "Claves1_Hit_v2_rr1_Sum.wav", 0.20, 0.22, "highpass=f=220,lowpass=f=7500"),
     ("tamb", "Tamb1-Hit_v2_rr1_Sum.wav", 0.28, 0.20, "highpass=f=450,lowpass=f=9500"),
     ("anvil", "Anvil_Hit1_v2_Sum.wav", 0.45, 0.20, "highpass=f=320,lowpass=f=6400"),
+    # VSCO 1 legacy percussion (also CC0): taiko-like giant drum, gong, marching snare, bongo, log drum,
+    # a rolled cymbal swell, triangle and Nepalese bells
+    ("taiko", "EthnicLargeMallet_hit_ff_1.wav", 0.70, 0.30, "highpass=f=30,lowpass=f=2400"),
+    ("taikoHand", "EthnicLargeHand_hit_f_1.wav", 0.45, 0.26, "highpass=f=40,lowpass=f=3400"),
+    ("gong", "hit_light1.mp3", 1.80, 0.16, "highpass=f=40,lowpass=f=7000"),
+    ("snare", "snare3_f_1.wav", 0.32, 0.22, "highpass=f=120,lowpass=f=9000"),
+    ("bongo", "HighBongo1.wav", 0.24, 0.24, "highpass=f=150,lowpass=f=7000"),
+    ("logdrum", "slitdrum1_mp_1.wav", 0.40, 0.24, "highpass=f=90,lowpass=f=5000"),
+    ("swell", "susp_hit_softmall_roll2_cresc.wav", 2.20, 0.14, "highpass=f=200,lowpass=f=11000"),
+    ("triangle", "triangle1_hit_mp.wav", 0.90, 0.14, "highpass=f=1200,lowpass=f=12000"),
+    ("bells", "fx1_short_r01_main.wav", 1.20, 0.16, "highpass=f=300,lowpass=f=10000"),
 ]
 
 
@@ -124,7 +163,7 @@ def main():
 
     by_inst = {}
     for inst, fname, hz, dur, rms, af in INSTRUMENTS:
-        sustained = inst in ("brass", "bow", "reed")
+        sustained = inst in ("brass", "bow", "reed", "flute", "oboe", "bassoon", "trumpet", "tuba", "violin")
         samples = load_mono(src_dir / fname, af=af)
         pcm = process_clip(samples, dur, rms, sustained=sustained)
         start = round(len(bank) / RATE, 6)

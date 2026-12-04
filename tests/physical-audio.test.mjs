@@ -393,7 +393,7 @@ test("a user gesture can resume audio after a background resume request stalls",
   assert.equal(sound.resumePending, null);
 });
 
-test("multi-sampled acoustic instrument bank covers all nine instruments and groove percussion", async () => {
+test("multi-sampled acoustic instrument bank covers every instrument and groove percussion", async () => {
   const { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } = await import("../src/audio/instrument-bank.js");
   const { pickInstrumentSample, getPercussionClip } = await import("../src/audio/instrument-sampler.js");
   const { tone, noise } = await import("../src/audio/voice-pool.js");
@@ -401,16 +401,22 @@ test("multi-sampled acoustic instrument bank covers all nine instruments and gro
   const mp3 = fs.readFileSync(new URL("../public/audio/instruments.mp3", import.meta.url));
   assert.ok(mp3.length > 200_000, "instruments.mp3 must contain the encoded multi-sample bank");
 
-  const expectedInstruments = ["harp", "marimba", "celesta", "kalimba", "ceramic", "brass", "bow", "reed", "bass"];
+  const expectedInstruments = [
+    ...["harp", "marimba", "celesta", "kalimba", "ceramic", "brass", "bow", "reed", "bass"],
+    ...["flute", "oboe", "bassoon", "trumpet", "tuba", "violin", "pizz"],
+  ];
   assert.deepEqual(Object.keys(INSTRUMENT_CLIPS).sort(), expectedInstruments.sort());
   for (const name of expectedInstruments) {
     const zones = INSTRUMENT_CLIPS[name];
-    assert.ok(zones.length >= 3, `${name}: expected at least 3 pitch zones`);
+    assert.ok(zones.length >= (name === "pizz" ? 2 : 3), `${name}: expected enough pitch zones`);
     for (const z of zones) {
-      assert.ok(z.start >= 0 && z.duration > 0.3 && z.rootHz >= 55 && z.rootHz <= 2000, `${name}: invalid clip`);
+      assert.ok(z.start >= 0 && z.duration > 0.3 && z.rootHz >= 55 && z.rootHz <= 2100, `${name}: invalid clip`);
     }
   }
-  const expectedPerc = ["kick", "bdrum", "tumba", "conga", "rim", "shaker", "claves", "tamb", "anvil"];
+  const expectedPerc = [
+    ...["kick", "bdrum", "tumba", "conga", "rim", "shaker", "claves", "tamb", "anvil"],
+    ...["taiko", "taikoHand", "gong", "snare", "bongo", "logdrum", "swell", "triangle", "bells"],
+  ];
   assert.deepEqual(Object.keys(PERCUSSION_CLIPS).sort(), expectedPerc.sort());
   for (const perc of expectedPerc) {
     const clip = getPercussionClip(perc);

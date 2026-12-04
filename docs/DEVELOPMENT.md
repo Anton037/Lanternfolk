@@ -53,8 +53,8 @@ respect the existing simulation footprints. Storm Court's lightning terrace is b
 
 The foley bank (`public/audio/physical-bank.wav`) combines 29 trimmed CC0 recordings from `tools/audio-sources/`
 (Kenney Impact/RPG Audio and VSCO-2-CE Percussion), rebuilt with `python3 tools/build-audio-bank.py`. The multi-sampled
-acoustic orchestra & groove percussion bank (`public/audio/instruments.mp3`) packs 38 pitch-verified CC0 recordings
-from VSCO-2-CE (29 melodic zones across 9 instruments including Contrabass Pizzicato plus 9 acoustic percussion hits),
+acoustic orchestra & groove percussion bank (`public/audio/instruments.mp3`) packs 68 pitch-verified CC0 recordings
+from VSCO-2-CE (50 melodic zones across 16 instruments including flute, oboe, bassoon, trumpet, tuba, violin and pizzicato, plus 18 acoustic percussion hits such as taiko, gong and triangle),
 rebuilt with `python3 tools/build-instruments.py`. The six-biome ambient soundscape bank (`public/audio/ambience.mp3`)
 packs six whisper-soft CC0 field recordings, a spatial water loop for Moss Bog, and seven nature accents from OpenGameArt.org plus a
 VSCO-2-CE studio Cello+Viola string pad, rebuilt with `python3 tools/build-ambience.py` and played via

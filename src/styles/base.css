@@ -1,12 +1,15 @@
 /* ============================================================================
    (2) Reset, Viewport & Typography
    ============================================================================ */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   width: 100%;
@@ -28,9 +31,17 @@ body {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-[hidden] { display: none !important; }
-img, canvas, svg { max-width: 100%; }
-button, input, textarea {
+[hidden] {
+  display: none !important;
+}
+img,
+canvas,
+svg {
+  max-width: 100%;
+}
+button,
+input,
+textarea {
   max-width: 100%;
   -webkit-font-smoothing: antialiased;
 }
@@ -62,7 +73,9 @@ button {
   background: var(--ink);
   overscroll-behavior: none;
 }
-#gl, #ov, #touch {
+#gl,
+#ov,
+#touch {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -79,12 +92,29 @@ button {
   max-height: none;
 }
 @supports (height: 100dvh) {
-  html, body, #app { height: 100dvh; min-height: 100dvh; }
-  #gl, #ov, #touch { height: 100dvh; }
+  html,
+  body,
+  #app {
+    height: 100dvh;
+    min-height: 100dvh;
+  }
+  #gl,
+  #ov,
+  #touch {
+    height: 100dvh;
+  }
 }
-#ov { pointer-events: none; }
-#touch { touch-action: none; z-index: 10; pointer-events: auto; }
-:root:not(.device-touch) #touch { cursor: none; }
+#ov {
+  pointer-events: none;
+}
+#touch {
+  touch-action: none;
+  z-index: 10;
+  pointer-events: auto;
+}
+:root:not(.device-touch) #touch {
+  cursor: none;
+}
 
 #flash {
   position: absolute;
@@ -96,7 +126,10 @@ button {
     linear-gradient(0deg, rgba(226, 120, 100, 0.24), transparent 10% 90%, rgba(226, 120, 100, 0.24));
   transition: opacity 0.35s ease-out;
 }
-#flash.on { opacity: 1; transition: none; }
+#flash.on {
+  opacity: 1;
+  transition: none;
+}
 #vignette {
   position: absolute;
   inset: 0;
@@ -109,7 +142,9 @@ button {
   opacity: 1;
 }
 
-h1, h2, h3 {
+h1,
+h2,
+h3 {
   margin: 0;
   font-family: var(--display);
   text-wrap: balance;
@@ -162,10 +197,16 @@ h2 {
   margin: 0;
   max-width: 62ch;
 }
-.note, .page-intro, .wc-blurb, .card .craft-effect, .up-info p {
+.note,
+.page-intro,
+.wc-blurb,
+.card .craft-effect,
+.up-info p {
   text-wrap: pretty;
 }
-.spacer { flex: 1; }
+.spacer {
+  flex: 1;
+}
 
 .boot-veil {
   position: fixed;
@@ -184,13 +225,17 @@ h2 {
   opacity: 0;
   pointer-events: none;
 }
-.boot-veil[hidden] { display: none; }
+.boot-veil[hidden] {
+  display: none;
+}
 .boot-crest {
   width: 58px;
   height: 58px;
   border-radius: 50%;
   border: 2px solid rgba(223, 186, 106, 0.55);
-  box-shadow: 0 0 28px rgba(223, 186, 106, 0.24), inset 0 0 18px rgba(223, 186, 106, 0.14);
+  box-shadow:
+    0 0 28px rgba(223, 186, 106, 0.24),
+    inset 0 0 18px rgba(223, 186, 106, 0.14);
   display: grid;
   place-items: center;
   animation: bootPulse 1.6s ease-in-out infinite;
@@ -209,8 +254,15 @@ h2 {
   color: var(--amber);
 }
 @keyframes bootPulse {
-  0%, 100% { transform: scale(0.96); opacity: 0.85; }
-  50% { transform: scale(1.04); opacity: 1; }
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
 }
 
 /* Unified antique-brass toggles & filled gold sliders (WebKit + Firefox parity) */
