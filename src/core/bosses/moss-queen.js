@@ -71,6 +71,18 @@ export function updateMossQueen(game, boss, dt, aim, dist, shotDmg, rage) {
           sy: boss.y,
         });
       }
+      // 5.11.2: a third spore mortar lands where the Keeper is heading, so the two beside it are not a safe lane
+      game.hazard({
+        x: clamp(player.x + player.vx * 1.0, -game.arena.W + 1.2, game.arena.W - 1.2),
+        y: clamp(player.y + player.vy * 1.0, -game.arena.H + 1.2, game.arena.H - 1.2),
+        r: 1.6,
+        delay: 1.15,
+        dmg: boss.dmg * 0.7,
+        kind: "thunderMortar",
+        src: "mossQueen",
+        sx: boss.x,
+        sy: boss.y,
+      });
     }
     if (boss.t >= 0.35 + boss.n * 0.44 && boss.n < 3 + rage) {
       for (let k = 0; k < 5; k++) game.shoot(boss.x, boss.y, aim + (k - 2) * 0.15, 9.2, shotDmg);
