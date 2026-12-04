@@ -133,7 +133,8 @@ function milestoneLook(ms, save) {
   if (id.startsWith("bosses")) return { icon: "target", cur: bossKills(save), goal };
   if (id === "clears5") return { icon: "trophy", cur: st.clears, goal: 5 };
   if (id.startsWith("evolve")) return { icon: "forgeGift", cur: st.evolved, goal: goal || 1 };
-  if (id.startsWith("threat")) return { icon: "collapse", cur: st.bestClearThreat, goal };
+  // bestClearThreat is -1 before the first clear: the bar showed "-1 / 2"
+  if (id.startsWith("threat")) return { icon: "collapse", cur: Math.max(0, st.bestClearThreat ?? 0), goal };
   if (id === "shards100k") return { icon: "shard", cur: st.shardsEarned, goal: 100000 };
   if (id === "arsenal")
     return {

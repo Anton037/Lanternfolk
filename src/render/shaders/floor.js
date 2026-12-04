@@ -242,7 +242,7 @@ void main() {
     detailRelief += bevel * 0.3;
     // Pale ash drifted into the corners and loose cinders
     float ash = smoothstep(0.58, 0.82, fbm(p * 0.33 + 2.1)) * (1.0 - bevel * 0.5);
-    albedo = mix(albedo, vec3(0.20, 0.17, 0.155), ash * 0.45 * inside);
+    albedo = mix(albedo, vec3(0.24, 0.19, 0.16), ash * 0.22 * inside);
     vec3 cinder = scatter(p, 1.0, 0.18 * detailAmt + 0.05, 0.04, 0.1);
     albedo = mix(albedo, vec3(0.035, 0.025, 0.022), cinder.x * 0.9);
     detailRelief += cinder.y * 0.2;
