@@ -80,7 +80,7 @@ import {
   hazard,
 } from "./projectiles.js";
 
-const RL_SLIP_TIME = 1.0;
+const RL_SLIP_TIME = 1.5;
 
 function rlStarterKit(world, count) {
   const rng = makeRng(hashString(world.seed + ":kit")),

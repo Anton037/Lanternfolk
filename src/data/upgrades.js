@@ -1,8 +1,8 @@
 // Run upgrades, evolutions, and boss rewards.
 
 const rarityNames = ["", "Common", "Rare", "Epic", "Legendary", "Master Craft", "Boss"];
-const rarityWeights = [0, 42, 32, 20, 6],
-  bossRarityWeights = [0, 0, 42, 44, 14];
+const rarityWeights = [0, 42, 32, 20, 3.5],
+  bossRarityWeights = [0, 0, 42, 44, 9];
 
 const upgradeList = [
   // Common (Rarity 1)
@@ -36,14 +36,6 @@ const upgradeList = [
   },
 
   // Rare (Rarity 2)
-  {
-    id: "pierce",
-    name: "Piercing Shots",
-    rarity: 2,
-    max: 3,
-    icon: "pierce",
-    desc: () => "Shots pierce +1 enemy",
-  },
   {
     id: "orbit",
     name: "Spinning Blades",
@@ -98,16 +90,15 @@ const upgradeList = [
     rarity: 2,
     max: 4,
     icon: "burst",
-    desc: () => "Gravity Bell: +30% blast damage, +15% pull and blast radius",
+    desc: () => "Gravity Bell: +40% blast damage, +15% pull and blast radius",
   },
   {
-    id: "fireWave",
-    name: "Fire Wave",
+    id: "seeker",
+    name: "Seeking Shots",
     rarity: 2,
-    max: 3,
-    icon: "burst",
-    desc: (level, count = level + 1) =>
-      `Every 120 base weapon damage unleashes a 5.5 m ember cone (${55 + 25 * count} damage + knockback)`,
+    max: 2,
+    icon: "crosshair",
+    desc: () => "Shots gently curve toward nearby enemies",
   },
   {
     id: "shieldPulse",
@@ -130,20 +121,13 @@ const upgradeList = [
 
   // Epic (Rarity 3)
   {
-    id: "extraShots",
-    name: "Extra Shots",
-    rarity: 3,
-    max: 4,
-    icon: "fan",
-    desc: () => "+1 shot per volley (+2 pellets with the Brass Shotgun)",
-  },
-  {
-    id: "bounceShot",
-    name: "Bouncing Shots",
+    id: "fireWave",
+    name: "Fire Wave",
     rarity: 3,
     max: 3,
-    icon: "bounce",
-    desc: () => "Shots ricochet to +1 nearby enemy",
+    icon: "burst",
+    desc: (level, count = level + 1) =>
+      `Every 200 base weapon damage unleashes a 5.5 m ember cone (${50 + 20 * count} damage + knockback)`,
   },
   {
     id: "blastShot",
@@ -154,30 +138,13 @@ const upgradeList = [
     desc: (level) => `Hits burst for ${30 + 10 * level}% splash damage around the target`,
   },
   {
-    id: "sparkChain",
-    name: "Spark Chain",
-    rarity: 3,
-    max: 3,
-    icon: "bolt",
-    desc: (level, count = level + 1) =>
-      `${15 + 10 * count}% chance for hits to arc lightning to ${1 + count} enemies (+1 jump on Spark Wand)`,
-  },
-  {
-    id: "seeker",
-    name: "Seeking Shots",
-    rarity: 3,
-    max: 2,
-    icon: "crosshair",
-    desc: () => "Shots gently curve toward nearby enemies",
-  },
-  {
     id: "burningShot",
     name: "Burning Shots",
     rarity: 3,
     max: 3,
     icon: "fireBellows",
     desc: (level, count = level + 1) =>
-      `Hits ignite enemies for ${11 + 11 * count}% damage/s over 3 s (stacks up to 5 times)`,
+      `Hits ignite enemies for ${15 + 12 * count}% damage/s over 3 s (stacks up to 5 times)`,
   },
   {
     id: "healingDrops",
@@ -251,7 +218,7 @@ const upgradeList = [
     max: 2,
     icon: "dash",
     desc: (level, count = level + 1) =>
-      `For 1.0 s after dashing, your weapon shots deal +${count === 1 ? 20 : 35}% damage`,
+      `For 1.5 s after dashing, your weapon shots deal +${count === 1 ? 30 : 50}% damage`,
   },
   {
     id: "bellWave",
@@ -260,7 +227,7 @@ const upgradeList = [
     max: 2,
     icon: "star",
     desc: (level) =>
-      `Combos linger ${level ? 1 : 0.5} s longer. Every ${level ? 12 : 15} combo kills (or 18th boss hit) rings a ${level ? 4.2 : 3.6} m blast (${level ? 95 : 65} damage)`,
+      `Combos linger ${level ? 1 : 0.5} s longer. Every ${level ? 12 : 15} combo kills (or 18th boss hit) rings a ${level ? 4.2 : 3.6} m blast (${level ? 120 : 85} damage)`,
   },
   {
     id: "superCrit",
@@ -269,7 +236,7 @@ const upgradeList = [
     max: 2,
     icon: "crosshair",
     desc: (level, count = level + 1) =>
-      `Critical hits have a ${30 * count}% chance (+crit chance above 60%) to Super-Crit for 3.0\u00d7 damage and cleave a nearby enemy`,
+      `+10% crit chance. Critical hits have a ${40 * count}% chance (+crit chance above 60%) to Super-Crit for 3.0\u00d7 damage and cleave a nearby enemy`,
   },
   {
     id: "momentum",
@@ -296,10 +263,43 @@ const upgradeList = [
     max: 2,
     icon: "target",
     desc: (level, count = level + 1) =>
-      `Enemies inside Gravity Bell take +${count === 1 ? 25 : 45}% damage; each kill inside refunds 15% cooldown`,
+      `Enemies inside Gravity Bell take +${count === 1 ? 25 : 45}% damage; each kill inside refunds 10% cooldown`,
   },
 
-  // Legendary (Rarity 4)
+  // Legendary (Rarity 4): everything that multiplies how many enemies a shot reaches lives here
+  {
+    id: "extraShots",
+    name: "Extra Shots",
+    rarity: 4,
+    max: 2,
+    icon: "fan",
+    desc: () => "+1 shot per volley (+2 pellets with the Brass Shotgun)",
+  },
+  {
+    id: "pierce",
+    name: "Piercing Shots",
+    rarity: 4,
+    max: 2,
+    icon: "pierce",
+    desc: () => "Shots pierce +2 enemies",
+  },
+  {
+    id: "bounceShot",
+    name: "Bouncing Shots",
+    rarity: 4,
+    max: 2,
+    icon: "bounce",
+    desc: () => "Shots ricochet to +1 nearby enemy",
+  },
+  {
+    id: "sparkChain",
+    name: "Spark Chain",
+    rarity: 4,
+    max: 2,
+    icon: "bolt",
+    desc: (level, count = level + 1) =>
+      `${20 + 20 * count}% chance for hits to arc lightning to ${1 + count} enemies (+1 jump on Spark Wand)`,
+  },
   {
     id: "helperWisps",
     name: "Helper Wisps",
@@ -315,7 +315,7 @@ const upgradeList = [
     rarity: 4,
     max: 1,
     icon: "rate",
-    desc: () => "Each kill (or every 10th boss hit) grants +4% fire rate for 4 s (stacks up to 40%)",
+    desc: () => "Each kill (or every 10th boss hit) grants +5% fire rate for 4 s (stacks up to 50%)",
   },
   {
     id: "largeShots",
@@ -359,7 +359,7 @@ const upgradeList = [
     rarity: 5,
     max: 1,
     icon: "bolt",
-    evo: { sparkChain: 2, rate: 1 },
+    evo: { sparkChain: 1, rate: 2 },
     desc: () => "+30% lightning chance. Spark Chain arcs leap to 4 enemies.",
   },
   {
@@ -387,7 +387,7 @@ const upgradeList = [
     rarity: 5,
     max: 1,
     icon: "dartSprite",
-    evo: { helperWisps: 1, extraShots: 1 },
+    evo: { helperWisps: 1, rate: 2 },
     desc: () => "+1 guiding wisp, and all wisps fire a 3-bolt fan.",
   },
   {
@@ -446,7 +446,7 @@ const upgradeList = [
     max: 1,
     icon: "fan",
     weapon: "brassShotgun",
-    evo: { extraShots: 1, pierce: 1 },
+    evo: { extraShots: 1, dmg: 2 },
     desc: () => "+2 brass shot per volley, and every pellet ricochets once.",
   },
   {
@@ -467,7 +467,7 @@ const upgradeList = [
     max: 1,
     icon: "pierce",
     weapon: "starSpear",
-    evo: { pierce: 1, crit: 1 },
+    evo: { crit: 2, dmg: 1 },
     desc: () =>
       "Lances pass through cover, pierce all enemies, gain +22% damage per target pierced, and deal +30% crit damage to bosses.",
   },

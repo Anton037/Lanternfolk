@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.13.0",
+    title: "Upgrades earn their rarity",
+    items: [
+      "Extra Shots, Piercing Shots, Bouncing Shots and Spark Chain are now Legendary and rarer, and Piercing Shots pierces two more enemies per pick.",
+      "Fire Wave is now Epic and Seeking Shots Rare, so each tier offers cards of similar strength.",
+      "Burning Shots, Big Crits, Dash Boost, Bell Wave, Wide Bell and Quick Streak hit harder; Bell Boost refunds a little less.",
+      "Four Masterworks have new recipes so they no longer need two Legendaries.",
+    ],
+  },
+  {
     version: "5.12.0",
     title: "Smoother on gentle devices",
     items: [
@@ -36,14 +46,6 @@ export const WHATS_NEW = [
       "Arena floors are laid stone, snow, leaves and sand with real relief, and benches, tables, rocks and canopies show wood, stone, metal and cloth.",
       "Dust devils whirl grit and portals spiral star motes, and Storm Court's ground stands out more from its blue walls.",
       "Guardians have titles and a new boss bar in their own colour, and Journal milestones show their own icon and progress.",
-    ],
-  },
-  {
-    version: "5.10.0",
-    title: "Every area and Guardian sounds like itself",
-    items: [
-      "Each area's music has its own key, mode, tempo, groove and instruments, from Storm Court's swung lo-fi beat to Sun Dunes' Hijaz caravan.",
-      "Every Guardian has its own tempo, drum kit and enraged layer, announces itself with its own motif, and replays it when its phase changes.",
     ],
   },
 ];

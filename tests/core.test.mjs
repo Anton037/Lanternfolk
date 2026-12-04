@@ -809,7 +809,7 @@ test("a blocked Brass Shotgun volley triggers one payload using its local Dash B
   w.explode = (x, y, r, damage) => blasts.push({ damage, dmgMul: w.stats.dmgMul });
   w.fire(0);
   assert.equal(w.pb.length, 0);
-  assert.deepEqual(blasts, [{ damage: weaponDefs.brassShotgun.dmg * dmgMul * 1.2, dmgMul }]);
+  assert.deepEqual(blasts, [{ damage: weaponDefs.brassShotgun.dmg * dmgMul * 1.3, dmgMul }]);
 });
 
 test("momentum damage and collision radius stop growing on a long piercing shot", () => {

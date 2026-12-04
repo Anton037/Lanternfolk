@@ -277,7 +277,7 @@ export function hurtEnemy(world, enemy, dmg, dx, dy, knock, crit, src = "weapon"
           const r = stats.surge > 1 ? 4.2 : 3.6;
           world._rlSurging = true;
           try {
-            world.explode(enemy.x, enemy.y, r, (stats.surge > 1 ? 95 : 65) * stats.dmgMul, {
+            world.explode(enemy.x, enemy.y, r, (stats.surge > 1 ? 120 : 85) * stats.dmgMul, {
               enemies: true,
               knock: 6,
               kind: "surge",
@@ -391,9 +391,9 @@ export function killEnemy(world, enemy) {
     if (!enemy.noDrop) bossCardKill(world, enemy);
     let stats = world.stats,
       player = world.player;
-    // Bell Boost ('gsyphon'): kills inside a Gravity Bell refund 15% of Chime cooldown
+    // Bell Boost ('gsyphon'): kills inside a Gravity Bell refund 10% of Chime cooldown
     if (stats.bellBoost && enemy.inChimeT > 0 && player.gadgetN < stats.gadgetMax) {
-      player.gadgetT = Math.max(0, player.gadgetT - stats.gadgetCd * 0.15);
+      player.gadgetT = Math.max(0, player.gadgetT - stats.gadgetCd * 0.1);
       if (player.gadgetT <= 0) {
         player.gadgetN++;
         player.gadgetT = player.gadgetN < stats.gadgetMax ? stats.gadgetCd : 0;
@@ -585,7 +585,7 @@ export function addCombo(world, cx, cy) {
       oy = cy ?? player.y;
     world._rlSurging = true;
     try {
-      world.explode(ox, oy, radius, (level > 1 ? 95 : 65) * world.stats.dmgMul, {
+      world.explode(ox, oy, radius, (level > 1 ? 120 : 85) * world.stats.dmgMul, {
         enemies: true,
         knock: 8,
         kind: "surge",

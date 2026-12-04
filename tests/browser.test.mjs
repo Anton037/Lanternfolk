@@ -744,7 +744,7 @@ test(
       const { game, ui } = window.__riftTest;
       const w = game.world;
       const savedOffer = w.offer;
-      w.offer = ["dmg", "orbit", "sparkChain", "killStreak", "halo", "arcCage"];
+      w.offer = ["dmg", "orbit", "acidCoat", "killStreak", "halo", "arcCage"];
       ui.renderCards(w);
       const cards = [...document.querySelectorAll("#cards .card")];
       const styles = cards.map((el) => {
