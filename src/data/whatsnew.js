@@ -4,6 +4,14 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.10.0",
+    title: "Every area and Guardian sounds like itself",
+    items: [
+      "Each area's music has its own key, mode, tempo, groove and instruments, from Storm Court's swung lo-fi beat to Sun Dunes' Hijaz caravan.",
+      "Every Guardian has its own tempo, drum kit and enraged layer, announces itself with its own motif, and replays it when its phase changes.",
+    ],
+  },
+  {
     version: "5.9.0",
     title: "Omens on Hard and honest weapon numbers",
     items: [
@@ -35,17 +43,5 @@ export const WHATS_NEW = [
     version: "5.7.1",
     title: "Status markers on healthy enemies",
     items: ["Status markers now appear the moment an effect lands, even on an enemy that has not been hit yet."],
-  },
-  {
-    version: "5.7.0",
-    title: "Clearer hazards and combat feedback",
-    items: [
-      "Moss Bog acid and Snow Ridge ice now start exactly at the shoreline you see, and temporary pools show their full size until they fade.",
-      "Each enemy status has its own marker shape, Healing Stones favour wounded allies, and screen readers announce when abilities are ready.",
-      "The Keeper’s glow sits on the ground, teleports land the same way in every direction, and dash and burrow dust looks the same at any frame rate.",
-      "Sounds no longer go missing after a slow load, the marsh has a distant river, and desert and ember gusts each sound different.",
-      "Arena props and moving models now cast sun shadows in all six areas.",
-      "Arena textures use less memory, and the Sand Dragon’s tail runs more smoothly.",
-    ],
   },
 ];
