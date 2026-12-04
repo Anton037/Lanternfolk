@@ -692,7 +692,27 @@ const bossByBiome = {
 // medal pars; the late slots grow the most because craft combos compound faster than the old curve.
 // Raised again in 5.11.1: whole-run bot playtests of all seven weapons still felled the fifth Guardian in 10-25 s and
 // the Star Heart finale in 11-18 s, before it had shown more than two patterns.
-const BOSS_SLOT_HP = [4000, 8000, 13000, 24000, 42000, 70000];
+const BOSS_SLOT_HP = [4000, 8000, 16000, 34000, 64000, 150000];
+// 5.11.2: a Guardian grows more dangerous with its place in the expedition, whichever Guardian it is (the four wild
+// areas come in random order), so the Star Heart finale is always the hardest fight. Per slot: hit damage and
+// shot speed (attack pace already quickens with the slot in spawnBoss).
+const BOSS_SLOT_THREAT = [
+  { dmg: 1, shot: 1 },
+  { dmg: 1.08, shot: 1.04 },
+  { dmg: 1.18, shot: 1.09 },
+  { dmg: 1.3, shot: 1.14 },
+  { dmg: 1.45, shot: 1.2 },
+  { dmg: 1.6, shot: 1.26 },
+];
+// Evens the Guardians out against each other in any slot (whole-run bot playtests, Dec 2026): the Moss Queen, Sand
+// Dragon and Star Heart were easy to dodge, the Ember King and Ice Crystal hit hardest in the early slots.
+const BOSS_EDGE = {
+  emberKing: { dmg: 0.8 },
+  iceCrystal: { dmg: 0.85 },
+  mossQueen: { pace: 0.75, shot: 1.25, dmg: 1.2 },
+  sandDragon: { pace: 0.8, shot: 1.2 },
+  starHeart: { pace: 0.72, shot: 1.3, dmg: 1.3 },
+};
 const bossOrder = ["stormWarden", "mossQueen", "iceCrystal", "emberKing", "sandDragon", "starHeart"];
 
 export {
@@ -704,6 +724,8 @@ export {
   bossDefs,
   bossByBiome,
   BOSS_SLOT_HP,
+  BOSS_SLOT_THREAT,
+  BOSS_EDGE,
   spawnWeights,
   heavyEnemies,
 };

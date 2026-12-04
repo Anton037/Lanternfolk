@@ -1,5 +1,5 @@
 // Enemy arrivals, spawn clearance and pickups.
-import { enemyDefs, biomeVariants, bossDefs, BOSS_SLOT_HP } from "../data/enemies.js";
+import { enemyDefs, biomeVariants, bossDefs, BOSS_SLOT_HP, BOSS_SLOT_THREAT, BOSS_EDGE } from "../data/enemies.js";
 import { WAVES_PER_BIOME, RUN_WAVES } from "../data/biomes.js";
 import { TAU, hashString, dampFactor } from "./util.js";
 import { initBoss } from "./boss-ai.js";
@@ -188,6 +188,12 @@ export function spawnBoss(world, id) {
     boss.hp *= hpScale;
     boss.maxHp *= hpScale;
   }
+  // Expedition Guardians: danger by slot, evened out per Guardian (Endless keeps its own curve)
+  const edge = BOSS_EDGE[id] || {};
+  const threat = !world.endless && world.wave <= RUN_WAVES && Number.isInteger(slot) ? BOSS_SLOT_THREAT[slot] : null;
+  boss.pace *= edge.pace || 1;
+  boss.dmg *= (threat?.dmg || 1) * (edge.dmg || 1);
+  boss.shotMul = (threat?.shot || 1) * (edge.shot || 1);
   const tierHull = Math.min(2, 1 + 0.16 * boss.tier);
   boss.hp *= tierHull;
   boss.maxHp *= tierHull;
