@@ -4,7 +4,7 @@ const SCOPE = self.registration.scope;
 const HOME = new URL('index.html', SCOPE).href;
 const PREFIX = `riftline:${encodeURIComponent(SCOPE)}:`;
 const CACHE = PREFIX + 'v__RL_VERSION_DASHED__-__RL_BUILD__-__RL_ASSETS__';
-const FILES = ["index.html","__RL_GAME_FILE__","__RL_STYLE_FILE__","manifest.webmanifest","audio/physical-bank.wav","audio/instruments.mp3","audio/ambience.mp3","audio/soundscape.mp3","textures/terrain-atlas.webp","textures/surface-atlas.webp","textures/vfx-atlas.webp","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/instrument-sans-latin-500-normal.woff2","fonts/instrument-sans-latin-600-normal.woff2","fonts/instrument-sans-latin-700-normal.woff2"];
+const FILES = ["index.html","__RL_GAME_FILE__","__RL_STYLE_FILE__","manifest.webmanifest","audio/physical-bank.wav","audio/instruments.mp3","audio/ambience.mp3","audio/soundscape.mp3","audio/local.mp3","textures/terrain-atlas.webp","textures/surface-atlas.webp","textures/vfx-atlas.webp","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/instrument-sans-latin-500-normal.woff2","fonts/instrument-sans-latin-600-normal.woff2","fonts/instrument-sans-latin-700-normal.woff2"];
 const INFO = new URL('build-info.json', SCOPE).href;
 const INSTALLED = new URL('.riftline-installed', SCOPE).href;
 const pageUrl = (url) => url.split(/[?#]/, 1)[0];

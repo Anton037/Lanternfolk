@@ -1,4 +1,5 @@
 import { ScapeSampler } from "./soundscape.js";
+import { LocalSampler } from "./local.js";
 import { PhysicalVoices } from "./physical-voices.js";
 import { InstrumentSampler } from "./instrument-sampler.js";
 import { AmbienceSampler } from "./ambience-sampler.js";
@@ -25,6 +26,7 @@ export function buildGraph(engine, ctx, opts = {}) {
   engine.instruments = new InstrumentSampler(ctx, { decode: !engine.budgetOnly });
   engine.ambience = new AmbienceSampler(ctx, { decode: !engine.budgetOnly });
   engine.scape = new ScapeSampler(ctx, { decode: !engine.budgetOnly });
+  engine.local = new LocalSampler(ctx, { decode: !engine.budgetOnly });
   engine.comp = ctx.createDynamicsCompressor();
   engine.comp.threshold.value = -14;
   engine.comp.ratio.value = 4;

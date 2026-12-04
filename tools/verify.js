@@ -15,6 +15,8 @@ const suites = {
   mix: ["tools/verification/mix.mjs", 300000],
   music: ["tools/verification/music.mjs", 420000],
   soundscape: ["tools/verification/soundscape.mjs", 420000],
+  walk: ["tools/verification/walk.mjs", 420000],
+  touch: ["tools/verification/touch.mjs", 240000],
 };
 if (!suites[kind]) {
   console.error(`Use ${Object.keys(suites).join(", ")}`);

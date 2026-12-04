@@ -10,6 +10,7 @@ import { createSampleBank } from "./sample-bank.js";
 import { holdParam } from "./audio-effects.js";
 import { takeSoundCues, soundLevel } from "./cues.js";
 import { RUN_WAVES } from "../data/biomes.js";
+import { playLocalShot } from "./local.js";
 
 const sampleBank = createSampleBank("audio/soundscape.mp3");
 export const preloadSoundscapeAudio = sampleBank.preload;
@@ -31,15 +32,16 @@ export class ScapeSampler {
 }
 
 /* The level of each biome's bed in a fight: about -43 dBFS RMS at the first wave, some 7 dB above the single
-   room-tone loop it replaces, so the place stays audible under the music. Between waves the bed swells by up to
+   room-tone loop it replaces, so the place stays audible under the music. 5.17 took it down 1.6 dB so the
+   local sounds of objects near the Lantern Keeper (local.js) stand out from the air of the whole place. Between waves the bed swells by up to
    LULL_SWELL more (about +6 dB), so the quiet moments sound like a place. Measured with `node tools/verify.js mix`. */
 export const SCAPE_LEVEL = {
-  stormCourt: 0.055,
-  snowRidge: 0.066,
-  mossBog: 0.06,
-  emberHill: 0.095,
-  sunDunes: 0.066,
-  starHall: 0.085,
+  stormCourt: 0.046,
+  snowRidge: 0.055,
+  mossBog: 0.05,
+  emberHill: 0.078,
+  sunDunes: 0.055,
+  starHall: 0.07,
 };
 export const LULL_SWELL = 1;
 /* Per biome: detail [first wave, Guardian wave] (the wind picks up toward the Guardian), early (the morning layer
@@ -323,6 +325,29 @@ export function playCues(engine, world, at, play) {
           play("bird", { g: a.g * 0.5, pan: a.pan });
         break;
       }
+      case "arc":
+        // a little arc off a copper orb: a crisp snap from where it is, a touch of the coil's buzz under it
+        if (a.g > 0.04) {
+          playLocalShot(
+            engine,
+            Math.random() < 0.6 ? "spark1" : "spark2",
+            a.g * 0.9,
+            a.pan,
+            0.85 + Math.random() * 0.4,
+          );
+          if (Math.random() < 0.4) play("stormArc", { g: a.g * 0.35, pan: a.pan });
+        }
+        break;
+      case "poolSplash":
+        // a blast or a heavy landing in a bog pool throws water
+        playLocalShot(
+          engine,
+          Math.random() < 0.5 ? "splash1" : "splash3",
+          Math.max(0.15, a.g * c.g * 0.5),
+          a.pan,
+          0.85 + Math.random() * 0.2,
+        );
+        break;
       case "ripple":
         if (a.g > 0.08 && (!engine.gate || engine.gate("cue:ripple", 0.6))) play("drip", { g: a.g * 0.55, pan: a.pan });
         break;

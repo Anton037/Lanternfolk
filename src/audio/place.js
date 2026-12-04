@@ -3,6 +3,8 @@ import { updateSpatialBed } from "./beds.js";
 import { stormLandmarks } from "../data/storm-landmarks.js";
 import { RUN_WAVES } from "../data/biomes.js";
 import { updateScape, playCues, creatureChatter } from "./soundscape.js";
+import { localTick, playLocalShot } from "./local.js";
+import { coverVariant } from "../data/cover-materials.js";
 
 const ACID_GAP = 0.25; // seconds: the shortest gap between two acid bubbles, whichever pools they come from
 const HEAR = 16; // metres: how far a hazard is heard
@@ -135,14 +137,23 @@ const SCAPE = {
 const PLACE_IDS = Object.keys(PLACE);
 
 const PROP_HEAR = 7;
+/* The small sounds a cover prop makes now and then, by the archetype the renderer built (render/arena-cover.js;
+   local.js COVER_LOOPS has the steady ones). Storm Court's copper sounds through its hum and its sparks instead. */
 const COVER_VOICE = {
-  stormCourt: "stormArc",
-  snowRidge: "iceTink",
-  mossBog: "drip",
-  starHall: "gravityHum",
-  emberHill: "ventPulse",
-  sunDunes: "glassPing",
+  stormCourt: [null, null, null, null],
+  // rune cairn, ice crystals, sled + lantern, glacier arch
+  snowRidge: ["iceCreak", "iceTink", null, "icicles"],
+  // toadstools, log shrine, frog cairn (its frog croaks until you come close), spore pot
+  mossBog: ["drip", "groan", "frogs", "acidBubble"],
+  // crystal obelisk, orrery, monolith, star-glass sundial
+  starHall: ["crystals", null, "gravityHum", "shimmer"],
+  // anvil, magma crag, brazier, crucible
+  emberHill: [null, "emberPop", "emberPop", "ventPulse"],
+  // hoodoo, glass spires, sun-compass and urns, fulgurite arch
+  sunDunes: ["dustRush", "glassPing", null, "crystals"],
 };
+// a frog that hears you coming goes quiet for this long (and plops into the water once)
+const FROG_HUSH = 12;
 const CORNER_VOICE = {
   stormCourt: ["stormChime", 5, 10],
   snowRidge: ["icicles", 4.5, 9],
@@ -268,15 +279,20 @@ function updateBiomeProximity(engine, world) {
 function nearestProp(arena, player) {
   let best = null;
   let bestD = PROP_HEAR;
-  const take = (x, y, id, lo, hi) => {
+  const take = (x, y, id, lo, hi, ob) => {
     const d = Math.hypot(x - player.x, y - player.y);
     if (d < bestD) {
       bestD = d;
-      best = { x, y, id, lo, hi };
+      best = { x, y, id, lo, hi, ob };
     }
   };
   const biome = arena.biome.id;
-  for (const ob of arena.obs) take(ob.x, ob.y, COVER_VOICE[biome], 5, 10);
+  const voices = COVER_VOICE[biome];
+  if (voices)
+    arena.obs.forEach((ob, i) => {
+      const id = voices[ob.variant ?? coverVariant(biome, ob, i)];
+      if (id) take(ob.x, ob.y, id, id === "frogs" ? 4 : 5, id === "frogs" ? 8 : 10, ob);
+    });
   const cv = CORNER_VOICE[biome];
   if (cv) {
     for (const sx of [-1, 1]) {
@@ -339,6 +355,8 @@ function placeTick(e, world, dt, skyFlashes = null) {
   updateScape(e, world);
   playCues(e, world, at, play);
   creatureChatter(e, world, st, dt, at);
+  // objects that sound by themselves near the Lantern Keeper, splashes, drips, skates and enemy footfalls
+  localTick(e, world, dt, at, play);
   // Ice sheets: cracks and creaks under the moving Lantern Keeper, occasional crystal tinkle
   if (arena.ice.length) {
     const speed = Math.hypot(player.vx, player.vy);
@@ -417,8 +435,19 @@ function placeTick(e, world, dt, skyFlashes = null) {
   }
   // Nearby cover and corner props add material sounds at close range.
   const prop = nearestProp(arena, player);
-  if (prop && due("prop:" + prop.id, prop.lo, prop.hi)) {
-    const d = Math.hypot(prop.x - player.x, prop.y - player.y);
+  const propD = prop ? Math.hypot(prop.x - player.x, prop.y - player.y) : 99;
+  if (prop?.id === "frogs") {
+    // the frog on its cairn stops croaking when the Lantern Keeper comes close, and hops into the water
+    const hush = (st.frogHush ||= new WeakMap());
+    if (propD < 3 && !(hush.get(prop.ob) > st.t)) {
+      if (!hush.has(prop.ob) || hush.get(prop.ob) < st.t - 1)
+        playLocalShot(e, "plop", 0.5, Math.max(-0.82, Math.min(0.82, (prop.x - player.x) / 8)), rand(0.9, 1.1));
+      hush.set(prop.ob, (st.t || 0) + FROG_HUSH);
+    }
+  }
+  const hushed = prop?.id === "frogs" && st.frogHush?.get(prop.ob) > (st.t || 0);
+  if (prop && !hushed && due("prop:" + prop.id, prop.lo, prop.hi)) {
+    const d = propD;
     play(prop.id, {
       g: Math.pow(Math.max(0, 1 - d / PROP_HEAR), 2) * (world.boss ? 0.3 : 0.45),
       pan: Math.max(-0.82, Math.min(0.82, (prop.x - player.x) / 16)),

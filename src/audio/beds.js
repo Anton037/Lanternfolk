@@ -1,3 +1,4 @@
+import { stopLocal } from "./local.js";
 import { ROOM_TONE_HIGHPASS, ROOM_TONE_LEVEL, ROOM_TONE_RECIPES } from "./sound-data.js";
 import { setNaturalWave } from "./physical-voices.js";
 import { getAmbienceClip, getMusicPadClip, getRiverClip } from "./ambience-sampler.js";
@@ -352,6 +353,7 @@ export function startTone(engine, name) {
 
 export function stopTone(engine, name, at = 0, fade = 1.2) {
   stopSpatialBed(engine, Math.min(0.4, fade));
+  stopLocal(engine, Math.min(0.4, fade));
   let tone = engine.toneBed;
   if (!tone || (name && tone.name !== name)) return;
   engine.toneBed = null;
@@ -389,6 +391,7 @@ export function syncTone(engine) {
   if (engine.spatialBed && (!liveRun || !want || engine.spatialBed.biome !== want)) {
     stopSpatialBed(engine, 0.35);
   }
+  if (engine.localSt?.channels.size && (!liveRun || !want)) stopLocal(engine, 0.35);
   // the layered soundscape sets its own level every frame (soundscape.js updateScape)
   if (engine.toneBed && !engine.toneBed.layers) {
     let boss = engine.playKind === "boss";

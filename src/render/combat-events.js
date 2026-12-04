@@ -7,6 +7,17 @@ import { TAU } from "../core/util.js";
 import { actorMaterial } from "../data/materials.js";
 import { bossDefs, enemyDefs, eliteAffixes } from "../data/enemies.js";
 import { MARK_LOOK } from "./attacks-view.js";
+import { coverHitAt } from "../data/cover-materials.js";
+import { soundCue } from "../audio/cues.js";
+
+// bits knocked off cover by a shot, by material kind (data/cover-materials.js)
+const DEBRIS_LOOK = {
+  chips: { n: 6, speed: 2.4, up: 2.8, life: 0.6, size: 0.17, grav: 9, drag: 1.5, spark: false },
+  puff: { n: 6, speed: 1.2, up: 1, life: 0.8, size: 0.36, grav: -0.4, drag: 3, spark: false },
+  shards: { n: 6, speed: 2.8, up: 2.4, life: 0.55, size: 0.16, grav: 8, drag: 1.2, spark: true },
+  embers: { n: 7, speed: 1.5, up: 2.6, life: 1, size: 0.15, grav: -1.2, drag: 1.8, spark: true },
+  sparks: { n: 7, speed: 3.6, up: 1.8, life: 0.32, size: 0.13, grav: 4, drag: 2.5, spark: true },
+};
 
 const hurtColor = hexColor(0xff4258);
 
@@ -556,6 +567,33 @@ export function consume(renderer, events, world, opts) {
       }
       case "boom": {
         if (ev.kind === "surge") break;
+        // a blast in a bog pool throws a spray of water (and you hear it from there)
+        if (world?.arena?.acid?.length && world.arena.inAcid(ev.x, ev.y)) {
+          const water = hexColor(0xc4fff0);
+          const n = renderer.maxParticles >= 600 ? 18 : 9;
+          for (let i = 0; i < n; i++) {
+            const a = Math.random() * TAU,
+              sp = 1.2 + Math.random() * 2.2;
+            renderer.emit(
+              ev.x,
+              0.1,
+              ev.y,
+              Math.cos(a) * sp,
+              3 + Math.random() * 3,
+              Math.sin(a) * sp,
+              0.7,
+              0.12,
+              water,
+              {
+                grav: 11,
+                spark: true,
+                drag: 0.6,
+              },
+            );
+          }
+          renderer.ring(ev.x, ev.y, 0.3, Math.min(3.2, (ev.r || 1.5) * 1.3), water, 0.5, 0.06);
+          soundCue("poolSplash", ev.x, ev.y, Math.min(1, 0.5 + (ev.r || 1.5) * 0.2));
+        }
         renderer.engine.stampWake(ev.x, ev.y, Math.min(4.2, ev.r * 1.15), 0.95, 0.45, 0.95, 1.0, 0.72);
         if (renderer.attackView.impact(ev, world, shakeK)) break;
         const color =
@@ -618,7 +656,7 @@ export function consume(renderer, events, world, opts) {
       case "freeze":
         renderer.burst(ev.x, ev.y, 0.8, 4, 3, hexColor(0xbef2ff), 0.4, 0.3);
         break;
-      case "spark":
+      case "spark": {
         renderer.burst(
           ev.x,
           ev.y,
@@ -632,7 +670,38 @@ export function consume(renderer, events, world, opts) {
             spark: true,
           },
         );
+        // the cover answers in its own material: copper snaps cyan sparks, ice and crystal shed glinting shards,
+        // snow and spores puff, wood and stone chip, braziers spit embers (data/cover-materials.js)
+        const hit = ev.wall && world?.arena ? coverHitAt(world.arena, ev.x, ev.y) : null;
+        // at most four bursts a frame, so a hail of shots on one wall does not flood the particles
+        if (renderer.coverHitT !== renderer.time) {
+          renderer.coverHitT = renderer.time;
+          renderer.coverHits = 0;
+        }
+        if (hit && renderer.coverHits++ < 4) {
+          const col = hexColor(hit.color);
+          const look = DEBRIS_LOOK[hit.debris];
+          // fewer bits on weaker devices (the auto low-power steps lower maxParticles)
+          const n = renderer.maxParticles >= 600 ? look.n : Math.ceil(look.n / 2);
+          for (let i = 0; i < n; i++) {
+            const a = Math.random() * TAU,
+              sp = look.speed * (0.5 + Math.random() * 0.7);
+            renderer.emit(
+              ev.x,
+              0.55 + Math.random() * 0.4,
+              ev.y,
+              Math.cos(a) * sp,
+              look.up * (0.6 + Math.random() * 0.8),
+              Math.sin(a) * sp,
+              look.life * (0.7 + Math.random() * 0.6),
+              look.size * (0.7 + Math.random() * 0.6),
+              col,
+              { spark: look.spark, drag: look.drag, grav: look.grav },
+            );
+          }
+        }
         break;
+      }
       case "bounce":
         renderer.burst(ev.x, ev.y, 0.7, 3, 5, whiteColor, 0.2, 0.2, { spark: true });
         break;
@@ -773,6 +842,52 @@ export function consume(renderer, events, world, opts) {
             ev.ground === "frost" ||
             ev.ground === "snow" ||
             ev.ground === "mud");
+        if (isPlayerStep || land) {
+          const was = renderer.lastStepGround;
+          renderer.lastStepGround = ev.ground;
+          if (inAcid && (land || was !== "acid")) {
+            // stepping or dashing into a bog pool throws up a little crown of water
+            const water = hexColor(0xc4fff0);
+            const k = land ? 14 : 8;
+            for (let i = 0; i < k; i++) {
+              const a = Math.random() * TAU,
+                sp = 0.8 + Math.random() * (land ? 2.2 : 1.3);
+              renderer.emit(
+                fx,
+                0.08,
+                fz,
+                Math.cos(a) * sp,
+                2.2 + Math.random() * 2.4,
+                Math.sin(a) * sp,
+                0.55,
+                0.09,
+                water,
+                {
+                  grav: 11,
+                  spark: true,
+                  drag: 0.6,
+                },
+              );
+            }
+          } else if (ev.ground === "crust" && Math.random() < 0.35) {
+            // the cinder crust cracks under a boot and lets a few embers out
+            renderer.emit(
+              fx,
+              0.08,
+              fz,
+              (Math.random() - 0.5) * 0.5,
+              0.9 + Math.random() * 0.6,
+              (Math.random() - 0.5) * 0.5,
+              0.9,
+              0.07,
+              hexColor(0xffa050),
+              { spark: true, grav: -0.6, drag: 1.4 },
+            );
+          } else if (land && ev.ground === "glass") {
+            // a dash that lands on the star-glass floor sends a soft glowing ripple through it
+            renderer.ring(fx, fz, 0.2, 2.2, hexColor(0xc8a8ff), 0.6, 0.05);
+          }
+        }
         if (onIce) {
           // Solid ice sheet: crisp skate glint only, never a sunken snow boot-print
           renderer.engine.stampWake(fx, fz, land ? 0.95 : 0.42, land ? 0.65 : 0.4, 0.0, land ? 0.55 : 0.22, 0.35, 0.28);

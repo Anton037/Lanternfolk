@@ -257,6 +257,10 @@ export const MAX_MUSIC_VOICES = 44;
 export const MUSIC_RESERVE = 8;
 // How long the notes of the old track take to fade out when the track changes (SoundEngine.quietOld)
 export const QUIET_FADE = 0.25;
+// A track that ends into silence (a cleared wave) rings out over RING_OUT seconds in its own room
+export const RING_OUT = 2.6;
+// A change to another track (the pause menu, back home, defeat) fades the old one over SWAP_FADE first
+export const SWAP_FADE = 0.6;
 
 /* sounds that are never dropped in favour of others when the voice limit is reached */
 export const KEY_SOUNDS = new Set([

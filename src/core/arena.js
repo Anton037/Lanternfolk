@@ -2,6 +2,7 @@
 import { FlowField } from "./spatial.js";
 import { BOG_SHORE, ICE_SHORE, surfaceContains } from "./shoreline.js";
 import { clamp } from "./util.js";
+import { coverVariant } from "../data/cover-materials.js";
 import { segmentHitsBox, rayBoxEntry, featureRadius, circlesClear } from "./arena-collision.js";
 
 export const Arena = class {
@@ -20,7 +21,9 @@ export const Arena = class {
     this.template = lay.template || "classic";
     this.W = lay.W;
     this.H = lay.H;
-    this.obs = lay.obstacles.map((ob) => ({ ...ob }));
+    // variant: the archetype the renderer builds for this cover (data/cover-materials.js), kept with it so the
+    // sounds of the place still know a prop after other cover was knocked down
+    this.obs = lay.obstacles.map((ob, i) => ({ ...ob, variant: ob.variant ?? coverVariant(biome.id, ob, i) }));
     let features = lay.features || {};
     this.ice = (features.ice || []).map((patch) => ({ ...patch }));
     this.portals = (features.portals || []).map((portal) => ({ ...portal }));
