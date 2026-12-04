@@ -4,6 +4,13 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.12.0",
+    title: "Smoother on gentle devices",
+    items: [
+      "When a phone or laptop keeps struggling, the game now eases its resolution, shadow detail and edge smoothing further, and restores them once it runs smoothly again.",
+    ],
+  },
+  {
     version: "5.11.2",
     title: "Guardians grow with the journey",
     items: [
@@ -37,14 +44,6 @@ export const WHATS_NEW = [
     items: [
       "Each area's music has its own key, mode, tempo, groove and instruments, from Storm Court's swung lo-fi beat to Sun Dunes' Hijaz caravan.",
       "Every Guardian has its own tempo, drum kit and enraged layer, announces itself with its own motif, and replays it when its phase changes.",
-    ],
-  },
-  {
-    version: "5.9.0",
-    title: "Omens on Hard and honest weapon numbers",
-    items: [
-      "Each Hard level awakens one more omen as a new area begins, so Hard 1 to 5 each play differently.",
-      "Weapon cards show damage per second against one target and against a crowd, measured in real fights.",
     ],
   },
 ];

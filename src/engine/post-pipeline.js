@@ -94,7 +94,8 @@ export function _initPostTargets(engine) {
   const rh = Math.max(2, Math.round(engine.pixelHeight * engine.renderScale));
   engine.rtWidth = rw;
   engine.rtHeight = rh;
-  let msaa = engine._createMsaaTarget(rw, rh, !!engine.hdrExt);
+  // Power level 3 drops MSAA; the composite pass smooths edges instead.
+  let msaa = (engine.powerLevel || 0) >= 3 ? null : engine._createMsaaTarget(rw, rh, !!engine.hdrExt);
   let hdr = engine._createColorTarget(rw, rh, !msaa, msaa ? msaa.isHalf : !!engine.hdrExt, !msaa);
   if (!hdr) {
     engine._deleteTarget(msaa);
@@ -134,6 +135,39 @@ export function resetAdaptivePacing(engine) {
   engine._lastFrameTs = null;
 }
 
+/* The steps the adaptive renderer walks down under sustained load and back up when frames are on budget again.
+   The first steps only lower the resolution a little. The low-power steps after them (5.12) help weak phones and
+   laptops: a lower resolution, then half-size shadows, then no MSAA and shadows redrawn every other frame. Shadows
+   and bloom always stay on, so the diorama keeps its look. */
+const STEPS = [
+  { scale: 1, power: 0 },
+  { scale: 0.92, power: 0 },
+  { scale: 0.85, power: 0 },
+];
+const MOBILE_STEPS = [...STEPS, { scale: 0.8, power: 0 }];
+const LOW_POWER_STEPS = [
+  { scale: 0.74, power: 1 },
+  { scale: 0.68, power: 2 },
+  { scale: 0.62, power: 3 },
+];
+export function adaptiveSteps(engine) {
+  return [...(engine.isMobile ? MOBILE_STEPS : STEPS), ...LOW_POWER_STEPS];
+}
+// A low-power step is only taken after this long since the last change, so a short dip never reaches it.
+const LOW_POWER_COOLDOWN_MS = 6000;
+
+// The step the engine is on: the one of its power level whose resolution is closest to the current one.
+function currentStep(steps, engine) {
+  const power = engine.powerLevel || 0;
+  let best = -1;
+  for (let i = 0; i < steps.length; i++) {
+    if (steps[i].power !== power) continue;
+    if (best < 0 || Math.abs(steps[i].scale - engine.renderScale) < Math.abs(steps[best].scale - engine.renderScale))
+      best = i;
+  }
+  return Math.max(0, best);
+}
+
 export function updateAdaptiveScale(engine, now, targetMs) {
   if (!engine.adaptiveScale || !Number.isFinite(targetMs) || engine.gl.isContextLost()) return;
   const dtMs = now - (engine._lastFrameTs ?? now);
@@ -151,20 +185,28 @@ export function updateAdaptiveScale(engine, now, targetMs) {
   engine._overBudgetStreak = engine._emaMs > targetMs * (highRefresh ? 1.12 : 1.24) ? engine._overBudgetStreak + 1 : 0;
   engine._underBudgetStreak = engine._emaMs < targetMs * (highRefresh ? 1.04 : 1.1) ? engine._underBudgetStreak + 1 : 0;
   const cooldown = engine.isMobile ? 2500 : 1800;
-  if (now - engine._lastScaleChangeTs < cooldown) return;
-  const minScale = engine.isMobile ? 0.8 : 0.85;
+  const sinceChange = now - engine._lastScaleChangeTs;
+  if (sinceChange < cooldown) return;
+  const steps = adaptiveSteps(engine),
+    at = currentStep(steps, engine);
   const severeLoad = engine._emaMs > targetMs * 2.2 && dtMs > targetMs * 2;
-  if (engine._overBudgetStreak > (severeLoad ? 8 : 20) && engine.renderScale > minScale) {
-    const next = engine.renderScale > 0.94 ? 0.92 : engine.renderScale > 0.87 ? 0.85 : minScale;
-    engine.renderScale = Math.max(minScale, next);
+  let next = at;
+  if (engine._overBudgetStreak > (severeLoad ? 8 : 20) && at < steps.length - 1) {
+    if (steps[at + 1].power > 0 && sinceChange < LOW_POWER_COOLDOWN_MS) return;
+    next = at + 1;
     // If the extra pixels quickly cost frames again, wait longer before retrying.
     engine._scaleRetryAt = now + (now - engine._lastUpscaleTs < 5000 ? 30000 : 5000);
-  } else if (engine._underBudgetStreak > 90 && engine.renderScale < 1 && now >= engine._scaleRetryAt) {
-    engine.renderScale = engine.renderScale < 0.83 ? 0.85 : engine.renderScale < 0.9 ? 0.92 : 1;
+  } else if (engine._underBudgetStreak > 90 && at > 0 && now >= engine._scaleRetryAt) {
+    next = at - 1;
     engine._lastUpscaleTs = now;
   } else return;
 
+  const before = engine.powerLevel || 0;
+  engine.renderScale = steps[next].scale;
+  engine.powerLevel = steps[next].power;
   engine._lastScaleChangeTs = now;
   engine._overBudgetStreak = engine._underBudgetStreak = 0;
+  // Shadows are half size from power level 2.
+  if (before >= 2 !== engine.powerLevel >= 2) engine._initShadowTarget?.();
   engine._initPostTargets();
 }
