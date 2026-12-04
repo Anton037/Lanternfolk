@@ -217,6 +217,7 @@ function _defaultShadowSize(requested, isMobile) {
 }
 
 const ONE3 = new Float32Array([1, 1, 1]);
+const ZERO3 = new Float32Array(3);
 
 const WebGL2Engine = class {
   constructor(canvas, opts = {}) {
@@ -297,8 +298,8 @@ const WebGL2Engine = class {
     this.bloomB = null;
     this.bloomC = null;
 
-    // Shared std140 FrameUniforms UBO (148 floats = 592 bytes)
-    this._uboData = new Float32Array(148);
+    // Shared std140 FrameUniforms UBO (152 floats = 608 bytes)
+    this._uboData = new Float32Array(152);
     this.frameUbo = null;
 
     // 256x256 GPU Arena Wake Field ping-pong FBOs + instanced stamp buffer
@@ -867,6 +868,12 @@ const WebGL2Engine = class {
     }
     u[75] = maxActive;
 
+    const cloud = scene.cloud;
+    u[148] = cloud ? cloud[0] : 0;
+    u[149] = cloud ? cloud[1] : 0.05;
+    u[150] = cloud ? cloud[2] : 0;
+    u[151] = cloud ? cloud[3] : 0;
+
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.frameUbo);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, u);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.frameUbo);
@@ -945,7 +952,7 @@ const WebGL2Engine = class {
       this._u1f(prog, "uFogEnabled", mat.fog ? 1 : 0);
       this._u1f(prog, "uDustFade", mat.surface === "dust" ? 1 : 0);
       this._u1f(prog, "uUseVertexColors", mat.vertexColors ? 1 : 0);
-      this._u1f(prog, "uReedWind", mat.reedWind ? 1 : 0);
+      this._u1f(prog, "uReedWind", +mat.reedWind || 0);
       this._u1f(prog, "uWakeReact", mat.wakeReact || 0);
       this._occlusionFade(prog, mat);
     } else if (mat.shader === "emissive") {
@@ -974,6 +981,7 @@ const WebGL2Engine = class {
       if (mu.uPulse) this._u1f(prog, "uPulse", mu.uPulse.value);
       if (mu.uStyle) this._u1f(prog, "uStyle", mu.uStyle.value);
       if (mu.uDark) this._u1f(prog, "uFloorDark", mu.uDark.value);
+      if (mu.uDrizzle) this._u1f(prog, "uDrizzle", mu.uDrizzle.value);
     } else if (mat.shader === "aegis") {
       const mu = mat.uniforms;
       if (mu.uColor) this._uniformLinear3(u.uColor, mu.uColor.value, prog, "uColor");
@@ -1152,7 +1160,7 @@ const WebGL2Engine = class {
           const node = this._shadowsStatic[i];
           this._setCull(!node.material.doubleSide);
           this._uModel(spStatic, node);
-          this._u1f(spStatic, "uReedWind", node.material.reedWind ? 1 : 0);
+          this._u1f(spStatic, "uReedWind", +node.material.reedWind || 0);
           this._u1f(spStatic, "uWakeReact", node.material.wakeReact || 0);
           const base = this._ensureGeometry(node.geometry);
           this._bindVao(base.vao);
@@ -1183,7 +1191,7 @@ const WebGL2Engine = class {
           const node = this._shadowsInst[i];
           this._setCull(!node.material.doubleSide);
           this._uModel(spInst, node);
-          this._u1f(spInst, "uReedWind", node.material.reedWind ? 1 : 0);
+          this._u1f(spInst, "uReedWind", +node.material.reedWind || 0);
           this._u1f(spInst, "uWakeReact", node.material.wakeReact || 0);
           const { base, vao } = this._ensureInstanced(node);
           this._bindVao(vao);
@@ -1347,6 +1355,7 @@ const WebGL2Engine = class {
         gl.uniform3fv(comp.uniforms.uGradeHigh, grade ? grade.high : ONE3);
         gl.uniform2f(comp.uniforms.uGradeSatCon, grade ? grade.sat : 1, grade ? grade.con : 1);
         gl.uniform1f(comp.uniforms.uDanger, grade ? grade.danger : 0);
+        if (comp.uniforms.uHeat) gl.uniform3fv(comp.uniforms.uHeat, grade?.heat || ZERO3);
       }
       if (comp.uniforms.uWaveCount) {
         const waves = grade ? grade.waveCount : 0;

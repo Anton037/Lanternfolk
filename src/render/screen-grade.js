@@ -2,6 +2,7 @@
 // shockwave ripples that bend the image around heavy impacts. The values feed the post composite shader
 // (postCompositeProgram in src/engine/shaders.js); devices without the HDR post pass simply skip them.
 import { clamp, dampFactor } from "../core/util.js";
+import { IMMERSION_OFF_AT } from "../data/atmosphere.js";
 
 // shadow / high: split-tone tints (multipliers around 1) for dark and bright tones. sat: saturation. con: contrast.
 // Kept gentle: the biomes already have their own palettes, this only pushes each one further into its own mood.
@@ -14,6 +15,13 @@ export const BIOME_GRADE = {
   sunDunes: { shadow: [1.04, 0.97, 0.94], high: [1.05, 1.02, 0.93], sat: 1.04, con: 1.02 },
 };
 const NEUTRAL = { shadow: [1, 1, 1], high: [1, 1, 1], sat: 1, con: 1 };
+
+// Heat shimmer: strength in screen UV and style (1 = over lava and embers, 2 = over the far sand). Off for reduced
+// motion and at the low-power levels.
+export const HEAT_SHIMMER = {
+  emberHill: { strength: 0.0016, style: 1 },
+  sunDunes: { strength: 0.0011, style: 2 },
+};
 
 // Boss phases 2 and 3 lean the grade toward each Guardian's own colour, so the fight visibly escalates.
 export const BOSS_PHASE_TINT = {
@@ -39,6 +47,7 @@ export function createGrade() {
     waves: [],
     waveData: new Float32Array(MAX_WAVES * 4),
     waveCount: 0,
+    heat: new Float32Array(3),
   };
 }
 
@@ -125,5 +134,10 @@ export function updateGrade(renderer, dt, world, menu) {
     out++;
   }
   g.waveCount = out;
+  const heat = HEAT_SHIMMER[renderer.biome?.id];
+  const heatOn = heat && (renderer.engine?.powerLevel || 0) < IMMERSION_OFF_AT.shimmer;
+  g.heat[0] = heatOn ? heat.strength * (renderer.motion ?? 1) : 0;
+  g.heat[1] = (renderer.time || 0) % 1000;
+  g.heat[2] = heat ? heat.style : 0;
   if (renderer.engine) renderer.engine.grade = g;
 }

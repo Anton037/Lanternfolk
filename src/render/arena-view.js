@@ -29,6 +29,7 @@ export class ArenaView {
       uPulse: { value: 0 },
       uStyle: { value: 5 },
       uDark: { value: 0 },
+      uDrizzle: { value: 0 },
     };
     this.floorMat = new Material({
       shader: "floor",
@@ -101,6 +102,7 @@ export class ArenaView {
     this.sceneryGroup = next.sceneryGroup;
     this.rlAnim = next.rlAnim;
     this.lampLens = next.lampLens;
+    this.glowSpots = next.glowSpots || [];
     this.group.add(...next.group.children);
 
     const look = GLAZES[biome.id] || GLAZES.stormCourt;
@@ -142,6 +144,7 @@ export class ArenaView {
     // Lightweight distant sky & horizon gradient ring strictly outside the playable arena
     group.add(createSkyBackdrop(biome.id, layout.W, layout.H), obsGroup, sceneryGroup);
     buildCover({ obsGroup, rlAnim }, biome.id, layout.obs, makeRng(hashString(layout.key + ":cover")));
+    const glowSpots = collectGlowSpots(obsGroup);
 
     const edgeGroup = new Node();
     const edgeView = { sceneryGroup: edgeGroup, rlAnim };
@@ -155,6 +158,7 @@ export class ArenaView {
       layout,
     );
     if (isMenu) buildMenuPlinth(edgeView, biome);
+    for (const spot of collectGlowSpots(edgeGroup, 0.05)) glowSpots.push({ ...spot, small: true });
     mergeStaticNodes(edgeGroup, new Set());
     edgeGroup.freezeStatic();
     sceneryGroup.add(edgeGroup);
@@ -195,7 +199,16 @@ export class ArenaView {
     };
     for (const child of extInstance.children) freezeExterior(child);
 
-    return { key: layout.key, group, obsGroup, sceneryGroup, rlAnim, lampLens: extTpl.lampLens, groundOcclusion };
+    return {
+      key: layout.key,
+      group,
+      obsGroup,
+      sceneryGroup,
+      rlAnim,
+      lampLens: extTpl.lampLens,
+      groundOcclusion,
+      glowSpots,
+    };
   }
 
   _freezeCoverStatic() {
@@ -255,6 +268,24 @@ export class ArenaView {
       }
     }
   }
+}
+
+// One floor light pool per glowing cover prop: the brightest glow part within a metre stands for its prop.
+function collectGlowSpots(obsGroup, minY = 0.3) {
+  const spots = [];
+  for (const child of obsGroup.children) {
+    const hex = child.material?.glowHex;
+    // Floor inlays already glow on the floor itself; only raised lights pool light below them.
+    if (hex == null || child.position.y < minY) continue;
+    const { x, y, z } = child.position;
+    const near = spots.find((s) => Math.hypot(s.x - x, s.z - z) < 1.0);
+    if (near) {
+      near.y = Math.max(near.y, y);
+      continue;
+    }
+    spots.push({ x, y, z, hex, ph: (x * 1.7 + z * 2.3) % 6.283 });
+  }
+  return spots;
 }
 
 export { RL_BIOME_LOOK, RL_BIOME_TINT } from "./arena-kit.js";

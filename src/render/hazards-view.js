@@ -21,6 +21,7 @@ const SAND = new Color(0xbfa48b);
 const SAND_DEEP = new Color(0x816a67);
 const ICE_SHARD = new Color(0xe4f8ff);
 const ACID_LITE = new Color(0xc8ffe0);
+const BOG_RIPPLE = new Color(0x3f8a6c);
 const COAT = new Color(0x52ecff);
 const PORTAL_A = new Color(FINISH.lavender);
 const PORTAL_B = new Color(FINISH.jade);
@@ -318,7 +319,29 @@ export class HazardView {
         }
         for (const pd of bank.pads) {
           const target = pd.lotus ? lilyLotus : lilyPads;
-          target.colC(target.y(x + pd.dx, 0.015, z + pd.dz, pd.rot, pd.sx, 1, pd.sz), pd.col, 1);
+          // Pads ride the water: a slow bob, a gentle tilt and a little turn on the current
+          const ph = pd.rot * 3.7;
+          target.colC(
+            target.yr(
+              x + pd.dx,
+              0.015 + Math.sin(time * 1.1 + ph) * 0.008,
+              z + pd.dz,
+              pd.rot + Math.sin(time * 0.15 + ph) * 0.14,
+              pd.sx,
+              1,
+              pd.sz,
+              Math.sin(time * 0.9 + ph * 1.3) * 0.045,
+              Math.cos(time * 0.75 + ph * 0.8) * 0.045,
+            ),
+            pd.col,
+            1,
+          );
+        }
+        // Now and then a drop or a water-strider breaks the surface into a soft ring
+        if (Math.random() < dt * 0.55 * rr * quality) {
+          const a = Math.random() * TAU;
+          const d = Math.random() * discR * 0.6 * shoreEdge(BOG_SHORE, a, seed);
+          r.ring(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.04, 0.42 + Math.random() * 0.3, BOG_RIPPLE, 1.5, 0.045);
         }
       }
       const col = coat ? COAT : ACID_LITE;

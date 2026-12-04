@@ -1,4 +1,12 @@
-import { HEADER, COMMON_UNIFORMS, NORMAL_FN, FOG_FN, SHADOW_FN, POINT_LIGHT_FN } from "../../engine/shader-parts.js";
+import {
+  HEADER,
+  COMMON_UNIFORMS,
+  NORMAL_FN,
+  FOG_FN,
+  SHADOW_FN,
+  POINT_LIGHT_FN,
+  CLOUD_FN,
+} from "../../engine/shader-parts.js";
 
 export function floorProgram(fixedStyle = null) {
   const vs = `${HEADER}
@@ -67,7 +75,19 @@ void main() {
               + uFloorTrim * wakeGlow * 0.16) * inside;
     specBoost = mix(0.09, 0.26, clamp(conduitMask * 0.65 + borderRich * 0.45 + wakeRip * 0.3 + skyFlash * 0.25, 0.0, 1.0)) * inside;
     specBoost = max(specBoost, puddle * 0.7);
-    skyShadow = mix(0.84, 1.07, smoothstep(0.24, 0.78, vnoise(p * 0.055 + vec2(uTime * 0.068, uTime * 0.024))));
+    if (uDrizzle > 0.01) {
+      // Light drizzle: raindrops ring out on the wet slabs, brighter in the puddles, and the stone gets a soft sheen
+      vec2 dCell = floor(p * 0.9);
+      vec2 dFrac = fract(p * 0.9) - 0.5;
+      float dH = hash21(dCell);
+      vec2 dOff = (vec2(dH, hash21(dCell + 4.7)) - 0.5) * 0.5;
+      float dCycle = uTime * 0.7 + dH * 7.0;
+      float dK = fract(dCycle);
+      float dOn = step(hash21(dCell + floor(dCycle) * 1.3), (0.05 + 0.16 * uDrizzle) * (0.45 + puddle));
+      float drop = exp(-sq((length(dFrac - dOff) - dK * 0.2) * 40.0)) * sq(1.0 - dK) * dOn;
+      emissive += vec3(0.16, 0.24, 0.32) * drop * (0.2 + puddle * 0.5) * uDrizzle * inside;
+      specBoost = max(specBoost, (0.14 + puddle * 0.2) * uDrizzle * inside);
+    }
 
     if (outMask > 0.001) {
       float cloudDrop = smoothstep(3.4, 5.8, outDist + (n1 - 0.5) * 1.4);
@@ -114,7 +134,6 @@ void main() {
     }
     emissive += (uFloorAccent * (wakeGlow * 0.12) + vec3(0.78, 0.92, 1.0) * frostSparkle * (0.14 + 0.12 * borderRich)) * inside;
     specBoost = mix(0.05, 0.26, clamp(snowCompress * 0.32 + frostSparkle * 0.45 + windWave * 0.12, 0.0, 1.0) * inside);
-    skyShadow = mix(0.86, 1.06, smoothstep(0.24, 0.78, vnoise(p * 0.058 + vec2(uTime * 0.074, uTime * 0.028))));
 
     if (outMask > 0.001) {
       float fjordD = outDist + (n1 - 0.5) * 0.95 + (n2 - 0.5) * 0.34;
@@ -159,8 +178,6 @@ void main() {
     emissive += uFloorAccent * (wakeVein * tide * 0.20 + wakeGlow * 0.14) * inside;
     specBoost = mix(0.04, 0.22, clamp(peatHollow * 0.45 + wakeRip * 0.35 + wakeTrack * 0.25, 0.0, 1.0) * inside);
     // Dappled swaying canopy leaf shadows filtering forest light across the bog floor
-    vec2 swayOff = vec2(sin(uTime * 0.34) * 0.38, cos(uTime * 0.27) * 0.32);
-    skyShadow = mix(0.80, 1.10, smoothstep(0.28, 0.76, vnoise(p * 0.135 + swayOff)));
 
     if (outMask > 0.001) {
       float lagoonD = outDist + (n1 - 0.5) * 1.15 + (n2 - 0.5) * 0.44;
@@ -258,7 +275,6 @@ void main() {
     albedo *= 1.0 - wakeTrack * 0.18 * inside;
     emissive += (lavaCol * magma * 0.17 + vec3(1.00, 0.32, 0.04) * (wakeTrack * 0.07 + wakeGlow * 0.14 + rimShimmer)) * inside;
     specBoost = (0.11 + wakeTrack * 0.10) * inside;
-    skyShadow = mix(0.85, 1.06, smoothstep(0.24, 0.78, vnoise(p * 0.068 + vec2(-uTime * 0.044, uTime * 0.032))));
 
     if (outMask > 0.001) {
       float moatD = outDist + (n1 - 0.5) * 0.88 + (n2 - 0.5) * 0.34;
@@ -308,7 +324,6 @@ void main() {
     }
     emissive += uFloorTrim * (sunMica * (0.11 + 0.08 * borderRich) + wakeGlow * 0.10) * inside;
     specBoost = mix(0.05, 0.18, sunMica + sandstone * 0.35) * inside;
-    skyShadow = mix(0.88, 1.06, smoothstep(0.24, 0.78, vnoise(p * 0.048 + vec2(uTime * 0.036, -uTime * 0.018))));
 
     if (outMask > 0.001) {
       float duneWave = sin(p.y * 0.48 + p.x * 0.20 + fbm(p * 0.10) * 3.2) * 0.5 + 0.5;
@@ -332,6 +347,7 @@ void main() {
 ${COMMON_UNIFORMS}
 ${FOG_FN}
 ${SHADOW_FN}
+${CLOUD_FN}
 ${POINT_LIGHT_FN}
 uniform sampler2D uTerrainAtlas;
 uniform sampler2D uOcclusion;
@@ -343,6 +359,7 @@ uniform vec3 uFloorAccent;
 uniform float uPulse;
 uniform float uStyle;
 uniform float uFloorDark;
+uniform float uDrizzle;
 
 in vec3 vWorldPos;
 in vec3 vWorldNorm;
@@ -502,6 +519,8 @@ void main() {
   float detailRelief = 0.0;
 
   ${styleBody}
+  // Shared moving cloud / canopy / starlight shading, the same pattern that falls on props and characters
+  skyShadow *= cloudLight(vWorldPos);
 
   // Calm interior emissives & specular glare (~50% softer in central combat space) while keeping perimeter & exterior rich
   emissive = emissive * emissiveCalm + extEmissive;

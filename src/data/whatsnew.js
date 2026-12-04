@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.14.0",
+    title: "Living arenas",
+    items: [
+      "Cloud shadows drift over the arenas, leaf light dapples Moss Bog and pools of starlight wheel through Star Hall.",
+      "Sunbeams slowly brighten and dim with dust drifting through them, and lanterns, crystals and braziers glow on the floor.",
+      "Swallows, snow buntings, dragonflies, moths and butterflies live at the edges and scatter when you come close.",
+      "Leaves, petals and ash drift down, grass sways, ice glints, lily pads bob, Storm Court drizzles and hot air shimmers over lava and dunes.",
+    ],
+  },
+  {
     version: "5.13.1",
     title: "Defensive upgrades weighed too",
     items: [
@@ -34,16 +44,6 @@ export const WHATS_NEW = [
     items: [
       "Each Guardian hits harder, shoots faster and lasts longer the later it stands in your expedition, so the Star Heart finale is always the toughest fight.",
       "The Moss Queen lands a spore mortar where you are heading, and the Ember King and Ice Crystal hit a little softer early on.",
-    ],
-  },
-  {
-    version: "5.11.1",
-    title: "Every floor its own stone",
-    items: [
-      "Storm Court is laid with uneven slate, Star Hall with a ring-shaped star chart and Ember Hill with basalt columns.",
-      "On phones the Guardian's title card no longer covers the Guardian, and its boss bar appears once the card has gone.",
-      "The last Guardians, the Star Heart above all, take longer to bring down.",
-      "Journal milestones for Hard clears no longer show negative progress.",
     ],
   },
 ];

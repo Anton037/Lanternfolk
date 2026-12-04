@@ -14,6 +14,7 @@ import { WeaponEffectsView } from "./weapon-effects-view.js";
 import { ActorEffectsView } from "./actor-effects-view.js";
 import { BossCardView } from "./boss-cards-view.js";
 import { HazardView } from "./hazards-view.js";
+import { AmbientLifeView } from "./ambient-life-view.js";
 import { AttackView } from "./attacks-view.js";
 import { _addPool, _addCompactPool, _initPools, _initHeroLocator } from "./kit-pools.js";
 import { camDistance, updateCamera, project, groundAt, resetCamera, focusOn } from "./camera-rig.js";
@@ -38,6 +39,7 @@ import {
 import { updateLights } from "./lighting.js";
 import { consume } from "./combat-events.js";
 import { biomeList } from "../data/biomes.js";
+import { CLOUD_LIGHT, IMMERSION_OFF_AT } from "../data/atmosphere.js";
 import { drawMenuPlayer, drawWorld, aimLine, chargeLine } from "./actors-view.js";
 import { drawBoss } from "./boss-view.js";
 
@@ -216,6 +218,7 @@ const Renderer = class {
     this.actorView = new ActorEffectsView(this);
     this.bossCardView = new BossCardView(this, InstancePool);
     this.hazardView = new HazardView(this, InstancePool);
+    this.lifeView = new AmbientLifeView(this, InstancePool);
     this.attackView = new AttackView(this, InstancePool);
 
     this._needsResize = true;
@@ -316,6 +319,12 @@ const Renderer = class {
     s.wakeHalf.x = (layout ? layout.W : 20) + 2;
     s.wakeHalf.y = (layout ? layout.H : 15) + 2;
     s.biomeIndex = look.style;
+    const cloud = CLOUD_LIGHT[biome.id];
+    s.cloud ||= new Float32Array(4);
+    s.cloud[0] = cloud && (this.engine.powerLevel || 0) < IMMERSION_OFF_AT.cloud ? cloud.strength : 0;
+    s.cloud[1] = cloud ? cloud.scale : 0.05;
+    s.cloud[2] = cloud ? cloud.wind[0] : 0;
+    s.cloud[3] = cloud ? cloud.wind[1] : 0;
     s.sunDir.set(look.sunDir[0], look.sunDir[1], look.sunDir[2]).normalize();
     s.fillDir.set(look.fillDir[0], look.fillDir[1], look.fillDir[2]).normalize();
     s.clearColor.setHex(look.fogColor);
@@ -485,6 +494,14 @@ const Renderer = class {
       this.abilityView.draw(dt, world);
     }
     this.updateLights(dt, menu ? null : world);
+    try {
+      this.lifeView.frame(dt, menu ? null : world);
+    } catch (err) {
+      if (!this.rlLifeErr) {
+        logError("ambientLife", err);
+        this.rlLifeErr = true;
+      }
+    }
     this.drawDebris(dt);
     this.drawParticles(dt);
     this.drawTransient(dt);

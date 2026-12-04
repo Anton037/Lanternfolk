@@ -5,7 +5,7 @@ precision highp int;
 float sq(float x) { return x * x; }
 `;
 
-// Shared std140 Uniform Buffer Object (148 floats = 592 bytes, 16-byte vec4/mat4 aligned, uploaded once/frame)
+// Shared std140 Uniform Buffer Object (152 floats = 608 bytes, 16-byte vec4/mat4 aligned, uploaded once/frame)
 const COMMON_UNIFORMS = `
 layout(std140) uniform FrameUniforms {
   mat4 uViewProj;
@@ -25,6 +25,7 @@ layout(std140) uniform FrameUniforms {
   vec4 uWakeHalfFar;
   vec4 uPointPos[8];
   vec4 uPointCol[8];
+  vec4 uCloud;
 };
 #define uCamPos (uCamPosTime.xyz)
 #define uTime (uCamPosTime.w)
@@ -62,6 +63,42 @@ vec3 applyFog(vec3 col, vec3 worldPos) {
   // Smooth ease so arena stays crisp while exterior vistas blend into atmospheric haze
   f = f * f * (3.0 - 2.0 * f);
   return mix(col, uFogColor, f);
+}
+`;
+
+// Soft moving light across the whole diorama, unique per biome (uCloud: strength, scale, wind x, wind z; style from
+// uCamUpBiome.w): drifting cloud shadows outdoors, dappled canopy light in Moss Bog and a slowly turning star chart of
+// light through Star Hall's oculus. Returns a multiplier for direct sunlight only, so shadows and lanterns keep reading.
+const CLOUD_FN = `
+float clHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float clNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(clHash(i), clHash(i + vec2(1.0, 0.0)), u.x), mix(clHash(i + vec2(0.0, 1.0)), clHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float cloudLight(vec3 wp) {
+  float amt = uCloud.x;
+  if (amt < 0.001) return 1.0;
+  int style = int(uCamUpBiome.w + 0.5);
+  vec2 p = wp.xz;
+  if (style == 4) {
+    // Star Hall: soft pools of starlight that slowly wheel around the hall's centre
+    float a = uTime * 0.025;
+    p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p * uCloud.y;
+    vec2 cell = floor(p);
+    vec2 f = fract(p) - 0.5 - (vec2(clHash(cell), clHash(cell + 7.1)) - 0.5) * 0.5;
+    float star = exp(-dot(f, f) * 9.0) * step(0.35, clHash(cell + 3.3));
+    float tw = 0.75 + 0.25 * sin(uTime * 0.6 + clHash(cell) * 20.0);
+    return 1.0 - amt * 0.5 + amt * star * tw * 1.6;
+  }
+  p = (p - uCloud.zw * uTime) * uCloud.y;
+  float n = clNoise(p) * 0.65 + clNoise(p * 2.3 + vec2(5.2, 1.3)) * 0.35;
+  if (style == 3) {
+    // Moss Bog: leaf-dappled light that shivers as the canopy moves in the breeze
+    n = clNoise(p + vec2(sin(uTime * 0.9), cos(uTime * 0.7)) * 0.12) * 0.55 + clNoise(p * 2.7 + vec2(sin(uTime * 1.3) * 0.2, 3.1)) * 0.45;
+    return mix(1.0 - amt, 1.0 + amt * 0.2, smoothstep(0.38, 0.62, n));
+  }
+  return mix(1.0 - amt, 1.0 + amt * 0.12, smoothstep(0.3, 0.62, n));
 }
 `;
 
@@ -313,7 +350,8 @@ uniform float uReedWind;
 uniform float uWakeReact;
 vec4 worldVertex(mat4 model, vec3 pos) {
   if (uReedWind > 0.5) {
-    float bend = smoothstep(0.05, 1.4, pos.y);
+    // 1 = tall reeds, 2 = short grass and flower tufts, which bend from lower down
+    float bend = mix(smoothstep(0.05, 1.4, pos.y), smoothstep(0.02, 0.45, pos.y) * 0.7, step(1.5, uReedWind));
     float ph = pos.x * 0.7 + pos.z * 0.5 + uTime * 2.1;
     pos.x += sin(ph) * 0.12 * bend;
     pos.z += cos(ph * 0.8) * 0.09 * bend;
@@ -331,7 +369,7 @@ vec4 worldVertex(mat4 model, vec3 pos) {
       vec2 push = -vec2(wE - wW, wN - wS) * 2.4;
       float pLen = length(push);
       if (pLen > 1e-4) push = (push / pLen) * min(pLen, 1.0);
-      float reactK = max(uReedWind * 0.9, uWakeReact);
+      float reactK = max(min(uReedWind, 1.0) * 0.9, uWakeReact);
       float swayH = smoothstep(0.06, 1.35, pos.y) * reactK;
       float osc = sin(uTime * 10.5 + wp4.x * 1.9 + wp4.z * 1.7) * wC * 0.08 * swayH;
       wp4.xz += push * (0.22 * swayH * uWakeStrength) + vec2(osc, -osc * 0.7);
@@ -345,6 +383,7 @@ vec4 worldVertex(mat4 model, vec3 pos) {
 export {
   HEADER,
   COMMON_UNIFORMS,
+  CLOUD_FN,
   FOG_FN,
   SHADOW_FN,
   POINT_LIGHT_FN,
