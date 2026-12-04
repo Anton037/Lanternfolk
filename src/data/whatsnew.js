@@ -4,15 +4,21 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
-    version: "5.10.0",
-    title: "Every area and Guardian sounds and looks like itself",
+    version: "5.11.0",
+    title: "Richer floors, Guardians and instruments",
     items: [
-      "Each area's music has its own key, mode, tempo, groove and instruments, from Storm Court's swung lo-fi beat to Sun Dunes' Hijaz caravan.",
-      "Every Guardian has its own tempo, drum kit and enraged layer, announces itself with its own motif, and replays it when its phase changes.",
       "Seven new recorded instruments (flute, oboe, bassoon, trumpet, tuba, violin and pizzicato) and new drums such as taiko, gong, bongos and triangle.",
       "Arena floors are laid stone, snow, leaves and sand with real relief, and benches, tables, rocks and canopies show wood, stone, metal and cloth.",
       "Dust devils whirl grit and portals spiral star motes, and Storm Court's ground stands out more from its blue walls.",
       "Guardians have titles and a new boss bar in their own colour, and Journal milestones show their own icon and progress.",
+    ],
+  },
+  {
+    version: "5.10.0",
+    title: "Every area and Guardian sounds like itself",
+    items: [
+      "Each area's music has its own key, mode, tempo, groove and instruments, from Storm Court's swung lo-fi beat to Sun Dunes' Hijaz caravan.",
+      "Every Guardian has its own tempo, drum kit and enraged layer, announces itself with its own motif, and replays it when its phase changes.",
     ],
   },
   {
@@ -42,10 +48,5 @@ export const WHATS_NEW = [
       "Dashing off ice keeps 60% of its speed, the Forge shows the true Workshop cost, and phone layouts no longer cut off buttons.",
       "Light Armor no longer reduces hazard damage twice, and Continue no longer starts a fresh run after another tab ended it.",
     ],
-  },
-  {
-    version: "5.7.1",
-    title: "Status markers on healthy enemies",
-    items: ["Status markers now appear the moment an effect lands, even on an enemy that has not been hit yet."],
   },
 ];
