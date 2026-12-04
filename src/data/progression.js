@@ -1,7 +1,7 @@
 // Home Workshop crafts, Normal Achievements, and Trial levels.
 
 import { biomeList, WAVES_PER_BIOME, RUN_WAVES } from "./biomes.js";
-import { weaponOrder } from "./weapons.js";
+import { weaponOrder, weaponDefs } from "./weapons.js";
 
 const threatMods = (threat) => ({
   hp: 1 + 0.25 * threat,
@@ -411,6 +411,44 @@ const milestones = [
   },
 ];
 
+/* 5.15.0: Weapon mastery. Three goals per weapon, claimed like any milestone and listed per weapon in the Journal.
+   hardBy holds the highest Hard level cleared with each weapon (0 = a Normal clear). */
+const MASTERY_TIERS = [
+  {
+    tier: 1,
+    title: "Steady Hand",
+    desc: (name) => `Reach wave 15 with the ${name}`,
+    reward: 120,
+    test: (save, w) => (save.stats.bestBy[w] || 0) >= 15,
+  },
+  {
+    tier: 2,
+    title: "Trusted",
+    desc: (name) => `Complete an expedition with the ${name}`,
+    reward: 300,
+    test: (save, w) => (save.stats.clearsBy[w] || 0) > 0,
+  },
+  {
+    tier: 3,
+    title: "Master",
+    desc: (name) => `Complete an expedition on Hard 2 with the ${name}`,
+    reward: 600,
+    test: (save, w) => (save.stats.hardBy?.[w] ?? -1) >= 2,
+  },
+];
+for (const weapon of weaponOrder)
+  for (const t of MASTERY_TIERS)
+    milestones.push({
+      id: `mastery_${weapon}_${t.tier}`,
+      name: `${weaponDefs[weapon].name} \u00b7 ${t.title}`,
+      title: t.title,
+      desc: t.desc(weaponDefs[weapon].name),
+      reward: t.reward,
+      mastery: weapon,
+      tier: t.tier,
+      test: (save) => t.test(save, weapon),
+    });
+
 const anvilGoods = [
   {
     id: "repair",
@@ -440,4 +478,4 @@ const anvilGoods = [
   },
 ];
 
-export { threatMods, milestones, workshopModules, threatLevels, anvilGoods };
+export { threatMods, milestones, workshopModules, threatLevels, anvilGoods, MASTERY_TIERS };

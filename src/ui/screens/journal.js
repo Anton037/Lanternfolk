@@ -1,8 +1,8 @@
 import { enemyDefs, bossDefs, bossByBiome, RL_ENEMY_TIPS } from "../../data/enemies.js";
-import { threatLevels, milestones } from "../../data/progression.js";
+import { threatLevels, milestones, MASTERY_TIERS } from "../../data/progression.js";
 import { formatTime, formatCount, rlAgo, GAME_VERSION } from "../../core/util.js";
 import { upgradesById, upgradeList } from "../../data/upgrades.js";
-import { weaponDefs } from "../../data/weapons.js";
+import { weaponDefs, weaponOrder } from "../../data/weapons.js";
 import { iconSvg, RL_BIOME_CARD } from "../presentation.js";
 import { escapeHtml, getById } from "../dom.js";
 import { logError } from "../../core/error-log.js";
@@ -162,29 +162,67 @@ function renderMilestones(ui, save) {
     claimAllBtn.hidden = readyIds.length < 1;
     claimAllBtn.innerHTML = `Claim All (${readyIds.length}) \xB7 <span class="shard-ico"></span>${formatCount(totalReadyReward)}`;
   }
-  const ordered = [...milestones].sort((a, b) => {
-    const rank = (m) => (readySet.has(m.id) ? 0 : save.milestones[m.id] ? 2 : 1);
-    return rank(a) - rank(b);
-  });
+  const ordered = milestones
+    .filter((m) => !m.mastery)
+    .sort((a, b) => {
+      const rank = (m) => (readySet.has(m.id) ? 0 : save.milestones[m.id] ? 2 : 1);
+      return rank(a) - rank(b);
+    });
   let list = getById("msList");
-  list.innerHTML = ordered
-    .map((ms) => {
-      let done = !!save.milestones[ms.id],
-        ready = readySet.has(ms.id),
-        action = done
-          ? `<span class="chip">${iconSvg("check")}DONE</span>`
-          : ready
-            ? `<button class="btn buy" data-claim="${ms.id}"><span class="shard-ico"></span>${ms.reward}</button>`
-            : `<span class="chip"><span class="shard-ico"></span>${ms.reward}</span>`;
-      const look = milestoneLook(ms, save);
-      const counted = !done && !ready && look.goal > 1 && Number.isFinite(look.cur);
-      const progress = counted
-        ? `<span class="ms-prog" style="--p:${Math.min(1, Math.max(0, look.cur / look.goal)).toFixed(3)}"><i></i><em>${formatCount(Math.min(look.cur, look.goal))} / ${formatCount(look.goal)}</em></span>`
-        : "";
-      return `<div class="row panel ms ${done ? "done" : ready ? "claim" : "open"}"><div class="rico">${iconSvg(look.icon)}${done ? `<span class="ms-tick">${iconSvg("check")}</span>` : ""}</div><div><b>${escapeHtml(ms.name)}</b><small>${escapeHtml(ms.desc)}</small>${progress}</div>${action}</div>`;
+  list.innerHTML =
+    ordered
+      .map((ms) => {
+        let done = !!save.milestones[ms.id],
+          ready = readySet.has(ms.id),
+          action = done
+            ? `<span class="chip">${iconSvg("check")}DONE</span>`
+            : ready
+              ? `<button class="btn buy" data-claim="${ms.id}"><span class="shard-ico"></span>${ms.reward}</button>`
+              : `<span class="chip"><span class="shard-ico"></span>${ms.reward}</span>`;
+        const look = milestoneLook(ms, save);
+        const counted = !done && !ready && look.goal > 1 && Number.isFinite(look.cur);
+        const progress = counted
+          ? `<span class="ms-prog" style="--p:${Math.min(1, Math.max(0, look.cur / look.goal)).toFixed(3)}"><i></i><em>${formatCount(Math.min(look.cur, look.goal))} / ${formatCount(look.goal)}</em></span>`
+          : "";
+        return `<div class="row panel ms ${done ? "done" : ready ? "claim" : "open"}"><div class="rico">${iconSvg(look.icon)}${done ? `<span class="ms-tick">${iconSvg("check")}</span>` : ""}</div><div><b>${escapeHtml(ms.name)}</b><small>${escapeHtml(ms.desc)}</small>${progress}</div>${action}</div>`;
+      })
+      .join("") + renderMastery(save, readySet);
+  for (let btn of list.querySelectorAll("[data-claim]")) ui.click(btn, () => ui.claim(btn.dataset.claim));
+}
+
+/* 5.15.0: Weapon mastery, one row per weapon with its three goals (Steady Hand, Trusted, Master). A goal shows a
+   tick once claimed, a claim button once reached, and otherwise its reward; the line under the name says what to do
+   next. */
+function renderMastery(save, readySet) {
+  const rows = weaponOrder
+    .map((weapon) => {
+      const def = weaponDefs[weapon],
+        goals = milestones.filter((m) => m.mastery === weapon).sort((a, b) => a.tier - b.tier),
+        claimed = goals.filter((m) => save.milestones[m.id]).length,
+        next = goals.find((m) => !save.milestones[m.id] && !readySet.has(m.id)),
+        best = save.stats.bestBy?.[weapon] || 0,
+        owned = !!save.weapons?.[weapon],
+        line = next
+          ? `${next.desc}${best ? ` \u00b7 best wave ${best}` : ""}`
+          : claimed === goals.length
+            ? "Mastered"
+            : "Claim your reward";
+      const chips = goals
+        .map((m) => {
+          const done = !!save.milestones[m.id],
+            ready = readySet.has(m.id);
+          if (done)
+            return `<span class="chip mst done" title="${escapeHtml(m.desc)}">${iconSvg("check")}${escapeHtml(m.title)}</span>`;
+          if (ready)
+            return `<button class="btn buy small mst" data-claim="${m.id}" title="${escapeHtml(m.desc)}">${escapeHtml(m.title)} <span class="shard-ico"></span>${m.reward}</button>`;
+          return `<span class="chip mst" title="${escapeHtml(m.desc)}">${escapeHtml(m.title)} <span class="shard-ico"></span>${m.reward}</span>`;
+        })
+        .join("");
+      const state = claimed === goals.length ? "done" : goals.some((m) => readySet.has(m.id)) ? "claim" : "open";
+      return `<div class="row panel ms mastery ${state}${owned ? "" : " locked"}"><div class="rico">${iconSvg("burst")}<span class="mst-pips" aria-label="${claimed} of ${goals.length} mastered">${goals.map((m) => `<i class="${save.milestones[m.id] ? "on" : ""}"></i>`).join("")}</span></div><div><b>${escapeHtml(def.name)}</b><small>${escapeHtml(owned ? line : "Unlock it on the home screen first")}</small><div class="mst-goals">${chips}</div></div></div>`;
     })
     .join("");
-  for (let btn of list.querySelectorAll("[data-claim]")) ui.click(btn, () => ui.claim(btn.dataset.claim));
+  return `<div class="ms-group"><b>Weapon mastery</b><small>${MASTERY_TIERS.length} goals for every weapon</small></div>${rows}`;
 }
 
 export function renderCodex(ui) {

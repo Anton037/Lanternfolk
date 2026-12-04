@@ -158,28 +158,30 @@ function buildStatRows(weaponId, run, workshop, hp) {
       (weapon.dmg + (weapon.explodeDmg || 0)) * s.dmgMul * (weaponId === "ringBlade" && s.twinRings ? 1.35 : 1),
     perSecond = (s) =>
       perHit(s) * s.rateMul * weapon.rate * shots(s) * (1 + s.crit * (s.critMul - 1)) * (s.overdrive ? 1.35 : 1),
-    row = (label, f, unit, better = "up", digits = 1) => ({
+    row = (label, f, unit, better = "up", digits = 1, hint = "") => ({
       label,
       now: f(now),
       base: f(base),
       unit,
       better,
       digits,
+      hint,
     });
+  /* 5.15.0: player words and a one-line hint for each number (shown under it on the Pause screen) */
   const rows = [
-    row("HP", (s) => s.maxHp, "", "up", 0),
-    row("Damage per hit", perHit, "", "up", 1),
-    row("Shots per second", (s) => weapon.rate * s.rateMul, "/s", "up", 1),
-    row("Damage per second", perSecond, "", "up", 0),
-    row("Crit chance", (s) => s.crit * 100, "%", "up", 0),
-    row("Crit damage", (s) => s.critMul, "\u00d7", "up", 2),
-    row("Range", (s) => s.range, " m", "up", 1),
-    row("Move speed", (s) => s.speed, " m/s", "up", 1),
-    row("Dash cooldown", (s) => s.dashCd, " s", "down", 2),
-    row("Armor", (s) => s.armor * 100, "%", "up", 0),
-    row("HP regen", (s) => s.regen, "/s", "up", 1),
-    row("Pickup radius", (s) => s.magnet, " m", "up", 1),
-    row("Fire Burst charge", (s) => s.novaMul, "\u00d7", "up", 2),
+    row("HP", (s) => s.maxHp, "", "up", 0, "Health now and at most"),
+    row("Damage per hit", perHit, "", "up", 1, "One shot, before critical hits"),
+    row("Shots per second", (s) => weapon.rate * s.rateMul, "/s", "up", 1, "How fast you fire"),
+    row("Damage per second", perSecond, "", "up", 0, "Your total damage on one target"),
+    row("Critical hit chance", (s) => s.crit * 100, "%", "up", 0, "Chance a shot hits extra hard"),
+    row("Critical hit damage", (s) => s.critMul * 100, "%", "up", 0, "How hard a critical hit lands"),
+    row("Range", (s) => s.range, " m", "up", 1, "How far your shots fly"),
+    row("Move speed", (s) => s.speed, " m/s", "up", 1, "How fast you walk"),
+    row("Dash cooldown", (s) => s.dashCd, " s", "down", 2, "Wait before the next dash"),
+    row("Damage blocked", (s) => s.armor * 100, "%", "up", 0, "Less damage from enemy hits"),
+    row("Healing", (s) => s.regen, " HP/s", "up", 1, "Health you regain each second"),
+    row("Pickup reach", (s) => s.magnet, " m", "up", 1, "Shards and drops fly to you from here"),
+    row("Fire Burst charging", (s) => s.novaMul * 100, "%", "up", 0, "How fast Fire Burst fills up"),
   ];
   rows[0].hp = hp;
   return rows;

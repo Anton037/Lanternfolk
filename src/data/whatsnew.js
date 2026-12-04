@@ -4,6 +4,17 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.15.0",
+    title: "Weapon mastery and a clearer screen",
+    items: [
+      "Every weapon has three mastery goals in the Journal, each with a shard reward.",
+      "On big monitors the HUD and menus grow with the window, so they stay easy to read.",
+      "On phones, tips and enemy introductions now appear at the bottom centre instead of over your character.",
+      "On your first runs, the Bell and Burst buttons appear once the game introduces them.",
+      "Pause stats use plain words with a short hint under each, and the results screen no longer has an empty gap.",
+    ],
+  },
+  {
     version: "5.14.0",
     title: "Living arenas",
     items: [
@@ -36,14 +47,6 @@ export const WHATS_NEW = [
     title: "Smoother on gentle devices",
     items: [
       "When a phone or laptop keeps struggling, the game now eases its resolution, shadow detail and edge smoothing further, and restores them once it runs smoothly again.",
-    ],
-  },
-  {
-    version: "5.11.2",
-    title: "Guardians grow with the journey",
-    items: [
-      "Each Guardian hits harder, shoots faster and lasts longer the later it stands in your expedition, so the Star Heart finale is always the toughest fight.",
-      "The Moss Queen lands a spore mortar where you are heading, and the Ember King and Ice Crystal hit a little softer early on.",
     ],
   },
 ];

@@ -44,6 +44,7 @@ export function settleRun(save, world, win, abandoned) {
   if (win && !world.endless) {
     stats.clears++;
     stats.clearsBy[world.weapon] = (stats.clearsBy[world.weapon] || 0) + 1;
+    stats.hardBy[world.weapon] = Math.max(stats.hardBy[world.weapon] ?? 0, world.threat);
     stats.bestClearThreat = Math.max(stats.bestClearThreat, world.threat);
     if (world.threat >= save.threatMax && save.threatMax < 5) {
       save.threatMax = world.threat + 1;

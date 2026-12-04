@@ -50,6 +50,10 @@
             body.classList.toggle("needs-rotate", touchDevice && h > w);
             root.style.setProperty("--vw", `${w}px`);
             root.style.setProperty("--vh", `${h}px`);
+            // Desktop menus and HUD are drawn for about 1280 x 800; bigger windows scale them up so they stay readable.
+            const uiZoom =
+              device === "desktop" ? Math.min(2, Math.max(1, Math.round(Math.min(w / 1280, h / 800) * 20) / 20)) : 1;
+            root.style.setProperty("--ui-zoom", String(uiZoom));
           }
           window.__riftUpdateDeviceProfile = updateDeviceProfile;
           let profileRaf = 0,
