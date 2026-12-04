@@ -1,8 +1,8 @@
-import { stormLandmarks } from "../data/storm-landmarks.js";
-import { box } from "../engine/geometry.js";
-import { Node } from "../engine/scene.js";
-import { FINISH } from "./palette.js";
-import { beveledBox, cone, cylinder, octahedron, place, torus } from "./arena-kit.js";
+import { stormLandmarks } from "../../data/storm-landmarks.js";
+import { box } from "../../engine/geometry.js";
+import { Node } from "../../engine/scene.js";
+import { FINISH } from "../palette.js";
+import { beveledBox, cone, cylinder, octahedron, place, torus } from "../arena-kit.js";
 
 const ringCoil = torus(0.54, 0.055, 6, 18);
 const gyroRing = torus(1.05, 0.065, 6, 20);

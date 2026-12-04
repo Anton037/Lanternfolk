@@ -4,6 +4,14 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.9.0",
+    title: "Omens on Hard and honest weapon numbers",
+    items: [
+      "Each Hard level awakens one more omen as a new area begins, so Hard 1 to 5 each play differently.",
+      "Weapon cards show damage per second against one target and against a crowd, measured in real fights.",
+    ],
+  },
+  {
     version: "5.8.1",
     title: "A tidier results screen",
     items: [
@@ -38,14 +46,6 @@ export const WHATS_NEW = [
       "Sounds no longer go missing after a slow load, the marsh has a distant river, and desert and ember gusts each sound different.",
       "Arena props and moving models now cast sun shadows in all six areas.",
       "Arena textures use less memory, and the Sand Dragon’s tail runs more smoothly.",
-    ],
-  },
-  {
-    version: "5.6.9",
-    title: "Steady light shafts and grounded glows",
-    items: [
-      "Light shafts in all six areas now stay in place as the camera moves, fade softly around scenery and carry drifting dust.",
-      "The Home plinth and boss glows sit on their surfaces, and floating particles spread evenly near the arena edges.",
     ],
   },
 ];

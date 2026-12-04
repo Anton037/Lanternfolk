@@ -1,6 +1,6 @@
 // Audio correctness, not an automated music critic. Real samples check silence, NaNs, clipping,
 // tails, continuous fire and track shutdown. Scheduling checks retain the real voice allocator.
-// Small fresh-browser chunks bound native AudioNode/buffer retention. Style analysis lives in scripts/.
+// Small fresh-browser chunks bound native AudioNode/buffer retention. Mix and music analysis live in mix.mjs and music.mjs.
 import assert from "node:assert/strict";
 import { soundCache } from "./audio-cache.mjs";
 import { withAudioPage } from "./audio-page.mjs";

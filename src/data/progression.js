@@ -21,7 +21,7 @@ const threatLevels = THREAT_NAMES.map((name, lvl) => {
     desc:
       lvl === 0
         ? "Start with the standard difficulty."
-        : `Enemies +${pct(m.hp)}% HP \xB7 +${pct(m.dmg)}% damage \xB7 +${pct(m.budget)}% wave size \xB7 +${Math.round(m.elite * 100)}% elite chance \xB7 bosses +${pct(m.boss)}% HP \xB7 shards +${pct(m.shards)}%`,
+        : `${lvl} omen${lvl > 1 ? "s" : ""} awaken${lvl > 1 ? "" : "s"} as new areas begin \xB7 enemies +${pct(m.hp)}% HP \xB7 +${pct(m.dmg)}% damage \xB7 +${pct(m.budget)}% wave size \xB7 +${Math.round(m.elite * 100)}% elite chance \xB7 bosses +${pct(m.boss)}% HP \xB7 shards +${pct(m.shards)}%`,
   };
 });
 const workshopModules = [

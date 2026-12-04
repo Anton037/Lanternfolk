@@ -247,7 +247,7 @@ function cleanRun(raw) {
     broodN: Math.floor(cleanNumber(raw.broodN, 0, 0, 99)),
     tributeN: Math.floor(cleanNumber(raw.tributeN, 0, 0, 99)),
     fangN: Math.floor(cleanNumber(raw.fangN, 0, 0, 99)),
-    runStats: { dmgTaken: 0, dashes: 0, critHits: 0 },
+    runStats: { dmgTaken: 0 },
     dmgSrc: {},
     hitLog: [],
     takenBy: {},
@@ -265,8 +265,6 @@ function cleanRun(raw) {
   run.bossKills = rawBoss.filter((id) => typeof id === "string" && bossOrder.includes(id)).slice(0, 256);
   const rawStats = asObject(raw.runStats);
   run.runStats.dmgTaken = Math.floor(cleanNumber(rawStats.dmgTaken, 0, 0, 1e12));
-  run.runStats.dashes = Math.floor(cleanNumber(rawStats.dashes, 0, 0, 1e7));
-  run.runStats.critHits = Math.floor(cleanNumber(rawStats.critHits, 0, 0, 1e9));
   const src = asObject(raw.dmgSrc);
   let srcCount = 0;
   for (const key in src) {

@@ -148,7 +148,6 @@ export function bindSaveControls({ store, ui, game, applySettings }) {
     // they used to wait for the next reload or settings change.
     applySettings();
     game.previewW = store.data.weapon;
-    game._runExtra = null;
     game.goHome();
     ui.toast("Save restored", "gold", 2400);
   };
