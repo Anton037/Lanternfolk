@@ -462,7 +462,7 @@ export function showOver(ui, result) {
     ["Time", formatTime(result.time)],
     ["Kills", result.kills],
     ["Bosses", result.bosses],
-    ["Best combo", "\xD7" + formatCount(ui.g?._runExtra?.bestCombo || 0)],
+    ["Best combo", "\xD7" + formatCount(result.bestCombo || 0)],
   ]
     .map(([label, value]) => `<div class="cell"><div class="k">${label}</div><div class="v">${value}</div></div>`)
     .join("");

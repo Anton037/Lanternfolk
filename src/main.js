@@ -4,7 +4,7 @@
 // imports.
 
 import { bindAudioUnlock, bindPageLifecycle, registerServiceWorker, setWakeLock } from "./platform/lifecycle.js";
-import { bossMedal, bossPar, MEDAL_NAMES } from "./core/medals.js";
+import { MEDAL_NAMES } from "./core/medals.js";
 import { buildReport, logError, setLogContext } from "./core/error-log.js";
 import { bindRunControls } from "./ui/run-controls.js";
 import { bindSaveControls } from "./ui/save-controls.js";
@@ -17,15 +17,17 @@ import { HudEditor, applyHudLayout, fitHudLayout, fixedStickCenter } from "./ui/
 import { SoundEngine } from "./audio/sound.js";
 import { Haptics } from "./platform/haptics.js";
 import { AMB_REF } from "./audio/sound-data.js";
-import { SaveStore, SAVE_KEY, rlRecordRun } from "./core/save.js";
-import { bossDefs, RL_ENEMY_TIPS } from "./data/enemies.js";
+import { SaveStore, SAVE_KEY } from "./core/save.js";
+import { settleRun, recordBossMedal } from "./core/run-result.js";
+import { createPerformanceReadout } from "./ui/performance-readout.js";
+import { RL_ENEMY_TIPS } from "./data/enemies.js";
 import { BUILD_ID, GAME_VERSION } from "./core/util.js";
-import { biomeList, RUN_WAVES, WAVES_PER_BIOME } from "./data/biomes.js";
+import { biomeList, WAVES_PER_BIOME } from "./data/biomes.js";
 import { weaponDefs } from "./data/weapons.js";
 import { World, rlStep } from "./core/world.js";
 import { interpCapture, interpApply, interpRestore, interpReset } from "./render/interp.js";
 import { makePacer, paceFrame } from "./render/pacing.js";
-import { threatMods, milestones, threatLevels } from "./data/progression.js";
+import { milestones } from "./data/progression.js";
 import { upgradesById } from "./data/upgrades.js";
 import { Renderer } from "./render/renderer.js";
 import { Overlay } from "./render/overlay.js";
@@ -547,73 +549,13 @@ const overlay = new Overlay(getById("ov")),
       // Take over what another tab saved before crediting this run
       store.syncForeign();
       const world = this.world;
-      // Run metrics for the game-over screen (ui.showOver reads game._runExtra)
-      this._runExtra = world
-        ? {
-            dmgDealt: world.dmgDealt,
-            dmgTaken: world.runStats && world.runStats.dmgTaken,
-            critHits: world.runStats && world.runStats.critHits,
-            dashes: world.runStats && world.runStats.dashes,
-            bestCombo: world.bestCombo,
-          }
-        : null;
-      let save = store.data,
-        stats = save.stats;
+      let save = store.data;
       if (!world || this.overShown) return;
       this.overShown = true;
       this._settledOverlayFrames = 0;
       input.reset(true);
-      let mods = threatMods(world.threat),
-        salvage = 1 + 0.1 * (save.workshop.extraShards || 0),
-        collected = world.shards,
-        bonus = win ? Math.round(collected * 0.25) : 0,
-        total = Math.round((collected + bonus) * mods.shards * salvage),
-        rows = [["Collected", collected]];
-      if (bonus) {
-        rows.push(["Clear bonus +25%", "+" + bonus]);
-      }
-      if (world.threat > 0) {
-        rows.push([threatLevels[world.threat].name, `\xD7${mods.shards.toFixed(2)}`]);
-      }
-      if (salvage > 1) {
-        rows.push(["Extra Shards", `\xD7${salvage.toFixed(1)}`]);
-      }
       let claimedBefore = new Set(this.claimable()),
-        unlocks = [],
-        wave = win && !world.endless ? RUN_WAVES : world.wave,
-        best = wave > stats.bestWave,
-        fastest = win && !world.endless && world.time > 0 && (stats.bestTime <= 0 || world.time < stats.bestTime);
-      stats.bestWave = Math.max(stats.bestWave, wave);
-      if (fastest) {
-        stats.bestTime = world.time;
-      }
-      stats.bestBy[world.weapon] = Math.max(stats.bestBy[world.weapon] || 0, wave);
-      stats.kills += world.kills;
-      stats.playTime += world.time;
-      stats.shardsEarned += total;
-      stats.legendaries += world.legendaries;
-      stats.flawless += world.flawless;
-      stats.evolved += world.evolved;
-      stats.bestCombo = Math.max(stats.bestCombo, world.bestCombo);
-      for (let bossId of world.bossKills) stats.bosses[bossId] = (stats.bosses[bossId] || 0) + 1;
-      if (win && !world.endless) {
-        stats.clears++;
-        stats.clearsBy[world.weapon] = (stats.clearsBy[world.weapon] || 0) + 1;
-        stats.bestClearThreat = Math.max(stats.bestClearThreat, world.threat);
-        if (world.threat >= save.threatMax && save.threatMax < 5) {
-          save.threatMax = world.threat + 1;
-          unlocks.push(`${threatLevels[save.threatMax].name} unlocked`);
-        }
-      } else {
-        stats.deaths += abandoned ? 0 : 1;
-      }
-      save.shards += total;
-      save.run = null;
-      try {
-        rlRecordRun(save, world, total, !!win, !!abandoned);
-      } catch (err) {
-        logError("history", err);
-      }
+        { rows, total, unlocks, wave, best, fastest } = settleRun(save, world, win, abandoned);
       let newMilestones = this.claimable()
         .filter((id) => !claimedBefore.has(id))
         .map((id) => milestones.find((milestone) => milestone.id === id).name);
@@ -645,6 +587,7 @@ const overlay = new Overlay(getById("ov")),
           time: world.time,
           kills: world.kills,
           bosses: world.bossKills.length,
+          bestCombo: world.bestCombo,
           weapon: world.weapon,
           threat: world.threat,
           rows: rows,
@@ -706,33 +649,17 @@ const overlay = new Overlay(getById("ov")),
       startLoop();
     },
   };
-/* The medal of a boss kill (core/medals.js): the best one per boss is kept; a banner says what was earned */
+/* The medal of a boss kill (core/medals.js): the best one per boss is kept; a toast says what was earned */
 function awardBossMedal(ev, world) {
   try {
-    const def = bossDefs[ev.id];
-    if (!def) return;
-    const medal = bossMedal(ev.id, ev.secs, ev.damage, world.stats.maxHp, threatMods(world.threat).boss);
-    if (!medal) return;
     store.syncForeign();
-    const stats = store.data.stats;
-    stats.medals = stats.medals || {};
-    const old = stats.medals[ev.id],
-      better = !old || medal > old.medal || (medal === old.medal && ev.secs < old.secs);
-    if (better) {
-      stats.medals[ev.id] = { medal, secs: Math.round(ev.secs * 10) / 10, damage: Math.round(ev.damage) };
-      store.save("medal");
-    }
-    // The end screen lists every medal of the run with its par time (the toast stays for the moment)
-    world.runMedals.push({
-      id: ev.id,
-      name: def.name,
-      medal,
-      secs: Math.round(ev.secs),
-      par: Math.round(bossPar(ev.id, threatMods(world.threat).boss)),
-    });
+    const award = recordBossMedal(store.data, world, ev);
+    if (!award) return;
+    const { medal, better, old, name } = award;
+    if (better) store.save("medal");
     // a toast (another banner of the same moment would replace a banner at once)
     ui.toast(
-      `${MEDAL_NAMES[medal]} medal \u00b7 ${def.name} down in ${Math.round(ev.secs)} s${ev.damage <= 0 ? ", no damage taken" : ""}${better && old ? " \u2014 a new best" : ""}`,
+      `${MEDAL_NAMES[medal]} medal \u00b7 ${name} down in ${Math.round(ev.secs)} s${ev.damage <= 0 ? ", no damage taken" : ""}${better && old ? " \u2014 a new best" : ""}`,
       medal === 3 ? "good" : "",
       4800,
     );
@@ -851,40 +778,19 @@ if (_motionQuery?.addEventListener) {
     applySettings();
   });
 }
-const performanceOverlay = getById("performanceOverlay");
-let perfWindowAt = 0,
-  perfFrameCount = 0,
-  perfCpuMs = 0;
-
+const performanceOverlay = getById("performanceOverlay"),
+  performanceReadout = createPerformanceReadout(performanceOverlay);
 function updatePerformanceOverlay(now, workMs) {
   const state = game.world?.state;
-  if (
-    game.mode !== "game" ||
-    game.paused ||
-    game.overShown ||
-    document.hidden ||
-    (state !== "fight" && state !== "cleared")
-  ) {
-    performanceOverlay.hidden = true;
-    return;
-  }
-  if (performanceOverlay.hidden) {
-    perfWindowAt = now;
-    perfFrameCount = perfCpuMs = 0;
-    performanceOverlay.textContent = "Measuring…";
-    performanceOverlay.hidden = false;
-    return; // The starting frame sets the clock for the first measurement.
-  }
-  if (workMs != null) {
-    perfFrameCount++;
-    perfCpuMs += workMs;
-  }
-  const elapsed = now - perfWindowAt;
-  if (elapsed < 500 || !perfFrameCount) return;
-  const fps = Math.round((1000 * perfFrameCount) / elapsed);
-  performanceOverlay.textContent = `${fps} FPS · ${(perfCpuMs / perfFrameCount).toFixed(1)} ms CPU`;
-  perfWindowAt = now;
-  perfFrameCount = perfCpuMs = 0;
+  performanceReadout.update(
+    now,
+    workMs,
+    game.mode === "game" &&
+      !game.paused &&
+      !game.overShown &&
+      !document.hidden &&
+      (state === "fight" || state === "cleared"),
+  );
 }
 
 function applyAudioSettings(settings) {

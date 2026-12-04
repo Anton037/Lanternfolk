@@ -366,8 +366,8 @@ const World = class {
       player.fireBurst = fireBurst ?? Math.max(player.fireBurst, novaFloor);
       this.waveT = 0;
       this.waveDmg = 0;
-      // Endless mutators (see mutators.js)
-      const mutators = rlMutatorsFor(this.seed, wave);
+      // Hard and Endless omens (see mutators.js)
+      const mutators = rlMutatorsFor(this.seed, wave, this.threat);
       this.mods = mutators.mods;
       const scaled = (Math.max(1, wave) - 1) * 0.56;
       this.hpMul = (1 + 0.085 * scaled + 0.0058 * scaled * scaled) * this.tm.hp * endlessHpBoost(wave);
@@ -490,7 +490,7 @@ const World = class {
   previewWave(n) {
     const biome = this.biomeFor(n),
       boss = this.bossFor(n),
-      mutators = rlMutatorsFor(this.seed, n);
+      mutators = rlMutatorsFor(this.seed, n, this.threat);
     return {
       wave: n,
       biome: biome.id,

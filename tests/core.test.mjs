@@ -1026,3 +1026,38 @@ test("Sun Dunes sand slides and Ember Hill basalt plants, while dashes keep thei
   assert.ok(basalt.stop < court.stop * 0.8, `basalt stops in ${basalt.stop.toFixed(2)} m`);
   for (const ground of [sand, basalt]) assert.ok(Math.abs(ground.dash - court.dash) < 0.25, "a dash keeps its length");
 });
+
+test("Hard levels awaken one omen per level as new areas begin, and Endless keeps adding them", async () => {
+  const { rlMutatorsFor, hardOmenWaves } = await import("../src/core/mutators.js");
+  assert.deepEqual(hardOmenWaves(0), []);
+  assert.deepEqual(hardOmenWaves(3), [8, 15, 22]);
+  const count = (m) => Object.values(m.mods).reduce((a, b) => a + b, 0);
+  for (const threat of [0, 1, 3, 5]) {
+    assert.equal(count(rlMutatorsFor("seed", 7, threat)), 0);
+    assert.equal(count(rlMutatorsFor("seed", 42, threat)), threat);
+    assert.equal(count(rlMutatorsFor("seed", 43, threat)), threat + 1);
+  }
+  assert.ok(rlMutatorsFor("seed", 8, 1).gained);
+  assert.equal(rlMutatorsFor("seed", 9, 1).gained, null);
+  assert.equal(rlMutatorsFor("seed", 15, 1).gained, null);
+  // Normal runs keep their Endless order
+  assert.deepEqual(rlMutatorsFor("seed", 63, 0), rlMutatorsFor("seed", 63));
+});
+
+test("the weapon cards' damage per second matches the simulation, alone and against a crowd", async () => {
+  const { measureDps } = await import("./support/dps-sim.mjs");
+  const { weaponDefs } = await import("../src/data/weapons.js");
+  for (const [id, weapon] of Object.entries(weaponDefs)) {
+    const [single, crowd] = weapon.cardDps;
+    for (const [shown, targets] of [
+      [single, 1],
+      [crowd, 5],
+    ]) {
+      const measured = measureDps(id, targets, [1]);
+      assert.ok(
+        Math.abs(measured / shown - 1) < 0.15,
+        `${id} vs ${targets}: card ${shown}, measured ${measured.toFixed(0)}`,
+      );
+    }
+  }
+});

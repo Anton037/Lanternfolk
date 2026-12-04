@@ -75,7 +75,7 @@ export function renderWeapon(ui) {
   getById("wName").innerHTML = (owned ? "" : iconSvg("lock", "inline")) + escapeHtml(weapon.name);
   getById("wBlurb").textContent = weapon.blurb;
   let burst = weapon.dmg * weapon.count + (weapon.explodeDmg || 0),
-    dps = Math.round(burst * weapon.rate),
+    [dps, crowdDps] = weapon.cardDps,
     range = weaponRange(weapon),
     segs = (value) => {
       let lit = clamp(Math.round(value), 1, 8);
@@ -91,7 +91,7 @@ export function renderWeapon(ui) {
         : weapon.explodeDmg
           ? `${weapon.dmg}+${weapon.explodeDmg}`
           : String(weapon.dmg);
-  const traits = [`${dps} DPS`];
+  const traits = [`${dps} DPS`, `${crowdDps} vs crowd`];
   if (weapon.homing) traits.push("Homing");
   if (weapon.chain) traits.push(`Chains \xD7${weapon.chain}`);
   if (weapon.pierce >= 99) traits.push("Full Pierce");

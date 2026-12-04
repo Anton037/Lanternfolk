@@ -97,7 +97,7 @@ export function spawnEnemy(world, type, x, y, opts = {}) {
       enemy.speed *= 1.35;
     }
   }
-  // The Endless mutators (a hash of the enemy decides, so the wave's random stream stays the same)
+  // The Hard and Endless omens (a hash of the enemy decides, so the wave's random stream stays the same)
   const mods = world.mods;
   if (mods && type !== "littlePod" && !opts.champion) {
     const roll = (salt) => hashString(world.seed + ":" + salt + ":" + enemy.id) / 4294967296;

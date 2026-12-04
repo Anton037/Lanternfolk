@@ -1,11 +1,14 @@
 // Player weapons table.
 
+// cardDps: damage per second on the Home card, against one target and against a pack of five, measured by the
+// real simulation without crafts (tests/support/dps-sim.mjs; tests/core.test.mjs keeps them within 15%).
 const weaponDefs = {
   lanternGun: {
     id: "lanternGun",
     muzzle: [0.9, 0.035],
     name: "Lantern Gun",
     cost: 0,
+    cardDps: [85, 85],
     color: 0x91c9b4,
     blurb: "Steady bolts. Every fourth shot hits harder.",
     dmg: 13,
@@ -25,6 +28,7 @@ const weaponDefs = {
     muzzle: [0.88, 0.04],
     name: "Brass Shotgun",
     cost: 120,
+    cardDps: [70, 270],
     color: 0xe5b878,
     blurb: "Six piercing pellets. Strong up close.",
     dmg: 10,
@@ -45,6 +49,7 @@ const weaponDefs = {
     muzzle: [0.94, 0.03],
     name: "Spark Wand",
     cost: 300,
+    cardDps: [90, 175],
     color: 0xc98860,
     blurb: "Chain lightning can strike lone foes twice.",
     dmg: 13,
@@ -65,6 +70,7 @@ const weaponDefs = {
     muzzle: [1.24, 0.02],
     name: "Star Spear",
     cost: 450,
+    cardDps: [80, 165],
     color: 0xc0a6db,
     blurb: "Heavy shots gain power as they pierce.",
     dmg: 72,
@@ -85,6 +91,7 @@ const weaponDefs = {
     muzzle: [0.84, 0.06],
     name: "Ember Launcher",
     cost: 650,
+    cardDps: [80, 230],
     color: 0xe08c6c,
     blurb: "Homing shells hit hardest at the center.",
     dmg: 24,
@@ -107,6 +114,7 @@ const weaponDefs = {
     muzzle: [0.82, 0.02],
     name: "Ring Blade",
     cost: 800,
+    cardDps: [110, 220],
     color: 0xaac6b7,
     blurb: "Returning blades hit harder on the way back.",
     dmg: 26,
@@ -127,6 +135,7 @@ const weaponDefs = {
     muzzle: [0.88, 0.02],
     name: "Fire Bellows",
     cost: 1e3,
+    cardDps: [85, 245],
     color: 0xe9a672,
     blurb: "Short-range fire shatters chilled foes.",
     dmg: 5.1,
