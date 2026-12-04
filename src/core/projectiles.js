@@ -284,7 +284,7 @@ export function bulletHit(world, bullet, enemy) {
     dmg = baseHit * (crit ? effCritMul : 1);
   // Prismatic Refraction ('overcrit'): crits can Super-Crit (3.0x) and arc a prismatic ray
   if (crit && stats.superCrit > 0) {
-    const superCh = Math.min(1, 0.3 * stats.superCrit + Math.max(0, critCh - 0.6));
+    const superCh = Math.min(1, 0.4 * stats.superCrit + Math.max(0, critCh - 0.6));
     if (world.rng.chance(superCh)) {
       superCrit = true;
       dmg = baseHit * (3.0 + (stats.frostShatter && enemy.frostT > 0 ? 0.25 : 0));
@@ -345,13 +345,13 @@ export function bulletHit(world, bullet, enemy) {
       crit,
     });
   }
-  // Fire Wave ('overload'): every 120 base weapon damage dealt fires a directional 5.5m kiln-flare cone
+  // Fire Wave ('overload'): every 200 base weapon damage dealt fires a directional 5.5m kiln-flare cone
   if (stats.fireWave > 0 && !bullet.wing && landed) {
     world.player.kilnAcc = (world.player.kilnAcc || 0) + (bullet.baseDmg || weapon.dmg);
-    if (world.player.kilnAcc >= 120) {
-      world.player.kilnAcc -= 120;
+    if (world.player.kilnAcc >= 200) {
+      world.player.kilnAcc -= 200;
       const coneA = Math.atan2(enemy.y - world.player.y, enemy.x - world.player.x),
-        coneDmg = (55 + 25 * stats.fireWave) * stats.dmgMul;
+        coneDmg = (50 + 20 * stats.fireWave) * stats.dmgMul;
       world.hash.query(world.player.x + Math.cos(coneA) * 2.8, world.player.y + Math.sin(coneA) * 2.8, 3.4, (foe) => {
         if (foe.dead || foe.ghost) return;
         const fx = foe.x - world.player.x,

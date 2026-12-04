@@ -19,7 +19,7 @@ function computeStats(weaponId, run, workshop) {
         Math.max(0.45, 1 - 0.08 * level("speed"))
       : 0,
     shieldCd = rawShieldCd > 0 ? Math.max(SHIELD_CD_MIN, rawShieldCd) : 0,
-    arc = scaled("sparkChain", 0.25, 0.1),
+    arc = scaled("sparkChain", 0.4, 0.2),
     wingLv = level("helperWisps"),
     droneBayLv = moduleLevel("sparkHelper"),
     wingmen =
@@ -38,9 +38,9 @@ function computeStats(weaponId, run, workshop) {
     sizeMul: largeShots ? 1.6 : 1,
     twinRings: has("twinRings"),
     extra: level("extraShots") + (has("stormShotgun") ? 1 : 0),
-    pierce: (weapon.pierce || 0) + level("pierce"),
+    pierce: (weapon.pierce || 0) + 2 * level("pierce"),
     bounce: level("bounceShot") + (has("stormShotgun") ? 1 : 0),
-    crit: 0.05 + 0.1 * level("crit"),
+    crit: 0.05 + 0.1 * level("crit") + 0.1 * level("superCrit"),
     critMul: 2 + 0.06 * level("crit"),
     magnet: 2.4 * (1 + 0.2 * moduleLevel("shardPouch")),
     dashCd: Math.max(
@@ -64,7 +64,7 @@ function computeStats(weaponId, run, workshop) {
     chainF: has("stormWand") ? 0.82 : 0.7,
     stormWand: has("stormWand"),
     homing: (weapon.homing || 0) + 2.2 * level("seeker") + (has("twinRings") ? 2.5 : 0),
-    burningShot: scaled("burningShot", 0.22, 0.11),
+    burningShot: scaled("burningShot", 0.27, 0.12),
     siphonCh: scaled("healingDrops", 0.18, 0.06),
     siphonHp: scaled("healingDrops", 6, 1) * (has("venomNova") ? 2 : 1),
     rear: level("backShot"),
@@ -134,7 +134,7 @@ function computeStats(weaponId, run, workshop) {
   // Gravity Bell gadget
   stats.gadgetMax = 2 + level("extraBells");
   stats.gadgetCd = 6 * Math.max(0.5, 1 - 0.12 * level("extraBells"));
-  stats.gadgetDmg = 1 + 0.3 * level("wideBell");
+  stats.gadgetDmg = 1 + 0.4 * level("wideBell");
   stats.gadgetR = 3.4 * (1 + 0.15 * level("wideBell")) * (stats.fireWell ? 1.4 : 1);
   stats.gadgetFire = level("fireBell");
   return stats;

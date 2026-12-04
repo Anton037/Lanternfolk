@@ -2,11 +2,14 @@
 
 import { enemyDefs, spawnWeights, heavyEnemies } from "../data/enemies.js";
 import { clamp, weightedPick } from "./util.js";
+import { weaponDefs } from "../data/weapons.js";
 import { rarityWeights, bossRarityWeights, upgradeList } from "../data/upgrades.js";
 import { RL_BIOME_INFO, WAVES_PER_BIOME, RUN_WAVES } from "../data/biomes.js";
 
 // Cards that do nothing for the active weapon are excluded from offers.
 function deadForWeapon(id, weapon, owned) {
+  // Growing Shots only grows on pierces and ricochets
+  if (id === "momentum" && !(weaponDefs[weapon]?.pierce > 0) && !owned.pierce && !owned.bounceShot) return true;
   if (weapon === "ringBlade") return id === "bounceShot" || id === "pierce";
   if (weapon === "starSpear") return id === "pierce" && (owned.starLance || 0) > 0;
   return false;
@@ -31,7 +34,7 @@ function rollUpgradeOffer(rng, owned, wave, hpFrac, count, boss, exclude = [], w
       if (!boss) {
         const wScaled = Math.min(wave, 42);
         if (upgrade.rarity === 3) weight += wScaled * 0.22;
-        if (upgrade.rarity === 4) weight += wScaled * 0.14 + Math.max(0, wScaled - 20) * 0.1;
+        if (upgrade.rarity === 4) weight += wScaled * 0.09 + Math.max(0, wScaled - 20) * 0.06;
       }
       if (upgrade.id === "heal") {
         weight *= hpFrac < 0.35 ? 3 : 1.2;

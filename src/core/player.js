@@ -258,7 +258,7 @@ export function updatePlayer(world, dt, input) {
   }
   player.firing = firing;
   player.manual = manual;
-  let rate = stats.weapon.rate * stats.rateMul * (1 + (stats.killStreak ? 0.04 * player.rushN : 0));
+  let rate = stats.weapon.rate * stats.rateMul * (1 + (stats.killStreak ? 0.05 * player.rushN : 0));
   player.fireT -= dt;
   if (firing && aim != null) {
     let shots = 0;
@@ -394,7 +394,7 @@ export function fire(world, angle, echo = null) {
     player = world.player,
     weapon = stats.weapon;
   const slipBoost = stats.slip > 0 && player.slipT > 0,
-    slipMul = slipBoost ? 1 + (stats.slip > 1 ? 0.35 : 0.2) : 1,
+    slipMul = slipBoost ? 1 + (stats.slip > 1 ? 0.5 : 0.3) : 1,
     shotDmgMul = stats.dmgMul * slipMul;
   const { x, y } = player;
   let blockedBurst = false;
