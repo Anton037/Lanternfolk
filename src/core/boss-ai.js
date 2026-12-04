@@ -163,8 +163,15 @@ function updateBoss(game, boss, dt) {
   boss.t += dt;
   const handlers = ATTACKS[boss.type];
   if (!handlers) return endBossAttack(boss, 1);
-  if (boss.st === CRESCENDO[boss.type]) handlers.overdrive(game, boss, dt, aim, dist, shotDmg);
-  else handlers.update(game, boss, dt, aim, dist, shotDmg, rage);
+  // The Guardian's own shots fly faster in the later slots (spawnBoss sets shotMul); other shots keep their speed
+  const shotMul = game.shotMul;
+  game.shotMul = (shotMul || 1) * (boss.shotMul || 1);
+  try {
+    if (boss.st === CRESCENDO[boss.type]) handlers.overdrive(game, boss, dt, aim, dist, shotDmg);
+    else handlers.update(game, boss, dt, aim, dist, shotDmg, rage);
+  } finally {
+    game.shotMul = shotMul;
+  }
 }
 
 function bossReinforce(game, boss) {

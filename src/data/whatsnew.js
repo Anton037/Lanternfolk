@@ -4,6 +4,14 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.11.2",
+    title: "Guardians grow with the journey",
+    items: [
+      "Each Guardian hits harder, shoots faster and lasts longer the later it stands in your expedition, so the Star Heart finale is always the toughest fight.",
+      "The Moss Queen lands a spore mortar where you are heading, and the Ember King and Ice Crystal hit a little softer early on.",
+    ],
+  },
+  {
     version: "5.11.1",
     title: "Every floor its own stone",
     items: [
@@ -37,13 +45,6 @@ export const WHATS_NEW = [
     items: [
       "Each Hard level awakens one more omen as a new area begins, so Hard 1 to 5 each play differently.",
       "Weapon cards show damage per second against one target and against a crowd, measured in real fights.",
-    ],
-  },
-  {
-    version: "5.8.1",
-    title: "A tidier results screen",
-    items: [
-      "The results screen shows your best combo next to wave, time, kills and bosses, and drops the separate crits and dashes panel.",
     ],
   },
 ];

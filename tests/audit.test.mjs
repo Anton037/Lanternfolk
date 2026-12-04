@@ -37,7 +37,7 @@ test("burst openers fire once, and portal volleys stay at their launch mouth", (
     Object.assign(boss, { st: "burst", spawnT: 0, n: 0, t: 0, phaseN: 1 });
     for (let i = 0; i < 24; i++) updateBoss(w, boss, 1 / 60);
     if (id === "mossQueen") {
-      assert.equal(w.hazards.length, 2);
+      assert.equal(w.hazards.length, 3); // two bracketing mortars and one where the Keeper is heading
       assert.equal(w.eb.length, 5);
     } else {
       assert.equal(w.beams.length, 1);
