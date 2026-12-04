@@ -31,6 +31,8 @@ import { milestones } from "./data/progression.js";
 import { upgradesById } from "./data/upgrades.js";
 import { Renderer } from "./render/renderer.js";
 import { Overlay } from "./render/overlay.js";
+import { DevPanel } from "./ui/dev-panel.js";
+import { devPanelWanted } from "./ui/dev-flag.js";
 
 const RESUME_MS = 800;
 const noJsNotice = document.getElementById("nojs");
@@ -676,6 +678,26 @@ function afterProgressReset(message) {
   ui.toast(message);
 }
 const ui = new GameUI(game);
+// The developer panel (?dev in the address) closes a craft choice or interlude before it jumps to another wave
+game.devCloseOverlays = () => {
+  game.chooseShown = game.anvilShown = false;
+  // a jump also ends the opening tutorial, which holds back the spawns
+  if (game.tut) {
+    game.tut = null;
+    if (game.world) game.world.hold = false;
+    ui.coach(null);
+  }
+  ui.hideChoose();
+  ui.hideAnvil();
+  input.reset();
+};
+if (devPanelWanted()) {
+  try {
+    game.devPanel = new DevPanel({ game, ui, renderer, sound });
+  } catch (err) {
+    logError("dev-panel", err);
+  }
+}
 game.ui = ui;
 const {
   syncSoundMuffle,
@@ -912,7 +934,7 @@ function runFrame(dt) {
     world = game.world;
   if (game.mode === "game" && world) {
     if (!game.paused) {
-      let slow = game.slowMo > 0 ? 0.35 : 1;
+      let slow = (game.slowMo > 0 ? 0.35 : 1) * (game.devSpeed || 1);
       game.slowMo = Math.max(0, game.slowMo - dt);
       const noMotion = reducedMotion();
       const stopped = noMotion ? 0 : Math.min(world.hitstopT, dt);
