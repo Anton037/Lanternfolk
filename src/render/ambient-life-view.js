@@ -12,6 +12,7 @@ import { Color } from "../engine/math.js";
 import { TAU } from "../core/util.js";
 import { IMMERSION_OFF_AT } from "../data/atmosphere.js";
 import { particleCount } from "./particle-count.js";
+import { soundCue, setSoundLevel } from "../audio/cues.js";
 
 // A flat leaf / wing outline in the XZ plane, facing up, running along +x from its root at the origin.
 function leafShape(root = 0) {
@@ -193,6 +194,7 @@ export class AmbientLifeView {
         c.vz = dz * inv * 4.2;
         c.vy = 2.2;
         [c.ax, c.az] = this.edgeSpot(W, H, px, pz, 8);
+        soundCue("flee", c.x, c.z);
       }
       let airborne = true;
       if (c.flee > 0) {
@@ -365,6 +367,7 @@ export class AmbientLifeView {
     const want = on ? 0.6 + 0.4 * Math.sin(r.time * 0.045) : 0;
     this.drizzle = (this.drizzle || 0) + (want - (this.drizzle || 0)) * Math.min(1, dt * 0.8);
     r.arena.uniforms.uDrizzle.value = this.drizzle;
+    setSoundLevel("drizzle", this.drizzle);
     if (this.drizzle < 0.05) return;
     const cx = world ? r.camX : 0,
       cz = world ? r.camZ : 0;

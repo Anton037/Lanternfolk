@@ -2,6 +2,7 @@
 import { preloadPhysicalAudio } from "./physical-voices.js";
 import { preloadInstrumentAudio } from "./instrument-sampler.js";
 import { preloadAmbienceAudio } from "./ambience-sampler.js";
+import { preloadSoundscapeAudio, setBiomeRoom } from "./soundscape.js";
 import {
   AMB_REF,
   BOSS_WARNING_VOICES,
@@ -38,6 +39,7 @@ const SoundEngine = class {
     preloadPhysicalAudio();
     preloadInstrumentAudio();
     preloadAmbienceAudio();
+    preloadSoundscapeAudio();
     this.ctx = null;
     this.ok = typeof window < "u" && !!(window.AudioContext || window.webkitAudioContext);
     this.sfxVol = 0.8;
@@ -465,8 +467,10 @@ const SoundEngine = class {
     }
     if (biome) {
       this.biome = biome;
-      if (this.sfxVerbOut && SFX_ROOM_BIOME[biome])
-        this.sfxVerbOut.gain.setTargetAtTime(SFX_ROOM_BIOME[biome], this.ctx.currentTime, 0.3);
+      if (this.sfxVerbOut && SFX_ROOM_BIOME[biome]) {
+        if (this.offline) this.sfxVerbOut.gain.setTargetAtTime(SFX_ROOM_BIOME[biome], this.ctx.currentTime, 0.3);
+        else setBiomeRoom(this, biome);
+      }
     }
     this.syncTrack();
     this._syncMuffle();
@@ -671,6 +675,7 @@ const SoundEngine = class {
     if (!this.physical?.bank && this.physical) missing.push(this.physical);
     if (!this.instruments?.buffer && this.instruments) missing.push(this.instruments);
     if (!this.ambience?.buffer && this.ambience) missing.push(this.ambience);
+    if (!this.scape?.buffer && this.scape) missing.push(this.scape);
     if (!missing.length) {
       this.sampleRetryAt = Infinity;
       return;

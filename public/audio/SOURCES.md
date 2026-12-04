@@ -1,6 +1,6 @@
 # Riftline audio
 
-Riftline ships three offline-cached CC0 acoustic audio banks:
+Riftline ships four offline-cached CC0 acoustic audio banks:
 
 ## 1. Foley & material bank (`public/audio/physical-bank.wav`)
 
@@ -54,3 +54,17 @@ Moss Bog uses the existing river recording as distant water that grows louder ne
 Ember Hill and Sun Dunes use excerpts from their own ambience loops for cinder gusts and dust rushes.
 
 All music arrangements (Title, 6 Biomes Fight/Boss, Victory, and Defeat), chimes, room-tone beds, dynamic proximity-reactive spatial loops, harmonic string pads, and biome soundscapes play these banks locally and offline via Web Audio (`src/audio/instrument-sampler.js`, `src/audio/ambience-sampler.js`, `src/audio/beds.js`, `src/audio/physical-voices.js`, `src/audio/voice-pool.js`, and `src/audio/score.js`).
+
+## 4. Layered biome soundscape & creature voices (`public/audio/soundscape.mp3`)
+
+A 44,100 Hz mono 48 kbps MP3 bank built with `python3 tools/build-soundscape.py` (which generates `src/audio/soundscape-bank.js`) and played via `src/audio/soundscape.js`. Each biome has a long base loop, a detail loop of another length (so the room only repeats after minutes), an optional morning layer and a Guardian weather loop; 14 short creature voices follow.
+
+Sources (all CC0 1.0 Universal, OpenGameArt.org):
+
+- **Storm Court**: `park_ambience_wind.wav` + `park_ambience_birds.wav` (Park Ambiences), `storm_arwen_2022.mp3` (Storm Arwen 2022) gusts, `amb_rain_loop_1.wav` (Rain Loop 1) for the drizzle and the Guardian's rain
+- **Snow Ridge**: `wind3.wav` and `wind5.wav` (wind1 pack), `storm_arwen_2022.mp3` blizzard
+- **Moss Bog**: `swamp.ogg` (Swamp Environment Audio), `crickets-oneloop.mp3` (Crickets, loopable), `amb_morning.wav` (Morning Sounds), `water_boiling.ogg` (30 CC0 SFX Loops) for the spores
+- **Ember Hill**: `fire.wav` (Fireplace Sound Loop), slowed `water_boiling.ogg` for lava, a low-passed `storm_arwen_2022.mp3` roar
+- **Sun Dunes**: `wind1.wav`, `wind4.wav` and `wind2.wav` (wind1 pack)
+- **Star Hall**: `dungeon_ambient_1.ogg` (Loopable Dungeon Ambience), `atmo.mp3` (Dripping Water Loop)
+- **Creature voices**: `cute_*`, `bug_*`, `slime_*` and `burble_*` from 80 CC0 Creature SFX and 80 CC0 Creature SFX #2

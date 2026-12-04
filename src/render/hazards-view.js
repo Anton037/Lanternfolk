@@ -15,6 +15,7 @@ import { worldMaterial, emissiveMaterial } from "./materials.js";
 import { BOG_SHORE, ICE_SHORE, shoreEdge, surfaceSeed } from "../core/shoreline.js";
 import { TAU, makeRng } from "../core/util.js";
 import { FINISH } from "./palette.js";
+import { soundCue } from "../audio/cues.js";
 
 const WHITE = new Color(0xffffff);
 const SAND = new Color(0xbfa48b);
@@ -342,6 +343,7 @@ export class HazardView {
           const a = Math.random() * TAU;
           const d = Math.random() * discR * 0.6 * shoreEdge(BOG_SHORE, a, seed);
           r.ring(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.04, 0.42 + Math.random() * 0.3, BOG_RIPPLE, 1.5, 0.045);
+          soundCue("ripple", x + Math.cos(a) * d, z + Math.sin(a) * d);
         }
       }
       const col = coat ? COAT : ACID_LITE;

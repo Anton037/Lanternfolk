@@ -33,6 +33,15 @@ Source: https://opengameart.org/
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 
 ===============================================================================
+Layered biome soundscape loops and creature voices (park wind and birdsong,
+Storm Arwen 2022 wind, swamp, morning birds, rain, fireplace, wind1-5,
+dungeon ambience, dripping water, crickets, water boiling, and the 80 CC0
+Creature SFX packs) sourced from OpenGameArt.org, edited and included in
+audio/soundscape.mp3.
+Source: https://opengameart.org/
+License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+
+===============================================================================
 Selected seamless PBR material maps (monastery_stone_floor, snow_02,
 forest_floor, marble_01, volcanic_rock_tiles, coast_sand_02, blue_metal_plate,
 clay_plaster, bark_bluegum, ash_veneer) from Poly Haven, downsampled and

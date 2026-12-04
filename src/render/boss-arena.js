@@ -4,6 +4,7 @@
 // All of it is cosmetic (Math.random is fine here) and kept sparse so it never competes with attack warnings.
 import { hexColor } from "./materials.js";
 import { clamp, dampFactor } from "../core/util.js";
+import { soundCue } from "../audio/cues.js";
 
 const C = {
   bolt: hexColor(0xcfefff),
@@ -69,6 +70,7 @@ export function updateBossArena(renderer, dt, world, menu) {
         z = renderer.camZ + (Math.random() - 0.5) * 16;
       renderer.flash(x, z, 30, 1.6 + hot, C.bolt, 7, 9);
       renderer.flash(x * 0.8, z, 12, 0.9, C.boltCore, 11, 6);
+      soundCue("lightning", x, z, hot);
       break;
     }
     case "snowRidge": {
@@ -106,6 +108,7 @@ export function updateBossArena(renderer, dt, world, menu) {
       });
       renderer.burst(p[0], p[1], 0.1, 3, 1.2, C.lavaHot, 0.5, 0.1, { up: 3, spark: true });
       renderer.flash(p[0], p[1], 2.4, 0.8, C.lava, 3.5, 0.4);
+      soundCue("lavaSpit", p[0], p[1]);
       break;
     }
     case "mossBog": {
@@ -126,6 +129,7 @@ export function updateBossArena(renderer, dt, world, menu) {
           { ambient: true, spark: i % 3 === 0, drag: 0.4, grow: 1.4 },
         );
       }
+      soundCue("sporeBreath", p[0], p[1]);
       break;
     }
     case "starHall": {
@@ -148,6 +152,7 @@ export function updateBossArena(renderer, dt, world, menu) {
           drag: 0,
         },
       );
+      soundCue("fallingStar", p[0], p[1]);
       break;
     }
     case "sunDunes": {
@@ -167,6 +172,7 @@ export function updateBossArena(renderer, dt, world, menu) {
           { ambient: true, drag: 0.08, grow: 1.5 },
         );
       }
+      soundCue("sandGust", renderer.camX - 12, z0, hot);
       break;
     }
   }

@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.16.0",
+    title: "Arenas you can hear",
+    items: [
+      "Each biome now has its own long, layered soundscape that swells up in the quiet moments between waves.",
+      "Morning birdsong fades as a biome goes on, and the wind picks up as its Guardian draws near.",
+      "Guardian weather is heard as well as seen: rain, blizzard, a volcano's roar, bubbling spores, sand gusts and chiming stars.",
+      "Every biome has its own echo, its own arrival chime, and little creatures that chirp, chitter and squish.",
+    ],
+  },
+  {
     version: "5.15.0",
     title: "Weapon mastery and a clearer screen",
     items: [
@@ -40,13 +50,6 @@ export const WHATS_NEW = [
       "Fire Wave is now Epic and Seeking Shots Rare, so each tier offers cards of similar strength.",
       "Burning Shots, Big Crits, Dash Boost, Bell Wave, Wide Bell and Quick Streak hit harder; Bell Boost refunds a little less.",
       "Four Masterworks have new recipes so they no longer need two Legendaries.",
-    ],
-  },
-  {
-    version: "5.12.0",
-    title: "Smoother on gentle devices",
-    items: [
-      "When a phone or laptop keeps struggling, the game now eases its resolution, shadow detail and edge smoothing further, and restores them once it runs smoothly again.",
     ],
   },
 ];
