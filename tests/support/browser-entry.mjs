@@ -7,6 +7,7 @@ import { rlRunHealth } from "./browser-health.mjs";
 import { probeLightShaft, probeDirectionalShadows } from "./lighting.mjs";
 import { auditLayout } from "./layout-audit.mjs";
 import { installAudioProbes } from "./offline-audio.mjs";
+import { soundCue } from "../../src/audio/cues.js";
 
 installAudioProbes();
 window.__riftTest = {
@@ -22,5 +23,6 @@ window.__riftTest = {
   probeLightShaft,
   probeDirectionalShadows,
   health: rlRunHealth,
+  soundCue,
 };
 window.__riftLayoutAudit = auditLayout;

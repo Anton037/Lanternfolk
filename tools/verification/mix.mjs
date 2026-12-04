@@ -62,6 +62,7 @@ const result = await page.evaluate(async (secs) => {
       engine.attach(ctx, { room: false });
       engine.setVolumes(VOL.sfx, VOL.mus, VOL.amb);
       if (!(await engine.physical.ready)) throw new Error("Physical sound bank failed to load");
+      await Promise.all([engine.ambience?.ready, engine.scape?.ready]);
       await make(ctx, engine);
       engine.simT = null;
       out[label] = stats((await ctx.startRendering()).getChannelData(0));

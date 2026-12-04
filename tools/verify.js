@@ -14,6 +14,7 @@ const suites = {
   "probe-audio": ["tools/verification/audio-recovery.mjs", 120000],
   mix: ["tools/verification/mix.mjs", 300000],
   music: ["tools/verification/music.mjs", 420000],
+  soundscape: ["tools/verification/soundscape.mjs", 420000],
 };
 if (!suites[kind]) {
   console.error(`Use ${Object.keys(suites).join(", ")}`);

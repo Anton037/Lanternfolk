@@ -1,3 +1,4 @@
+import { ScapeSampler } from "./soundscape.js";
 import { PhysicalVoices } from "./physical-voices.js";
 import { InstrumentSampler } from "./instrument-sampler.js";
 import { AmbienceSampler } from "./ambience-sampler.js";
@@ -23,6 +24,7 @@ export function buildGraph(engine, ctx, opts = {}) {
   engine.physical = new PhysicalVoices(ctx, { decode: !engine.budgetOnly });
   engine.instruments = new InstrumentSampler(ctx, { decode: !engine.budgetOnly });
   engine.ambience = new AmbienceSampler(ctx, { decode: !engine.budgetOnly });
+  engine.scape = new ScapeSampler(ctx, { decode: !engine.budgetOnly });
   engine.comp = ctx.createDynamicsCompressor();
   engine.comp.threshold.value = -14;
   engine.comp.ratio.value = 4;
@@ -105,8 +107,13 @@ export function buildGraph(engine, ctx, opts = {}) {
     sfxVerb.buffer = roomImpulse(ctx, 1.4);
     engine.sfxVerbOut = ctx.createGain();
     engine.sfxVerbOut.gain.value = SFX_ROOM_BIOME.stormCourt;
+    // audio/soundscape.js setBiomeRoom crossfades this to a room shaped for each biome
+    const sfxVerbFade = ctx.createGain();
     engine.sfxVerbIn.connect(sfxVerb);
-    sfxVerb.connect(engine.sfxVerbOut);
+    sfxVerb.connect(sfxVerbFade);
+    sfxVerbFade.connect(engine.sfxVerbOut);
+    engine.biomeRoom = { conv: sfxVerb, g: sfxVerbFade };
+    engine.roomBiome = null;
     engine.sfxVerbOut.connect(engine.sfx);
   }
   replaceMusicEffects(engine, 0.28);

@@ -2,6 +2,7 @@
 import { updateSpatialBed } from "./beds.js";
 import { stormLandmarks } from "../data/storm-landmarks.js";
 import { RUN_WAVES } from "../data/biomes.js";
+import { updateScape, playCues, creatureChatter } from "./soundscape.js";
 
 const ACID_GAP = 0.25; // seconds: the shortest gap between two acid bubbles, whichever pools they come from
 const HEAR = 16; // metres: how far a hazard is heard
@@ -334,6 +335,10 @@ function placeTick(e, world, dt, skyFlashes = null) {
       timers.set(key, out ? rand(lo, hi) : t);
       return out;
     };
+  // The layered bed (lulls, the biome's waves, boss weather), the renderer's cues and the creatures' chatter
+  updateScape(e, world);
+  playCues(e, world, at, play);
+  creatureChatter(e, world, st, dt, at);
   // Ice sheets: cracks and creaks under the moving Lantern Keeper, occasional crystal tinkle
   if (arena.ice.length) {
     const speed = Math.hypot(player.vx, player.vy);

@@ -4,6 +4,7 @@ import { getAmbienceClip, getMusicPadClip, getRiverClip } from "./ambience-sampl
 import { holdParam, stopSources } from "./audio-effects.js";
 import { scoreOrigin, musicTrack, scoreBed } from "./score.js";
 import { foldSampleRate } from "./instrument-sampler.js";
+import { buildScapeLayers, hasScape, SCAPE_LEVEL } from "./soundscape.js";
 
 /* Called every frame of a running world: `speed` (0..1, null: no lantern-craft hum) drives the lantern-craft
    hum, and optional `state` drives muffle warmth.
@@ -263,13 +264,22 @@ export function startTone(engine, name) {
     gain = ctx.createGain(),
     nodes = [],
     ambBuf = engine.ambience?.buffer,
-    ambClip = ambBuf ? getAmbienceClip(name) : null,
-    level = (ROOM_TONE_LEVEL[name] || 0.015) * (ambClip ? (ROOM_TONE_HIGHPASS[name]?.[1] ?? 1) : 1);
-  engine.toneBed = { name, gain, nodes, boss: false, sampled: !!ambClip, level };
+    scape = hasScape(engine, name),
+    ambClip = ambBuf && !scape ? getAmbienceClip(name) : null,
+    level = scape
+      ? SCAPE_LEVEL[name]
+      : (ROOM_TONE_LEVEL[name] || 0.015) * (ambClip ? (ROOM_TONE_HIGHPASS[name]?.[1] ?? 1) : 1);
+  engine.toneBed = { name, gain, nodes, boss: false, sampled: !!(ambClip || scape), scape, level };
   try {
     gain.gain.setValueAtTime(1e-4, now);
     gain.gain.setTargetAtTime(level, now, 1.2);
     gain.connect(engine.ambBus);
+    if (scape) {
+      // the layered soundscape (audio/soundscape.js): long base, detail, morning and weather loops
+      engine.toneBed.layers = buildScapeLayers(engine, name, gain, nodes, now);
+      if (engine.toneBed.layers) return;
+      engine.toneBed.scape = false;
+    }
     if (ambClip) {
       const src = ctx.createBufferSource();
       src.buffer = ambBuf;
@@ -363,7 +373,10 @@ export function syncTone(engine) {
     engine.mode !== "off" && engine.mode !== "victory" && engine.mode !== "defeat" && engine.ambVol > 0
       ? engine.wantBiome()
       : null;
-  let upgradeToSample = engine.toneBed && !engine.toneBed.sampled && !!engine.ambience?.buffer;
+  let upgradeToSample =
+    engine.toneBed &&
+    ((!engine.toneBed.sampled && !!engine.ambience?.buffer) ||
+      (!engine.toneBed.scape && hasScape(engine, engine.toneBed.name)));
   if (engine.toneBed && (!want || engine.toneBed.name !== want || upgradeToSample)) engine.stopTone();
   if (want && !engine.toneBed) {
     let dead = engine.deadTone[want];
@@ -376,7 +389,8 @@ export function syncTone(engine) {
   if (engine.spatialBed && (!liveRun || !want || engine.spatialBed.biome !== want)) {
     stopSpatialBed(engine, 0.35);
   }
-  if (engine.toneBed) {
+  // the layered soundscape sets its own level every frame (soundscape.js updateScape)
+  if (engine.toneBed && !engine.toneBed.layers) {
     let boss = engine.playKind === "boss";
     if (boss !== engine.toneBed.boss) {
       engine.toneBed.boss = boss;

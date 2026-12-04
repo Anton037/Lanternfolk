@@ -12,6 +12,55 @@ import {
 } from "./sound-data.js";
 import { shotVoiceFor } from "../data/combat-effects.js";
 import { upgradesById } from "../data/upgrades.js";
+import { CREATURE_VOICE, playCreature } from "./soundscape.js";
+
+/* The arrival signature of each biome: [scale degree, octave, length, instrument, level, delay, pan, lowpass].
+   Played in the new biome's own key, so Snow Ridge sparkles down like snowfall, Moss Bog croaks low and warm, Ember
+   Hill calls with horns, Sun Dunes sings an oboe ornament and Star Hall rises on harp and celesta. */
+export const ARRIVAL_CHIMES = {
+  stormCourt: [
+    [0, 12, 0.44, "brass", 0.058, 0, -0.22, 2400],
+    [4, 12, 0.46, "harp", 0.054, 0.08, 0.18, 3800],
+    [0, 24, 0.52, "celesta", 0.048, 0.16, -0.1, 4400],
+    [2, 24, 0.56, "harp", 0.046, 0.24, 0.2, 3800],
+  ],
+  snowRidge: [
+    [7, 24, 0.5, "celesta", 0.05, 0, 0.3, 5200],
+    [4, 24, 0.5, "celesta", 0.046, 0.12, -0.2, 5200],
+    [2, 24, 0.55, "kalimba", 0.046, 0.24, 0.15, 4800],
+    [0, 24, 0.8, "flute", 0.044, 0.34, -0.05, 4200],
+  ],
+  mossBog: [
+    [0, 0, 0.5, "bassoon", 0.06, 0, -0.18, 1800],
+    [4, 12, 0.32, "marimba", 0.05, 0.14, 0.2, 3400],
+    [2, 12, 0.32, "marimba", 0.046, 0.24, -0.1, 3400],
+    [4, 12, 0.7, "reed", 0.046, 0.36, 0.1, 3000],
+  ],
+  emberHill: [
+    [0, 0, 0.6, "tuba", 0.06, 0, -0.1, 1600],
+    [0, 12, 0.5, "brass", 0.054, 0.1, -0.2, 2400],
+    [4, 12, 0.5, "trumpet", 0.046, 0.2, 0.2, 2800],
+    [0, 24, 0.6, "trumpet", 0.042, 0.32, 0.05, 3000],
+  ],
+  sunDunes: [
+    [0, 12, 0.22, "oboe", 0.05, 0, 0.1, 3600],
+    [1, 12, 0.22, "oboe", 0.048, 0.1, 0.1, 3600],
+    [2, 12, 0.7, "oboe", 0.05, 0.2, 0.1, 3600],
+    [4, 12, 0.5, "harp", 0.046, 0.12, -0.25, 3800],
+  ],
+  starHall: [
+    [0, 12, 0.6, "harp", 0.05, 0, -0.3, 3800],
+    [4, 12, 0.6, "harp", 0.046, 0.09, -0.1, 3800],
+    [7, 12, 0.6, "celesta", 0.046, 0.18, 0.1, 4800],
+    [2, 24, 1.0, "violin", 0.036, 0.26, 0.3, 4200],
+  ],
+};
+
+function arrivalChime(biome, bell) {
+  const notes = ARRIVAL_CHIMES[biome] || ARRIVAL_CHIMES.stormCourt;
+  for (const [deg, oct, dur, wave, vol, delay, pan, lp] of notes)
+    bell(scoreScaleMidi(biome, deg, oct), dur, wave, vol, delay, pan, lp);
+}
 
 /* Restrained, differentiated musical chimes quantized to the active biome's modal scale via scoreScaleMidi.
      Ordinary UI clicks and rerolls stay clean physical foley with no redundant chime overlay. */
@@ -157,11 +206,8 @@ export function _cozyChime(engine, id, arg) {
     case "wave":
       if (engine.gate("chime:wave", 0.2)) {
         if (arg) {
-          // New biome arrival: warm open-fifth horn + harp + celesta bloom
-          bell(m(0, 12), 0.44, "brass", 0.058, 0, -0.22, 2400);
-          bell(m(4, 12), 0.46, "harp", 0.054, 0.08, 0.18);
-          bell(m(0, 24), 0.52, "celesta", 0.048, 0.16, -0.1, 4400);
-          bell(m(2, 24), 0.56, "harp", 0.046, 0.24, 0.2);
+          // New biome arrival: each biome greets the player with its own little signature (in its own key)
+          arrivalChime(typeof arg === "string" ? arg : engine.biome, bell);
         } else {
           bell(m(0, 12), 0.36, "brass", 0.052, 0, -0.15, 2400);
           bell(m(4, 12), 0.42, "harp", 0.048, 0.068, 0.15);
@@ -377,7 +423,7 @@ export function consume(engine, events, listener) {
           engine._syncMuffle?.();
         }
         const biomeChanged = Boolean(ev.biome && ev.biome !== engine.biome && ev.n > 1);
-        engine.play(ev.boss ? "boss" : "wave", biomeChanged);
+        engine.play(ev.boss ? "boss" : "wave", biomeChanged ? ev.biome : false);
         break;
       }
       case "cleared":
@@ -530,6 +576,9 @@ export function consume(engine, events, listener) {
         break;
       case "spawn":
         if (!engine.gate || engine.gate("sfx:spawn", 0.07)) engine.play("spawn");
+        // a little creature announces itself as it pops in (never more than one every half second)
+        if (CREATURE_VOICE[ev.type] && (!engine.gate || engine.gate("creature:spawn", 0.5)))
+          playCreature(engine, ev.type, { g: 0.34 * (engine.curAtten ?? 1), pan: engine.curPan || 0 });
         break;
       case "forgeGift":
         engine.play("forgeGift");
