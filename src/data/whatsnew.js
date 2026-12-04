@@ -4,6 +4,16 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.11.1",
+    title: "Every floor its own stone",
+    items: [
+      "Storm Court is laid with uneven slate, Star Hall with a ring-shaped star chart and Ember Hill with basalt columns.",
+      "On phones the Guardian's title card no longer covers the Guardian, and its boss bar appears once the card has gone.",
+      "The last Guardians, the Star Heart above all, take longer to bring down.",
+      "Journal milestones for Hard clears no longer show negative progress.",
+    ],
+  },
+  {
     version: "5.11.0",
     title: "Richer floors, Guardians and instruments",
     items: [
@@ -34,19 +44,6 @@ export const WHATS_NEW = [
     title: "A tidier results screen",
     items: [
       "The results screen shows your best combo next to wave, time, kills and bosses, and drops the separate crits and dashes panel.",
-    ],
-  },
-  {
-    version: "5.8.0",
-    title: "Tougher Guardians, boss music and a polish pass",
-    items: [
-      "Guardians have far more health, and burning and beam-skinned enemies now apply their effects.",
-      "Every Guardian has its own boss theme, a refreshed design, and an arena that stirs with weather in later phases.",
-      "Boss ground attacks always warn for at least 0.45 s, warnings look the same in every area, and off-screen windups show an arrow at the screen edge.",
-      "Heavy hits send a shockwave through the screen, each area has its own colour grade, and Android phones vibrate on big moments.",
-      "Snow Ridge and Storm Court shadows now fall into view, water has a flat surface with a sun glint, and the mix is louder and clearer.",
-      "Dashing off ice keeps 60% of its speed, the Forge shows the true Workshop cost, and phone layouts no longer cut off buttons.",
-      "Light Armor no longer reduces hazard damage twice, and Continue no longer starts a fresh run after another tab ended it.",
     ],
   },
 ];

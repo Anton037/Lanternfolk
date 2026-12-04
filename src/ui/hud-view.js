@@ -134,7 +134,8 @@ export function hud(ui, world) {
     if (el) el.hidden = !on;
   });
   let boss = world.boss || (world.champion && !world.champion.dead ? world.champion : null);
-  update("bossOn", !!boss, (on) => {
+  // The Guardian's title card names it during the intro: the bar comes in as the card leaves, not under it
+  update("bossOn", !!boss && !(world.boss && ui.g?.intro), (on) => {
     getById("bossBar").hidden = !on;
   });
   if (boss) {

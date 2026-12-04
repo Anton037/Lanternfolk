@@ -27,14 +27,14 @@ void main() {
   const block5 = `
     // STORM COURT: carved dark storm-slate flagstones, inlaid copper grounding coils, electric conduits & storm-cloud sea
     // Laid storm-slate flagstones with bevelled, mortared joints, a few chipped slabs and rain puddles
-    vec3 sl = slabs(p, vec2(2.9, 1.9));
-    float bevel = smoothstep(0.03, 0.16, sl.x);
+    vec3 sl = ashlar(p, vec2(2.6, 2.0));
+    float bevel = smoothstep(0.02, 0.12, sl.x);
     float stoneGrain = (n2 - 0.5) * 0.09 * detailAmt;
     albedo *= 0.76 + sl.y * 0.38 * mix(0.75, 1.0, detailAmt) + stoneGrain;
     albedo *= 0.9 + smoothstep(0.35, 0.75, n1) * 0.18;
     albedo = mix(albedo * vec3(0.92, 0.97, 1.06), albedo * vec3(1.06, 1.0, 0.94), step(0.82, sl.z) * 0.6);
-    albedo *= mix(0.42, 1.0, bevel);
-    detailRelief += bevel * 0.34 + (sl.y - 0.5) * 0.05;
+    albedo *= mix(0.6, 1.0, bevel);
+    detailRelief += bevel * 0.3 + (sl.y - 0.5) * 0.06;
     vec3 chip = scatter(p, 1.1, 0.16 * detailAmt + 0.05, 0.05, 0.12);
     albedo = mix(albedo, albedo * vec3(1.24, 1.26, 1.3), chip.x * 0.7);
     detailRelief += chip.y * 0.22;
@@ -181,7 +181,7 @@ void main() {
   const block4 = `
     // STAR HALL: midnight-obsidian star-chart sanctuary with engraved brass celestial rings & astral wake ripples
     float beat = 0.78 + 0.22 * sq(0.5 + 0.5 * sin(uTime * 2.2));
-    vec3 sl = slabs(p, vec2(2.0, 2.0));
+    vec3 sl = chartStones(p, 1.75, 2.3);
     float bevel = smoothstep(0.025, 0.12, sl.x);
     float slab = sl.y;
     albedo *= 0.86 + slab * 0.2 * detailAmt;
@@ -191,7 +191,7 @@ void main() {
     albedo = mix(albedo, vec3(0.30, 0.20, 0.10), joint * 0.35);
     float rChart = length(p);
     float angP = atan(p.y, p.x);
-    float brassChart = (exp(-sq((rChart - 5.5) * 8.0)) + exp(-sq((rChart - 10.5) * 7.0))) * inside;
+    float brassChart = (exp(-sq((rChart - 5.25) * 8.0)) + exp(-sq((rChart - 10.5) * 7.0))) * inside;
     albedo = mix(albedo, vec3(0.32, 0.22, 0.12), brassChart * 0.16);
     float riftMask = smoothstep(0.38, 0.72, n1);
     float riftEdge = (inside > 0.01) ? crackNet(p * 0.25, vec2(n1, n2) * 0.38) : 1.0;
@@ -234,7 +234,7 @@ void main() {
     // EMBER HILL: solid basalt flagstones with narrow recessed ember seams inside (clearly distinct from real molten hazards) & glowing lava moat outside
     float slab = hash21(floor(p * 0.25 + 0.5));
     // Slightly paler flagstones inside the wall so the arena is not murky and cast shadows read against the stone.
-    vec3 sl = slabs(p, vec2(2.2, 1.5));
+    vec3 sl = hexCols(p, 1.9);
     float bevel = smoothstep(0.03, 0.15, sl.x);
     slab = sl.y;
     albedo *= (0.86 + slab * 0.22 * detailAmt) * mix(1.0, 1.6, inside);
@@ -242,14 +242,16 @@ void main() {
     detailRelief += bevel * 0.3;
     // Pale ash drifted into the corners and loose cinders
     float ash = smoothstep(0.58, 0.82, fbm(p * 0.33 + 2.1)) * (1.0 - bevel * 0.5);
-    albedo = mix(albedo, vec3(0.20, 0.17, 0.155), ash * 0.45 * inside);
+    albedo = mix(albedo, vec3(0.24, 0.19, 0.16), ash * 0.22 * inside);
     vec3 cinder = scatter(p, 1.0, 0.18 * detailAmt + 0.05, 0.04, 0.1);
     albedo = mix(albedo, vec3(0.035, 0.025, 0.022), cinder.x * 0.9);
     detailRelief += cinder.y * 0.2;
     float pocket = smoothstep(0.40, 0.78, n1);
     float basaltEdge = (outDist < 9.5) ? crackNet(p * 0.26, vec2(n1, n2) * 0.42) : 1.0;
     float crackLine = 1.0 - smoothstep(0.008, mix(0.058, 0.036, inside), basaltEdge);
-    float magma = crackLine * (0.14 + 0.86 * pocket);
+    // Inside the wall the ember seams run in the joints between the basalt columns
+    crackLine = mix(crackLine, 1.0 - smoothstep(0.0, 0.05, sl.x), inside);
+    float magma = crackLine * mix(0.14 + 0.86 * pocket, 0.04 + 0.96 * smoothstep(0.5, 0.82, n1), inside);
     float heatWave = 0.78 + 0.22 * sin(uTime * 2.6 + p.x * 0.42 - p.y * 0.34 + sin(p.y * 0.65 - uTime * 1.8) * 0.9);
     vec3 lavaCol = mix(vec3(0.68, 0.09, 0.012), vec3(1.12, 0.38, 0.045), smoothstep(0.28, 0.90, magma * heatWave));
     float rimShimmer = borderRich * (0.5 + 0.5 * sin(p.x * 1.4 - p.y * 1.1 + uTime * 3.2)) * 0.045;
@@ -286,10 +288,11 @@ void main() {
     albedo = mix(duneTone, slabTone, sandstone * 0.34);
     // Wind ripples carry real relief; pebbles and bleached shell bits lie on the sand
     detailRelief += windRipple * 0.1 * detailAmt;
-    vec3 pebble = scatter(p, 1.3, 0.3 * detailAmt + 0.08, 0.07, 0.17);
-    vec3 pebbleCol = mix(vec3(0.24, 0.15, 0.08), vec3(0.42, 0.36, 0.28), pebble.z);
-    albedo = mix(albedo, pebbleCol, pebble.x * 0.85);
-    detailRelief += pebble.y * 0.22;
+    // Sun-bleached pebbles, paler than the sand (dark ones read as holes from the camera height)
+    vec3 pebble = scatter(p, 1.5, 0.16 * detailAmt + 0.05, 0.06, 0.14);
+    vec3 pebbleCol = mix(vec3(0.46, 0.36, 0.24), vec3(0.62, 0.55, 0.44), pebble.z);
+    albedo = mix(albedo, pebbleCol, pebble.x * 0.8);
+    detailRelief += pebble.y * 0.12;
     albedo = mix(albedo, albedo * 0.78, gridLine * sandstone * 0.34 * inside);
     float sandPrint = wakeTrack * inside;
     float sandRim = exp(-sq((wakeTrack - 0.26) * 8.5)) * step(0.04, wakeTrack) * inside;
@@ -362,16 +365,42 @@ float vnoise(vec2 p) {
 float fbm(vec2 p) {
   return vnoise(p) * 0.55 + vnoise(p * 2.13 + 7.1) * 0.30 + vnoise(p * 4.41 - 3.7) * 0.15;
 }
-// Laid stone: running-bond slabs (alternate rows offset by half a slab), with slightly wobbly joints.
-// x: distance to the nearest joint in metres, y/z: two random values of the slab.
-vec3 slabs(vec2 p, vec2 size) {
+// Storm Court ashlar: rows of uneven height, slabs of uneven length, so the court reads as laid slate, not brick.
+vec3 ashlar(vec2 p, vec2 size) {
   vec2 q = p / size;
-  q += (vec2(vnoise(p * 0.9), vnoise(p * 0.9 + 5.3)) - 0.5) * 0.035;
+  q += (vec2(vnoise(p * 0.9), vnoise(p * 0.9 + 5.3)) - 0.5) * 0.03;
   float row = floor(q.y);
-  q.x += fract(row * 0.5) + hash21(vec2(row, 2.7)) * 0.3;
-  vec2 id = floor(q), f = fract(q);
-  vec2 e = min(f, 1.0 - f) * size;
+  float len = mix(0.65, 1.55, hash21(vec2(row, 9.1)));
+  float x = q.x / len + hash21(vec2(row, 2.7)) * 7.0;
+  vec2 id = vec2(floor(x), row);
+  vec2 f = vec2(fract(x), fract(q.y));
+  vec2 e = min(f, 1.0 - f) * vec2(size.x * len, size.y);
   return vec3(min(e.x, e.y), hash21(id + 3.1), hash21(id + 7.7));
+}
+// Ember Hill basalt: the hexagonal columns lava leaves behind when it cools.
+// x: distance to the nearest joint in metres, y/z: two random values of the column.
+vec3 hexCols(vec2 p, float size) {
+  vec2 q = p / size;
+  const vec2 s = vec2(1.0, 1.7320508);
+  vec4 c = floor(vec4(q, q - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
+  vec4 h = vec4(q - c.xy * s, q - (c.zw + 0.5) * s);
+  vec4 hc = dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, c.xy) : vec4(h.zw, c.zw + 0.5);
+  vec2 a = abs(hc.xy);
+  float d = 0.5 - max(dot(a, s * 0.5), a.x);
+  return vec3(d * size, hash21(hc.zw + 3.1), hash21(hc.zw + 7.7));
+}
+// Star Hall star-chart: ring courses around the centre, each cut into wedge stones about 'arc' long.
+vec3 chartStones(vec2 p, float ringW, float arc) {
+  float r = length(p);
+  float ring = floor(r / ringW);
+  float n = max(6.0, floor(6.2832 * (ring + 0.5) * ringW / arc));
+  float a = atan(p.y, p.x) / 6.2832 + 0.5 + hash21(vec2(ring, 4.4));
+  float seg = floor(a * n);
+  float er = min(fract(r / ringW), 1.0 - fract(r / ringW)) * ringW;
+  float ea = min(fract(a * n), 1.0 - fract(a * n)) * 6.2832 * max(r, 0.3) / n;
+  float e = ring < 1.0 ? (1.0 - fract(r / ringW)) * ringW : min(er, ea);
+  vec2 id = vec2(seg, ring);
+  return vec3(e, hash21(id + 3.1), hash21(id + 7.7));
 }
 // Small scattered things (pebbles, chips, leaves): one at most per cell, about 'density' of the cells.
 // x: coverage 0..1, y: dome height for the relief, z: a random value of the piece.
