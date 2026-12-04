@@ -4,6 +4,17 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.17.0",
+    title: "A world that answers",
+    items: [
+      "Objects sound from where they stand: copper coils hum and crackle, braziers burn, lava bubbles, bog pools lap, glass spires whistle and the orrery ticks.",
+      "Stepping into a bog pool splashes, wading sloshes and you drip a little as you climb out; skates hiss on ice and cinder crust crackles underfoot.",
+      "Shots that hit cover sound like what they hit and knock off sparks, shards, chips, embers or puffs; blasts in a pool throw water.",
+      "Small arcs crackle between Storm Court's copper pylons, and a frog stops croaking when you come near.",
+      "A cleared wave no longer cuts the music: it rings out while the biome answers with its own soft cadence, and pausing or leaving fades gently.",
+    ],
+  },
+  {
     version: "5.16.0",
     title: "Arenas you can hear",
     items: [
@@ -40,16 +51,6 @@ export const WHATS_NEW = [
     items: [
       "Time Dash is now Epic, since it protects you rather than adding damage.",
       "Healing Drops mends a little less often and a little less per drop.",
-    ],
-  },
-  {
-    version: "5.13.0",
-    title: "Upgrades earn their rarity",
-    items: [
-      "Extra Shots, Piercing Shots, Bouncing Shots and Spark Chain are now Legendary and rarer, and Piercing Shots pierces two more enemies per pick.",
-      "Fire Wave is now Epic and Seeking Shots Rare, so each tier offers cards of similar strength.",
-      "Burning Shots, Big Crits, Dash Boost, Bell Wave, Wide Bell and Quick Streak hit harder; Bell Boost refunds a little less.",
-      "Four Masterworks have new recipes so they no longer need two Legendaries.",
     ],
   },
 ];

@@ -171,8 +171,74 @@ export class AmbientLifeView {
       if (power < IMMERSION_OFF_AT.leaves) this.updateFalling(dt, world);
       if (power < IMMERSION_OFF_AT.glowPools) this.drawGlowPools();
       this.updateDrizzle(dt, power < IMMERSION_OFF_AT.drizzle && biome.id === "stormCourt", world);
+      if (world && biome.id === "stormCourt" && power < IMMERSION_OFF_AT.arcs) this.updateArcs(dt, world);
     }
     for (const pool of this.list) pool.end();
+  }
+
+  /* Storm Court: now and then a small cyan arc crackles off the orb of a copper pylon or coil near the Lantern
+     Keeper, or jumps to a neighbouring one, with a snap you hear from that spot (audio/soundscape.js "arc").
+     Never toward the player and never across their path, so it cannot be read as an attack. */
+  updateArcs(dt, world) {
+    const r = this.r,
+      player = world.player;
+    this.arcT = (this.arcT ?? 1.5) - dt;
+    if (this.arcT > 0 || !player?.alive) return;
+    this.arcT = 1.4 + Math.random() * 2.6;
+    const copper = world.arena.obs.filter(
+      (ob) => (ob.variant === 0 || ob.variant === 2) && Math.hypot(ob.x - player.x, ob.y - player.y) < 10,
+    );
+    if (!copper.length) return;
+    const a = copper[Math.floor(Math.random() * copper.length)];
+    const top = a.variant === 0 ? (a.t === "c" ? 2.7 : 2.3) : 2.2;
+    const col = tmpCol.setHex(0x9ff6ff).clone();
+    // a neighbour within reach, with the Lantern Keeper well clear of the line between them
+    const b = copper.find((o) => {
+      if (o === a) return false;
+      const len = Math.hypot(o.x - a.x, o.y - a.y);
+      if (len > 4.6) return false;
+      const t = Math.max(
+        0,
+        Math.min(1, ((player.x - a.x) * (o.x - a.x) + (player.y - a.y) * (o.y - a.y)) / (len * len)),
+      );
+      return Math.hypot(a.x + (o.x - a.x) * t - player.x, a.y + (o.y - a.y) * t - player.y) > 2.2;
+    });
+    let ex, ez;
+    if (b && Math.random() < 0.5) {
+      ex = b.x;
+      ez = b.y;
+    } else {
+      // a crackle off the orb, on the side away from the player
+      const away = Math.atan2(a.y - player.y, a.x - player.x) + (Math.random() - 0.5) * 1.6;
+      const len = 0.9 + Math.random() * 0.7;
+      ex = a.x + Math.cos(away) * len;
+      ez = a.y + Math.sin(away) * len;
+    }
+    // three jagged legs, a soft cyan glow around a bright core
+    const core = tmpCol.setHex(0xf2ffff).clone();
+    const dx = ex - a.x,
+      dz = ez - a.y,
+      len = Math.hypot(dx, dz) || 1,
+      nx = -dz / len,
+      nz = dx / len;
+    let px = a.x,
+      pz = a.y,
+      py = top;
+    for (let k = 1; k <= 3; k++) {
+      const f = k / 3,
+        jag = k < 3 ? (Math.random() - 0.5) * 0.5 * Math.min(1.5, len) : 0;
+      const qx = a.x + dx * f + nx * jag,
+        qz = a.y + dz * f + nz * jag,
+        qy = top - (b && ex === b.x ? 0 : f * 0.35);
+      r.line(px, pz, qx, qz, col, 0.22, 0.22, (py + qy) / 2, 0);
+      r.line(px, pz, qx, qz, core, 0.18, 0.08, (py + qy) / 2, 0);
+      px = qx;
+      pz = qz;
+      py = qy;
+    }
+    r.burst(ex, ez, py, 6, 2.6, col, 0.26, 0.09, { spark: true });
+    r.flash(ex, ez, 1.6, 0.4, col, 14, py);
+    soundCue("arc", (a.x + ex) / 2, (a.y + ez) / 2);
   }
 
   updateCritters(dt, W, H, px, pz) {

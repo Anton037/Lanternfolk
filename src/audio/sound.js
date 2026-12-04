@@ -3,6 +3,7 @@ import { preloadPhysicalAudio } from "./physical-voices.js";
 import { preloadInstrumentAudio } from "./instrument-sampler.js";
 import { preloadAmbienceAudio } from "./ambience-sampler.js";
 import { preloadSoundscapeAudio, setBiomeRoom } from "./soundscape.js";
+import { preloadLocalAudio } from "./local.js";
 import {
   AMB_REF,
   BOSS_WARNING_VOICES,
@@ -12,6 +13,8 @@ import {
   MUSIC_DUCK,
   SFX_ROOM_BIOME,
   QUIET_FADE,
+  RING_OUT,
+  SWAP_FADE,
   MASTER_LEVEL,
   trackInfo,
 } from "./sound-data.js";
@@ -40,6 +43,7 @@ const SoundEngine = class {
     preloadInstrumentAudio();
     preloadAmbienceAudio();
     preloadSoundscapeAudio();
+    preloadLocalAudio();
     this.ctx = null;
     this.ok = typeof window < "u" && !!(window.AudioContext || window.webkitAudioContext);
     this.sfxVol = 0.8;
@@ -535,7 +539,13 @@ const SoundEngine = class {
         gain = track ? track.gain : 1;
       this.cutScheduled(now);
       const delay = track ? Math.max(0.16, Math.min(0.92, (60 / track.bpm) * 0.75)) : 0.28;
-      this.quietOld(now, delay);
+      // A track that ends into silence (a cleared wave, the pause of a boss wave) rings out instead of stopping:
+      // its last notes and its room fade over RING_OUT while the biome's own clear cue sounds over it. A change to
+      // another track (pause menu, quit, defeat) fades the old one over SWAP_FADE before the new one comes in.
+      const playing = (k) => k === "fight" || k === "boss" || k === "menu" || k === "victory" || k === "defeat";
+      const ringOut = !resumed && playing(from) && (kind === "quiet" || kind === "off");
+      const swap = !resumed && playing(from) && !!track && kind !== "boss" && from !== kind && from !== "boss";
+      this.quietOld(now, delay, ringOut ? RING_OUT : swap ? SWAP_FADE : resumed ? 0.3 : QUIET_FADE, ringOut);
       this.nextT = now + 0.03;
       const fadeGain = this.fade.gain;
       if (fadeGain.cancelAndHoldAtTime) fadeGain.cancelAndHoldAtTime(now);
@@ -548,13 +558,22 @@ const SoundEngine = class {
       this.stopMusicBed();
       if (track) this.startMusicBed(kind, biome);
       if (resumed) {
-        fadeGain.linearRampToValueAtTime(0.0001, now + 0.025);
-        fadeGain.linearRampToValueAtTime(gain, now + 0.6);
+        // back from the pause menu: its tune steps aside over 0.3 s (instead of a 25 ms cut), the fight goes on
+        fadeGain.linearRampToValueAtTime(0.0001, now + 0.3);
+        fadeGain.linearRampToValueAtTime(gain, now + 0.9);
+        this.nextT = now + 0.3;
       } else if (from === "boss" && (kind === "fight" || (kind === "quiet" && this.bossOver))) {
         fadeGain.linearRampToValueAtTime(0.0001, now + 0.9);
         if (kind === "fight") fadeGain.linearRampToValueAtTime(gain, now + 4.1);
         this.nextT = now + 0.9;
         if (this.live() && this.musVol > 0) musicResolve(this, biome, 0);
+      } else if (ringOut) {
+        // an exponential tail, like a held chord let go: half gone after about 0.5 s, silent by RING_OUT
+        fadeGain.setTargetAtTime(0.0001, now, RING_OUT / 5);
+      } else if (swap) {
+        fadeGain.linearRampToValueAtTime(0.0001, now + SWAP_FADE);
+        fadeGain.linearRampToValueAtTime(gain, now + SWAP_FADE + 0.7);
+        this.nextT = now + SWAP_FADE;
       } else if (from !== "off" && kind !== "off") {
         fadeGain.linearRampToValueAtTime(0.0001, now + 0.025);
         fadeGain.linearRampToValueAtTime(gain, now + 0.38);
@@ -602,8 +621,8 @@ const SoundEngine = class {
   }
   /* The old track does not ring on under the new one. The sounding notes fade out over QUIET_FADE,
      the echo line is emptied and the room is swapped for a fresh one. */
-  quietOld(now, delay = this.delay.delayTime.value) {
-    let end = now + QUIET_FADE,
+  quietOld(now, delay = this.delay.delayTime.value, fade = QUIET_FADE, keepRoom = false) {
+    let end = now + fade,
       list = this.musicVoiceList;
     for (let voice of list) {
       if (!voice.node || voice.start > now + 0.005 || voice.end <= now + 0.01) continue;
@@ -621,8 +640,10 @@ const SoundEngine = class {
         voice.end = end;
       } catch {}
     }
+    // a ring-out keeps the old room and echo, so the last notes die away in the place instead of being cut dry
+    if (keepRoom) return;
     try {
-      replaceMusicEffects(this, delay, QUIET_FADE);
+      replaceMusicEffects(this, delay, fade);
     } catch (err) {
       this.fail(err);
     }

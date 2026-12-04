@@ -51,7 +51,7 @@ function buildCover(view, biomeId, obstacles, rng) {
   for (let i = 0; i < obstacles.length; i++) {
     const obs = obstacles[i];
     const seed = hashString(`${biomeId}:obs:${i}:${obs.x}:${obs.y}`);
-    const variant = (i + (seed & 3)) % 4;
+    const variant = obs.variant ?? (i + (seed & 3)) % 4;
     const isCircle = obs.t === "c";
     const w = isCircle ? obs.r * 2 : obs.w * 2;
     const d = isCircle ? obs.r * 2 : obs.h * 2;

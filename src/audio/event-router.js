@@ -1,3 +1,5 @@
+import { localStep } from "./local.js";
+import { coverHitAt } from "../data/cover-materials.js";
 import { scoreScaleMidi } from "./score.js";
 import {
   rlShotSfx,
@@ -56,6 +58,92 @@ export const ARRIVAL_CHIMES = {
   ],
 };
 
+/* A cleared wave: the music rings out (SoundEngine.syncTrack) and the place answers in its own voice, a few
+   soft notes that ring on for one to two seconds in the biome's room: a chime rack in the storm wind, sleigh-bell
+   celesta over snow, a marimba and reed by the bog, a low horn over the forge, a harp and oboe in the dunes and
+   a slow harp and violin under the stars. [deg, oct, dur, wave, vol, delay, pan, lp]; the last is added when
+   flawless. place: a sound of the place that settles with it (audio/place.js). */
+export const CLEAR_CUES = {
+  stormCourt: {
+    notes: [
+      [0, 12, 1.5, "brass", 0.04, 0, -0.2, 1900],
+      [4, 24, 1.3, "celesta", 0.046, 0.05, 0.3, 4600],
+      [7, 24, 1.2, "harp", 0.044, 0.17, -0.25, 4200],
+      [2, 24, 1.4, "celesta", 0.04, 0.33, 0.15, 4600],
+      [0, 24, 1.8, "harp", 0.042, 0.52, -0.05, 4000],
+    ],
+    flawless: [7, 24, 1.8, "celesta", 0.036, 0.72, 0.3, 5000],
+    place: ["stormChime", 0.5],
+  },
+  snowRidge: {
+    notes: [
+      [7, 24, 1.2, "celesta", 0.046, 0, 0.3, 5400],
+      [4, 24, 1.2, "celesta", 0.042, 0.1, -0.2, 5400],
+      [2, 24, 1.2, "kalimba", 0.042, 0.2, 0.15, 4800],
+      [0, 12, 2.0, "flute", 0.04, 0.3, -0.05, 3600],
+    ],
+    flawless: [0, 36, 1.6, "celesta", 0.032, 0.5, 0.25, 6000],
+    place: ["icicles", 0.45],
+  },
+  mossBog: {
+    notes: [
+      [0, 0, 1.4, "bassoon", 0.046, 0, -0.15, 1600],
+      [0, 12, 0.9, "marimba", 0.046, 0.06, 0.2, 3200],
+      [4, 12, 0.9, "marimba", 0.042, 0.18, -0.15, 3200],
+      [7, 12, 1.0, "marimba", 0.04, 0.3, 0.1, 3200],
+      [4, 12, 1.8, "reed", 0.038, 0.42, 0, 2800],
+    ],
+    flawless: [0, 24, 1.2, "marimba", 0.036, 0.56, 0.25, 3600],
+    place: ["frogChorus", 0.45],
+  },
+  emberHill: {
+    notes: [
+      [0, 0, 1.8, "tuba", 0.05, 0, -0.1, 1400],
+      [0, 12, 1.5, "brass", 0.042, 0.08, -0.2, 2200],
+      [4, 12, 1.4, "trumpet", 0.036, 0.2, 0.2, 2600],
+      [7, 12, 1.8, "brass", 0.036, 0.34, 0.05, 2400],
+    ],
+    flawless: [0, 24, 1.6, "trumpet", 0.032, 0.5, 0.2, 2800],
+    place: ["emberPop", 0.4],
+  },
+  sunDunes: {
+    notes: [
+      [0, 12, 1.0, "harp", 0.044, 0, -0.25, 3800],
+      [2, 12, 1.0, "harp", 0.042, 0.09, -0.05, 3800],
+      [4, 12, 1.1, "harp", 0.042, 0.18, 0.15, 3800],
+      [7, 12, 1.9, "oboe", 0.04, 0.3, 0.1, 3400],
+    ],
+    flawless: [0, 24, 1.4, "harp", 0.034, 0.5, 0.3, 4200],
+    place: ["glassPing", 0.4],
+  },
+  starHall: {
+    notes: [
+      [0, 12, 1.6, "harp", 0.044, 0, -0.3, 3800],
+      [4, 12, 1.6, "harp", 0.04, 0.14, -0.1, 3800],
+      [7, 12, 1.6, "celesta", 0.04, 0.28, 0.1, 4800],
+      [2, 24, 2.2, "violin", 0.032, 0.4, 0.3, 4000],
+    ],
+    flawless: [4, 24, 1.8, "celesta", 0.032, 0.6, 0.25, 5200],
+    place: ["shimmer", 0.45],
+  },
+};
+
+function clearCue(engine, flawless, note) {
+  const biome = CLEAR_CUES[engine.biome] ? engine.biome : "stormCourt";
+  const cue = CLEAR_CUES[biome];
+  const notes = flawless ? [...cue.notes, cue.flawless] : cue.notes;
+  for (const [deg, oct, dur, wave, vol, delay, pan, lp] of notes)
+    engine.tone(note(scoreScaleMidi(biome, deg, oct)), dur, wave, vol, {
+      at: delay,
+      attack: 0.012,
+      lp,
+      pan,
+      rev: 0.34,
+    });
+  const [id, g] = cue.place;
+  engine.placePlay?.(id, { g, pan: 0 });
+}
+
 function arrivalChime(biome, bell) {
   const notes = ARRIVAL_CHIMES[biome] || ARRIVAL_CHIMES.stormCourt;
   for (const [deg, oct, dur, wave, vol, delay, pan, lp] of notes)
@@ -80,6 +168,13 @@ export function _cozyChime(engine, id, arg) {
       if (engine.gate("chime:superCrit", 0.06)) {
         bell(m(4, 24), 0.16, "celesta", 0.036, 0, null, 5200);
         bell(m(6, 24), 0.22, "celesta", 0.032, 0.038, null, 5600);
+      }
+      break;
+    case "glassLand":
+      // a dash landing on Star Hall's glass floor: one soft celesta note of the hall's scale, ringing out
+      if (engine.gate("chime:glass", 0.25)) {
+        const deg = [0, 2, 4, 7][Math.floor(Math.random() * 4)];
+        engine.tone(note(m(deg, 24)), 0.9, "celesta", 0.026, { at: 0, attack: 0.01, lp: 5200, pan: 0, rev: 0.4 });
       }
       break;
     case "deny":
@@ -215,24 +310,8 @@ export function _cozyChime(engine, id, arg) {
       }
       break;
     case "cleared":
-      // Unmistakable warm wave-clear cadence: brass foundation + ascending harp & celesta resolution (extended on flawless!)
-      if (engine.gate("chime:cleared", 0.2)) {
-        bell(m(0, 12), 0.52, "brass", 0.064, 0, -0.22, 2300);
-        const notes = arg
-          ? [m(0, 24), m(2, 24), m(4, 24), m(7, 24), m(9, 24)]
-          : [m(0, 24), m(2, 24), m(4, 24), m(7, 24)];
-        for (let i = 0; i < notes.length; i++) {
-          bell(
-            notes[i],
-            0.38 + i * 0.06,
-            i >= notes.length - 2 ? "celesta" : "harp",
-            0.066 + (i === notes.length - 1 ? 0.01 : 0),
-            0.03 + i * 0.068,
-            (i - (notes.length - 1) / 2) * 0.18,
-            4600,
-          );
-        }
-      }
+      // the place's own soft cadence rings out while the fight music fades under it
+      if (engine.gate("chime:cleared", 0.2)) clearCue(engine, !!arg, note);
       break;
     case "milestone":
       // Warm ascending gilded fanfare on claiming a milestone reward
@@ -381,9 +460,11 @@ export function consume(engine, events, listener) {
         // second and took the shared step gate from the player's own feet. Their blinks already voice them.
         if (ev.ghost) break;
         engine.play("step", { ground: ev.ground, foot: ev.foot, v: ev.v });
+        localStep(engine, ev, false);
         break;
       case "land":
         engine.play("land", { ground: ev.ground });
+        localStep(engine, ev, true);
         break;
       case "edash":
         engine.play(RL_DASH_VOICE[ev.type] || "blink");
@@ -618,7 +699,9 @@ export function consume(engine, events, listener) {
         break;
       case "spark":
         if (!engine.gate || engine.gate("sfx:spark", 0.055)) {
-          engine.play(RL_BIOME_SPARK[engine.biome] || "sparkStormCourt");
+          // a shot that hits cover sounds like what it hit: copper, ice, a mossy log, a crystal, an anvil
+          const hit = listener?.arena ? coverHitAt(listener.arena, ev.x, ev.y) : null;
+          engine.play(hit ? hit.voice : RL_BIOME_SPARK[engine.biome] || "sparkStormCourt");
         }
         break;
       case "boss":

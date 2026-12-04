@@ -61,4 +61,4 @@ export const CLOUD_LIGHT = {
   sunDunes: { strength: 0.45, scale: 0.07, wind: [0.8, 0.25] },
 };
 // The adaptive renderer's low-power levels (engine/post-pipeline.js) at which each immersion layer switches off.
-export const IMMERSION_OFF_AT = { cloud: 3, creatures: 2, leaves: 2, shimmer: 2, glowPools: 3, drizzle: 3 };
+export const IMMERSION_OFF_AT = { cloud: 3, creatures: 2, leaves: 2, shimmer: 2, glowPools: 3, drizzle: 3, arcs: 3 };

@@ -42,6 +42,14 @@ Source: https://opengameart.org/
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 
 ===============================================================================
+Local object and footstep sounds (40 CC0 water / splash / slime SFX, the
+Electricity Game Sound Pack crackle loop, Electricity Sound Effects sparks,
+Fireplace Sound Loop, wind1 pack, Ticking clock) sourced from OpenGameArt.org,
+edited and included in audio/local.mp3.
+Source: https://opengameart.org/
+License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+
+===============================================================================
 Selected seamless PBR material maps (monastery_stone_floor, snow_02,
 forest_floor, marble_01, volcanic_rock_tiles, coast_sand_02, blue_metal_plate,
 clay_plaster, bark_bluegum, ash_veneer) from Poly Haven, downsampled and

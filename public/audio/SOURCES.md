@@ -68,3 +68,16 @@ Sources (all CC0 1.0 Universal, OpenGameArt.org):
 - **Sun Dunes**: `wind1.wav`, `wind4.wav` and `wind2.wav` (wind1 pack)
 - **Star Hall**: `dungeon_ambient_1.ogg` (Loopable Dungeon Ambience), `atmo.mp3` (Dripping Water Loop)
 - **Creature voices**: `cute_*`, `bug_*`, `slime_*` and `burble_*` from 80 CC0 Creature SFX and 80 CC0 Creature SFX #2
+
+## 5. Local object, footstep and splash sounds (`public/audio/local.mp3`)
+
+A 44,100 Hz mono 64 kbps MP3 bank built with `python3 tools/build-local.py` (which generates `src/audio/local-bank.js`) and played via `src/audio/local.js`: looping sounds of single objects that follow the Lantern Keeper's distance to them, plus splashes, wading and sparks.
+
+Sources (all CC0 1.0 Universal, OpenGameArt.org):
+
+- **Bog pools, splashes and wading**: `splash_*`, `loop_water_02`, `loop_bubbles_*`, `bubble_02` from 40 CC0 water / splash / slime SFX (opengameart.org/content/40-cc0-water-splash-slime-sfx); `loop_bubbles_02` slowed down is Ember Hill's lava
+- **Storm Court copper**: `crackleelectricityloop.wav` (Electricity Game Sound Pack) under a synthesised 100 Hz coil hum; `spark.wav` and `continuousspark.wav` (Electricity Sound Effects) for the little arcs
+- **Braziers and lanterns**: `fire.wav` (Fireplace Sound Loop), brighter and closer than the biome bed
+- **Glass spires, arches and dust devils**: `wind4.wav` (wind1 pack) through a narrow band-pass, so it whistles
+- **Star Hall orrery**: `ticking_clock.wav` (Ticking clock, opengameart.org/content/ticking-clock)
+- **Synthesised here**: the star monoliths' soft singing and the hiss of skates on ice
