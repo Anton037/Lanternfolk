@@ -700,7 +700,7 @@ export function consume(engine, events, listener) {
       case "spark":
         if (!engine.gate || engine.gate("sfx:spark", 0.055)) {
           // a shot that hits cover sounds like what it hit: copper, ice, a mossy log, a crystal, an anvil
-          const hit = listener?.arena ? coverHitAt(listener.arena, ev.x, ev.y) : null;
+          const hit = ev.wall && listener?.arena ? coverHitAt(listener.arena, ev.x, ev.y) : null;
           engine.play(hit ? hit.voice : RL_BIOME_SPARK[engine.biome] || "sparkStormCourt");
         }
         break;

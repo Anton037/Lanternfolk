@@ -672,7 +672,7 @@ export function consume(renderer, events, world, opts) {
         );
         // the cover answers in its own material: copper snaps cyan sparks, ice and crystal shed glinting shards,
         // snow and spores puff, wood and stone chip, braziers spit embers (data/cover-materials.js)
-        const hit = world?.arena ? coverHitAt(world.arena, ev.x, ev.y) : null;
+        const hit = ev.wall && world?.arena ? coverHitAt(world.arena, ev.x, ev.y) : null;
         // at most four bursts a frame, so a hail of shots on one wall does not flood the particles
         if (renderer.coverHitT !== renderer.time) {
           renderer.coverHitT = renderer.time;

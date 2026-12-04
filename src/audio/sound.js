@@ -544,7 +544,14 @@ const SoundEngine = class {
       // another track (pause menu, quit, defeat) fades the old one over SWAP_FADE before the new one comes in.
       const playing = (k) => k === "fight" || k === "boss" || k === "menu" || k === "victory" || k === "defeat";
       const ringOut = !resumed && playing(from) && (kind === "quiet" || kind === "off");
-      const swap = !resumed && playing(from) && !!track && kind !== "boss" && from !== kind && from !== "boss";
+      // boss -> fight/quiet keeps its own resolve below; boss -> menu (pausing in a boss fight) fades like any swap
+      const swap =
+        !resumed &&
+        playing(from) &&
+        !!track &&
+        kind !== "boss" &&
+        from !== kind &&
+        (from !== "boss" || kind === "menu");
       this.quietOld(now, delay, ringOut ? RING_OUT : swap ? SWAP_FADE : resumed ? 0.3 : QUIET_FADE, ringOut);
       this.nextT = now + 0.03;
       const fadeGain = this.fade.gain;

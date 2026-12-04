@@ -90,7 +90,7 @@ for (const biome of ["stormCourt", "snowRidge", "mossBog", "starHall", "emberHil
   P.x = o.x + (o.r || o.w || 1) + 1.6; P.y = o.y + 0.6;
   for (const c of sorted) {
     const ex = c.x + (c.r || c.w || 1) + 0.05, ey = c.y;
-    for (let i = 0; i < 4; i++) events.push({ k: "spark", x: ex, y: ey + (i - 1.5) * 0.3, w: "lanternGun" });
+    for (let i = 0; i < 4; i++) events.push({ k: "spark", x: ex, y: ey + (i - 1.5) * 0.3, w: "lanternGun", wall: true });
   }
   return 2;
 `,

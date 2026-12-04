@@ -138,7 +138,7 @@ export function updatePBullets(world, dt) {
         bullet.hits.length = 0;
         bullet.x = prevX;
         bullet.y = prevY;
-        world.emit("spark", { x: bullet.x, y: bullet.y, w: bullet.w });
+        world.emit("spark", { x: bullet.x, y: bullet.y, w: bullet.w, wall: true });
         continue;
       }
       bullet.life = 0;
@@ -151,7 +151,8 @@ export function updatePBullets(world, dt) {
         world.bulletBurst(bullet, null);
       }
       if (!bullet.drag) {
-        world.emit("spark", { x: bullet.x, y: bullet.y, w: bullet.w });
+        // wall: a hit on cover or the arena's edge (the place answers in the cover's material)
+        world.emit("spark", { x: bullet.x, y: bullet.y, w: bullet.w, wall: true });
       }
       continue;
     }
