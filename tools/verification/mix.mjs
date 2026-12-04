@@ -2,7 +2,7 @@
 // volumes (sfx 0.8 / music 0.45 / ambience 0.8), bus by bus, so the music / effects /
 // ambience balance is decided from numbers rather than taste.
 //
-// Usage: node scripts/rl-mix-probe.mjs [base-url] [out.json]
+// Usage: node tools/verify.js mix, or node tools/verification/mix.mjs [base-url] [out.json]
 // Run through tools/verify.js for a server, timeout and process cleanup.
 // Sections: fight + boss music tracks, the six biome ambiences, a realistic combat
 // sfx stream, and the full courtyard mix (music + place + combat together).
@@ -11,8 +11,8 @@
 
 import { chromium } from "playwright";
 import { writeFileSync } from "node:fs";
-import { launchOptions } from "../tools/browser.js";
-import { openAudioPage } from "../tools/verification/audio-page.mjs";
+import { launchOptions } from "../browser.js";
+import { openAudioPage } from "./audio-page.mjs";
 
 const BASE = process.argv[2] || "http://localhost:8124/index.html";
 

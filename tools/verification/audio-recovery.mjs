@@ -1,8 +1,8 @@
 // Chaos checks for the audio-engine reliability fixes (audit H1/H2 + the room pool).
-// Usage: node scripts/rl-audio-check.mjs [base-url]   (a server must already serve the build)
+// Usage: node tools/verify.js probe-audio, or node tools/verification/audio-recovery.mjs [base-url]   (a server must already serve the build)
 import { chromium } from "playwright";
-import { launchOptions } from "../tools/browser.js";
-import { openAudioPage } from "../tools/verification/audio-page.mjs";
+import { launchOptions } from "../browser.js";
+import { openAudioPage } from "./audio-page.mjs";
 
 const BASE = process.argv[2] || "http://localhost:8124/index.html";
 const browser = await chromium.launch(launchOptions(["--autoplay-policy=no-user-gesture-required"]));

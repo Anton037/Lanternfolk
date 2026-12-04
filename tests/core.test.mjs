@@ -777,7 +777,6 @@ test("a boss shield stops critical hit procs and leaves nearby enemies unharmed"
   w.fx = [];
   w.bulletHit(bullet, boss);
   assert.equal(other.hp, hp);
-  assert.equal(w.runStats.critHits, 0);
   assert.deepEqual(
     w.fx.map(({ k }) => k),
     ["ping"],

@@ -228,7 +228,6 @@ export function hurtEnemy(world, enemy, dmg, dx, dy, knock, crit, src = "weapon"
     dmg = world.capPhase(enemy, dmg);
     if (dmg <= 0) return;
     if (crit) {
-      world.runStats.critHits++;
       world.triggerHitstop(extra?.superCrit ? 0.028 : 0.014, true);
     }
     enemy.hp -= dmg;

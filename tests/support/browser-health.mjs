@@ -553,7 +553,7 @@ async function rlRunHealthNow({ context = "startup" } = {}) {
         shards: "bad",
         rerolls: 999999,
         bossKills: ["stormWarden", "wat", "stormWarden"],
-        runStats: { dmgTaken: "bad", dashes: "bad", critHits: "bad" },
+        runStats: { dmgTaken: "bad", dashes: "bad", critHits: "bad" }, // old saves carried dashes and crits
         dmgSrc: { watchTower: "bad" },
         offer: ["wat", "dmg", "dmg"],
       },

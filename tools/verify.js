@@ -11,9 +11,9 @@ const suites = {
   abilities: ["tools/verification/abilities.mjs", 300000],
   audio: ["tools/verification/audio.mjs", 420000],
   "audio-budget": ["tools/verification/audio-budget.mjs", 180000],
-  "probe-audio": ["scripts/rl-audio-check.mjs", 120000],
-  mix: ["scripts/rl-mix-probe.mjs", 300000],
-  music: ["scripts/rl-music-probe.mjs", 420000],
+  "probe-audio": ["tools/verification/audio-recovery.mjs", 120000],
+  mix: ["tools/verification/mix.mjs", 300000],
+  music: ["tools/verification/music.mjs", 420000],
 };
 if (!suites[kind]) {
   console.error(`Use ${Object.keys(suites).join(", ")}`);

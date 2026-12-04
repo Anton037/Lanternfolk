@@ -2,12 +2,12 @@
 // These measurements are advisory art diagnostics, separated from the audio correctness gate.
 // The bounded health checks and passing cache live in tools/verification/audio.mjs; musicBudget now
 // avoids native AudioNodes for pure scheduling, while this probe's sample renders stay real.
-// Usage: node scripts/rl-music-probe.mjs [base-url] [out.json]   (STAGE=budget|tracks|bloom runs one stage)
+// Usage: node tools/verify.js music, or node tools/verification/music.mjs [base-url] [out.json]   (STAGE=budget|tracks|bloom runs one stage)
 
 import { chromium } from "playwright";
 import { writeFileSync } from "node:fs";
-import { launchOptions } from "../tools/browser.js";
-import { openAudioPage } from "../tools/verification/audio-page.mjs";
+import { launchOptions } from "../browser.js";
+import { openAudioPage } from "./audio-page.mjs";
 
 const BASE = process.argv[2] || "http://localhost:8124/index.html";
 // A fresh browser per chunk: the offline-audio engines are megabytes of native audio-graph memory in

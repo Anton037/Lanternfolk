@@ -68,7 +68,7 @@ Generated verification output belongs in the ignored `verification-output/` dire
 | `src/ui/` | HUD, Home, Journal and Settings screens, craft cards, touch and keyboard/mouse input |
 | `public/` | Fonts, painterly texture atlases, CC0 audio banks, app icons and asset notices |
 | `tests/` | Simulation, geometry, shader, browser and worker tests |
-| `tools/`, `scripts/` | Build support, verification and asset generation |
+| `tools/` | Build support, verification and asset generation |
 
 `src/main.js` connects the game systems. `build.js` bundles the game into `dist/`, and `src/sw.js`
 provides offline installation and updates. GitHub Actions validates pull requests and publishes

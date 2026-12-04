@@ -11,7 +11,6 @@ run(
   "src/**/*.js",
   "tests/**/*.mjs",
   "tools/**/*.{js,mjs}",
-  "scripts/**/*.mjs",
   "build.js",
   "eslint.config.mjs",
 );

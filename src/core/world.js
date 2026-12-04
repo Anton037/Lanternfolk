@@ -160,8 +160,8 @@ const World = class {
     this.impactAt = -Infinity;
     this.runStats = {
       dmgTaken: (snap && snap.runStats && Number(snap.runStats.dmgTaken)) || 0,
-      dashes: (snap && snap.runStats && Number(snap.runStats.dashes)) || 0,
-      critHits: (snap && snap.runStats && Number(snap.runStats.critHits)) || 0,
+      // Counted for this session only (input tests read it); not saved
+      dashes: 0,
     };
     // Death recap: last hits and totals by source over the run
     this.hitLog = [];
@@ -548,8 +548,6 @@ const World = class {
       fangN: this.fangN | 0,
       runStats: {
         dmgTaken: Math.round(this.runStats.dmgTaken),
-        dashes: this.runStats.dashes | 0,
-        critHits: this.runStats.critHits | 0,
       },
       dmgSrc: Object.fromEntries(Object.entries(this.dmgSrc).map(([src, dmg]) => [src, Math.round(dmg)])),
       // The recap survives a resume — the end screen used to show only the hits taken
@@ -746,7 +744,7 @@ const World = class {
     this.takenBy = {};
     this.dmgDealt = 0;
     this.bestCombo = 0;
-    this.runStats = { dmgTaken: 0, dashes: 0, critHits: 0 };
+    this.runStats = { dmgTaken: 0, dashes: 0 };
     this.continueEndless();
     return true;
   }
