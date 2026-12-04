@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { runNode } from "./process.js";
+import { missingChromiumHint } from "./browser.js";
 const args = process.argv.slice(2);
 const allowed = new Set(["--unit", "--browser", "--no-build", "--draw"]);
 if (args.some((a) => !allowed.has(a)) || (args.includes("--unit") && args.includes("--browser"))) {
@@ -25,6 +26,13 @@ const run = (argv, timeout) =>
     env: { ...process.env, TEST_DRAW: args.includes("--draw") ? "1" : "0" },
   });
 const start = performance.now();
+if (files.some((f) => isBrowser(path.basename(f)))) {
+  const hint = await missingChromiumHint();
+  if (hint) {
+    console.error(`Browser tests cannot run: ${hint}`);
+    process.exit(1);
+  }
+}
 if (files.some((f) => isBrowser(path.basename(f))) && !args.includes("--no-build")) {
   const code = await run(["build.js", "--test"], 30000);
   if (code) process.exit(code);
