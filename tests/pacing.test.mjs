@@ -109,3 +109,43 @@ test("120 Hz mobile adaptive scaling steps down when hovering around 100 FPS ins
   }
   assert.ok(engine.renderScale < 1, `expected 100 FPS on 120 Hz target to lower scale, got ${engine.renderScale}`);
 });
+
+test("a device that stays slow walks into the low-power steps, and climbs back out when frames recover", () => {
+  let shadowInits = 0,
+    postInits = 0;
+  const engine = {
+    adaptiveScale: true,
+    isMobile: false,
+    gl: { isContextLost: () => false },
+    renderScale: 1,
+    powerLevel: 0,
+    _targetFrameMs: 0,
+    _lastScaleChangeTs: 0,
+    _lastUpscaleTs: -Infinity,
+    _initPostTargets() {
+      postInits++;
+    },
+    _initShadowTarget() {
+      shadowInits++;
+    },
+  };
+  let now = 0;
+  const run = (frameMs, seconds) => {
+    for (let t = 0; t < seconds * 1000; t += frameMs) {
+      now += frameMs;
+      WebGL2Engine.prototype.updateAdaptiveScale.call(engine, now, 1000 / 60);
+    }
+  };
+  run(1000 / 30, 6);
+  assert.equal(engine.powerLevel, 0, "a short slow spell only lowers the resolution");
+  assert.equal(engine.renderScale, 0.85);
+  run(1000 / 30, 40);
+  assert.equal(engine.powerLevel, 3, "a long slow spell reaches the lightest step");
+  assert.equal(engine.renderScale, 0.62);
+  assert.equal(shadowInits, 1, "shadows are rebuilt at half size once");
+  run(1000 / 60, 60);
+  assert.equal(engine.powerLevel, 0, "smooth frames restore full quality");
+  assert.equal(engine.renderScale, 1);
+  assert.equal(shadowInits, 2, "full-size shadows come back once");
+  assert.equal(postInits, 10, "five steps down and five back up");
+});

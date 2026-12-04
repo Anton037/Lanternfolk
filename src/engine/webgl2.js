@@ -229,6 +229,8 @@ const WebGL2Engine = class {
     this.pixelWidth = 1;
     this.pixelHeight = 1;
     this.renderScale = 1;
+    // 0 = full quality; 1-3 = the low-power steps of the adaptive renderer (post-pipeline.js)
+    this.powerLevel = 0;
     this.rtWidth = 1;
     this.rtHeight = 1;
     this.adaptiveScale = opts.adaptiveScale !== false;
@@ -255,6 +257,7 @@ const WebGL2Engine = class {
         uboUploads: 0,
         matrixUpdates: 0,
         renderScale: 1,
+        powerLevel: 0,
       },
     };
     this.flash = 0;
@@ -512,6 +515,8 @@ const WebGL2Engine = class {
 
   _initShadowTarget(requestedSize) {
     this._shadowValid = false;
+    this._fullShadowSize ??= this.shadowMap.size;
+    if (!requestedSize) requestedSize = this.powerLevel >= 2 ? this._fullShadowSize >> 1 : this._fullShadowSize;
     return _initShadowTarget(this, requestedSize);
   }
 
@@ -1074,6 +1079,7 @@ const WebGL2Engine = class {
     stats.programSwitches = 0;
     stats.uboUploads = 0;
     stats.renderScale = this.renderScale;
+    stats.powerLevel = this.powerLevel;
 
     this._fadeTargets = scene.fadeTargets;
     Node._matrixUpdates = 0;
@@ -1085,11 +1091,10 @@ const WebGL2Engine = class {
     const renderShadows =
       doShadows &&
       !(
-        this.isMobile &&
         this._shadowValid &&
         this._shadowScene === scene &&
-        this._targetFrameMs > 0 &&
-        this._targetFrameMs < 11 &&
+        // High-refresh phones and power level 3 redraw the shadow map every other frame
+        ((this.isMobile && this._targetFrameMs > 0 && this._targetFrameMs < 11) || this.powerLevel >= 3) &&
         (stats.frame & 1) === 0
       );
     if (renderShadows) {
