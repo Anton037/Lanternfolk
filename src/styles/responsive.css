@@ -453,6 +453,15 @@ body.device-phone.is-landscape #hud {
   --boss-translate: translateX(-50%);
   --boss-width: min(300px, calc((100% - var(--sl) - var(--sr)) * 0.42));
 }
+/* The Guardian's title card names it in the bottom centre (where its bar then appears), not over the
+   Guardian the camera is panning to near the top of a short screen. */
+body.device-phone.is-landscape #hud #titleCard:has(.tcard.boss) {
+  position: absolute;
+  left: calc((100% + var(--sl) - var(--sr)) / 2);
+  bottom: calc(var(--sb) + 10px);
+  transform: translateX(-50%);
+  width: min(340px, calc((100% - var(--sl) - var(--sr)) * 0.46));
+}
 body.device-phone.is-landscape #hud .hud-top {
   padding-top: calc(var(--st) + 7px);
 }

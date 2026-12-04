@@ -699,7 +699,18 @@ const healthBarTypes = {
             ph = 28;
           // Clamp callout pill inside visible viewport and clear of the top boss health bar
           const bx = pos.vis ? clamp(pos.x, safe.l + pw * 0.5 + 12, this.w - safe.r - pw * 0.5 - 12) : this.w * 0.5;
-          const by = pos.vis ? clamp(pos.y, safe.t + topHud + 62, this.h - safe.b - botHud - 24) : safe.t + topHud + 66;
+          let minY = safe.t + topHud + 62,
+            maxY = this.h - safe.b - botHud - 24;
+          // Keep clear of the boss bar itself (top on desktop, bottom on phones); it grew a title row in 5.11
+          const bar = document.getElementById("bossBar");
+          if (bar && !bar.hidden) {
+            const rect = bar.getBoundingClientRect(),
+              top = this.c.getBoundingClientRect().top;
+            if (rect.height > 0 && rect.top - top < this.h * 0.5)
+              minY = Math.max(minY, rect.bottom - top + ph * 0.5 + 8);
+            else if (rect.height > 0) maxY = Math.min(maxY, rect.top - top - ph * 0.5 - 8);
+          }
+          const by = pos.vis ? clamp(pos.y, minY, Math.max(minY, maxY)) : minY + 4;
           ctx.save();
           ctx.globalAlpha = alpha;
           ctx.fillStyle = "rgba(20, 14, 10, 0.88)";
