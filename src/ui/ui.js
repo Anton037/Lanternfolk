@@ -29,8 +29,6 @@ import {
   statDelta,
   evoHint,
   hideChoose,
-  showAnvil,
-  hideAnvil,
   buildHtml,
   showPause,
   renderStatRows,
@@ -48,6 +46,7 @@ import {
   bossCard,
   releaseTitleCard,
 } from "./screens/run-overlays.js";
+import { showInterlude, hideInterlude, openStory, bindStorybook } from "./screens/storybook.js";
 
 function rlBiomeTitle(biome) {
   return biome.tag ? `${biome.name} \xB7 ${biome.tag}` : biome.name;
@@ -58,6 +57,8 @@ const menuScreens = ["home", "workshop", "records", "news", "settings"];
 const GameUI = class {
   constructor(game) {
     this.g = game;
+    // input.js reaches the UI through the game (home arrow keys, the storybook keys)
+    game.ui = this;
     this.screen = "home";
     this.stack = [];
     this.viewWeapon = 0;
@@ -177,8 +178,7 @@ const GameUI = class {
         new ResizeObserver(() => requestAnimationFrame(updateScrollHint)).observe(cards);
       }
     }
-    this.click(getById("anvilContinueBtn"), () => this.g.leaveAnvil());
-    this.click(getById("anvilPauseBtn"), () => this.g.pause());
+    bindStorybook(this);
     this.click(getById("claimAllBtn"), () => this.claimAll());
     const recordTabs = Array.from(getById("recTabs").querySelectorAll("[data-rec-tab]"));
     for (const [index, tabBtn] of recordTabs.entries()) {
@@ -771,12 +771,16 @@ const GameUI = class {
     return hideChoose(this);
   }
 
-  showAnvil(world) {
-    return showAnvil(this, world);
+  showInterlude(world) {
+    return showInterlude(this, world);
   }
 
-  hideAnvil() {
-    return hideAnvil(this);
+  hideInterlude() {
+    return hideInterlude(this);
+  }
+
+  openStory(pages, options) {
+    return openStory(this, pages, options);
   }
 
   coverHud(on) {

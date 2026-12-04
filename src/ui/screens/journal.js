@@ -9,6 +9,8 @@ import { logError } from "../../core/error-log.js";
 import { biomeList } from "../../data/biomes.js";
 import { MEDAL_NAMES } from "../../core/medals.js";
 import { WHATS_NEW } from "../../data/whatsnew.js";
+import { storyPages } from "../../data/story.js";
+import { storyArt, ensureStoryDefs } from "../story-art.js";
 
 function rlRenderHistory(history) {
   const el = document.getElementById("runHist");
@@ -75,13 +77,47 @@ export function renderRecords(ui) {
   getById("recMilestonesPane").hidden = tab !== "milestones";
   getById("recChroniclePane").hidden = tab !== "chronicle";
   getById("recCodexPane").hidden = tab !== "codex";
+  getById("recStoryPane").hidden = tab !== "story";
 
-  if (tab === "codex") {
+  if (tab === "story") {
+    renderStoryList(ui, save);
+  } else if (tab === "codex") {
     ui.renderCodex();
   } else if (tab === "chronicle") {
     renderChronicle(save, stats);
   } else {
     renderMilestones(ui, save);
+  }
+}
+
+// The Story tab: every storybook page read so far, grouped by part of the tale; a tap reads it again
+function renderStoryList(ui, save) {
+  ensureStoryDefs();
+  const all = storyPages(),
+    read = all.filter((p) => save.seen?.[`story_${p.id}`]);
+  const box = getById("storyList");
+  if (!read.length) {
+    box.innerHTML = `<p class="note">The tale begins with your first expedition.</p>`;
+    return;
+  }
+  let html = "",
+    group = "";
+  for (const page of all) {
+    if (page.group !== group) {
+      group = page.group;
+      html += `<h3 class="section-h">${escapeHtml(group)}</h3>`;
+    }
+    const known = read.includes(page);
+    html += known
+      ? `<button class="story-card" data-story="${escapeHtml(page.id)}">${storyArt(page.art)}<span>${escapeHtml(page.text)}</span></button>`
+      : `<div class="story-card unread" aria-label="Not reached yet"><span>A page you have not reached yet.</span></div>`;
+  }
+  box.innerHTML = html;
+  for (const btn of box.querySelectorAll("[data-story]")) {
+    ui.click(btn, () => {
+      const at = read.findIndex((p) => p.id === btn.dataset.story);
+      ui.openStory(read.slice(at), { eyebrow: "FROM YOUR JOURNAL", lastLabel: "Close" });
+    });
   }
 }
 

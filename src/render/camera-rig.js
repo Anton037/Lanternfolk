@@ -52,7 +52,7 @@ export function updateCamera(renderer, dt, world, menu, home) {
     ? 1
     : world?.boss && !world.boss.dead
       ? 1.12
-      : world?.state === "cleared" || world?.state === "choose" || world?.state === "anvil"
+      : world?.state === "cleared" || world?.state === "choose" || world?.state === "interlude"
         ? 0.95
         : 1;
   if (motion === 0) {

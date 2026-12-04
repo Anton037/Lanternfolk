@@ -5,7 +5,7 @@ import { logError } from "./error-log.js";
 import { own, GAME_VERSION } from "./util.js";
 import { bossOrder } from "../data/enemies.js";
 import { weaponDefs } from "../data/weapons.js";
-import { anvilGoods, milestones, workshopModules } from "../data/progression.js";
+import { milestones, workshopModules } from "../data/progression.js";
 import { RUN_WAVES } from "../data/biomes.js";
 import { upgradeList, upgradesById } from "../data/upgrades.js";
 import { BOSS_CARD_CHANCE } from "./boss-cards.js";
@@ -309,9 +309,8 @@ function cleanRun(raw) {
         par: Math.round(cleanNumber(m.par, 0, 0, 1e6)),
       });
     }
-  if (Array.isArray(raw.anvil)) {
-    run.anvil = anvilGoods.filter(({ id }) => raw.anvil.includes(id)).map(({ id }) => id);
-  }
+  // between two areas: the storybook interlude (runs saved before 5.18 stood at the old Roadside Forge, "anvil")
+  if (raw.interlude === true || Array.isArray(raw.anvil)) run.interlude = true;
   if (Array.isArray(raw.offer)) {
     const offer = [
       ...new Set(raw.offer.filter((id) => own(upgradesById, id) && (!upgradesById[id].boss || raw.offerBoss))),
@@ -446,7 +445,11 @@ function cleanSave(input) {
   let seenCount = 0;
   for (const [id, value] of Object.entries(asObject(raw.seen))) {
     if (seenCount >= 128) break;
-    if (value === true && !isReservedKey(id) && (id === "tutorial" || /^(tip_|news_)[A-Za-z0-9_.-]{1,40}$/.test(id))) {
+    if (
+      value === true &&
+      !isReservedKey(id) &&
+      (id === "tutorial" || /^(tip_|news_|story_)[A-Za-z0-9_.-]{1,40}$/.test(id))
+    ) {
       save.seen[id] = true;
       seenCount++;
     }

@@ -36,6 +36,7 @@ async function scene(name, biome, setup) {
       const T = window.__riftTest;
       for (const k of Object.keys(T.store.data.seen)) T.store.data.seen[k] = true;
       T.game.startRun({});
+      T.game.ui?.story?.close(true);
       const g = T.game,
         w = g.world,
         r = T.renderer;

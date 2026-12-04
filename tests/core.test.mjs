@@ -541,30 +541,27 @@ test("Endless burst cap eases in at wave 60, refills after its window and exempt
   assert.equal(e.dead, true);
 });
 
-test("Anvil purchases persist with the route, cost, and cargo after a sanitized checkpoint", () => {
+test("the storybook interlude between areas persists through a sanitized checkpoint", () => {
   const w = new World({ seed: 927, weapon: "lanternGun", threat: 0 });
   w.startWave(7);
   w.state = "choose";
   w.offer = ["rate"];
   w.shards = 52;
   assert.ok(w.choose("rate"));
-  assert.equal(w.state, "anvil");
-  assert.equal(w.buyAnvil(0), false, "full Ward should block a repair");
-  const rerolls = w.rerolls;
-  const cost = w.anvilOffers[2].cost;
-  assert.ok(w.buyAnvil(2));
-  assert.equal(w.buyAnvil(2), false);
+  assert.equal(w.state, "interlude");
   const snap = cleanRun(w.snapshot());
+  assert.equal(snap.interlude, true);
   const restored = new World({ snap, threat: 0 });
-  assert.equal(restored.state, "anvil");
-  assert.equal(restored.shards, 52 - cost);
-  assert.equal(restored.rerolls, rerolls + 1);
-  assert.equal(restored.buyAnvil(2), false);
-  assert.ok(restored.leaveAnvil());
+  assert.equal(restored.state, "interlude");
+  assert.equal(restored.shards, 52);
+  assert.ok(restored.leaveInterlude());
   assert.equal(restored.wave, 8);
   assert.equal(restored.state, "fight");
-  assert.equal(restored.leaveAnvil(), false);
-  assert.equal(restored.snapshot().anvil, undefined);
+  assert.equal(restored.leaveInterlude(), false);
+  assert.equal(restored.snapshot().interlude, undefined);
+  // a run saved at the old Roadside Forge (5.17 and earlier) resumes at the interlude
+  const old = cleanRun({ ...w.snapshot(), interlude: undefined, anvil: ["repair"] });
+  assert.equal(new World({ snap: old, threat: 0 }).state, "interlude");
 });
 
 test("a gun at the edge of cover cannot fire through a wall between the body and muzzle", () => {

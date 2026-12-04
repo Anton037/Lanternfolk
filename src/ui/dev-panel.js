@@ -77,6 +77,8 @@ export class DevPanel {
   button(parent, label, fn) {
     const btn = el("button", { type: "button" }, label);
     btn.addEventListener("click", () => {
+      // hand the keyboard back to the game (the panel keeps keys to itself while it has focus)
+      btn.blur();
       try {
         fn();
       } catch (err) {
@@ -348,9 +350,9 @@ export class DevPanel {
   }
   toggleGod() {
     this.needWorld((w) => {
-      w.devGod = !w.devGod;
-      this.godBtn.classList.toggle("on", w.devGod);
-      this.note(w.devGod ? "God mode on" : "God mode off");
+      w.god = !w.god;
+      this.godBtn.classList.toggle("on", w.god);
+      this.note(w.god ? "God mode on" : "God mode off");
     });
   }
   bossTo(fraction) {
@@ -366,8 +368,8 @@ export class DevPanel {
       const b = w.biomeFor(w.wave);
       this.where.textContent = `${b.name} · wave ${w.wave} · ${w.state} · ${w.enemies.length} foes · ${Math.round(
         w.player.hp,
-      )} HP${w.devGod ? " · god" : ""}`;
-      this.godBtn.classList.toggle("on", !!w.devGod);
+      )} HP${w.god ? " · god" : ""}`;
+      this.godBtn.classList.toggle("on", !!w.god);
     } else this.where.textContent = "In the menus: start a run to use the run tools.";
     this.syncLook();
   }

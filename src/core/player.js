@@ -819,8 +819,6 @@ export function tryDashGraze(world, distSq, hitR) {
 }
 
 export function hurtPlayer(world, dmg, srcX, srcY, src, chip = false, contact = false) {
-  // God mode from the developer panel (?dev)
-  if (world.devGod) return false;
   // 2.5.0 B: no damage while the Emergency Shield barrier is up
   if (world.barrierT > 0 && world.player.alive && world.state === "fight") return false;
   const stats = world.stats,

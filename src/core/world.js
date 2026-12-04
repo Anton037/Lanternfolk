@@ -2,7 +2,7 @@
 import { makeRng, hashString, own, clamp, dampFactor } from "./util.js";
 import { upgradeList, upgradesById } from "../data/upgrades.js";
 import { weaponDefs } from "../data/weapons.js";
-import { threatMods, anvilGoods } from "../data/progression.js";
+import { threatMods } from "../data/progression.js";
 import { BOSS_CARD_CHANCE, resetBossCards, bossCardOffer, updateBossCards } from "./boss-cards.js";
 import { planBiomeRoute, RL_BIOME_INFO, biomesById, biomeList, WAVES_PER_BIOME, RUN_WAVES } from "../data/biomes.js";
 import { computeStats } from "./stats.js";
@@ -263,11 +263,12 @@ const World = class {
     this.offerBoss = false;
     this.state = "fight";
     this.stateT = 0;
-    const atAnvil = Array.isArray(snap?.anvil) && this.hasAnvilAhead();
+    // between two areas (the storybook interlude; saves from before 5.18 call it the anvil, the old Roadside Forge)
+    const atInterlude = !!(snap?.interlude || Array.isArray(snap?.anvil)) && this.hasInterludeAhead();
     const atOffer = Array.isArray(snap?.offer);
-    this.startWave(this.wave, snap?.fireBurst, !!snap && !atAnvil && !atOffer, atAnvil || atOffer);
-    if (atAnvil) {
-      this.openAnvil(snap.anvil);
+    this.startWave(this.wave, snap?.fireBurst, !!snap && !atInterlude && !atOffer, atInterlude || atOffer);
+    if (atInterlude) {
+      this.openInterlude();
     } else if (atOffer) {
       const offer = snap.offer.filter((id) => own(upgradesById, id));
       this.offerBoss = !!snap.offerBoss;
@@ -561,7 +562,7 @@ const World = class {
       snap.offerBoss = !!this.offerBoss;
       snap.offerRng = this.rng.state;
     }
-    if (this.state === "anvil") snap.anvil = [...this.anvilBought];
+    if (this.state === "interlude") snap.interlude = true;
     return snap;
   }
   choose(id) {
@@ -598,40 +599,22 @@ const World = class {
     this.advanceAfterChoice();
     return true;
   }
-  hasAnvilAhead() {
+  // Between two areas the run pauses for the storybook interlude: the fallen Guardian's page and the expedition map
+  hasInterludeAhead() {
     return !this.isFinalWave() && this.biomeFor(this.wave).id !== this.biomeFor(this.wave + 1).id;
   }
   advanceAfterChoice() {
-    if (this.hasAnvilAhead()) this.openAnvil();
+    if (this.hasInterludeAhead()) this.openInterlude();
     else this.startWave(this.wave + 1);
   }
-  openAnvil(bought = []) {
-    this.state = "anvil";
+  openInterlude() {
+    this.state = "interlude";
     this.stateT = 0;
-    this.anvilBought = new Set(bought);
-    this.emit("anvil");
+    this.emit("interlude");
   }
-  get anvilOffers() {
-    return anvilGoods.map((good) => ({
-      ...good,
-      cost: good.cost + Math.min(24, this.wave),
-      bought: this.anvilBought.has(good.id),
-      available: good.available(this),
-    }));
-  }
-  buyAnvil(index) {
-    if (this.state !== "anvil") return false;
-    const offer = this.anvilOffers[index];
-    if (!offer || offer.bought || !offer.available || this.shards < offer.cost) return false;
-    this.shards -= offer.cost;
-    offer.apply(this);
-    this.anvilBought.add(offer.id);
-    return true;
-  }
-  leaveAnvil() {
-    if (this.state !== "anvil") return false;
+  leaveInterlude() {
+    if (this.state !== "interlude") return false;
     this.startWave(this.wave + 1);
-    this.anvilBought = null;
     return true;
   }
   reroll() {
@@ -697,7 +680,7 @@ const World = class {
        on phones. Both only read the layout (props are seeded from the arena key), so they are built here alongside it. */
   prefetchLayout() {
     const wave = this.wave + 1;
-    if ((this.state !== "choose" && this.state !== "anvil") || this.nextLayout?.wave === wave) return;
+    if ((this.state !== "choose" && this.state !== "interlude") || this.nextLayout?.wave === wave) return;
     const biome = this.biomeFor(wave),
       layout = buildLayout(biome, this.seed, wave, !!this.bossFor(wave));
     this.nextLayout = {
@@ -785,7 +768,7 @@ const World = class {
     const wasDashing = player.dashT > 0;
     try {
       this.stateT += dt;
-      if (this.state === "choose" || this.state === "anvil" || this.state === "victory") this.idle(dt);
+      if (this.state === "choose" || this.state === "interlude" || this.state === "victory") this.idle(dt);
       else {
         this.time += this.state === "dead" ? 0 : dt;
         this.waveT += dt;

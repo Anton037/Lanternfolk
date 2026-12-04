@@ -80,6 +80,9 @@ test("entering Endless writes the exact reward checkpoint before the next frame"
     world.shards = 40;
     world.offerBoss = true;
   });
+  // the last Guardian's fall opens the ending pages first
+  await page.locator("#story").waitFor();
+  await press("#storySkipBtn");
   await page.locator("#endlessBtn").waitFor();
   const saved = await page.evaluate(() => {
     // Read the persistent save in the click's task, before the next animation frame can save it.
@@ -147,6 +150,8 @@ test("the fixed movement stick is optional and stays anchored after reloading", 
   await page.reload();
   await page.waitForFunction(() => window.__riftTest?.store.data.settings.stickFixed === true);
   await press("#playBtn");
+  // the first run opens with the storybook prologue
+  await press("#storySkipBtn");
   const cdp = await page.context().newCDPSession(page);
   const move = { x: 160, y: 260, id: 1 };
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [move] });
@@ -176,6 +181,8 @@ test("a phone can pick its first craft while a movement thumb is still down", { 
     viewport: { width: 667, height: 375 },
   });
   await press("#playBtn");
+  // the first run opens with the storybook prologue
+  await press("#storySkipBtn");
   await page.waitForFunction(() => window.__riftTest.game.tut?.step === 0);
   const cdp = await page.context().newCDPSession(page);
   const move = { x: 160, y: 260, id: 1 };
@@ -357,10 +364,10 @@ test("a short phone can browse, reroll and resume a five-card boss offer", { tim
   assert.equal(await hint.textContent(), "Swipe for more →");
   await swipeToEnd();
   await picks.last().tap();
-  await page.locator("#anvil").waitFor({ state: "visible" });
+  await page.locator("#interlude").waitFor({ state: "visible" });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("riftline.save.v1")).run);
   assert.equal(saved.up[rerolled.at(-1)], 1);
-  assert.deepEqual(saved.anvil, []);
+  assert.equal(saved.interlude, true);
   assert.deepEqual(errors, []);
 });
 
@@ -370,6 +377,8 @@ test(
   async (t) => {
     const { page, press, errors } = await openGame(t, false, { fresh: true, audio: true });
     await press("#playBtn");
+    // the first run opens with the storybook prologue
+    await press("#storySkipBtn");
     await page.waitForFunction(() => window.__riftTest.game.tut?.step === 0);
     assert.equal(await page.evaluate(() => window.__riftTest.game.world.hold), true);
     await page.evaluate(() => {
@@ -455,6 +464,8 @@ test("first-run desktop onboarding keeps keyboard and mouse prompts when a touch
   await page.locator("#setAuto").uncheck();
   await press("#settings [data-back]");
   await press("#playBtn");
+  // the first run opens with the storybook prologue
+  await press("#storySkipBtn");
   await page.waitForFunction(() => window.__riftTest.game.tut?.step === 0);
   // The run creates the tutorial state before the first frame draws its coach.
   await page
@@ -521,9 +532,16 @@ test("keyboard users can navigate the Journal and reach the save file picker", {
   await page.keyboard.press("ArrowRight");
   assert.equal(await page.locator("#recChronicleTab").getAttribute("aria-selected"), "true");
   await page.locator("#recChroniclePane").waitFor({ state: "visible" });
-  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowRight");
   await page.locator("#codexList .codex-card").first().waitFor({ state: "visible" });
   assert.equal(await page.locator("#codexList p").filter({ hasText: /\S/ }).count(), 6);
+  // End reaches the Story tab, where a page already read opens again in the storybook
+  await page.keyboard.press("End");
+  assert.equal(await page.locator("#recStoryTab").getAttribute("aria-selected"), "true");
+  await press('#storyList [data-story="prologue_1"]');
+  await page.locator("#story").waitFor({ state: "visible" });
+  await page.keyboard.press("Escape");
+  await page.locator("#story").waitFor({ state: "hidden" });
   await page.keyboard.press("Escape");
 
   await press('[data-go="settings"]');
@@ -607,48 +625,30 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
   assert.equal(await page.evaluate((id) => window.__riftTest.game.world.banished.includes(id), sealed), true);
   assert.equal(await reward.isEnabled(), true);
   await press("#cards .r6");
-  await page.locator("#anvil").waitFor({ state: "visible" });
-  assert.equal(await page.locator("#anvilOffers [data-anvil]").count(), 3);
-  await press('#anvilOffers [data-anvil="0"]');
-  assert.equal(await page.locator("#anvilShards").textContent(), "36");
-  assert.match(await page.locator("#anvilHpNum").textContent(), /^89\/110$/);
-  assert.ok(await page.locator('#anvilOffers [data-anvil="0"]').isDisabled());
-  await press("#anvilPauseBtn");
+  await page.locator("#interlude").waitFor({ state: "visible" });
+  // the fallen Guardian's page beside the expedition map, and the next land named
+  assert.equal(await page.locator("#interludeMap svg.expedition-map").count(), 1);
+  assert.ok((await page.locator("#interludeText").textContent()).length > 20);
+  const nextName = await page.evaluate(() => {
+    const w = window.__riftTest.game.world;
+    return w.biomeFor(w.wave + 1).name;
+  });
+  assert.equal(await page.locator("#interludeNext").textContent(), nextName);
+  assert.equal(await page.locator("#interlude .shard-ico").count(), 0, "the old shard shop is gone");
+  await press("#interludePauseBtn");
   await press("#resumeBtn");
-  await page.locator("#anvil").waitFor({ state: "visible" });
+  await page.locator("#interlude").waitFor({ state: "visible" });
   assert.equal(await page.locator("#resumeCount").isVisible(), false);
   await page.reload();
-  assert.match(await page.locator("#continueBtn").textContent(), /ROADSIDE FORGE/i);
+  assert.match(await page.locator("#continueBtn").textContent(), /THE ROAD AHEAD/i);
   assert.equal(await page.locator("#continueNote").isVisible(), false);
   await press("#continueBtn");
-  await page.locator("#anvil").waitFor({ state: "visible" });
-  assert.equal(await page.locator("#anvilShards").textContent(), "36");
-  assert.ok(await page.locator('#anvilOffers [data-anvil="0"]').isDisabled());
-  // A compatibility click can be retargeted to the Forge after the old duplicate-click window.
-  const reroll = page.locator('#anvilOffers [data-anvil="2"]');
-  await reroll.evaluate(async (button) => {
-    await new Promise((resolve) => setTimeout(resolve, 850));
-    const r = button.getBoundingClientRect();
-    button.dispatchEvent(
-      new PointerEvent("click", {
-        bubbles: true,
-        pointerType: "touch",
-        detail: 1,
-        clientX: r.x + r.width / 2,
-        clientY: r.y + r.height / 2,
-      }),
-    );
-  });
-  assert.equal(await page.locator("#anvilShards").textContent(), "36");
-  assert.equal(await reroll.isEnabled(), true);
-  await reroll.tap();
-  assert.equal(await page.locator("#anvilShards").textContent(), "13");
-  assert.equal(await reroll.isDisabled(), true);
+  await page.locator("#interlude").waitFor({ state: "visible" });
   await page.setViewportSize({ width: 720, height: 320 });
   await page.waitForFunction(() => window.innerHeight === 320);
-  const continueBox = await page.locator("#anvilContinueBtn").boundingBox();
+  const continueBox = await page.locator("#interludeContinueBtn").boundingBox();
   assert.ok(continueBox.y >= 0 && continueBox.y + continueBox.height <= 320);
-  await press("#anvilContinueBtn");
+  await press("#interludeContinueBtn");
   await page.waitForFunction(() => window.__riftTest.game.world?.wave === 8);
   assert.deepEqual(errors, []);
 });

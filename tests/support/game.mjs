@@ -73,7 +73,7 @@ export async function openGame(
           JSON.stringify({
             v: 1,
             game: "riftline",
-            seen: { tutorial: true },
+            seen: { tutorial: true, story_prologue_1: true },
             settings: { frameRate: 30, sfx: audio ? 0.8 : 0, music: audio ? 0.45 : 0 },
           }),
         );

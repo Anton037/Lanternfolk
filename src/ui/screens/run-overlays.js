@@ -324,47 +324,9 @@ export function hideChoose(ui) {
   ui.coverHud(false);
 }
 
-export function showAnvil(ui, world) {
-  const box = getById("anvil");
-  if (world.state !== "anvil") return;
-  const next = world.previewWave(world.wave + 1),
-    nextBiome = biomesById[next.biome];
-  getById("anvilEyebrow").textContent = nextBiome ? `Ahead · ${nextBiome.name}` : "Between Areas";
-  getById("anvilShards").textContent = formatCount(world.shards);
-  const hpFrac = clamp(world.player.hp / world.stats.maxHp, 0, 1);
-  getById("anvilHp").style.transform = `scaleX(${hpFrac})`;
-  getById("anvilHpNum").textContent = `${Math.ceil(world.player.hp)}/${world.stats.maxHp}`;
-  // run shards are multiplied when the run ends (threat, Extra Shards, +25% on a clear): say what a purchase really costs
-  const keep = workshopShardRate(world),
-    clearKeep = keep * 1.25;
-  getById("anvilNote").textContent =
-    keep > 1.001
-      ? `Each run shard you keep becomes \xD7${keep.toFixed(2)} Workshop shards (\xD7${clearKeep.toFixed(2)} on a clear).`
-      : "Each run shard you keep goes to the Workshop (+25% on a clear).";
-  const grid = getById("anvilOffers");
-  grid.innerHTML = world.anvilOffers
-    .map((offer, i) => {
-      const disabled = offer.bought || !offer.available || world.shards < offer.cost;
-      const trueCost = `\u2248 ${Math.round(offer.cost * keep)}\u2013${Math.round(offer.cost * clearKeep)} Workshop shards`;
-      return `<div class="anvil-card${offer.bought ? " bought" : ""}"><b>${escapeHtml(offer.name)}<span class="kbd-hint" aria-hidden="true">${i + 1}</span></b><p>${escapeHtml(offer.desc)}</p>${offer.bought ? "" : `<p class="anvil-true">${trueCost}</p>`}<button class="btn buy small" data-anvil="${i}" ${disabled ? "disabled" : ""}>${offer.bought ? "FORGED" : `<span class="shard-ico"></span>${offer.cost}`}</button></div>`;
-    })
-    .join("");
-  for (const btn of grid.querySelectorAll("[data-anvil]")) {
-    ui.click(btn, () => ui.g.buyAnvil(+btn.dataset.anvil), { sound: false });
-  }
-  ui.coverHud(true);
-  box.hidden = false;
-}
-
 /* how many Workshop shards one run shard turns into at the end of a run (main.js endRun, before the clear bonus) */
 export function workshopShardRate(world) {
   return threatMods(world.threat).shards * (1 + 0.1 * ((world.ws && world.ws.extraShards) || 0));
-}
-
-export function hideAnvil(ui) {
-  const box = getById("anvil");
-  if (box) box.hidden = true;
-  ui.coverHud(false);
 }
 
 export function buildHtml(ui, world, interactive = false) {
@@ -579,7 +541,7 @@ export function countUp(ui, el, total) {
 export function showCrash(ui, log) {
   if (!getById("dialog").hidden) ui.closeDialog(null);
   ui.g.clearResume();
-  for (let id of ["choose", "anvil", "pause", "over", "hudEdit", "settings"]) {
+  for (let id of ["choose", "interlude", "story", "pause", "over", "hudEdit", "settings"]) {
     const el = getById(id);
     if (el) el.hidden = true;
   }

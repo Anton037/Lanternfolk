@@ -236,7 +236,7 @@ const Input = class {
       !ev.repeat &&
       tag !== "INPUT" &&
       tag !== "TEXTAREA" &&
-      (chooseKey(game, code, name) || anvilKey(game, code, name) || overKey(game, name))
+      (storyKey(game, name) || chooseKey(game, code, name) || interludeKey(game, code, name) || overKey(game, name))
     ) {
       ev.preventDefault();
       return;
@@ -515,18 +515,27 @@ function chooseKey(game, code, key) {
   }
   return false;
 }
-function anvilKey(game, code, key) {
-  if (!game.anvilShown || game.overShown || !getById("dialog").hidden || getById("anvil").hidden) return false;
-  const match = /^(?:Digit|Numpad)([1-3])$/.exec(code) || /^([1-3])$/.exec(key);
-  if (match) {
-    const btn = getById("anvilOffers")?.querySelectorAll("[data-anvil]")[+match[1] - 1];
-    if (btn && !btn.disabled) btn.click();
+function interludeKey(game, code, key) {
+  if (!game.interludeShown || game.overShown || !getById("dialog").hidden || getById("interlude").hidden) return false;
+  if (key === "enter" || key === " ") {
+    if (document.activeElement?.closest("#interlude button, #interlude a, #interlude [role=button]")) return false;
+    const cont = getById("interludeContinueBtn");
+    if (cont && !cont.hidden && !cont.disabled) cont.click();
     return true;
   }
-  if (key === "enter" || key === " ") {
-    if (document.activeElement?.closest("#anvil button, #anvil a, #anvil [role=button]")) return false;
-    const cont = getById("anvilContinueBtn");
-    if (cont && !cont.hidden && !cont.disabled) cont.click();
+  return false;
+}
+// The storybook (prologue, ending, Journal): Enter, Space or the right arrow turns the page, Escape skips
+function storyKey(game, key) {
+  const book = game.ui?.story;
+  if (!book || getById("story").hidden || !getById("dialog").hidden) return false;
+  if (key === "enter" || key === " " || key === "arrowright") {
+    if ((key === "enter" || key === " ") && document.activeElement?.closest("#story button")) return false;
+    book.next();
+    return true;
+  }
+  if (key === "escape") {
+    book.close(true);
     return true;
   }
   return false;

@@ -59,7 +59,8 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
   function syncSoundMuffle() {
     const world = game.world,
       inGame = game.mode === "game" && !!world && !game.overShown,
-      choosing = inGame && (game.chooseShown || game.anvilShown || world.state === "choose" || world.state === "anvil"),
+      choosing =
+        inGame && (game.chooseShown || game.interludeShown || world.state === "choose" || world.state === "interlude"),
       lowWard = inGame && world.player.alive && world.player.hp / Math.max(1, world.stats.maxHp) < 0.25;
     sound.setMuffleState?.({
       paused: !!(inGame && game.paused),
