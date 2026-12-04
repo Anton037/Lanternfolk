@@ -262,6 +262,11 @@ body.device-desktop #settings > .settings-body {
   #over #overDmg {
     grid-column: 1;
   }
+  /* 5.15.0: the stats stand beside the whole right column (payout, last hits, milestones, buttons), so a short
+     right column no longer leaves a gap under the payout before the buttons */
+  #over #overStats {
+    grid-row: span 4;
+  }
   #over .payout,
   #over #overRecap,
   #over #overMs,
@@ -456,11 +461,20 @@ body.device-phone.is-landscape #hud {
 /* The Guardian's title card names it in the bottom centre (where its bar then appears), not over the
    Guardian the camera is panning to near the top of a short screen. */
 body.device-phone.is-landscape #hud #titleCard:has(.tcard.boss) {
+  width: min(340px, calc((100% - var(--sl) - var(--sr)) * 0.46));
+  margin-inline: auto;
+}
+/* 5.15.0: tips, enemy intros and banners also sit in the bottom centre, between the thumbs. Near the top they
+   covered the player, whom the camera keeps in the upper middle of a short landscape screen. Above the
+   Guardian's bar while it shows. */
+body.device-phone.is-landscape #hud .hud-feedback {
   position: absolute;
   left: calc((100% + var(--sl) - var(--sr)) / 2);
   bottom: calc(var(--sb) + 10px);
   transform: translateX(-50%);
-  width: min(340px, calc((100% - var(--sl) - var(--sr)) * 0.46));
+}
+body.device-phone.is-landscape #hud:has(#bossBar:not([hidden])) .hud-feedback {
+  bottom: calc(var(--sb) + 56px);
 }
 body.device-phone.is-landscape #hud .hud-top {
   padding-top: calc(var(--st) + 7px);
@@ -640,6 +654,11 @@ body.device-phone.is-landscape .hud-feedback {
   #over #overStats,
   #over #overDmg {
     grid-column: 1;
+  }
+  /* 5.15.0: the stats stand beside the whole right column (payout, last hits, milestones, buttons), so a short
+     right column no longer leaves a gap under the payout before the buttons */
+  #over #overStats {
+    grid-row: span 4;
   }
   #over .payout,
   #over #overRecap,
@@ -971,4 +990,9 @@ body.device-phone.is-landscape .hud-feedback {
     outline: 3px solid Highlight;
     outline-offset: 3px;
   }
+}
+
+/* 5.15.0: on big desktop windows the HUD, menus and toasts grow with the window (--ui-zoom, set in index.html) */
+body.device-desktop :is(#hud, .screen, #dialog, #toasts, #resumeCount) {
+  zoom: var(--ui-zoom, 1);
 }

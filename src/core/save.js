@@ -186,6 +186,7 @@ function newSave() {
       medals: {},
       clearsBy: {},
       bestBy: {},
+      hardBy: {},
       legendaries: 0,
       flawless: 0,
       bestClearThreat: -1,
@@ -369,7 +370,7 @@ function cleanSave(input) {
   ])
     stats[key] = cleanNumber(rawStats[key], 0, 0, 1e12);
   stats.bestClearThreat = Math.floor(cleanNumber(rawStats.bestClearThreat, -1, -1, 5));
-  for (let key of ["bosses", "clearsBy", "bestBy"]) {
+  for (let key of ["bosses", "clearsBy", "bestBy", "hardBy"]) {
     let rawMap = asObject(rawStats[key]);
     let count = 0;
     for (let id in rawMap) {
@@ -409,6 +410,10 @@ function cleanSave(input) {
   }
   save.run = cleanRun(raw.run);
   save.history = rlSanitizeHistory(raw.history);
+  // 5.15.0: saves from before weapon mastery have no hardBy; the run history still remembers recent clears
+  for (const entry of save.history)
+    if (entry.outcome === "win" && !entry.endless)
+      save.stats.hardBy[entry.weapon] = Math.max(save.stats.hardBy[entry.weapon] ?? 0, entry.threat || 0);
   let seenCount = 0;
   for (const [id, value] of Object.entries(asObject(raw.seen))) {
     if (seenCount >= 128) break;

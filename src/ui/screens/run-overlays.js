@@ -38,7 +38,7 @@ const statRows = [
   ["Dash charges", (stats) => stats.dashCharges, String],
   ["Dash cooldown", (stats) => stats.dashCd, formatCooldown],
   ["Mirror Shield", (stats) => stats.shieldCd, formatCooldown],
-  ["HP regen", (stats) => stats.regen, (value) => formatTenths(value) + " HP/s"],
+  ["Healing", (stats) => stats.regen, (value) => formatTenths(value) + " HP/s"],
   ["Spinning Blades", (stats) => stats.orbit, String],
   ["Blade damage", (stats) => (stats.orbit ? stats.orbitDmg * stats.dmgMul : 0), formatTenths],
   ["Frost chance", (stats) => stats.iceShot, formatPercent],
@@ -56,7 +56,7 @@ const statRows = [
   ["Bell power", (stats) => stats.gadgetDmg, (value) => "\u00d7" + formatTenths(value)],
   ["Healing Drops", (stats) => stats.siphonCh, formatPercent],
   ["Fire Burst reach", (stats) => stats.novaR, (value) => formatTenths(value) + " m"],
-  ["Fire Burst charge", (stats) => stats.novaMul, (value) => "\u00d7" + formatTenths(value)],
+  ["Burst charge", (stats) => stats.novaMul, formatPercent],
   ["Helper Wisps", (stats) => stats.wingmen, String],
   ["Streak speed cap", (stats) => (stats.killStreak ? 0.4 : 0), formatPercent],
 ];
@@ -415,7 +415,7 @@ export function renderStatRows(ui, world) {
         delta = `${change > 0 ? "+" : "\u2212"}${Math.round(Math.abs(change) * 100)}%`;
         cls = better ? "up" : "worse";
       }
-      return `<span class="sr-k">${escapeHtml(r.label)}</span><span class="sr-v num">${escapeHtml(value)}</span><span class="sr-d ${cls}">${delta}</span>`;
+      return `<span class="sr-k">${escapeHtml(r.label)}${r.hint ? `<small class="sr-hint">${escapeHtml(r.hint)}</small>` : ""}</span><span class="sr-v num">${escapeHtml(value)}</span><span class="sr-d ${cls}">${delta}</span>`;
     })
     .join("");
 }

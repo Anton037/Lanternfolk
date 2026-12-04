@@ -6,6 +6,8 @@ import { rlBiomeTitle } from "./ui.js";
 import { touchInput } from "./input.js";
 import { logError } from "../core/error-log.js";
 
+const LOCKED_ACTIONS = ["gravityBell", "fireBurst"];
+
 export function createRunFeedback({ store, game, input, overlay, renderer, sound, haptics, ui, awardBossMedal }) {
   const RL_INTRO = { queue: [], last: 0 };
   function rlIntroEvents(world) {
@@ -394,12 +396,26 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
       seen["tip_" + key] = true;
       store.save("tip");
       ui.toast(text, "hint", 5200);
+      if (LOCKED_ACTIONS.includes(key)) {
+        syncActionLocks();
+        ui.actionFlash(key, "pop");
+      }
     }
+  }
+  /* 5.15.0: until its tip has explained it, the BELL and BURST buttons stay hidden and their keys do nothing, so a
+     new player meets them one at a time (Bell at wave 4, Burst when it first charges). Returning players are not
+     affected: the tips are already seen. The buttons keep their place (visibility), so the touch layout is unchanged. */
+  const isLocked = (key) => LOCKED_ACTIONS.includes(key) && !store.data.seen["tip_" + key];
+  input.isLocked = isLocked;
+  function syncActionLocks() {
+    const hudEl = typeof document !== "undefined" && document.getElementById("hud");
+    for (const key of LOCKED_ACTIONS) hudEl?.classList.toggle("lock-" + key, isLocked(key));
   }
   // Cached; it is read every frame and getComputedStyle forces a style recalculation on phones.
   // The insets only change with the window size, so the cache is keyed on it (and refreshed every 2 s).
 
   function resetRunFeedback() {
+    syncActionLocks();
     RL_INTRO.queue.length = 0;
     RL_INTRO.last = 0;
     cardWave = heartbeatTimer = 0;

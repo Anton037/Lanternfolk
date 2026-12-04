@@ -675,6 +675,12 @@ test(
     await page.waitForFunction(() => window.__riftTest.game.world.player.dashN > 0);
     assert.equal(await page.evaluate(() => window.__riftTest.game.world.runStats.dashes), expired);
 
+    // A new player meets Burst and Bell through their tips first (5.15.0); this player has seen them
+    await page.evaluate(() => {
+      const seen = window.__riftTest.store.data.seen;
+      if (!document.getElementById("hud").classList.contains("lock-fireBurst")) throw new Error("Burst is not locked");
+      seen.tip_fireBurst = seen.tip_gravityBell = true;
+    });
     await page.evaluate(() => {
       const w = window.__riftTest.game.world;
       w.player.fireBurst = 100;

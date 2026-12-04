@@ -792,3 +792,10 @@
 #hud.editing .boss-bar {
   opacity: 0.45;
 }
+
+/* 5.15.0: BELL and BURST appear once their tip has introduced them (ui/run-feedback.js syncActionLocks) */
+#hud.lock-gravityBell:not(.editing) #gravityBellBtn,
+#hud.lock-fireBurst:not(.editing) #fireBurstBtn {
+  visibility: hidden;
+  pointer-events: none;
+}

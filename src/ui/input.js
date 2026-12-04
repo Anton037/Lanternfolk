@@ -27,6 +27,8 @@ const Input = class {
     this.keys = new Set();
     this.mouse = { x: NaN, y: NaN, down: false, id: -1 };
     this.pending = { dash: 0, fireBurst: 0, gravityBell: 0, fire: 0 };
+    /* whether an action is still hidden from a new player (set by ui/run-feedback.js) */
+    this.isLocked = () => false;
     this.dashPoint = null;
     this.R = 56;
     // the stick size of the player (times the default radius) and, with a fixed move stick, where it sits
@@ -375,6 +377,8 @@ const Input = class {
     let fireBurst = false;
     let gravityBell = false;
     if (fighting) {
+      if (this.isLocked("fireBurst")) this.pending.fireBurst = 0;
+      if (this.isLocked("gravityBell")) this.pending.gravityBell = 0;
       fireBurst = this.consume("fireBurst", player.fireBurst >= 100, stepDt);
       gravityBell = this.consume("gravityBell", player.gadgetN > 0 || player.gadgetT <= stepDt, stepDt);
     } else {

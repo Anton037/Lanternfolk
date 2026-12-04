@@ -305,3 +305,38 @@ test("save parser strips reserved prototype keys and bounds seen and future-vers
   assert.equal(Object.prototype.hasOwnProperty.call(parsed.kept.weapons, "prototype"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(parsed.kept.weapons, "constructor"), false);
 });
+
+test("weapon mastery: three goals per weapon, Hard clears kept per weapon and rebuilt from history", async () => {
+  const { milestones } = await import("../src/data/progression.js");
+  const { weaponOrder } = await import("../src/data/weapons.js");
+  const mastery = milestones.filter((m) => m.mastery);
+  assert.equal(mastery.length, weaponOrder.length * 3);
+  assert.equal(new Set(milestones.map((m) => m.id)).size, milestones.length, "milestone ids are unique");
+  const raw = newSave();
+  raw.stats.bestBy = { sparkWand: 16 };
+  raw.stats.clearsBy = { sparkWand: 1 };
+  raw.milestones = { mastery_sparkWand_1: true };
+  raw.history = [
+    {
+      t: 1,
+      weapon: "sparkWand",
+      threat: 2,
+      wave: 42,
+      outcome: "win",
+      endless: false,
+      time: 3000,
+      kills: 900,
+      shards: 500,
+      killer: "",
+      build: [],
+    },
+  ];
+  reset(JSON.stringify(raw));
+  const store = new SaveStore();
+  const save = store.data;
+  assert.equal(save.milestones.mastery_sparkWand_1, true, "claimed mastery goals survive a reload");
+  assert.equal(save.stats.hardBy.sparkWand, 2, "a Hard 2 clear in the history counts for mastery");
+  const ready = (id) => milestones.find((m) => m.id === id).test(save);
+  assert.ok(ready("mastery_sparkWand_2") && ready("mastery_sparkWand_3"));
+  assert.ok(!ready("mastery_lanternGun_1"));
+});
