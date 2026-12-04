@@ -278,16 +278,17 @@ const DEFEAT_THEME = {
 };
 
 const THEMES = {
-  // 1. Storm Court: Twilight courtyard lo-fi groove (D Dorian, 96 BPM / Boss 126 BPM)
+  // 1. Storm Court: lo-fi courtyard boom-bap (D Dorian, 92 BPM, lazy swing; tremolo keys under a kalimba hook)
   stormCourt: {
     id: "stormCourt",
     tonic: 50,
     scale: [0, 2, 3, 5, 7, 9, 10],
-    bpm: [96, 126],
+    bpm: [92, 132],
     lead: "kalimba",
-    comp: "marimba",
+    comp: "ceramic",
     answer: "harp",
     bed: [196, 0.16, 0.06],
+    style: { swing: 0.16, tremComp: true },
     chordsA: [
       [0, 2, 4], // Dm
       [3, 5, 7], // G
@@ -352,57 +353,59 @@ const THEMES = {
       ],
     ],
     bassSteps: [
-      [0, 0, -12, 0.72],
-      [6, 0, -12, 0.45],
-      [8, 2, -12, 0.58],
-      [14, 1, -12, 0.42],
+      [0, 0, -12, 0.8],
+      [7, 0, -12, 0.32],
+      [10, 2, -12, 0.5],
+      [14, 1, -12, 0.3],
     ],
     arpSteps: [
-      [2, 1],
-      [6, 2],
-      [10, 1],
-      [14, 2],
+      [0, 0],
+      [6, 1],
+      [8, 2],
+      [14, 1],
     ],
     groove: {
       low: [
-        [0, "bdrum", 0.088],
-        [10, "bdrum", 0.068],
+        [0, "bdrum", 0.092],
+        [7, "bdrum", 0.052],
+        [10, "bdrum", 0.07],
       ],
       mid: [
-        [4, "rim", 0.064],
-        [12, "rim", 0.068],
-        [14, "tumba", 0.044],
+        [4, "rim", 0.07],
+        [12, "rim", 0.074],
       ],
       high: [
-        [2, "shaker", 0.032],
-        [6, "shaker", 0.028],
-        [8, "shaker", 0.032],
-        [14, "shaker", 0.026],
+        [2, "shaker", 0.03],
+        [6, "shaker", 0.026],
+        [10, "shaker", 0.03],
+        [13, "shaker", 0.018],
+        [14, "shaker", 0.024],
       ],
     },
   },
 
-  // 2. Snow Ridge: Crisp uplifting alpine pulse (F Major, 84 BPM / Boss 136 BPM)
+  // 2. Snow Ridge: crystalline 12/8 alpine lilt (F Lydian, 78 BPM; reed flute over triplet celesta and sleigh bells)
   snowRidge: {
     id: "snowRidge",
     tonic: 53,
-    scale: [0, 2, 4, 5, 7, 9, 11],
-    bpm: [84, 136],
-    lead: "celesta",
-    comp: "harp",
-    answer: "reed",
+    scale: [0, 2, 4, 6, 7, 9, 11],
+    bpm: [78, 100],
+    lead: "reed",
+    comp: "celesta",
+    answer: "harp",
     bed: [262, 0.2, 0.048],
+    style: { triplet: true, leadLen: 1.25 },
     chordsA: [
-      [0, 2, 4], // F
-      [4, 6, 8], // C
-      [5, 7, 9], // Dm
-      [3, 5, 7], // Bb
+      [0, 2, 4],
+      [4, 6, 8],
+      [5, 7, 9],
+      [3, 5, 7],
     ],
     chordsB: [
-      [3, 5, 7], // Bb
-      [0, 2, 4], // F
-      [1, 3, 5], // Gm
-      [4, 6, 8], // C
+      [3, 5, 7],
+      [0, 2, 4],
+      [1, 3, 5],
+      [4, 6, 8],
     ],
     melA: [
       [
@@ -454,48 +457,39 @@ const THEMES = {
       ],
     ],
     bassSteps: [
-      [0, 0, -12, 0.78],
-      [6, 2, -12, 0.45],
-      [8, 0, -12, 0.62],
-      [12, 2, -12, 0.48],
+      [0, 0, -12, 1.2],
+      [8, 2, -12, 0.8],
     ],
     arpSteps: [
       [0, 0],
-      [2, 1],
-      [4, 2],
-      [8, 1],
-      [10, 2],
+      [4, 1],
+      [8, 2],
       [12, 1],
     ],
     groove: {
       low: [
-        [0, "bdrum", 0.082],
-        [8, "bdrum", 0.064],
+        [0, "bdrum", 0.074],
+        [8, "bdrum", 0.05],
       ],
-      mid: [
-        [4, "rim", 0.056],
-        [12, "rim", 0.06],
-      ],
+      mid: [[8, "claves", 0.03]],
       high: [
-        [2, "tamb", 0.026],
-        [6, "shaker", 0.028],
-        [8, "shaker", 0.024],
-        [10, "tamb", 0.026],
-        [14, "shaker", 0.028],
+        [4, "tamb", 0.02],
+        [12, "tamb", 0.022],
       ],
     },
   },
 
-  // 3. Moss Bog: Playful woodland village folk groove (G Mixolydian, 104 BPM / Boss 130 BPM)
+  // 3. Moss Bog: swampy shuffle (G Mixolydian, 108 BPM, heavy triplet swing; staccato marimba, walking plucked bass)
   mossBog: {
     id: "mossBog",
     tonic: 43,
     scale: [0, 2, 4, 5, 7, 9, 10],
-    bpm: [104, 130],
+    bpm: [108, 118],
     lead: "marimba",
     comp: "kalimba",
     answer: "reed",
     bed: [196, 0.18, 0.065],
+    style: { swing: 0.33, leadLen: 0.55, croak: true },
     chordsA: [
       [0, 2, 4], // G
       [6, 8, 10], // F
@@ -560,10 +554,11 @@ const THEMES = {
       ],
     ],
     bassSteps: [
-      [0, 0, 0, 0.68],
-      [6, 2, 0, 0.48],
-      [8, 0, 0, 0.56],
-      [12, 2, 0, 0.5],
+      [0, 0, 0, 0.42],
+      [4, 2, 0, 0.3],
+      [8, 1, 0, 0.36],
+      [11, 2, 0, 0.22],
+      [12, 0, 12, 0.26],
     ],
     arpSteps: [
       [2, 1],
@@ -574,43 +569,45 @@ const THEMES = {
     groove: {
       low: [
         [0, "tumba", 0.085],
-        [6, "tumba", 0.064],
+        [7, "tumba", 0.06],
         [10, "tumba", 0.072],
       ],
       mid: [
         [4, "conga", 0.068],
         [12, "conga", 0.072],
-        [14, "claves", 0.044],
+        [15, "claves", 0.044],
       ],
       high: [
         [2, "shaker", 0.032],
-        [8, "shaker", 0.032],
+        [6, "shaker", 0.028],
+        [10, "shaker", 0.032],
         [14, "shaker", 0.028],
       ],
     },
   },
 
-  // 4. Star Hall: Sweeping celestial observatory pulse (E Minor, 90 BPM / Boss 142 BPM)
+  // 4. Star Hall: weightless half-time observatory (C# Lydian augmented, 70 BPM; soaring strings over echoing harp 16ths)
   starHall: {
     id: "starHall",
-    tonic: 52,
-    scale: [0, 2, 3, 5, 7, 8, 10],
-    bpm: [90, 142],
-    lead: "harp",
-    comp: "celesta",
-    answer: "bow",
+    tonic: 49,
+    scale: [0, 2, 4, 6, 8, 9, 11],
+    bpm: [70, 150],
+    lead: "bow",
+    comp: "harp",
+    answer: "celesta",
     bed: [247, 0.22, 0.07],
+    style: { leadLen: 1.7, arp16: true, drone: "bow" },
     chordsA: [
-      [0, 2, 4], // Em
-      [5, 7, 9], // C
-      [2, 4, 6], // G
-      [6, 8, 10], // D
+      [0, 2, 4],
+      [5, 7, 9],
+      [2, 4, 6],
+      [6, 8, 10],
     ],
     chordsB: [
-      [3, 5, 7], // Am
-      [0, 2, 4], // Em
-      [5, 7, 9], // C
-      [4, 6, 8], // Bm
+      [3, 5, 7],
+      [0, 2, 4],
+      [5, 7, 9],
+      [4, 6, 8],
     ],
     melA: [
       [
@@ -660,61 +657,49 @@ const THEMES = {
         [8, 2, 1.5],
       ],
     ],
-    bassSteps: [
-      [0, 0, -12, 0.8],
-      [6, 0, -12, 0.48],
-      [8, 2, -12, 0.62],
-      [12, 0, -12, 0.48],
-    ],
+    bassSteps: [[0, 0, -12, 1.6]],
     arpSteps: [
       [0, 0],
       [2, 1],
       [4, 2],
-      [6, 1],
-      [8, 0],
+      [6, 3],
+      [8, 2],
       [10, 1],
-      [12, 2],
-      [14, 1],
+      [12, 0],
+      [14, 2],
     ],
     groove: {
-      low: [
-        [0, "bdrum", 0.088],
-        [6, "bdrum", 0.056],
-        [10, "bdrum", 0.068],
-      ],
-      mid: [
-        [4, "rim", 0.056],
-        [12, "rim", 0.062],
-      ],
+      low: [[0, "bdrum", 0.062]],
+      mid: [[8, "rim", 0.046]],
       high: [
-        [2, "shaker", 0.028],
-        [8, "shaker", 0.028],
-        [14, "tamb", 0.028],
+        [4, "shaker", 0.02],
+        [12, "shaker", 0.022],
       ],
     },
   },
 
-  // 5. Ember Hill: Heroic driving forge-hearth march (A Minor, 110 BPM / Boss 134 BPM)
+  // 5. Ember Hill: forge war-drums (A Phrygian, 116 BPM; low brass in fifths, chugging strings, taiko and anvil)
   emberHill: {
     id: "emberHill",
     tonic: 45,
-    scale: [0, 2, 3, 5, 7, 8, 10],
-    bpm: [110, 134],
+    scale: [0, 1, 3, 5, 7, 8, 10],
+    bpm: [116, 126],
     lead: "brass",
-    comp: "marimba",
+    comp: "bow",
     answer: "ceramic",
     bed: [147, 0.16, 0.056],
+    style: { leadFifth: true, chug: true },
     chordsA: [
-      [0, 2, 4], // Am
-      [5, 7, 9], // F
-      [6, 8, 10], // G
-      [4, 6, 8], // Em
+      [0, 2, 4],
+      [5, 7, 9],
+      [6, 8, 10],
+      [4, 6, 8],
     ],
     chordsB: [
-      [3, 5, 7], // Dm
-      [0, 2, 4], // Am
-      [5, 7, 9], // F
-      [4, 6, 8], // Em
+      [3, 5, 7],
+      [0, 2, 4],
+      [5, 7, 9],
+      [4, 6, 8],
     ],
     melA: [
       [
@@ -763,58 +748,66 @@ const THEMES = {
       ],
     ],
     bassSteps: [
-      [0, 0, 0, 0.78],
-      [4, 0, 0, 0.45],
-      [8, 2, 0, 0.65],
-      [12, 0, 0, 0.55],
+      [0, 0, -12, 0.5],
+      [2, 0, 0, 0.26],
+      [4, 0, -12, 0.4],
+      [6, 0, 0, 0.26],
+      [8, 0, -12, 0.5],
+      [10, 0, 0, 0.26],
+      [12, 0, -12, 0.4],
+      [14, 1, 0, 0.26],
     ],
     arpSteps: [
-      [2, 1],
-      [6, 2],
-      [10, 1],
-      [14, 2],
+      [0, 0],
+      [3, 0],
+      [6, 0],
+      [10, 2],
+      [12, 0],
     ],
     groove: {
       low: [
-        [0, "kick", 0.095],
-        [8, "bdrum", 0.075],
-        [10, "kick", 0.078],
+        [0, "kick", 0.1],
+        [3, "tumba", 0.06],
+        [6, "kick", 0.08],
+        [8, "kick", 0.09],
+        [11, "tumba", 0.062],
+        [14, "tumba", 0.07],
       ],
       mid: [
-        [4, "conga", 0.074],
-        [12, "conga", 0.078],
-        [12, "anvil", 0.036],
+        [4, "anvil", 0.05],
+        [12, "anvil", 0.054],
       ],
       high: [
-        [2, "shaker", 0.03],
-        [6, "shaker", 0.03],
-        [8, "shaker", 0.028],
-        [14, "rim", 0.044],
+        [2, "shaker", 0.026],
+        [7, "shaker", 0.02],
+        [10, "shaker", 0.026],
+        [15, "shaker", 0.02],
       ],
     },
   },
 
-  // 6. Sun Dunes: Sunlit 3+3+2 desert caravan groove (D Dorian, 116 BPM / Boss 140 BPM)
+  // 6. Sun Dunes: Hijaz caravan (E Phrygian dominant, 124 BPM, 3+3+2; sliding reed over oud-style harp and a tonic drone)
   sunDunes: {
     id: "sunDunes",
-    tonic: 50,
-    scale: [0, 2, 3, 5, 7, 9, 10],
-    bpm: [116, 140],
+    tonic: 52,
+    scale: [0, 1, 4, 5, 7, 8, 10],
+    bpm: [124, 144],
     lead: "reed",
     comp: "harp",
     answer: "kalimba",
     bed: [247, 0.2, 0.075],
+    style: { grace: true, drone: "reed", oud: true },
     chordsA: [
-      [0, 2, 4], // Dm
-      [6, 8, 10], // C
-      [3, 5, 7], // G
-      [0, 2, 4], // Dm
+      [0, 2, 4],
+      [6, 8, 10],
+      [3, 5, 7],
+      [0, 2, 4],
     ],
     chordsB: [
-      [2, 4, 6], // F
-      [6, 8, 10], // C
-      [3, 5, 7], // G
-      [4, 6, 8], // Am
+      [2, 4, 6],
+      [6, 8, 10],
+      [3, 5, 7],
+      [4, 6, 8],
     ],
     melA: [
       [
@@ -870,10 +863,9 @@ const THEMES = {
       ],
     ],
     bassSteps: [
-      [0, 0, -12, 0.7],
-      [6, 2, -12, 0.52],
-      [8, 0, -12, 0.62],
-      [14, 2, -12, 0.46],
+      [0, 0, -12, 0.55],
+      [6, 0, -12, 0.42],
+      [12, 2, -12, 0.36],
     ],
     arpSteps: [
       [0, 0],
@@ -885,20 +877,21 @@ const THEMES = {
     ],
     groove: {
       low: [
-        [0, "tumba", 0.086],
-        [6, "tumba", 0.068],
-        [8, "tumba", 0.078],
+        [0, "tumba", 0.09],
+        [6, "tumba", 0.07],
+        [12, "tumba", 0.066],
       ],
       mid: [
         [3, "conga", 0.068],
+        [8, "rim", 0.05],
         [11, "conga", 0.072],
         [14, "conga", 0.058],
       ],
       high: [
-        [2, "tamb", 0.032],
-        [6, "shaker", 0.028],
-        [10, "tamb", 0.032],
-        [14, "shaker", 0.028],
+        [2, "tamb", 0.03],
+        [6, "tamb", 0.024],
+        [10, "tamb", 0.03],
+        [15, "tamb", 0.022],
       ],
     },
   },
@@ -909,9 +902,11 @@ const THEMES = {
 // 24-bar loop runs A1 A2 B1 B2 B1' B2'. Degrees index the biome's own scale (7 = the octave above the tonic).
 // ost: a repeating figure that follows the chord ([step, chord tone, octave lift]).
 const BOSS_SCORES = {
-  // Storm Warden: stern brass call over a pulsing marimba, Dm C Dm Am / F C G Am.
+  // Storm Warden (132 BPM, D Aeolian): a stern brass call over a marching snare, timpani rolls and thunder;
+  // a pulsing marimba ostinato.
   stormCourt: {
     lead: "brass",
+    style: { bpm: 132, scale: [0, 2, 3, 5, 7, 8, 10], kick: [0, 8], kickF: 70, kit: "timpani" },
     chordsA: [
       [0, 2, 4],
       [6, 8, 10],
@@ -997,9 +992,11 @@ const BOSS_SCORES = {
       ],
     },
   },
-  // Ice Crystal: a cold minor-leaning line on reed over cascading celesta, Dm Bb F C / Gm Dm Bb C.
+  // Ice Crystal (100 BPM in a 12/8 lilt, F Lydian): a cold glass-key line over cascading triplet celesta and
+  // cracking glass.
   snowRidge: {
-    lead: "reed",
+    lead: "ceramic",
+    style: { bpm: 100, triplet: true, kick: [0, 8], kickF: 104, kit: "glass" },
     chordsA: [
       [5, 7, 9],
       [3, 5, 7],
@@ -1083,9 +1080,11 @@ const BOSS_SCORES = {
       ],
     },
   },
-  // Moss Queen: a sly bowed melody over a syncopated kalimba, G F C G / Em C Dm F.
+  // Moss Queen (118 BPM swamp shuffle, G Dorian): a sly bowed melody over swung kalimba, croaking bass
+  // slides and hand drums.
   mossBog: {
     lead: "bow",
+    style: { bpm: 118, swing: 0.3, scale: [0, 2, 3, 5, 7, 9, 10], kick: [0, 7, 10], kickF: 82, kit: "hand" },
     chordsA: [
       [0, 2, 4],
       [6, 8, 10],
@@ -1172,9 +1171,11 @@ const BOSS_SCORES = {
       ],
     },
   },
-  // Star Heart: a high celesta theme over rising harp arpeggios, Em C G D / Am C D Em.
+  // Star Heart (150 BPM, half-time, C# Lydian augmented): a high celesta theme over racing harp 16ths
+  // grouped 3+3+3+3+2+2, under a swelling string drone.
   starHall: {
     lead: "celesta",
+    style: { bpm: 150, kick: [0, 10], kickF: 62, kit: "astral", accents: [0, 3, 6, 9, 12, 14] },
     chordsA: [
       [0, 2, 4],
       [5, 7, 9],
@@ -1251,9 +1252,11 @@ const BOSS_SCORES = {
       ],
     },
   },
-  // Ember King: a heavy brass march over chugging low strings, Am F G Am / Dm Am F Em.
+  // Ember King (126 BPM half-time doom stomp, A harmonic minor): a heavy brass march over chugging low strings,
+  // war drums, anvils and a double-kick when enraged.
   emberHill: {
     lead: "brass",
+    style: { bpm: 126, scale: [0, 2, 3, 5, 7, 8, 11], kick: [0, 3, 8], kickF: 58, kit: "forge" },
     chordsA: [
       [0, 2, 4],
       [5, 7, 9],
@@ -1340,9 +1343,11 @@ const BOSS_SCORES = {
       ],
     },
   },
-  // Sand Dragon: a snaking reed line over a 3+3+2 harp figure, Dm C Dm G / C G Am Dm.
+  // Sand Dragon (144 BPM, E double harmonic): a snaking reed line over a 3+3+2 harp figure, darbuka
+  // gallop and rolls.
   sunDunes: {
     lead: "reed",
+    style: { bpm: 144, scale: [0, 1, 4, 5, 7, 8, 11], kick: [0, 6, 12], kickF: 88, kit: "darbuka" },
     chordsA: [
       [0, 2, 4],
       [6, 8, 10],
@@ -1445,8 +1450,8 @@ export const scoreBiomes = Object.keys(THEMES);
 export const scoreOrigin = (biome) => freq(themeFor(biome).tonic);
 
 // Balanced output trim per biome (calibrated via probe:music so every fight sits ~0.0088 RMS and every boss +2.2 dB above).
-const fightGain = { stormCourt: 1.8, snowRidge: 1.66, mossBog: 1.48, starHall: 1.66, emberHill: 1.24, sunDunes: 1.3 };
-const bossGain = { stormCourt: 0.62, snowRidge: 0.75, mossBog: 0.55, starHall: 0.65, emberHill: 0.57, sunDunes: 0.58 };
+const fightGain = { stormCourt: 1.8, snowRidge: 1.93, mossBog: 1.48, starHall: 2.29, emberHill: 1.12, sunDunes: 1.21 };
+const bossGain = { stormCourt: 0.74, snowRidge: 0.89, mossBog: 0.67, starHall: 0.7, emberHill: 0.62, sunDunes: 0.59 };
 
 /** Returns a MIDI note quantized to the active biome's key & diatonic scale for musical reward & prop chimes. */
 export function scoreScaleMidi(biome, degree = 0, octaveLift = 24) {
@@ -1460,14 +1465,37 @@ export function musicTrack(kind, biome) {
   if (kind === "defeat") return { bpm: DEFEAT_THEME.bpm[0], bars: DEFEAT_THEME.bars, gain: 1.05 };
   const boss = kind === "boss";
   const theme = themeFor(biome);
-  // Every boss track is in 4/4, so a jump between tracks lands on any barline.
+  // Every boss track is in 4/4 bars (the swung and 12/8 ones too), so a jump between tracks lands on any barline.
   const jumpStep = 16;
   return {
-    bpm: theme.bpm[boss ? 1 : 0],
+    bpm: boss ? BOSS_SCORES[theme.id].style.bpm : theme.bpm[0],
     bars: boss ? 24 : 16,
     gain: (boss ? bossGain : fightGain)[theme.id],
     jumpStep,
   };
+}
+
+// Feel: where a 16th step really sounds, in steps. Swing pushes the off 16ths late; the 12/8 lilt puts the
+// three 8th-note triplets of each beat on steps 0, 1 1/3 and 2 2/3.
+function feelOffset(beat, swing, triplet) {
+  const q = beat % 4;
+  if (triplet) return q === 1 ? 1 / 3 : q === 2 ? 2 / 3 : q === 3 ? 1 / 3 : 0;
+  return beat % 2 === 1 ? swing : 0;
+}
+
+// A tremolo level curve (electric-piano keys): 0..1 over the note, wobbling `cycles` times as it decays.
+const tremCache = new Map();
+function tremolo(cycles) {
+  if (!tremCache.has(cycles)) {
+    const env = new Float32Array(48);
+    for (let i = 0; i < env.length; i++) {
+      const x = i / (env.length - 1);
+      env[i] = Math.max(0, (1 - x) ** 1.4 * (0.72 + 0.28 * Math.cos(2 * Math.PI * cycles * x)));
+    }
+    env[0] = 0;
+    tremCache.set(cycles, env);
+  }
+  return tremCache.get(cycles);
 }
 
 export function playScore(engine, kind, biome, step, at) {
@@ -1477,6 +1505,8 @@ export function playScore(engine, kind, biome, step, at) {
   const theme = special ? SPECIAL_THEMES[kind] : themeFor(biome);
   const id = theme.id;
   const bossScore = boss ? BOSS_SCORES[id] : null;
+  const style = (bossScore ? bossScore.style : theme.style) || {};
+  const scale = style.scale || theme.scale;
   const bar = step >> 4;
   const beat = step % 16;
   const section = boss ? BOSS_SECTIONS[(bar >> 2) % BOSS_SECTIONS.length] : (bar >> 2) % 4;
@@ -1485,11 +1515,14 @@ export function playScore(engine, kind, biome, step, at) {
   const harmony = bossScore || theme;
   const chords = useB ? harmony.chordsB : harmony.chordsA;
   const chord = chords[barInPhrase];
-  const rootMidi = scaleMidi(theme.tonic, theme.scale, chord[0]);
+  const rootMidi = scaleMidi(theme.tonic, scale, chord[0]);
   engine.activeRoot = rootMidi;
 
-  const midiOf = (deg, lift = 0) => scaleMidi(theme.tonic, theme.scale, deg) + lift;
-  const stepSec = 15 / theme.bpm[boss ? 1 : 0]; // duration of one 16th-note step
+  const midiOf = (deg, lift = 0) => scaleMidi(theme.tonic, scale, deg) + lift;
+  const bpm = boss ? style.bpm : theme.bpm[0];
+  const stepSec = 15 / bpm; // duration of one 16th-note step
+  // the biome's feel moves every note of this step (swing, or the 12/8 lilt)
+  at += feelOffset(beat, style.swing || 0, style.triplet) * stepSec;
   const rawEnergy = boss ? 1 + engine.heat * 0.12 : kind === "victory" ? 0.72 : engine.intensity;
   const energy = !boss && !menu && bar === 0 ? rawEnergy * 0.78 : rawEnergy;
   const active = boss || kind === "victory" || (!menu && energy > 0.22);
@@ -1501,7 +1534,7 @@ export function playScore(engine, kind, biome, step, at) {
     engine.noise(dur, vol, { at, perc: kit, dest: engine.mus, ...opts });
 
   // --------------------------------------------------------------------------
-  // 1. GROUNDED ACOUSTIC BASSLINE (Always locks to the chord's true root & fifth)
+  // 1. BASSLINE (locks to the chord's root & fifth; each biome has its own pocket)
   // --------------------------------------------------------------------------
   const bassSteps = bossScore ? bossScore.bass : theme.bassSteps;
   for (const [bStep, toneIdx, octOff, lenBeats] of bassSteps) {
@@ -1509,7 +1542,7 @@ export function playScore(engine, kind, biome, step, at) {
     if (kind === "menu" && bStep > 8) continue;
     const deg = chord[toneIdx] ?? chord[0];
     const bassMidi = midiOf(deg, octOff);
-    const dur = Math.min(0.95, lenBeats * stepSec * 4);
+    const dur = Math.min(boss ? 0.95 : 1.4, lenBeats * stepSec * 4);
     const vol =
       (bStep === 0 ? 0.082 : 0.056) *
       (boss ? (bStep % 8 === 0 ? 1.15 : 0.92) : kind === "defeat" ? 0.78 : menu ? 0.88 : 0.92 + energy * 0.18);
@@ -1519,7 +1552,7 @@ export function playScore(engine, kind, biome, step, at) {
       dest: engine.pump,
     });
     // Warm bowed cello sustain on downbeats in sweeping/heavy biomes & special screens
-    if (bStep === 0 && (menu || id === "snowRidge" || id === "starHall" || id === "emberHill" || boss)) {
+    if (bStep === 0 && (menu || id === "snowRidge" || id === "emberHill" || boss)) {
       tone(
         bassMidi,
         Math.min(1.2, stepSec * 12),
@@ -1534,23 +1567,84 @@ export function playScore(engine, kind, biome, step, at) {
       );
     }
   }
+  // Moss Bog: a croaking bass slide at the end of every other bar (a bent synth reed, like a bog frog)
+  if (!boss && style.croak && barInPhrase % 2 === 1 && beat === 14) {
+    tone(midiOf(chord[0], 0), stepSec * 1.6, "reed", 0.03 + energy * 0.012, {
+      to: freq(midiOf(chord[0], -5)),
+      attack: 0.01,
+      lp: 900,
+      pan: 0.25,
+      dest: engine.pump,
+    });
+  }
+  // Drones: Sun Dunes holds the tonic and its fifth under every bar (Hijaz never leaves home); Star Hall
+  // swells a string pad into each chord.
+  if (!boss && style.drone && beat === 0) {
+    const barLen = Math.min(2.4, stepSec * 16);
+    if (style.drone === "reed") {
+      tone(midiOf(0, -12), barLen, "reed", 0.022, { attack: 0.2, hold: barLen * 0.6, lp: 900, pan: -0.15 });
+      tone(midiOf(4, -12), barLen, "reed", 0.015, { attack: 0.24, hold: barLen * 0.6, lp: 900, pan: 0.15 });
+    } else {
+      tone(midiOf(chord[0], 0), barLen, "bow", 0.04, { attack: barLen * 0.4, hold: barLen * 0.3, lp: 1300, rev: 0.3 });
+      tone(midiOf(chord[2], 0), barLen, "bow", 0.026, {
+        attack: barLen * 0.45,
+        hold: barLen * 0.3,
+        lp: 1300,
+        rev: 0.3,
+      });
+    }
+  }
 
   // --------------------------------------------------------------------------
-  // 2. RHYTHMIC CHORD COMPING & ARPEGGIO POCKET (Gives every biome its "hum")
+  // 2. CHORD COMPING (Storm: tremolo keys; Snow: triplet celesta cascades; Star: echoing harp 16ths;
+  //    Ember: chugging strings; Sun: oud-style picked harp; Moss: offbeat kalimba skank)
   // --------------------------------------------------------------------------
   const arpHit = theme.arpSteps.find(([s]) => s === beat);
   if (arpHit) {
     const [, toneIdx] = arpHit;
     const compLift = theme.tonic < 48 ? 12 : 0;
-    const compMidi = midiOf(chord[toneIdx % chord.length], compLift);
+    const chordTone = (i) => midiOf(chord[i % chord.length], compLift) + (i >= chord.length ? 12 : 0);
+    const compMidi = chordTone(toneIdx);
     const compVol = (boss ? 0.04 : menu ? 0.032 : 0.032 + energy * 0.012) * (beat % 4 === 0 ? 1.08 : 0.86);
-    tone(compMidi, Math.min(0.48, stepSec * 3.2), theme.comp, compVol, {
-      attack: 0.01,
-      lp: 2300,
-      pan: toneIdx === 0 ? -0.18 : toneIdx === 2 ? 0.18 : 0,
-      rev: 0.16,
-      dest: engine.pump,
-    });
+    const pan = toneIdx === 0 ? -0.18 : toneIdx === 2 ? 0.18 : 0;
+    const compOpts = { attack: 0.01, lp: 2300, pan, rev: 0.16, dest: engine.pump };
+    if (boss || menu || !style) {
+      tone(compMidi, Math.min(0.48, stepSec * 3.2), theme.comp, compVol, compOpts);
+    } else if (style.tremComp) {
+      const len = Math.min(1.1, stepSec * 6);
+      tone(compMidi, len, theme.comp, compVol * 1.1, { ...compOpts, env: tremolo(5), lp: 1900 });
+    } else if (style.triplet) {
+      for (let k = 0; k < 3; k++)
+        tone(chordTone(toneIdx + k) + 12, Math.min(0.5, stepSec * 3), theme.comp, compVol * (k ? 0.72 : 1), {
+          ...compOpts,
+          at: at + ((k * 4) / 3) * stepSec,
+          pan: (k - 1) * 0.3,
+          rev: 0.24,
+          dest: engine.delay,
+        });
+    } else if (style.arp16) {
+      tone(compMidi + 12, Math.min(0.6, stepSec * 4), theme.comp, compVol * 0.9, {
+        ...compOpts,
+        pan: (beat & 4 ? 0.4 : -0.4) * (beat & 8 ? -1 : 1),
+        rev: 0.3,
+        dest: engine.delay,
+      });
+    } else if (style.chug) {
+      tone(compMidi - 12, Math.min(0.22, stepSec * 1.3), theme.comp, compVol * 1.25, {
+        ...compOpts,
+        attack: 0.004,
+        hold: 0.05,
+        lp: 1200,
+      });
+    } else if (style.oud) {
+      // nasal plucks: a band-passed harp, double-picked on the strong beats
+      const oud = { ...compOpts, bp: 1250, q: 1.3 };
+      tone(compMidi + 12, Math.min(0.36, stepSec * 2.4), theme.comp, compVol * 1.3, oud);
+      if (beat % 8 === 0)
+        tone(compMidi + 12, Math.min(0.3, stepSec * 2), theme.comp, compVol, { ...oud, at: at + stepSec * 0.5 });
+    } else {
+      tone(compMidi, Math.min(0.48, stepSec * 3.2), theme.comp, compVol, compOpts);
+    }
     // Warm two-note chord shell on strong comp beats during Sections A2/B1/B2 or Boss
     if (
       (section >= 1 || boss) &&
@@ -1568,27 +1662,39 @@ export function playScore(engine, kind, biome, step, at) {
   }
 
   // --------------------------------------------------------------------------
-  // 3. AUTHORED 4-BAR DIATONIC MELODY & CALL-AND-RESPONSE COUNTER VOICE
+  // 3. AUTHORED 4-BAR MELODY & CALL-AND-RESPONSE COUNTER VOICE
   // --------------------------------------------------------------------------
   const melBars = useB ? harmony.melB : harmony.melA;
   const barNotes = melBars[barInPhrase];
-  const melLift = 12;
+  const lead = bossScore ? bossScore.lead : theme.lead;
+  // Ember King's march sits an octave lower than the other Guardians, under the drums
+  const melLift = boss && id === "emberHill" ? 0 : 12;
   const noteHit = barNotes.find(([s]) => s === beat);
   if (noteHit) {
     const [, deg, durBeats, accent] = noteHit;
-    const lead = bossScore ? bossScore.lead : theme.lead;
     const leadMidi = midiOf(deg, melLift);
     const softLead = lead === "brass" || lead === "reed" || lead === "bow";
-    const dur = Math.min(1.05, durBeats * stepSec * 2.6);
+    const lenMul = style.leadLen || 1;
+    const dur = Math.min(1.05 * Math.max(1, lenMul), durBeats * stepSec * 2.6 * lenMul);
     const vol = (boss ? 0.072 : menu ? 0.048 : 0.056) * (accent ? 1.12 : 0.94);
-    tone(leadMidi, dur, lead, vol, {
+    const grace = id === "sunDunes" && !special && (accent || durBeats >= 1);
+    const leadOpts = {
       attack: softLead ? 0.024 : 0.008,
       hold: softLead ? dur * 0.22 : 0,
       lp: softLead ? 2600 : 3800,
       pan: useB ? 0.12 : -0.12,
       rev: 0.18,
       dest: engine.delay,
-    });
+    };
+    // Sun Dunes / Sand Dragon: the reed slides in from the note below, like a ney
+    if (grace) {
+      tone(midiOf(deg - 1, melLift), 0.07, lead, vol * 0.6, { ...leadOpts, attack: 0.006, hold: 0 });
+      leadOpts.at = at + 0.065;
+    }
+    tone(leadMidi, dur, lead, vol, leadOpts);
+    // Ember Hill / Ember King: the brass plays in power fifths
+    if (id === "emberHill" && !special && (style.leadFifth || boss))
+      tone(leadMidi - 5, dur, lead, vol * 0.55, { ...leadOpts, pan: -leadOpts.pan, lp: 1800 });
   }
 
   // Gentle stereo harmonic answer shimmer on phrase offbeats (widens the soundstage & gives A1/A2/B1/B2 real arc)
@@ -1629,7 +1735,9 @@ export function playScore(engine, kind, biome, step, at) {
     if (hit) {
       const [, toneIdx, lift] = hit;
       const midi = midiOf(chord[toneIdx % chord.length], lift);
-      const ostVol = ost.vol * (beat % 4 === 0 ? 1.1 : 0.85) * (section === 0 ? 0.8 : 1);
+      // Star Heart's racing harp is accented in 3+3+3+3+2+2 groups instead of on the beat
+      const strong = style.accents ? style.accents.includes(beat) : beat % 4 === 0;
+      const ostVol = ost.vol * (strong ? 1.1 : 0.85) * (section === 0 ? 0.8 : 1);
       const ostOpts = {
         attack: ost.voice === "bow" ? 0.012 : 0.006,
         hold: ost.voice === "bow" ? 0.04 : 0,
@@ -1639,13 +1747,20 @@ export function playScore(engine, kind, biome, step, at) {
         dest: engine.pump,
       };
       tone(midi, Math.min(0.3, stepSec * 1.8), ost.voice, ostVol, ostOpts);
-      if (engine.heat >= 1 && beat % 4 === 0)
-        tone(midi + 12, Math.min(0.24, stepSec * 1.4), ost.voice, ostVol * 0.45, ostOpts);
+      if (engine.heat >= 1 && strong) tone(midi + 12, Math.min(0.24, stepSec * 1.4), ost.voice, ostVol * 0.45, ostOpts);
+      // Ice Crystal: each ostinato note breaks into a falling triplet of glass
+      if (style.triplet && beat % 4 === 0)
+        for (let k = 1; k < 3; k++)
+          tone(midi + 12 - k * 5, Math.min(0.26, stepSec * 1.6), ost.voice, ostVol * 0.7, {
+            ...ostOpts,
+            at: at + ((k * 4) / 3) * stepSec,
+            pan: (k - 1.5) * 0.5,
+          });
     }
   }
 
   // --------------------------------------------------------------------------
-  // 4. STEADY ACOUSTIC GROOVE (Fight & Menu) + SIX SIGNATURE BOSS GROOVES
+  // 4. GROOVE: each biome's own kit and pattern (fight & menu) + SIX SIGNATURE BOSS KITS
   // --------------------------------------------------------------------------
   if (!boss) {
     const g = theme.groove;
@@ -1654,93 +1769,145 @@ export function playScore(engine, kind, biome, step, at) {
       if (beat === s) {
         perc(kit, vol * gMul, 0.22, { f: 340, to: 110, q: 0.9, color: "pink" });
         if (!menu && s === 0) engine.pumpDip?.(at, 0.14);
+        // Ember Hill's war drums: a deep taiko body under the kick
+        if (!menu && id === "emberHill" && kit === "kick")
+          engine.tone(62, 0.34, "sine", vol * gMul * 0.9, { at, to: 44, dest: engine.mus });
       }
     }
     for (const [s, kit, vol] of g.mid) {
       if (beat === s && (active || menu || s === 4 || s === 12)) {
-        perc(kit, vol * gMul, 0.14, { f: 1800, type: "bandpass", q: 1.2, color: "pink" });
+        perc(kit, vol * gMul, kit === "anvil" ? 0.22 : 0.14, { f: 1800, type: "bandpass", q: 1.2, color: "pink" });
       }
     }
     for (const [s, kit, vol] of g.high) {
-      if (beat === s && (hot || s % 4 === 2)) {
+      if (beat === s && (hot || s % 4 === 2 || style.triplet)) {
         perc(kit, vol * gMul, 0.09, { f: 3200, type: "bandpass", q: 1.4, color: "pink" });
       }
     }
+    // Snow Ridge: sleigh bells on the second and third triplet of every beat
+    if (style.triplet && !menu && hot && beat % 4 === 0)
+      for (let k = 1; k < 3; k++)
+        perc("tamb", 0.016 * gMul, 0.08, {
+          at: at + ((k * 4) / 3) * stepSec,
+          f: 5200,
+          type: "bandpass",
+          q: 1.6,
+          color: "pink",
+        });
     return;
   }
 
-  // Guardian Boss Driving Grooves (distinct meter & acoustic percussion per Guardian)
-  const bossKick = (f, vol = 0.2, dur = 0.24) => {
+  bossGroove(engine, id, style, { beat, barInPhrase, chord, energy, stepSec, at, tone, perc, midiOf });
+}
+
+// The Guardians' drums: every boss has its own kick body, its own pattern and its own enraged layer.
+function bossGroove(engine, id, style, { beat, barInPhrase, chord, energy, stepSec, at, tone, perc, midiOf }) {
+  const heat = engine.heat;
+  const band = (f, q = 1.3) => ({ f, type: "bandpass", q, color: "pink" });
+  const kick = (vol = 0.2, dur = 0.26) => {
+    const f = style.kickF;
     engine.tone(f, dur, "sine", vol * 0.78, { at, to: f * 0.54, dest: engine.mus });
-    perc("kick", vol * 0.52, 0.18, { f: 420, to: 130, q: 1.0, color: "pink" });
+    perc(style.kit === "hand" || style.kit === "darbuka" ? "tumba" : "kick", vol * 0.52, 0.18, {
+      f: 420,
+      to: 130,
+      q: 1.0,
+      color: "pink",
+    });
     engine.pumpDip?.(at, 0.24);
   };
+  if (style.kick.includes(beat))
+    kick(beat === 0 ? 0.22 : 0.18, style.kit === "forge" || style.kit === "astral" ? 0.36 : 0.24);
 
-  if (id === "stormCourt") {
-    // Storm Warden: storm-pulse march in 4/4 with a syncopated thunder kick and a brass toll on the downbeat
-    if (beat === 0 || beat === 6 || beat === 10) bossKick(92, beat === 0 ? 0.22 : 0.18, 0.26);
+  if (style.kit === "timpani") {
+    // Storm Warden: marching snare, a brass toll, timpani rolls into every phrase and thunder on the downbeat
+    if (beat === 4 || beat === 12) {
+      perc("rim", 0.074 * energy, 0.12, band(2200, 1.2));
+      perc("tamb", 0.046 * energy, 0.1, band(3400, 1.4));
+    }
     if (beat === 0 && barInPhrase % 2 === 0)
       tone(midiOf(chord[0], 12), 0.34, "brass", 0.06, { attack: 0.014, lp: 2400, pan: -0.2, rev: 0.18 });
+    if (barInPhrase === 3 && beat >= 12)
+      engine.tone(freq(midiOf(0, -24)), 0.2, "sine", 0.06 + (beat - 12) * 0.02, { at, to: 60, dest: engine.mus });
+    if (barInPhrase === 0 && beat === 0)
+      engine.noise(1.4, 0.05 * energy, { at, f: 220, to: 60, q: 0.7, color: "brown", dest: engine.mus });
+    if (heat >= 1 && (beat === 14 || beat === 15)) perc("rim", 0.03 * energy, 0.08, band(2600));
+    if (heat >= 2 && (beat === 2 || beat === 10)) {
+      tone(midiOf(chord[0], 12), 0.2, "brass", 0.05, { attack: 0.01, lp: 2600, pan: -0.25 });
+      tone(midiOf(chord[2], 12), 0.2, "brass", 0.04, { attack: 0.01, lp: 2600, pan: 0.25 });
+    }
+  } else if (style.kit === "glass") {
+    // Ice Crystal: light 12/8 pulse, cracking glass on the backbeat, triplet bells
     if (beat === 4 || beat === 12) {
-      perc("rim", 0.072 * energy, 0.12, { f: 2200, type: "bandpass", q: 1.2, color: "pink" });
-      perc("tamb", 0.048 * energy, 0.1, { f: 3400, type: "bandpass", q: 1.4, color: "pink" });
+      perc("claves", 0.05 * energy, 0.08, band(3000, 1.5));
+      engine.noise(0.05, 0.03 * energy, { at, f: 6200, type: "bandpass", q: 2.2, dest: engine.mus });
     }
-    if (engine.heat >= 1 && (beat === 3 || beat === 15))
-      perc("tamb", 0.03 * energy, 0.08, { f: 3600, type: "bandpass", q: 1.5, color: "pink" });
-  } else if (id === "snowRidge") {
-    // Ice Crystal: driving alpine pulse (the celesta cascade is its ostinato)
-    if (beat === 0 || beat === 8 || (engine.heat >= 1 && beat === 12)) bossKick(98, 0.2, 0.22);
-    if (beat === 4 || beat === 12)
-      perc("rim", 0.074 * energy, 0.12, { f: 2600, type: "bandpass", q: 1.4, color: "pink" });
-    if (beat % 4 === 2) perc("shaker", 0.03 * energy, 0.08, { f: 4200, type: "bandpass", q: 1.6, color: "pink" });
-  } else if (id === "mossBog") {
-    // Moss Queen: syncopated hand-drum bog groove + woody marimba fills
-    if (beat === 0 || beat === 6 || beat === 10) bossKick(86, 0.22, 0.24);
-    if (beat === 4 || beat === 12 || beat === 14)
-      perc("conga", 0.08 * energy, 0.14, { f: 1400, type: "bandpass", q: 1.1, color: "pink" });
-    if (beat === 2 || beat === 8 || (engine.heat >= 1 && beat === 11)) {
-      perc("claves", 0.052 * energy, 0.09, { f: 2800, type: "bandpass", q: 1.5, color: "pink" });
-    }
-  } else if (id === "starHall") {
-    // Star Heart: wide half-time astral pulse in 4/4 with a bowed drone on the downbeat
-    if (beat === 0 || beat === 10) bossKick(88, beat === 0 ? 0.22 : 0.17, 0.28);
+    if (beat % 4 === 0)
+      for (let k = 1; k < 3; k++)
+        perc("tamb", 0.02 * energy, 0.07, { ...band(5200, 1.6), at: at + ((k * 4) / 3) * stepSec });
+    if (heat >= 1 && beat === 12) kick(0.16, 0.2);
+    if (heat >= 2 && beat % 4 === 0)
+      for (let k = 0; k < 3; k++)
+        tone(midiOf(chord[k % 3], 24), 0.2, "celesta", 0.028, {
+          at: at + ((k * 4) / 3) * stepSec,
+          attack: 0.004,
+          lp: 4200,
+          dest: engine.delay,
+          pan: (k - 1) * 0.4,
+        });
+  } else if (style.kit === "hand") {
+    // Moss Queen: swung hand drums and claves, croaking slides when angry
+    if (beat === 4 || beat === 12 || beat === 14) perc("conga", 0.08 * energy, 0.14, band(1400, 1.1));
+    if (beat === 2 || beat === 9 || (heat >= 1 && beat === 11)) perc("claves", 0.052 * energy, 0.09, band(2800, 1.5));
+    if (heat >= 2 && (beat === 6 || beat === 14))
+      tone(midiOf(chord[0], 0), stepSec * 1.8, "reed", 0.04, { to: freq(midiOf(chord[0], -5)), attack: 0.01, lp: 900 });
+  } else if (style.kit === "astral") {
+    // Star Heart: a huge half-time pulse, a reversed string swell into every phrase, high bells when enraged
     if (beat === 0) tone(midiOf(chord[0], 0), 0.6, "bow", 0.056, { attack: 0.03, lp: 1100, dest: engine.pump });
-    if (beat === 8) perc("rim", 0.06 * energy, 0.1, { f: 2200, type: "bandpass", q: 1.3, color: "pink" });
-    if (engine.heat >= 1 && (beat === 4 || beat === 12))
-      perc("shaker", 0.028 * energy, 0.09, { f: 3800, type: "bandpass", q: 1.4, color: "pink" });
-  } else if (id === "emberHill") {
-    // Ember King: heavy forge stomp + real blacksmith anvil backbeat
-    if (beat === 0 || beat === 10 || (engine.heat >= 1 && beat === 6)) bossKick(76, 0.25, 0.3);
+    if (beat === 8) perc("rim", 0.06 * energy, 0.1, band(2200));
+    if (barInPhrase === 3 && beat === 8)
+      tone(midiOf(0, 12), stepSec * 8, "bow", 0.05, { attack: stepSec * 7, hold: 0.02, lp: 2400, rev: 0.32 });
+    if (heat >= 1 && (beat === 4 || beat === 12)) perc("shaker", 0.028 * energy, 0.09, band(3800, 1.4));
+    if (heat >= 2 && style.accents.includes(beat))
+      tone(midiOf(chord[style.accents.indexOf(beat) % 3], 24), 0.22, "celesta", 0.03, {
+        attack: 0.006,
+        lp: 4000,
+        dest: engine.delay,
+        rev: 0.2,
+      });
+  } else if (style.kit === "forge") {
+    // Ember King: slow doom stomp, chugging low strings, anvils on the backbeat, double kick when enraged
+    if (beat % 4 !== 0)
+      tone(midiOf(chord[0], -12), Math.min(0.18, stepSec * 0.9), "bow", 0.03, { attack: 0.004, hold: 0.04, lp: 900 });
     if (beat === 4 || beat === 12) {
-      perc("conga", 0.082 * energy, 0.15, { f: 1600, type: "bandpass", q: 1.0, color: "pink" });
-      perc("anvil", 0.054 * energy, 0.22, { f: 2400, type: "bandpass", q: 1.2, color: "pink" });
+      perc("conga", 0.08 * energy, 0.15, band(1600, 1.0));
+      perc("anvil", 0.06 * energy, 0.3, band(2400, 1.2));
     }
-    if (beat % 4 === 2) perc("shaker", 0.038 * energy, 0.09, { f: 3400, type: "bandpass", q: 1.4, color: "pink" });
+    if (heat >= 1 && (beat === 6 || beat === 11)) kick(0.16, 0.22);
+    if (heat >= 2) {
+      if (beat >= 12) kick(0.12, 0.14);
+      if (beat % 2 === 0) perc("anvil", 0.022 * energy, 0.16, band(3200, 1.4));
+    }
   } else {
-    // Sand Dragon: driving 3+3+2 desert darbuka & tambourine caravan gallop
-    if (beat === 0 || beat === 6 || beat === 8) bossKick(94, 0.22, 0.22);
-    if (beat === 3 || beat === 11 || beat === 14) {
-      perc("conga", 0.078 * energy, 0.13, { f: 1900, type: "bandpass", q: 1.2, color: "pink" });
-    }
-    if (beat % 4 === 2) perc("tamb", 0.024 * energy, 0.09, { f: 3400, type: "bandpass", q: 1.5, color: "pink" });
-    if (engine.heat >= 1 && (beat === 2 || beat === 10)) {
+    // Sand Dragon: 3+3+2 darbuka gallop, tambourine, a roll at the end of every bar, reed trills when enraged
+    if (beat === 3 || beat === 9 || beat === 14) perc("conga", 0.078 * energy, 0.13, band(1900, 1.2));
+    if (beat % 4 === 2) perc("tamb", 0.024 * energy, 0.09, band(3400, 1.5));
+    if (beat === 15)
+      for (let k = 0; k < 3; k++)
+        perc("rim", (0.03 + k * 0.01) * energy, 0.06, { ...band(2400), at: at + (k * stepSec) / 3 });
+    if (heat >= 1 && (beat === 2 || beat === 10))
       tone(midiOf(chord[beat === 2 ? 1 : 2], 12), 0.18, "harp", 0.044, {
         attack: 0.008,
         lp: 3200,
         pan: beat === 2 ? -0.26 : 0.26,
         dest: engine.pump,
       });
-    }
-  }
-
-  // Enraged Boss Phase (heat >= 2): bright crystalline rhythmic pulse on top
-  if (engine.heat >= 2 && beat % 4 === 2) {
-    tone(midiOf(chord[(beat >> 2) % chord.length], 24), 0.22, "celesta", 0.032, {
-      attack: 0.006,
-      lp: 4000,
-      dest: engine.delay,
-      rev: 0.16,
-    });
+    if (heat >= 2 && (beat === 4 || beat === 12))
+      for (let k = 0; k < 4; k++)
+        tone(midiOf(chord[0] + 7 + (k % 2), 0), 0.08, "reed", 0.03, {
+          at: at + k * stepSec * 0.5,
+          attack: 0.004,
+          lp: 3000,
+        });
   }
 }
 
@@ -1760,12 +1927,78 @@ export function scoreBed({ osc, loop, filt, lfo, level, pad, root, barRate, boss
   lfo(motion * 0.71, 0.007, fifth.gain);
 }
 
-// Warm, consonant adventure chords on boss arrival (open 5th + major 9th) and victory resolve (warm major triad)
+// Each Guardian announces itself with its own motif: its lead instrument and mode, plus one sound of its kit.
+// [scale degrees, step length in seconds, kit hit]
+const BOSS_MOTIFS = {
+  stormCourt: [[0, 4, 3, 7], 0.15, "thunder"],
+  snowRidge: [[11, 9, 7, 4, 2], 0.09, "glass"],
+  mossBog: [[0, 2, 3, 0, -2], 0.12, "croak"],
+  starHall: [[0, 4, 6, 9, 11], 0.13, "swell"],
+  emberHill: [[0, 1, 0, -2, -3], 0.17, "anvil"],
+  sunDunes: [[4, 5, 4, 1, 0], 0.1, "roll"],
+};
+function kitHit(e, kit, at, root) {
+  const o = { dest: e.stings, at };
+  if (kit === "thunder") e.noise(1.6, 0.09, { ...o, f: 260, to: 50, q: 0.7, color: "brown" });
+  else if (kit === "glass") {
+    e.noise(0.08, 0.05, { ...o, f: 6400, type: "bandpass", q: 2.4 });
+    e.tone(root * 8, 0.6, "celesta", 0.05, { ...o, lp: 5000, rev: 0.3, pan: 0.3 });
+  } else if (kit === "croak") e.tone(root, 0.32, "reed", 0.06, { ...o, to: root * 0.7, lp: 900 });
+  else if (kit === "swell") e.tone(root * 2, 1.1, "bow", 0.06, { ...o, attack: 0.9, hold: 0.05, lp: 2400, rev: 0.4 });
+  else if (kit === "anvil") e.noise(0.4, 0.09, { ...o, perc: "anvil", f: 2400, type: "bandpass", q: 1.2 });
+  else
+    for (let k = 0; k < 5; k++)
+      e.noise(0.07, 0.03 + k * 0.01, { ...o, at: at + k * 0.045, perc: "conga", f: 1900, type: "bandpass", q: 1.2 });
+}
+function bossMotif(e, biome, at, short) {
+  const theme = themeFor(biome);
+  const score = BOSS_SCORES[theme.id];
+  if (!score) return;
+  const [degs, len, kit] = BOSS_MOTIFS[theme.id];
+  const scale = score.style.scale || theme.scale;
+  const lift = theme.id === "emberHill" ? 12 : 24;
+  const notes = short ? degs.slice(0, 3) : degs;
+  for (const [i, deg] of notes.entries()) {
+    const last = i === notes.length - 1;
+    e.tone(freq(scaleMidi(theme.tonic, scale, deg) + lift), last ? len * 5 : len * 1.6, score.lead, 0.1, {
+      at: at + i * len,
+      dest: e.stings,
+      attack: 0.012,
+      hold: last ? len * 2 : 0,
+      lp: 3200,
+      rev: 0.26,
+      pan: (i / Math.max(1, notes.length - 1) - 0.5) * 0.5,
+    });
+    if (theme.id === "emberHill")
+      e.tone(freq(scaleMidi(theme.tonic, scale, deg) + lift - 5), last ? len * 5 : len * 1.6, score.lead, 0.06, {
+        at: at + i * len,
+        dest: e.stings,
+        attack: 0.012,
+        lp: 2000,
+      });
+  }
+  kitHit(e, kit, at, freq(scaleMidi(theme.tonic, scale, 0)));
+}
+
+// Boss arrival: a low open fifth under the Guardian's own motif. Victory resolve: a warm major triad.
 function change(e, biome, at, resolve) {
   const origin = scoreOrigin(biome);
-  const intervals = resolve ? [1, 1.25, 1.498, 2] : [0.5, 0.749, 1, 1.498, 2.245];
+  if (!resolve) {
+    for (const [index, ratio] of [0.5, 0.749].entries())
+      e.tone(origin * ratio, 1.3, index === 0 ? "bow" : "brass", 0.1, {
+        at,
+        dest: e.stings,
+        attack: 0.028,
+        hold: 0.2,
+        lp: 2400,
+        rev: 0.28,
+      });
+    bossMotif(e, biome, at + 0.05, false);
+    return;
+  }
+  const intervals = [1, 1.25, 1.498, 2];
   for (const [index, ratio] of intervals.entries()) {
-    const wave = index === 0 ? "bow" : resolve ? "harp" : index < 3 ? "brass" : "celesta";
+    const wave = index === 0 ? "bow" : "harp";
     e.tone(origin * ratio, 1.15 + index * 0.14, wave, 0.115 / (1 + index * 0.28), {
       at: at + index * 0.062,
       dest: e.stings,
@@ -1779,3 +2012,5 @@ function change(e, biome, at, resolve) {
 }
 export const musicImpact = (e, biome, at) => change(e, biome, at, false);
 export const musicResolve = (e, biome, at) => change(e, biome, at, true);
+// the boss changes phase or enrages: the first notes of its motif cut through the drop
+export const musicPhase = (e, biome, at) => bossMotif(e, biome, at, true);
