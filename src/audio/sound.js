@@ -19,7 +19,7 @@ import { logError } from "../core/error-log.js";
 import { PLACE, placeTick } from "./place.js";
 import { holdParam, replaceMusicEffects } from "./audio-effects.js";
 import { claim, _cleanupVoice, tone, envelope, noise, route, logMusic, pumpDip } from "./voice-pool.js";
-import { musicImpact, scoreBiomes, musicTrack, musicResolve, playScore } from "./score.js";
+import { musicImpact, scoreBiomes, musicTrack, musicResolve, musicPhase, playScore } from "./score.js";
 import { _cozyChime, consume } from "./event-router.js";
 import {
   setState,
@@ -482,6 +482,7 @@ const SoundEngine = class {
     if (this.playKind !== "boss" || level <= this.heat) return;
     this.heat = level;
     this.jump = true;
+    if (this.live() && this.musVol > 0) musicPhase(this, this.playBiome, 0);
   }
   /* what should play now: "off", "quiet", "menu", "fight" (calm), "boss", "victory", or "defeat" */
   wantKind() {
