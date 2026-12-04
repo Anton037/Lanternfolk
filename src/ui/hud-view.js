@@ -139,9 +139,14 @@ export function hud(ui, world) {
   });
   if (boss) {
     update("bossName", boss.type + (boss.enraged ? "!" : "") + (boss.champion ? "c" : ""), () => {
-      getById("bossName").textContent = boss.champion
-        ? `${enemyDefs[boss.type].name} Champion`
-        : bossDefs[boss.type].name;
+      const def = boss.champion ? null : bossDefs[boss.type];
+      getById("bossName").textContent = def ? def.name : `${enemyDefs[boss.type].name} Champion`;
+      getById("bossTitle").textContent = def?.title || "";
+      const color = def?.color ?? enemyDefs[boss.type]?.color;
+      getById("bossBar").style.setProperty(
+        "--bc",
+        color != null ? "#" + ((Number(color) >>> 0) & 0xffffff).toString(16).padStart(6, "0") : "var(--amber)",
+      );
     });
     const phase = boss.openT > 0 ? "Open" : boss.enraged ? `Phase ${boss.phaseN}` : boss.champion ? "Rallying" : "";
     update("bossPhase", phase, (text) => {

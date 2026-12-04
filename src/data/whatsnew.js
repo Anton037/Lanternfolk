@@ -5,10 +5,14 @@ export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
     version: "5.10.0",
-    title: "Every area and Guardian sounds like itself",
+    title: "Every area and Guardian sounds and looks like itself",
     items: [
       "Each area's music has its own key, mode, tempo, groove and instruments, from Storm Court's swung lo-fi beat to Sun Dunes' Hijaz caravan.",
       "Every Guardian has its own tempo, drum kit and enraged layer, announces itself with its own motif, and replays it when its phase changes.",
+      "Seven new recorded instruments (flute, oboe, bassoon, trumpet, tuba, violin and pizzicato) and new drums such as taiko, gong, bongos and triangle.",
+      "Arena floors are laid stone, snow, leaves and sand with real relief, and benches, tables, rocks and canopies show wood, stone, metal and cloth.",
+      "Dust devils whirl grit and portals spiral star motes, and Storm Court's ground stands out more from its blue walls.",
+      "Guardians have titles and a new boss bar in their own colour, and Journal milestones show their own icon and progress.",
     ],
   },
   {

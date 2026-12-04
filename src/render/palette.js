@@ -5,7 +5,7 @@ export const GLAZES = {
   stormCourt: {
     // High-altitude storm-slate lightning terrace: dark steel-slate flagstones, brushed copper & electric cyan arcs
     style: 5,
-    base: 0x223042,
+    base: 0x2c3640,
     body: 0x364d68,
     trim: 0xe6a656,
     accent: 0x56d8ff,

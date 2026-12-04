@@ -704,7 +704,7 @@ function buildCover(view, biomeId, obstacles, rng) {
         place(
           props,
           beveledBox(canW, 0.11, canD, 0.04),
-          baseMat("organic", 0xead4a8),
+          baseMat("cloth", 0xead4a8),
           obs.x,
           roofY,
           obs.y,
@@ -720,7 +720,7 @@ function buildCover(view, biomeId, obstacles, rng) {
           place(
             props,
             beveledBox(canW * 0.16, 0.05, canD * 0.96, 0.02),
-            baseMat("organic", 0xb85234),
+            baseMat("cloth", 0xb85234),
             obs.x + t * canW,
             roofY + 0.045,
             obs.y,

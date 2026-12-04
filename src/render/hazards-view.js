@@ -61,6 +61,10 @@ const MODELS = {
     ],
   }),
   bubble: () => ({ glow: [meshPart(icosahedron(1, 0), 0xffffff, { sy: 0.84 })] }),
+  // sand clumps and grit carried round a dust devil
+  grit: () => ({ body: [meshPart(icosahedron(1, 0), 0xffffff, { sy: 0.7 })] }),
+  // star motes drawn up a portal's spiral
+  mote: () => ({ glow: [fac(0xffffff, 1, { sy: 1.6 })] }),
   // Core: carved midnight-obsidian floating rune stones
   stone: () => ({
     body: [baseDisk(0x281e4a, 0.16, 0.24, -0.06, 5), fac(0x5a428e, 0.19, { y: 0.06, sy: 1.6 })],
@@ -135,7 +139,9 @@ function bogBankOf(rr, seed) {
   return { stones, pads };
 }
 
-const MAX = { surf: 24, part: 24, bubble: 64, stone: 64, bogStone: 180, lily: 72 };
+const MAX = { surf: 24, part: 24, bubble: 64, stone: 64, bogStone: 180, lily: 72, grit: 360, mote: 320 };
+const GRIT_PER_DEVIL = 30;
+const MOTES_PER_GATE = 14;
 
 export class HazardView {
   constructor(r, Pool) {
@@ -223,6 +229,20 @@ export class HazardView {
       funnel.body.y(x, 0, z, time * (3.4 + devil.spd), rr, 1, rr);
       funnel.glow.colC(funnel.glow.y(x, 0.4, z, -time * 2.2, rr * 0.62, 1, rr * 0.62), WHITE, 0.5);
       this.put(dust, x, 0.045, z, time * 1.3 + seed, rr * 1.08, 0.9, seed);
+      // A real column: grit and sand clumps whirl up a widening helix, so the devil has volume
+      const grit = this.get("grit", MAX.grit).body;
+      for (let i = 0; i < GRIT_PER_DEVIL; i++) {
+        const f = (i / GRIT_PER_DEVIL + time * (0.22 + (i % 3) * 0.04) + seed) % 1;
+        const h = f * 3.2;
+        const orbit = rr * (0.25 + f * 0.75);
+        const a = i * 2.39996 + time * (5.2 + devil.spd) * (1.15 - f * 0.4);
+        const size = (0.08 + ((i * 37) % 7) * 0.016) * (1 - f * 0.45);
+        grit.colC(
+          grit.y(x + Math.cos(a) * orbit, 0.05 + h, z + Math.sin(a) * orbit, a * 1.7, size, size, size),
+          i % 3 === 0 ? SAND_DEEP : SAND,
+          1,
+        );
+      }
       if (Math.random() < dt * 24 * quality) {
         r.emit(
           x + (Math.random() - 0.5) * rr * 1.7,
@@ -330,6 +350,19 @@ export class HazardView {
         const color = blue ? PORTAL_B : PORTAL_A;
         const seed = surfaceSeed(px, pz);
         this.put(swirl, px, 0.05, pz, 0, 1.08, 1, seed, blue);
+        // Star dust drawn up the gate in a narrowing spiral, so it reads as a doorway, not a floor decal
+        const motes = this.get("mote", MAX.mote).glow;
+        for (let i = 0; i < MOTES_PER_GATE; i++) {
+          const f = (i / MOTES_PER_GATE + time * 0.32 + seed) % 1;
+          const a = i * 2.39996 + time * (blue ? -1.9 : 1.9) * (1 + f);
+          const orbit = 1.05 * (1 - f * 0.78);
+          const size = 0.08 * (1 - f * 0.5);
+          motes.colC(
+            motes.y(px + Math.cos(a) * orbit, 0.1 + f * 1.9, pz + Math.sin(a) * orbit, a, size, size, size),
+            color,
+            (1 - f) * 0.9 + 0.2,
+          );
+        }
         for (let i = 0; i < 5; i++) {
           const a = (i / 5) * TAU + time * (blue ? -0.35 : 0.35) + seed * TAU;
           const sx = px + Math.cos(a) * 1.45;

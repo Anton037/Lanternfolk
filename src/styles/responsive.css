@@ -512,9 +512,13 @@ body.device-phone.is-landscape .boss-bar {
   padding: 5px 10px 6px;
 }
 body.device-phone.is-landscape .boss-name {
-  font-size: 10px;
-  letter-spacing: 0.14em;
   margin-bottom: 3px;
+}
+body.device-phone.is-landscape #bossName {
+  font-size: 13px;
+}
+body.device-phone.is-landscape .boss-title {
+  display: none;
 }
 body.device-phone.is-landscape .boss-bar .bar {
   height: 5px;

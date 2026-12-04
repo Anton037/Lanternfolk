@@ -2,6 +2,7 @@ import { MAX_MUSIC_VOICES, MUSIC_RESERVE, MAX_VOICES } from "./sound-data.js";
 import { holdParam } from "./audio-effects.js";
 import { setNaturalWave } from "./physical-voices.js";
 import { pickInstrumentSample, getPercussionClip, sampleRateInRange } from "./instrument-sampler.js";
+import { SUSTAINED, PLUCKED } from "./instrument-kinds.js";
 
 /* Voice limit: at most MAX_VOICES oscillators/sources are alive. A new voice that finds the list
      full takes the place of the oldest voice of lower (or, for sounds, equal) priority; music (0)
@@ -131,6 +132,7 @@ export function _cleanupVoice(engine, voice) {
 /* opts: to (end pitch), detune, attack, hold (flat level after the attack), lp/bp/q (low-pass or band-pass; lpTo ends the
      sweep), env (Float32Array, 0..1: the whole level curve replaces the exponential envelope: tremolo), dest/at/pri,
      opt (an optional music voice) */
+// Held (bowed and blown) instruments swell in and get a gentle vibrato; plucked ones decay through a closing filter.
 export function tone(engine, freq, dur, wave, vol, opts = {}) {
   if (!(dur > 0) || !(freq > 0)) return;
   let ctx = engine.ctx,
@@ -160,7 +162,7 @@ export function tone(engine, freq, dur, wave, vol, opts = {}) {
     voice.node = src;
     voice.amp = amp;
     // Acoustic recordings carry higher crest factor than raw oscillators; lift gently to match mix targets.
-    const isSustained = wave === "bow" || wave === "reed" || wave === "brass";
+    const isSustained = SUSTAINED.has(wave);
     const sampleGain = level * (isSustained ? 1.55 : 1.7);
     const playDur = Math.min(dur, sample.duration / rate);
     engine.envelope(amp, start, Math.max(0.03, playDur), sampleGain, {
@@ -204,8 +206,8 @@ export function tone(engine, freq, dur, wave, vol, opts = {}) {
   }
   const isMusicDest =
     opts.dest === engine.mus || opts.dest === engine.pump || opts.dest === engine.delay || opts.dest === engine.stings;
-  const isSustained = wave === "bow" || wave === "reed" || wave === "brass" || wave === "ceramic";
-  const isPluck = wave === "harp" || wave === "kalimba" || wave === "marimba" || wave === "celesta";
+  const isSustained = SUSTAINED.has(wave) || wave === "ceramic";
+  const isPluck = PLUCKED.has(wave);
   const extras = [];
 
   engine.envelope(amp, start, dur, level, opts);
@@ -249,7 +251,7 @@ export function tone(engine, freq, dur, wave, vol, opts = {}) {
     osc2.start(start);
     osc2.stop(start + dur + 0.02);
     extras.push(osc2, mix2);
-    if (dur >= 0.42 && (wave === "bow" || wave === "reed" || wave === "brass")) {
+    if (dur >= 0.42 && SUSTAINED.has(wave)) {
       const lfo = ctx.createOscillator(),
         lfoGain = ctx.createGain();
       lfo.type = "sine";

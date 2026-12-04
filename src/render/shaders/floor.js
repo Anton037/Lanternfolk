@@ -26,20 +26,30 @@ void main() {
 
   const block5 = `
     // STORM COURT: carved dark storm-slate flagstones, inlaid copper grounding coils, electric conduits & storm-cloud sea
-    float stoneVar = hash21(floor(p * 0.25 + 0.5));
+    // Laid storm-slate flagstones with bevelled, mortared joints, a few chipped slabs and rain puddles
+    vec3 sl = slabs(p, vec2(2.9, 1.9));
+    float bevel = smoothstep(0.03, 0.16, sl.x);
     float stoneGrain = (n2 - 0.5) * 0.09 * detailAmt;
-    albedo *= 0.90 + stoneVar * 0.16 * detailAmt + stoneGrain;
-    albedo = mix(albedo, albedo * 0.58, gridLine * 0.52 * inside);
+    albedo *= 0.76 + sl.y * 0.38 * mix(0.75, 1.0, detailAmt) + stoneGrain;
+    albedo *= 0.9 + smoothstep(0.35, 0.75, n1) * 0.18;
+    albedo = mix(albedo * vec3(0.92, 0.97, 1.06), albedo * vec3(1.06, 1.0, 0.94), step(0.82, sl.z) * 0.6);
+    albedo *= mix(0.42, 1.0, bevel);
+    detailRelief += bevel * 0.34 + (sl.y - 0.5) * 0.05;
+    vec3 chip = scatter(p, 1.1, 0.16 * detailAmt + 0.05, 0.05, 0.12);
+    albedo = mix(albedo, albedo * vec3(1.24, 1.26, 1.3), chip.x * 0.7);
+    detailRelief += chip.y * 0.22;
+    float puddle = smoothstep(0.6, 0.68, fbm(p * 0.21 + vec2(4.1, 1.3))) * (1.0 - bevel * 0.35) * inside;
+    albedo = mix(albedo, albedo * 0.55, puddle * 0.75);
     float radius = length(p);
     float ringAA = max(0.055, fwidth(radius) * 1.35);
     float coilRing = (1.0 - smoothstep(0.02, ringAA, abs(radius - 5.2)))
                    + (1.0 - smoothstep(0.02, ringAA, abs(radius - 10.4))) * 0.72;
-    float axisLine = (1.0 - smoothstep(0.025, max(0.065, fwidth(p.x) * 1.35), abs(p.x)))
-                   + (1.0 - smoothstep(0.025, max(0.065, fwidth(p.y) * 1.35), abs(p.y)));
-    float conduitMask = clamp((coilRing + axisLine * 0.55) * smoothstep(2.4, 3.6, radius), 0.0, 1.0) * inside;
+    float conduitMask = clamp(coilRing * smoothstep(2.4, 3.6, radius), 0.0, 1.0) * inside;
     float edgeRail = (1.0 - smoothstep(0.03, max(0.08, fwidth(edgeMin) * 1.35), abs(edgeMin - 1.05))) * inside;
-    float brassDot = (1.0 - smoothstep(0.014, 0.036, max(cell.x, cell.y))) * inside;
-    albedo = mix(albedo, uFloorTrim * 0.50, clamp(conduitMask * 0.42 + edgeRail * 0.45 + brassDot * 0.30, 0.0, 0.58));
+    // Inlaid copper grounding coils (metal, not painted lines)
+    vec3 copper = mix(vec3(0.30, 0.13, 0.055), vec3(0.52, 0.27, 0.12), n2);
+    albedo = mix(albedo, copper, clamp(conduitMask * 0.8 + edgeRail * 0.55, 0.0, 0.85));
+    detailRelief -= conduitMask * 0.12;
     float arcSurge = sq(sq(0.5 + 0.5 * sin(radius * 1.35 - uTime * 3.1 + n2 * 2.2)));
     float skyFlash = clamp((uSunIntensity - 1.50) * 1.6, 0.0, 1.0);
     float boltSpark = 0.0;
@@ -53,9 +63,10 @@ void main() {
       }
     }
     albedo *= 1.0 - wakeTrack * 0.16 * inside;
-    emissive += (uFloorAccent * (conduitMask * (0.16 + 0.34 * arcSurge + skyFlash * 0.38) + edgeRail * (0.18 + skyFlash * 0.14) + boltSpark * 0.22 + max(0.0, ripWave) * 0.16)
+    emissive += (uFloorAccent * (conduitMask * (0.05 + 0.22 * arcSurge + skyFlash * 0.3) + edgeRail * (0.18 + skyFlash * 0.14) + boltSpark * 0.22 + max(0.0, ripWave) * 0.16)
               + uFloorTrim * wakeGlow * 0.16) * inside;
     specBoost = mix(0.09, 0.26, clamp(conduitMask * 0.65 + borderRich * 0.45 + wakeRip * 0.3 + skyFlash * 0.25, 0.0, 1.0)) * inside;
+    specBoost = max(specBoost, puddle * 0.7);
     skyShadow = mix(0.84, 1.07, smoothstep(0.24, 0.78, vnoise(p * 0.055 + vec2(uTime * 0.068, uTime * 0.024))));
 
     if (outMask > 0.001) {
@@ -81,6 +92,14 @@ void main() {
     float drift = smoothstep(0.32, 0.76, mix(n1, n2, 0.28));
     float windWave = 0.5 + 0.5 * sin(p.x * 0.85 - p.y * 0.42 + n2 * 2.4);
     albedo = mix(albedo * 0.93, vec3(0.24, 0.36, 0.48), (drift * 0.22 + windWave * 0.08) * detailAmt);
+    // Wind-carved sastrugi ridges and rocks poking through the powder
+    float sastrugi = smoothstep(0.55, 0.95, sin(p.x * 2.3 - p.y * 1.1 + n1 * 6.0)) * smoothstep(0.45, 0.7, n2);
+    albedo *= 1.0 + sastrugi * 0.08 * detailAmt;
+    detailRelief += sastrugi * 0.14;
+    vec3 rock = scatter(p, 2.2, 0.16 * detailAmt + 0.04, 0.14, 0.32);
+    albedo = mix(albedo, vec3(0.07, 0.085, 0.11) * (0.8 + rock.z * 0.5), rock.x * 0.88);
+    albedo = mix(albedo, vec3(0.3, 0.42, 0.55), rock.x * smoothstep(0.5, 0.8, rock.y) * 0.75);
+    detailRelief += rock.y * 0.3;
     float snowCompress = wakeTrack * inside;
     float snowRim = exp(-sq((wakeTrack - 0.26) * 8.5)) * step(0.04, wakeTrack) * inside;
     albedo = mix(albedo, vec3(0.075, 0.18, 0.32), snowCompress * 0.54);
@@ -126,6 +145,16 @@ void main() {
     albedo = mix(albedo * 0.88, albedo * 1.12, mossTuft * detailAmt);
     albedo = mix(albedo, vec3(0.022, 0.044, 0.030), clamp(peatHollow * 0.46 + wakeTrack * 0.38, 0.0, 0.72) * inside);
     albedo += vec3(0.028, 0.056, 0.036) * mudRim * 0.46;
+    // Fallen leaves, clover and the odd pebble in the moss
+    vec3 leaf = scatter(p + vec2(0.3, 1.7), 0.85, 0.22 * detailAmt + 0.06, 0.06, 0.12);
+    vec3 leafCol = mix(vec3(0.20, 0.09, 0.02), vec3(0.32, 0.22, 0.05), leaf.z);
+    albedo = mix(albedo, leafCol, leaf.x * 0.85);
+    detailRelief += leaf.x * 0.05;
+    float clover = smoothstep(0.62, 0.8, vnoise(p * 1.7 + 3.0)) * mossTuft;
+    albedo = mix(albedo, albedo * vec3(0.95, 1.25, 0.9), clover * 0.5 * detailAmt);
+    vec3 stone = scatter(p, 1.9, 0.08, 0.06, 0.14);
+    albedo = mix(albedo, vec3(0.09, 0.1, 0.085), stone.x * 0.85);
+    detailRelief += stone.y * 0.25;
     float wakeVein = vein * (1.0 + wakeGlow * 1.8) + max(0.0, ripWave) * 0.35;
     emissive += uFloorAccent * (wakeVein * tide * 0.20 + wakeGlow * 0.14) * inside;
     specBoost = mix(0.04, 0.22, clamp(peatHollow * 0.45 + wakeRip * 0.35 + wakeTrack * 0.25, 0.0, 1.0) * inside);
@@ -152,9 +181,14 @@ void main() {
   const block4 = `
     // STAR HALL: midnight-obsidian star-chart sanctuary with engraved brass celestial rings & astral wake ripples
     float beat = 0.78 + 0.22 * sq(0.5 + 0.5 * sin(uTime * 2.2));
-    float slab = hash21(floor(p * 0.25 + 0.5));
-    albedo *= 0.90 + slab * 0.14 * detailAmt;
-    albedo = mix(albedo, albedo * 0.72, gridLine * 0.28 * inside);
+    vec3 sl = slabs(p, vec2(2.0, 2.0));
+    float bevel = smoothstep(0.025, 0.12, sl.x);
+    float slab = sl.y;
+    albedo *= 0.86 + slab * 0.2 * detailAmt;
+    albedo *= mix(0.62, 1.0, bevel);
+    detailRelief += bevel * 0.26;
+    float joint = (1.0 - smoothstep(0.0, 0.03, sl.x)) * inside;
+    albedo = mix(albedo, vec3(0.30, 0.20, 0.10), joint * 0.35);
     float rChart = length(p);
     float angP = atan(p.y, p.x);
     float brassChart = (exp(-sq((rChart - 5.5) * 8.0)) + exp(-sq((rChart - 10.5) * 7.0))) * inside;
@@ -200,8 +234,18 @@ void main() {
     // EMBER HILL: solid basalt flagstones with narrow recessed ember seams inside (clearly distinct from real molten hazards) & glowing lava moat outside
     float slab = hash21(floor(p * 0.25 + 0.5));
     // Slightly paler flagstones inside the wall so the arena is not murky and cast shadows read against the stone.
-    albedo *= (0.90 + slab * 0.14 * detailAmt) * mix(1.0, 1.6, inside);
-    albedo = mix(albedo, albedo * 0.68, gridLine * 0.26 * inside);
+    vec3 sl = slabs(p, vec2(2.2, 1.5));
+    float bevel = smoothstep(0.03, 0.15, sl.x);
+    slab = sl.y;
+    albedo *= (0.86 + slab * 0.22 * detailAmt) * mix(1.0, 1.6, inside);
+    albedo *= mix(0.45, 1.0, bevel);
+    detailRelief += bevel * 0.3;
+    // Pale ash drifted into the corners and loose cinders
+    float ash = smoothstep(0.58, 0.82, fbm(p * 0.33 + 2.1)) * (1.0 - bevel * 0.5);
+    albedo = mix(albedo, vec3(0.20, 0.17, 0.155), ash * 0.45 * inside);
+    vec3 cinder = scatter(p, 1.0, 0.18 * detailAmt + 0.05, 0.04, 0.1);
+    albedo = mix(albedo, vec3(0.035, 0.025, 0.022), cinder.x * 0.9);
+    detailRelief += cinder.y * 0.2;
     float pocket = smoothstep(0.40, 0.78, n1);
     float basaltEdge = (outDist < 9.5) ? crackNet(p * 0.26, vec2(n1, n2) * 0.42) : 1.0;
     float crackLine = 1.0 - smoothstep(0.008, mix(0.058, 0.036, inside), basaltEdge);
@@ -240,6 +284,12 @@ void main() {
     vec3 duneTone = mix(albedo * 0.88, albedo * 1.12, sandDrift * 0.65 + windRipple * 0.35 * detailAmt);
     vec3 slabTone = mix(vec3(0.36, 0.25, 0.14), vec3(0.46, 0.33, 0.19), hash21(floor(p * 0.25 + 0.5)));
     albedo = mix(duneTone, slabTone, sandstone * 0.34);
+    // Wind ripples carry real relief; pebbles and bleached shell bits lie on the sand
+    detailRelief += windRipple * 0.1 * detailAmt;
+    vec3 pebble = scatter(p, 1.3, 0.3 * detailAmt + 0.08, 0.07, 0.17);
+    vec3 pebbleCol = mix(vec3(0.24, 0.15, 0.08), vec3(0.42, 0.36, 0.28), pebble.z);
+    albedo = mix(albedo, pebbleCol, pebble.x * 0.85);
+    detailRelief += pebble.y * 0.22;
     albedo = mix(albedo, albedo * 0.78, gridLine * sandstone * 0.34 * inside);
     float sandPrint = wakeTrack * inside;
     float sandRim = exp(-sq((wakeTrack - 0.26) * 8.5)) * step(0.04, wakeTrack) * inside;
@@ -311,6 +361,34 @@ float vnoise(vec2 p) {
 }
 float fbm(vec2 p) {
   return vnoise(p) * 0.55 + vnoise(p * 2.13 + 7.1) * 0.30 + vnoise(p * 4.41 - 3.7) * 0.15;
+}
+// Laid stone: running-bond slabs (alternate rows offset by half a slab), with slightly wobbly joints.
+// x: distance to the nearest joint in metres, y/z: two random values of the slab.
+vec3 slabs(vec2 p, vec2 size) {
+  vec2 q = p / size;
+  q += (vec2(vnoise(p * 0.9), vnoise(p * 0.9 + 5.3)) - 0.5) * 0.035;
+  float row = floor(q.y);
+  q.x += fract(row * 0.5) + hash21(vec2(row, 2.7)) * 0.3;
+  vec2 id = floor(q), f = fract(q);
+  vec2 e = min(f, 1.0 - f) * size;
+  return vec3(min(e.x, e.y), hash21(id + 3.1), hash21(id + 7.7));
+}
+// Small scattered things (pebbles, chips, leaves): one at most per cell, about 'density' of the cells.
+// x: coverage 0..1, y: dome height for the relief, z: a random value of the piece.
+vec3 scatter(vec2 p, float cellSize, float density, float minR, float maxR) {
+  vec2 q = p / cellSize;
+  vec2 id = floor(q);
+  float h = hash21(id + 11.7);
+  if (h > density) return vec3(0.0);
+  vec2 c = vec2(hash21(id + 1.3), hash21(id + 4.9)) * 0.6 + 0.2;
+  float r = mix(minR, maxR, hash21(id + 8.2)) / cellSize;
+  float a = hash21(id + 2.2) * 6.2832;
+  vec2 d = fract(q) - c;
+  d = mat2(cos(a), -sin(a), sin(a), cos(a)) * d;
+  d.y *= 1.55;
+  float dist = length(d) / r;
+  float aa = fwidth(dist) + 0.04;
+  return vec3(1.0 - smoothstep(1.0 - aa, 1.0, dist), max(0.0, 1.0 - dist * dist), hash21(id + 9.4));
 }
 ${
   needCrack
@@ -391,6 +469,8 @@ void main() {
   );
   float n1 = fbm(p * 0.16);
   float n2 = fbm(p * 0.42 + vec2(3.2, -1.9));
+  // Height added by laid stones, pebbles and other ground detail (feeds the relief normal below)
+  float detailRelief = 0.0;
 
   ${styleBody}
 
@@ -421,7 +501,8 @@ void main() {
   float orgRelief = (style == 5 || style == 4) ? (n2 * 0.06) : (n2 * 0.16);
   float reliefH =
     dot(brush, vec3(0.299, 0.587, 0.114)) * 0.92 +
-    orgRelief -
+    orgRelief +
+    detailRelief * inside -
     wakeTrack * 0.11 * inside +
     ripWave * 0.045 * inside;
   vec3 dPosX = dFdx(vWorldPos);

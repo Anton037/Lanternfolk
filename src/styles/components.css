@@ -390,7 +390,17 @@ textarea::-webkit-scrollbar-thumb {
   height: 6px;
 }
 .bar.boss {
-  height: 9px;
+  height: 11px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+/* a lit top edge so the fill reads as a glass tube, not a flat stripe */
+.bar.boss::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 55% 0;
+  z-index: 4;
+  background: linear-gradient(rgba(255, 255, 255, 0.22), transparent);
+  pointer-events: none;
 }
 .bar.boss b {
   background: rgba(255, 244, 224, 0.52);

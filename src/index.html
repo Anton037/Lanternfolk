@@ -134,7 +134,12 @@
         </div>
         <div class="hud-center">
           <div id="bossBar" class="boss-bar" hidden>
-            <div class="boss-name"><span id="bossName">Boss</span><span id="bossPhase"></span></div>
+            <div class="boss-name">
+              <i class="boss-mark" aria-hidden="true"></i
+              ><span class="boss-label"
+                ><span id="bossName">Boss</span><span id="bossTitle" class="boss-title"></span></span
+              ><span id="bossPhase"></span>
+            </div>
             <div class="bar boss">
               <i id="bossFill"></i><b id="bossLag"></b><span id="bossTicks" class="ticks"></span>
             </div>
@@ -673,9 +678,7 @@
           <div id="overDmg" class="dmg-panel panel" hidden></div>
           <div id="overMs" class="ms-unlocked"></div>
           <div class="over-actions">
-            <button id="endlessBtn" class="btn primary" title="Continue into Endless (R)" hidden>
-              Enter Endless
-            </button>
+            <button id="endlessBtn" class="btn primary" title="Continue into Endless (R)" hidden>Enter Endless</button>
             <button id="retryBtn" class="btn primary" title="Play again (R)">Play Again</button>
             <button id="homeBtn" class="btn">Home</button>
           </div>
