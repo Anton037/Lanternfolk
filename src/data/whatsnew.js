@@ -4,6 +4,14 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.13.1",
+    title: "Defensive upgrades weighed too",
+    items: [
+      "Time Dash is now Epic, since it protects you rather than adding damage.",
+      "Healing Drops mends a little less often and a little less per drop.",
+    ],
+  },
+  {
     version: "5.13.0",
     title: "Upgrades earn their rarity",
     items: [
@@ -36,16 +44,6 @@ export const WHATS_NEW = [
       "On phones the Guardian's title card no longer covers the Guardian, and its boss bar appears once the card has gone.",
       "The last Guardians, the Star Heart above all, take longer to bring down.",
       "Journal milestones for Hard clears no longer show negative progress.",
-    ],
-  },
-  {
-    version: "5.11.0",
-    title: "Richer floors, Guardians and instruments",
-    items: [
-      "Seven new recorded instruments (flute, oboe, bassoon, trumpet, tuba, violin and pizzicato) and new drums such as taiko, gong, bongos and triangle.",
-      "Arena floors are laid stone, snow, leaves and sand with real relief, and benches, tables, rocks and canopies show wood, stone, metal and cloth.",
-      "Dust devils whirl grit and portals spiral star motes, and Storm Court's ground stands out more from its blue walls.",
-      "Guardians have titles and a new boss bar in their own colour, and Journal milestones show their own icon and progress.",
     ],
   },
 ];

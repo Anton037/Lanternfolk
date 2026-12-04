@@ -25,6 +25,7 @@ const args = process.argv.slice(2),
 const WEAPONS = arg("weapons", Object.keys(weaponDefs).join(",")).split(","),
   SEEDS = Array.from({ length: +arg("seeds", 3) }, (_, i) => i + 1),
   ONLY = arg("only", ""),
+  MODE = arg("mode", "damage"),
   BASE = { dmg: 3, rate: 2, crit: 1, hp: 2 };
 
 function makeWorld(seed, weapon, up, hpMul = 3.2) {
@@ -113,6 +114,45 @@ function horde(seed, weapon, up) {
   return removed / 16;
 }
 
+// "survive": the player is mortal, circles the middle and dashes every 2.5 s while walkers, gunners, fire pots
+// and longshots keep coming. Score = seconds survived (capped at 120). Used for defensive cards.
+function survive(seed, weapon, up) {
+  const w = makeWorld(seed, weapon, up, 3.2),
+    p = w.player,
+    cx = p.x,
+    cy = p.y,
+    types = ["coilWalker", "voltGunner", "firePot", "coilWalker", "longshot", "voltGunner"];
+  w.dmgMul = (w.dmgMul || 1) * 1.6;
+  p.hp = w.stats.maxHp;
+  let n = 0;
+  const live = new Set();
+  for (let i = 0; i < 7200; i++) {
+    for (const e of live) if (e.dead || !w.enemies.includes(e)) live.delete(e);
+    while (live.size < 12) {
+      const a = w.rng.next() * Math.PI * 2,
+        d = 8 + w.rng.next() * 4,
+        x = cx + Math.cos(a) * d,
+        y = cy + Math.sin(a) * d;
+      if (w.arena.blocked(x, y, 0.8)) continue;
+      live.add(w.spawnEnemy(types[n % types.length], x, y, { elite: n++ % 10 === 9 }));
+    }
+    const ang = Math.atan2(p.y - cy, p.x - cx) + 0.6,
+      tx = cx + Math.cos(ang) * 4 - p.x,
+      ty = cy + Math.sin(ang) * 4 - p.y;
+    w.step(1 / 60, {
+      auto: true,
+      assist: true,
+      mx: tx,
+      my: ty,
+      dash: i % 150 === 75,
+      gravityBell: i % 30 === 0,
+      fireBurst: true,
+    });
+    if (!p.alive || p.hp <= 0) return i / 60;
+  }
+  return 120;
+}
+
 const avg = (f, weapon, up) => SEEDS.reduce((s, seed) => s + f(seed, weapon, up), 0) / SEEDS.length;
 
 const candidates = upgradeList.filter(
@@ -120,6 +160,26 @@ const candidates = upgradeList.filter(
 );
 const out = {};
 for (const weapon of WEAPONS) {
+  if (MODE === "survive") {
+    const base = avg(survive, weapon, BASE);
+    out[weapon] = { base };
+    process.stderr.write(`${weapon}: base survives ${base.toFixed(1)} s\n`);
+    for (const u of candidates) {
+      const row = {};
+      for (const lv of [...new Set([1, Math.min(u.max, 3)])]) {
+        row["l" + lv] = avg(survive, weapon, { ...BASE, [u.id]: (BASE[u.id] || 0) + lv }) / base;
+      }
+      out[weapon][u.id] = row;
+      process.stderr.write(
+        `  ${u.id.padEnd(13)} r${u.rarity} ` +
+          Object.entries(row)
+            .map(([k, v]) => `${k} ${v.toFixed(2)}`)
+            .join("  ") +
+          "\n",
+      );
+    }
+    continue;
+  }
   const baseS = avg(single, weapon, BASE),
     baseH = avg(horde, weapon, BASE);
   out[weapon] = { base: { single: baseS, horde: baseH } };

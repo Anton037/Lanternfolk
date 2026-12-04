@@ -153,7 +153,7 @@ const upgradeList = [
     max: 4,
     icon: "heart",
     desc: (level, count = level + 1) =>
-      `Defeating enemies has a ${12 + 6 * count}% chance to mend ${5 + count} HP (every 25th boss hit drops a mend orb)`,
+      `Defeating enemies has a ${10 + 6 * count}% chance to mend ${4 + count} HP (every 25th boss hit drops a mend orb)`,
   },
   {
     id: "backShot",
@@ -266,6 +266,15 @@ const upgradeList = [
       `Enemies inside Gravity Bell take +${count === 1 ? 25 : 45}% damage; each kill inside refunds 10% cooldown`,
   },
 
+  {
+    id: "timeDash",
+    name: "Time Dash",
+    rarity: 3,
+    max: 1,
+    icon: "clock",
+    desc: () => "Dashing slows enemies and enemy shots by 45% for 1.1 s (4.0 s cooldown)",
+  },
+
   // Legendary (Rarity 4): everything that multiplies how many enemies a shot reaches lives here
   {
     id: "extraShots",
@@ -324,14 +333,6 @@ const upgradeList = [
     max: 1,
     icon: "burst",
     desc: () => "+60% shot size, +45% damage, -12% fire rate",
-  },
-  {
-    id: "timeDash",
-    name: "Time Dash",
-    rarity: 4,
-    max: 1,
-    icon: "clock",
-    desc: () => "Dashing slows enemies and enemy shots by 45% for 1.1 s (4.0 s cooldown)",
   },
 
   // Masterworks / Evolutions (Rarity 5)
