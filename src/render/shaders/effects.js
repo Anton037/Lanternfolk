@@ -118,7 +118,12 @@ void main() {
   float visibleFraction = min(1.0, (exitT - entryT) / (2.0 * halfChord * invLength));
   // A steeper radial falloff keeps a bright core with soft edges, which reads as a beam rather than milky haze.
   float density = chordSq * chordSq * chordSq * halfChord * visibleFraction;
-  float breath = 0.93 + 0.07 * sin(uTime * 0.34 + vSeed * 12.6);
+  // Each beam slowly brightens and dims on its own rhythm (as if thin clouds pass the sun), and soft dust bands drift
+  // down its length. Both average out to the old brightness, so the beams move without getting any stronger.
+  float breath = 0.84 + 0.12 * sin(uTime * 0.21 + vSeed * 12.6) + 0.04 * sin(uTime * 0.57 + vSeed * 4.1);
+  float dustBand = 0.82 + 0.18 * sin(dot(sampleWorld, vec3(0.9, 1.6, 0.7)) * 1.25 - uTime * 0.42 + vSeed * 9.0)
+    * (0.6 + 0.4 * sin(dot(sampleWorld.xz, vec2(1.3, -0.8)) * 0.9 + uTime * 0.17));
+  breath *= dustBand * 1.06;
   float sunBoost = clamp(uSunIntensity * 0.68, 0.78, 1.52);
   float alpha = density * groundFade * lensFade * breath * sunBoost * uOpacity * 0.5;
   if (alpha < 0.0005) discard;
@@ -427,6 +432,14 @@ void main() {
       col = mix(col, paleFrost, clamp(snowBank * 0.50 + cracks * 0.34, 0.0, 1.0));
       float boundary = smoothstep(0.94, 0.98, rWarp);
       col = mix(col, paleFrost, boundary * 0.42);
+      // A slow sun glint slides across the sheet and a few frost stars twinkle in the clear ice
+      float glintBand = exp(-sq(ip.x * 0.62 + ip.y * 0.78 - sin(uTime * 0.23 + seed) * 0.95) * 7.0) * (1.0 - snowBank);
+      vec2 gc = floor(ip * 9.0);
+      vec2 gf = fract(ip * 9.0) - 0.5;
+      float gh = fract(sin(dot(gc + seed, vec2(127.1, 311.7))) * 43758.5453);
+      float twinkle = step(0.88, gh) * max(0.0, 1.0 - dot(gf, gf) * 14.0)
+        * pow(max(0.0, sin(uTime * (1.4 + gh * 2.2) + gh * 40.0)), 6.0) * (1.0 - snowBank);
+      col += vec3(0.42, 0.62, 0.78) * glintBand * 0.2 + vec3(0.9, 0.97, 1.0) * twinkle * 0.85;
       alpha = mix(0.84, 0.56, smoothstep(0.79, 0.97, rWarp))
         * (1.0 - smoothstep(0.995, 1.0, rWarp));
     `,

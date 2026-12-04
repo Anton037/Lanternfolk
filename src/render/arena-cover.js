@@ -38,6 +38,8 @@ function buildCover(view, biomeId, obstacles, rng) {
     if (!m) {
       m = emissiveMaterial({ color, emissiveIntensity: intensity });
       m.occlusionFade = true;
+      // Lantern glass, crystals and braziers also pool a little light on the floor (ambient-life-view.js)
+      m.glowHex = color;
       matCache.set(k, m);
     }
     return m;

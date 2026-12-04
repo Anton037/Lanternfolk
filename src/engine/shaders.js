@@ -8,6 +8,7 @@ import {
   FOG_FN,
   SHADOW_FN,
   POINT_LIGHT_FN,
+  CLOUD_FN,
 } from "./shader-parts.js";
 
 export function shadowProgram(mode = false) {
@@ -140,6 +141,7 @@ void main() {
 ${COMMON_UNIFORMS}
 ${FOG_FN}
 ${SHADOW_FN}
+${CLOUD_FN}
 ${POINT_LIGHT_FN}
 uniform sampler2D uSurfaceAtlas;
 uniform vec2 uSurfaceTile;
@@ -284,7 +286,8 @@ void main() {
   // Rich hue-shifted cool/plum/indigo shadow bounce + grounded underside shading
   float groundShade = mix(0.84, 1.03, smoothstep(-0.35, 0.65, N.y));
   vec3 shadowCol = mix(uShadowTint, uHemiGround, 0.34) * 0.84;
-  vec3 keyLight = mix(shadowCol, uSunColor * uSunIntensity * 0.88, cel);
+  float cloudK = cloudLight(vWorldPos);
+  vec3 keyLight = mix(shadowCol, uSunColor * uSunIntensity * 0.88 * cloudK, cel);
 
   // Hemisphere sky/ground bounce + angled stylized fill light
   float hemiK = N.y * 0.5 + 0.5;
@@ -301,7 +304,7 @@ void main() {
   float specRaw = pow(ndh, specExp);
   float specStep = smoothstep(0.32, 0.58, specRaw) * gloss2 * 0.50 * shadow;
   float skySheen = pow(max(N.y, 0.0), 2.4) * gloss2 * 0.14;
-  vec3 spec = uSunColor * specStep * (0.64 + glint * 0.36) + uHemiSky * skySheen;
+  vec3 spec = uSunColor * cloudK * specStep * (0.64 + glint * 0.36) + uHemiSky * skySheen;
 
   // Tight top-edge rim highlight + delicate dark-ink grazing contour for effortless miniature separation
   float ndv = clamp(dot(N, V), 0.0, 1.0);
@@ -564,6 +567,7 @@ void main() {
 ${COMMON_UNIFORMS}
 ${FOG_FN}
 ${SHADOW_FN}
+${CLOUD_FN}
 ${POINT_LIGHT_FN}
 in vec3 vWorldPos;
 in vec3 vWorldNorm;
@@ -575,7 +579,7 @@ void main() {
   float shadow = sampleShadow(vWorldPos, N);
   float rawNdl = dot(N, uSunDir);
   float cel = smoothstep(-0.15, 0.45, rawNdl) * mix(0.32, 1.0, shadow);
-  vec3 keyLight = mix(uShadowTint * 0.85, uSunColor * uSunIntensity * 0.88, cel);
+  vec3 keyLight = mix(uShadowTint * 0.85, uSunColor * uSunIntensity * 0.88 * cloudLight(vWorldPos), cel);
   vec3 hemi = mix(uHemiGround * 0.45, uHemiSky * 0.75, N.y * 0.5 + 0.5) * uHemiIntensity * 0.40;
   vec3 lit = vColor * (keyLight + hemi) + evalPointLights(vWorldPos, N, vColor);
   float ndv = clamp(dot(N, V), 0.0, 1.0);
@@ -728,6 +732,7 @@ uniform vec3 uGradeShadow;
 uniform vec3 uGradeHigh;
 uniform vec2 uGradeSatCon;
 uniform float uDanger;
+uniform vec3 uHeat;
 uniform float uAspect;
 uniform int uWaveCount;
 uniform vec4 uWaves[4];
@@ -744,6 +749,20 @@ void main() {
   vec2 tx = 1.0 / vec2(textureSize(uScene, 0));
   // Shockwave ripples: a thin ring per impact pushes the image outward around it.
   vec2 uv = vUv;
+  // Heat shimmer (uHeat: strength in UV, time, style). Ember Hill bends the air just above glowing lava and embers;
+  // Sun Dunes wavers over the far sand toward the top and sides of the view. A pixel or so, never on the HUD.
+  if (uHeat.x > 0.0) {
+    float hm;
+    if (uHeat.z < 1.5) {
+      vec3 below = texture(uScene, vUv - vec2(0.0, 0.03)).rgb;
+      hm = smoothstep(0.5, 1.5, below.r - below.b * 0.7);
+    } else {
+      hm = smoothstep(0.5, 0.98, vUv.y) * 0.75 + smoothstep(0.55, 0.98, abs(vUv.x * 2.0 - 1.0)) * 0.35;
+    }
+    float w1 = sin(vUv.y * 140.0 - uHeat.y * 4.6 + sin(vUv.x * 34.0 + uHeat.y * 1.3) * 2.0);
+    float w2 = sin(vUv.y * 92.0 + vUv.x * 58.0 - uHeat.y * 3.4);
+    uv += vec2(w1 * 0.75, w2 * 0.4) * uHeat.x * hm;
+  }
   float lift = 0.0;
   for (int i = 0; i < 4; i++) {
     if (i >= uWaveCount) break;

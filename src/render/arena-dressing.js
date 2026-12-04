@@ -1,6 +1,8 @@
 import { GLAZES, FINISH } from "./palette.js";
 import { worldMaterial, emissiveMaterial } from "./materials.js";
 import { TAU } from "../core/util.js";
+import { MeshNode } from "../engine/scene.js";
+import { mergeGeometries } from "../engine/geometry.js";
 import { place, cylinder, octahedron, cone, torus, sculptedRock, sculptedCap } from "./arena-kit.js";
 
 function clearOfObstacles(obstacles, x, z, pad = 0.85) {
@@ -58,6 +60,7 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
   const trimMat = worldMaterial({ color: FINISH.brass, surface: "metal" });
   const glowMat = emissiveMaterial({ color: look.accent, emissiveIntensity: 1.1 });
   const accents = [];
+  buildGrassTufts(props, biome.id, W, H, obstacles, rng, layout);
 
   for (let i = 0; i < count; i++) {
     const side = i % 4;
@@ -127,6 +130,71 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
       }
     }
   }
+}
+
+// Short grass and flower tufts along the edges that sway in the wind and part when walked through. Each outdoor biome
+// has its own kind; Star Hall is indoors and Ember Hill is bare rock, so they have none.
+const TUFTS = {
+  stormCourt: { blade: 0x5a7a72, tip: 0x9a86b8, n: 18 },
+  snowRidge: { blade: 0xb89a5a, tip: null, n: 14 },
+  mossBog: { blade: 0x4f8a56, tip: 0xf2d27a, n: 20 },
+  sunDunes: { blade: 0x9aa860, tip: 0xf4b8c8, n: 16 },
+};
+
+function buildGrassTufts(props, biomeId, W, H, obstacles, rng, layout) {
+  const spec = TUFTS[biomeId];
+  if (!spec) return;
+  // Wind sway reads world height, so every tuft is baked into one world-space mesh per material (two draws in all).
+  const blades = [],
+    tips = [];
+  for (let i = 0; i < spec.n; i++) {
+    const side = i % 4;
+    const u = rng.range(-0.94, 0.94);
+    const inset = rng.range(0.35, 1.6);
+    const px = side < 2 ? u * (W - 0.6) : (side === 2 ? -1 : 1) * (W - inset);
+    const pz = side >= 2 ? u * (H - 0.6) : (side === 0 ? -1 : 1) * (H - inset);
+    if (
+      Math.hypot(px, pz - 2) < 3.6 ||
+      !clearOfObstacles(obstacles, px, pz, 0.7) ||
+      !clearOfHazards(layout, px, pz, 0.5)
+    )
+      continue;
+    const count = 4 + (i % 3);
+    const rot = rng.range(0, TAU);
+    for (let b = 0; b < count; b++) {
+      const a = rot + (b / count) * TAU;
+      const h = rng.range(0.26, 0.44);
+      const lean = rng.range(0.16, 0.34);
+      const ox = Math.cos(a) * 0.07,
+        oz = Math.sin(a) * 0.07;
+      blades.push(
+        cone(0.032, h, 4)
+          .translate(0, h * 0.5, 0)
+          .rotateX(lean * Math.sin(a))
+          .rotateZ(-lean * Math.cos(a))
+          .translate(px + ox, 0, pz + oz),
+      );
+      if (spec.tip != null && b % 2 === 0)
+        tips.push(
+          octahedron(0.035)
+            .scale(1, 0.8, 1)
+            .translate(
+              px + ox + Math.cos(a) * h * Math.sin(lean),
+              h * 0.96,
+              pz + oz + Math.sin(a) * h * Math.sin(lean),
+            ),
+        );
+    }
+  }
+  if (blades.length)
+    props.add(
+      new MeshNode(
+        mergeGeometries(blades),
+        worldMaterial({ color: spec.blade, surface: "organic", reedWind: 2, doubleSide: true }),
+      ),
+    );
+  if (tips.length)
+    props.add(new MeshNode(mergeGeometries(tips), worldMaterial({ color: spec.tip, surface: "organic", reedWind: 2 })));
 }
 
 /** Richly dressed miniature Home/Workshop Home Plinth (maxY <= 0.42) under (0, 0, 0) on the Home screen. */

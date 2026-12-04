@@ -190,13 +190,22 @@ export function rlAmbient(renderer, dt, world, opts = {}) {
   const maxZ = Math.min(H + 8, cz + 14);
 
   for (let i = 0; i < count; i++) {
-    if (Math.random() < 0.16) {
-      // Real particles drift through the illuminated air and keep their parallax.
+    if (Math.random() < 0.22) {
+      // Real particles drift through the illuminated air and keep their parallax. Beams the camera can see get most
+      // of them, so the dust catching the light is actually on screen.
       const look = LIGHT_SHAFT_LOOK[biome.id];
       const anchors = lightShaftAnchors(biome.id, W, H);
-      const [ax, az, widthScale] = anchors[Math.floor(Math.random() * anchors.length)];
+      let pick = anchors[Math.floor(Math.random() * anchors.length)];
+      for (let tries = 0; tries < 3 && Math.random() < 0.8; tries++) {
+        const cand = anchors[Math.floor(Math.random() * anchors.length)];
+        if (cand[0] > minX - 2 && cand[0] < maxX + 2 && cand[1] > minZ - 2 && cand[1] < maxZ + 2) {
+          pick = cand;
+          break;
+        }
+      }
+      const [ax, az, widthScale] = pick;
       const sun = renderer.scene.sunDir;
-      const distance = look.length * (0.18 + Math.random() * 0.46);
+      const distance = look.length * (0.12 + Math.random() * 0.42);
       const spread = look.radius * widthScale * 0.9;
       renderer.emit(
         ax + sun.x * distance + (Math.random() - 0.5) * spread,
@@ -205,10 +214,10 @@ export function rlAmbient(renderer, dt, world, opts = {}) {
         0.16,
         0.13,
         0.22,
-        2.8,
-        0.13,
+        2.8 + Math.random() * 1.4,
+        0.08 + Math.random() * 0.08,
         hexColor(look.color),
-        { ambient: true, drag: 0.28 },
+        { ambient: true, drag: 0.28, spark: Math.random() < 0.35 },
       );
       continue;
     }
