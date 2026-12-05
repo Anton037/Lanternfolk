@@ -47,6 +47,7 @@ import {
   releaseTitleCard,
 } from "./screens/run-overlays.js";
 import { showInterlude, hideInterlude, openStory, bindStorybook } from "./screens/storybook.js";
+import { showWayside, hideWayside, showWaysideHint, hideWaysideHint, bindWayside } from "./screens/wayside.js";
 
 function rlBiomeTitle(biome) {
   return biome.tag ? `${biome.name} \xB7 ${biome.tag}` : biome.name;
@@ -179,6 +180,7 @@ const GameUI = class {
       }
     }
     bindStorybook(this);
+    bindWayside(this);
     this.click(getById("claimAllBtn"), () => this.claimAll());
     const recordTabs = Array.from(getById("recTabs").querySelectorAll("[data-rec-tab]"));
     for (const [index, tabBtn] of recordTabs.entries()) {
@@ -781,6 +783,22 @@ const GameUI = class {
 
   openStory(pages, options) {
     return openStory(this, pages, options);
+  }
+
+  showWayside(world) {
+    return showWayside(this, world);
+  }
+
+  hideWayside() {
+    return hideWayside(this);
+  }
+
+  showWaysideHint(world) {
+    return showWaysideHint(this, world);
+  }
+
+  hideWaysideHint() {
+    return hideWaysideHint(this);
   }
 
   coverHud(on) {

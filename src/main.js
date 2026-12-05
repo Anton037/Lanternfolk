@@ -33,6 +33,7 @@ import { Renderer } from "./render/renderer.js";
 import { Overlay } from "./render/overlay.js";
 import { DevPanel } from "./ui/dev-panel.js";
 import { PROLOGUE, ENDING, HARD_EPILOGUE, ENDLESS_LINE, CREDITS } from "./data/story.js";
+import { KEEPSAKES, SHRINE_BURDENS } from "./data/keepsakes.js";
 import { devPanelWanted } from "./ui/dev-flag.js";
 
 const RESUME_MS = 800;
@@ -236,6 +237,9 @@ const overlay = new Overlay(getById("ov")),
         ui.hideOver();
         ui.hideChoose();
         ui.hideInterlude();
+        this.waysideShown = false;
+        ui.hideWayside();
+        ui.hideWaysideHint();
         ui.hidePause();
         ui.hideCrash();
         ui.showHud(true);
@@ -333,6 +337,43 @@ const overlay = new Overlay(getById("ov")),
       ui.hideInterlude();
       input.reset();
       this.saveCheckpoint("interlude-leave");
+      syncSoundMuffle();
+      startLoop();
+    },
+    answerWayside(choice) {
+      const world = this.world;
+      if (this.paused || !world) return;
+      const result = world.answerWayside(choice);
+      if (!result) {
+        sound.play("deny");
+        return;
+      }
+      if (result.took) {
+        const k = KEEPSAKES[result.took];
+        ui.toast(`Keepsake: ${k.name}. ${k.desc}`, "good", 4200);
+      }
+      if (result.burden) ui.toast(`The wish has a price. ${SHRINE_BURDENS[result.burden].desc}`, "warn", 4600);
+      if (result.heal) ui.toast(`You rest in the sprite's glow and heal ${result.heal} HP.`, "good", 3200);
+      if (result.spark) ui.toast("The sprite's spark fills your Fire Burst, and you gain a reroll.", "good", 3600);
+      this.afterWayside();
+    },
+    leaveWayside() {
+      if (this.paused || !this.world?.leaveWayside()) return;
+      this.afterWayside();
+    },
+    closeWaysideTalk() {
+      if (this.paused) return;
+      this.world?.closeWaysideTalk();
+      syncWayside(this.world);
+      input.reset();
+      startLoop();
+    },
+    afterWayside() {
+      this.waysideShown = false;
+      ui.hideWayside();
+      ui.hideWaysideHint();
+      input.reset();
+      this.saveCheckpoint("wayside-leave");
       syncSoundMuffle();
       startLoop();
     },
@@ -542,6 +583,9 @@ const overlay = new Overlay(getById("ov")),
       ui.hideOver();
       ui.hideChoose();
       ui.hideInterlude();
+      this.waysideShown = false;
+      ui.hideWayside();
+      ui.hideWaysideHint();
       ui.hidePause();
       ui.showHud(false);
       window.__riftUpdateDeviceProfile?.();
@@ -617,7 +661,9 @@ const overlay = new Overlay(getById("ov")),
         ui.showHud(false);
         ui.hideChoose();
         ui.hideInterlude();
-        this.chooseShown = this.interludeShown = false;
+        ui.hideWayside();
+        ui.hideWaysideHint();
+        this.chooseShown = this.interludeShown = this.waysideShown = false;
         ui.showOver({
           win: win,
           abandoned: abandoned,
@@ -716,7 +762,9 @@ function afterProgressReset(message) {
 const ui = new GameUI(game);
 // The developer panel (?dev in the address) closes a craft choice or interlude before it jumps to another wave
 game.devCloseOverlays = () => {
-  game.chooseShown = game.interludeShown = false;
+  game.chooseShown = game.interludeShown = game.waysideShown = false;
+  ui.hideWayside();
+  ui.hideWaysideHint();
   // a jump also ends the opening tutorial, which holds back the spawns
   if (game.tut) {
     game.tut = null;
@@ -886,7 +934,26 @@ function lockLandscape() {
   } catch {}
 }
 function hasStaticOverlay() {
-  return game.chooseShown || game.interludeShown || game.overShown;
+  return game.chooseShown || game.interludeShown || game.waysideShown || game.overShown;
+}
+// The wayside visitor: the hint while it waits, its page once the Keeper has walked up (ui/screens/wayside.js)
+function syncWayside(world) {
+  const waiting = world.state === "wayside" && !!world.wayside && !game.overShown;
+  const talking = waiting && world.wayside.open;
+  if (talking && !game.waysideShown) {
+    game.waysideShown = true;
+    game._settledOverlayFrames = 0;
+    input.reset();
+    ui.hideWaysideHint();
+    ui.showWayside(world);
+    game.saveCheckpoint("wayside");
+    prefetchNextWave(world);
+  } else if (!talking && game.waysideShown) {
+    game.waysideShown = false;
+    ui.hideWayside();
+  }
+  if (waiting && !talking && !game.paused) ui.showWaysideHint(world);
+  else ui.hideWaysideHint();
 }
 function needsFrame() {
   if (document.hidden || game.crashed || !game.graphicsReady || needsRotate()) return false;
@@ -1074,6 +1141,7 @@ function runFrame(dt) {
     if (world.state === "interlude" && !game.interludeShown && !game.overShown) {
       game.showInterlude();
     }
+    syncWayside(world);
     if (world.state === "dead" && world.stateT > 1.5 && !game.overShown) {
       game.endRun(false);
     }

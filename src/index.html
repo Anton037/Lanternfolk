@@ -157,6 +157,12 @@
             <div id="banner" aria-live="polite"></div>
             <div id="hudNotices" class="inline-notices" aria-live="polite"></div>
           </div>
+          <div id="waysideHint" class="wayside-hint" hidden>
+            <p id="waysideHintText"></p>
+            <button id="waysideWalkOnBtn" class="btn small ghost">
+              Walk on<span class="kbd-hint" aria-hidden="true">ENTER</span>
+            </button>
+          </div>
         </div>
         <div class="act">
           <div class="act-row">
@@ -645,6 +651,22 @@
             <button id="interludeContinueBtn" class="btn primary">
               Walk on<span class="kbd-hint" aria-hidden="true">ENTER</span>
             </button>
+          </article>
+        </div>
+      </section>
+
+      <section id="wayside" class="screen overlay storybook" hidden>
+        <div class="book single">
+          <article class="book-page">
+            <div id="waysideEyebrow" class="eyebrow"></div>
+            <div id="waysideArt" class="book-art small"></div>
+            <p id="waysideLine" class="story-text small"></p>
+            <div id="waysideOffers" class="wayside-offers"></div>
+            <div class="story-foot">
+              <span id="waysideShards" class="wayside-shards"></span>
+              <button id="waysideLaterBtn" class="btn small ghost">Not yet</button>
+              <button id="waysideLeaveBtn" class="btn small ghost">Walk on</button>
+            </div>
           </article>
         </div>
       </section>

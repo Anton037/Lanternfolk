@@ -1,6 +1,7 @@
 // Player stats from weapon, run upgrades and workshop modules (computeStats).
 
 import { weaponDefs } from "../data/weapons.js";
+import { applyKeepsakes } from "../data/keepsakes.js";
 
 /* Minimum cooldown floors to prevent infinite invulnerability loops */
 const DASH_CD_MIN = 0.8;
@@ -149,9 +150,9 @@ function weaponRange(weapon) {
 }
 
 /* Numbers behind the build, shown on the pause screen. */
-function buildStatRows(weaponId, run, workshop, hp) {
+function buildStatRows(weaponId, run, workshop, hp, keep = []) {
   const weapon = weaponDefs[weaponId] || weaponDefs.lanternGun,
-    now = computeStats(weaponId, run, workshop),
+    now = applyKeepsakes(computeStats(weaponId, run, workshop), keep),
     base = computeStats(weaponId, {}, workshop),
     shots = (s) => (weapon.count || 1) + (s.extra || 0) * (weapon.cone ? 2 : 1),
     perHit = (s) =>

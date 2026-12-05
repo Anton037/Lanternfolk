@@ -370,6 +370,8 @@ const SoundEngine = class {
       id === "buy" ||
       id === "interlude" ||
       id === "storyPage" ||
+      id === "waysideHello" ||
+      id === "keepsake" ||
       id === "milestone" ||
       id === "equip" ||
       id === "victory" ||

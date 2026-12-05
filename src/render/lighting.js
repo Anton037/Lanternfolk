@@ -79,6 +79,10 @@ export function updateLights(renderer, dt, world) {
     }
   }
 
+  // A waiting wayside visitor's warm lantern (render/wayside-view.js)
+  const waysideLight = renderer.waysideView?.lightFor(world);
+  if (waysideLight) sorted.push(waysideLight);
+
   sorted.sort(flashOrder);
 
   const lights = renderer.scene.pointLights;

@@ -15,6 +15,7 @@ import { ActorEffectsView } from "./actor-effects-view.js";
 import { BossCardView } from "./boss-cards-view.js";
 import { HazardView } from "./hazards-view.js";
 import { AmbientLifeView } from "./ambient-life-view.js";
+import { WaysideView } from "./wayside-view.js";
 import { AttackView } from "./attacks-view.js";
 import { _addPool, _addCompactPool, _initPools, _initHeroLocator } from "./kit-pools.js";
 import { camDistance, updateCamera, project, groundAt, resetCamera, focusOn } from "./camera-rig.js";
@@ -219,6 +220,7 @@ const Renderer = class {
     this.bossCardView = new BossCardView(this, InstancePool);
     this.hazardView = new HazardView(this, InstancePool);
     this.lifeView = new AmbientLifeView(this, InstancePool);
+    this.waysideView = new WaysideView(this, InstancePool);
     this.attackView = new AttackView(this, InstancePool);
 
     this._needsResize = true;
@@ -492,6 +494,14 @@ const Renderer = class {
     } else {
       this.drawWorld(dt, world);
       this.abilityView.draw(dt, world);
+    }
+    try {
+      this.waysideView.frame(dt, menu ? null : world);
+    } catch (err) {
+      if (!this.rlWaysideErr) {
+        logError("waysideView", err);
+        this.rlWaysideErr = true;
+      }
     }
     this.updateLights(dt, menu ? null : world);
     try {

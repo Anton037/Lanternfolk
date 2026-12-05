@@ -18,6 +18,8 @@ const iconPaths = {
   magnet: '<path d="M4 4h5v8a3 3 0 006 0V4h5v8a8 8 0 01-16 0zm0 4h5m6 0h5"/>',
   crosshair: '<path d="M12 2v5m0 10v5M2 12h5m10 0h5m-10-7 7 7-7 7-7-7z"/><circle cx="12" cy="12" r="2"/>',
   heart: '<path d="M12 21 4 13a5 5 0 018-6 5 5 0 018 6zM6 12h4l2-3 2 5 2-2h2"/>',
+  keepsake:
+    '<path d="M10 3h4v3h-4zM12 6v2M12 8a6.5 6.5 0 1 0 .01 0zM12 11l1.5 3 3 .4-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.4z"/>',
   fan: '<path d="m12 21-9-12 2-4 4 2 3-4 3 4 4-2 2 4zm0 0L9 7m3 14 3-14"/>',
   pierce: '<path d="m3 12 4-5 4 5-4 5zm9 0h9m-4-4 4 4-4 4"/>',
   bounce: '<path d="m3 18 5-11 7 10 6-11m-6 1 6-1 1 6"/>',

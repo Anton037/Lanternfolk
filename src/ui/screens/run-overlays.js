@@ -7,6 +7,7 @@ import { MUTATORS } from "../../core/mutators.js";
 import { touchInput } from "../input.js";
 import { upgradesById, rarityNames, upgradeList } from "../../data/upgrades.js";
 import { computeStats, buildStatRows } from "../../core/stats.js";
+import { applyKeepsakes, KEEPSAKES } from "../../data/keepsakes.js";
 import { threatLevels, threatMods } from "../../data/progression.js";
 import { weaponDefs } from "../../data/weapons.js";
 import { MEDAL_NAMES } from "../../core/medals.js";
@@ -285,7 +286,10 @@ export function statDelta(ui, id, world) {
     let healed = Math.min(stats.maxHp, player.hp + stats.maxHp * 0.45);
     return `<small class="delta">HP ${Math.ceil(player.hp)} \u2192 ${Math.ceil(healed)}</small>`;
   }
-  let next = computeStats(world.weapon, { ...world.up, [id]: (world.up[id] || 0) + 1 }, world.ws),
+  let next = applyKeepsakes(
+      computeStats(world.weapon, { ...world.up, [id]: (world.up[id] || 0) + 1 }, world.ws),
+      world.keep,
+    ),
     lines = [];
   for (let [label, get, format] of statRows) {
     let before = get(stats),
@@ -354,8 +358,15 @@ export function showPause(ui, world) {
   // The build in the pause menu explains each craft on tap or click
   const own = upgradeList.filter((upgrade) => world.up[upgrade.id] && !upgrade.repeat),
     info = getById("pauseUpInfo");
-  getById("pauseCrafts").hidden = !own.length;
-  getById("pauseBuild").innerHTML = own.length ? ui.buildHtml(world, true) : "";
+  getById("pauseCrafts").hidden = !own.length && !world.keep?.length;
+  // keepsakes from the wayside sit after the crafts, in their own warm colour
+  const keepsakes = (world.keep || [])
+    .map(
+      (id) =>
+        `<span class="bi keepsake" title="${escapeHtml(KEEPSAKES[id].desc)}">${iconSvg("keepsake")}${escapeHtml(KEEPSAKES[id].name)}</span>`,
+    )
+    .join("");
+  getById("pauseBuild").innerHTML = (own.length ? ui.buildHtml(world, true) : "") + keepsakes;
   info.innerHTML = '<p class="note">Select a craft to see what it does.</p>';
 }
 
@@ -364,7 +375,7 @@ export function showPause(ui, world) {
 export function renderStatRows(ui, world) {
   const box = getById("pauseStatRows");
   if (!box) return;
-  const rows = buildStatRows(world.weapon, world.up || {}, world.ws || {}, world.player.hp),
+  const rows = buildStatRows(world.weapon, world.up || {}, world.ws || {}, world.player.hp, world.keep),
     num = (v, digits) => (Math.round(v * 10 ** digits) / 10 ** digits).toFixed(digits).replace(/\.0+$/, "");
   box.innerHTML = rows
     .map((r) => {

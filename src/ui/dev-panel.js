@@ -8,7 +8,7 @@ import { enemyDefs } from "../data/enemies.js";
 import { upgradeList, upgradesById } from "../data/upgrades.js";
 import { RL_BIOME_LOOK } from "../render/arena-kit.js";
 import { BIOME_GRADE } from "../render/screen-grade.js";
-import { computeStats } from "../core/stats.js";
+import { KEEPSAKES, KEEPSAKE_IDS, WAYSIDE_KINDS } from "../data/keepsakes.js";
 import { queueEnemySpawn } from "../core/spawning.js";
 
 const LOOK_KEYS = [
@@ -186,11 +186,33 @@ export class DevPanel {
       this.needWorld((w) => {
         const id = upSel.value;
         w.up[id] = (w.up[id] || 0) + 1;
-        w.stats = computeStats(w.weapon, w.up, w.ws);
+        w.recomputeStats();
         this.note(`Granted ${upgradesById[id].name}`);
       }),
     );
     this.extraGrant = r;
+    r = this.row(box);
+    const keepSel = this.select(
+      r,
+      KEEPSAKE_IDS.map((id) => [id, KEEPSAKES[id].name]),
+    );
+    this.button(r, "Give keepsake", () =>
+      this.needWorld((w) => {
+        if (!w.addKeepsake(keepSel.value)) throw new Error("Already carried");
+        this.note(`Gave ${KEEPSAKES[keepSel.value].name}`);
+      }),
+    );
+    r = this.row(box);
+    const kindSel = this.select(
+      r,
+      Object.keys(WAYSIDE_KINDS).map((id) => [id, WAYSIDE_KINDS[id].name]),
+    );
+    this.button(r, "Summon visitor", () =>
+      this.needWorld((w) => {
+        w.devVisitor = kindSel.value;
+        this.note(`${WAYSIDE_KINDS[kindSel.value].name} waits after the next card pick`);
+      }),
+    );
   }
 
   buildLook() {

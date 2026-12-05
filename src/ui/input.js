@@ -236,7 +236,11 @@ const Input = class {
       !ev.repeat &&
       tag !== "INPUT" &&
       tag !== "TEXTAREA" &&
-      (storyKey(game, name) || chooseKey(game, code, name) || interludeKey(game, code, name) || overKey(game, name))
+      (storyKey(game, name) ||
+        waysideKey(game, code, name) ||
+        chooseKey(game, code, name) ||
+        interludeKey(game, code, name) ||
+        overKey(game, name))
     ) {
       ev.preventDefault();
       return;
@@ -521,6 +525,29 @@ function interludeKey(game, code, key) {
     if (document.activeElement?.closest("#interlude button, #interlude a, #interlude [role=button]")) return false;
     const cont = getById("interludeContinueBtn");
     if (cont && !cont.hidden && !cont.disabled) cont.click();
+    return true;
+  }
+  return false;
+}
+// The wayside: 1 / 2 answer the visitor, Escape puts the talk off, Enter walks on while it waits
+function waysideKey(game, code, key) {
+  const world = game.world;
+  if (game.mode !== "game" || world?.state !== "wayside" || game.paused || !getById("dialog").hidden) return false;
+  if (game.waysideShown) {
+    const match = /^(?:Digit|Numpad)([1-2])$/.exec(code) || /^([1-2])$/.exec(key);
+    if (match) {
+      const btn = getById("waysideOffers")?.querySelectorAll("[data-wayside]")[+match[1] - 1];
+      if (btn && !btn.disabled) btn.click();
+      return true;
+    }
+    if (key === "escape") {
+      game.closeWaysideTalk();
+      return true;
+    }
+    return false;
+  }
+  if (key === "enter") {
+    game.leaveWayside();
     return true;
   }
   return false;

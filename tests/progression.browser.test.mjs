@@ -105,6 +105,44 @@ test("entering Endless writes the exact reward checkpoint before the next frame"
   assert.deepEqual(errors, []);
 });
 
+test("a wayside tinker can be walked to, sells a keepsake and survives a reload", { timeout }, async (t) => {
+  const { page, press, errors } = await openGame(t, "desktop");
+  await press("#playBtn");
+  await page.evaluate(() => {
+    const { world } = window.__riftTest.game;
+    world.startWave(3);
+    world.shards = 100;
+    world.devVisitor = "tinker";
+    world.advanceAfterChoice();
+  });
+  await page.locator("#waysideHint").waitFor();
+  // the visitor waits where it stood after a reload
+  const spot = await page.evaluate(() => ({ ...window.__riftTest.game.world.wayside }));
+  await page.reload();
+  await press("#continueBtn");
+  await page.locator("#waysideHint").waitFor();
+  const back = await page.evaluate(() => ({ ...window.__riftTest.game.world.wayside }));
+  assert.deepEqual([back.kind, back.x, back.y], ["tinker", spot.x, spot.y]);
+  await page.evaluate(() => {
+    const { world } = window.__riftTest.game;
+    world.player.x = world.wayside.x + 0.8;
+    world.player.y = world.wayside.y;
+  });
+  await page.locator("#wayside").waitFor();
+  const before = await page.evaluate(() => window.__riftTest.game.world.shards);
+  await page.keyboard.press("1");
+  await page.locator("#wayside").waitFor({ state: "hidden" });
+  const after = await page.evaluate(() => {
+    const { world } = window.__riftTest.game;
+    return { state: world.state, wave: world.wave, keep: world.keep.length, shards: world.shards };
+  });
+  assert.equal(after.state, "fight");
+  assert.equal(after.wave, 4);
+  assert.equal(after.keep, 1);
+  assert.ok(after.shards <= before - 23);
+  assert.deepEqual(errors, []);
+});
+
 test("a tablet can swipe through the build list during a reward choice", { timeout }, async (t) => {
   const { page, press, errors } = await openGame(t, true);
   await press("#playBtn");

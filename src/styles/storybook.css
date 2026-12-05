@@ -262,3 +262,105 @@
   opacity: 0.45;
   font-style: italic;
 }
+
+/* Wayside visitors (src/ui/screens/wayside.js): the hint at the bottom of the arena and the offer page */
+.wayside-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--sb, 0px) + 92px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 8px 10px 8px 16px;
+  border-radius: 999px;
+  color: #3e2c1d;
+  background: linear-gradient(180deg, rgba(246, 233, 204, 0.94), rgba(228, 207, 162, 0.94));
+  border: 1px solid rgba(160, 110, 50, 0.6);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.35),
+    0 0 24px rgba(255, 200, 110, 0.28);
+  pointer-events: auto;
+  animation: waysideHintIn 0.4s ease-out both;
+}
+.wayside-hint p {
+  margin: 0;
+  font: 400 14px/1.3 var(--serif);
+  text-align: left;
+}
+.wayside-hint .btn {
+  flex: none;
+}
+.storybook .book-art.small .story-art {
+  max-height: 22vh;
+}
+.wayside-offers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+.wayside-card {
+  flex: 1 1 200px;
+  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 250, 235, 0.5);
+  border: 1px solid rgba(140, 95, 45, 0.4);
+  text-align: center;
+}
+.wayside-card b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 15px/1.2 var(--serif);
+  color: #5a3714;
+}
+.wayside-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-dim);
+}
+.wayside-card .wayside-price {
+  color: #8f3d22;
+  font-style: italic;
+}
+.wayside-card .btn {
+  margin-top: auto;
+}
+.wayside-shards {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+  font-weight: 700;
+  color: #5a3714;
+}
+.bi.keepsake {
+  border-color: rgba(255, 205, 120, 0.55);
+}
+@keyframes waysideHintIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .wayside-hint {
+    bottom: calc(var(--sb, 0px) + 10px);
+  }
+  .wayside-card {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .storybook .book-art.small .story-art {
+    max-height: 18vh;
+  }
+}
