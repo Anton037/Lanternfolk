@@ -240,6 +240,7 @@ const Input = class {
         waysideKey(game, code, name) ||
         chooseKey(game, code, name) ||
         interludeKey(game, code, name) ||
+        roadKey(game, code, name) ||
         overKey(game, name))
     ) {
       ev.preventDefault();
@@ -526,7 +527,14 @@ function chooseKey(game, code, key) {
   return false;
 }
 function interludeKey(game, code, key) {
-  if (!game.interludeShown || game.overShown || !getById("dialog").hidden || getById("interlude").hidden) return false;
+  if (!game.interludeShown || !getById("dialog").hidden || getById("interlude").hidden) return false;
+  // 1 / 2: the Guardian choice (rekindle or take its flame)
+  const match = /^(?:Digit|Numpad)([1-2])$/.exec(code) || /^([1-2])$/.exec(key);
+  if (match) {
+    const btn = getById("interludeChoice")?.querySelectorAll("[data-way]")[+match[1] - 1];
+    if (btn && !btn.disabled && !getById("interludeChoice").hidden) btn.click();
+    return true;
+  }
   if (key === "enter" || key === " ") {
     if (document.activeElement?.closest("#interlude button, #interlude a, #interlude [role=button]")) return false;
     const cont = getById("interludeContinueBtn");
@@ -534,6 +542,15 @@ function interludeKey(game, code, key) {
     return true;
   }
   return false;
+}
+// The Lantern Road map: 1-3 walk to a stop
+function roadKey(game, code, key) {
+  if (!game.roadShown || game.paused || !getById("dialog").hidden || getById("road").hidden) return false;
+  const match = /^(?:Digit|Numpad)([1-3])$/.exec(code) || /^([1-3])$/.exec(key);
+  if (!match) return false;
+  const btn = getById("roadChoices")?.querySelectorAll("[data-stop]")[+match[1] - 1];
+  if (btn && !btn.disabled) btn.click();
+  return true;
 }
 // The wayside: 1 / 2 answer the visitor, Escape puts the talk off, Enter walks on while it waits
 function waysideKey(game, code, key) {

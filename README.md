@@ -4,7 +4,7 @@ A **Tactile Cozy Diorama** 3D arena roguelite for desktop (mouse and keyboard) a
 
 [Play Riftline](https://anton037.github.io/Riftline/)
 
-Journey across six miniature areas as a cloaked **Lantern Keeper** with seven weapons, Master Crafts, Home progression, and Journal bounties. Each area has its own landmarks, exclusive enemies, boss, and music. Complete the 42-wave expedition across all six areas or venture into Endless Mode. Saves and installed game assets work offline after the first load.
+Journey across six miniature areas as a cloaked **Lantern Keeper** with seven weapons, Master Crafts, Home progression, and Journal bounties. Each area has its own landmarks, exclusive enemies, boss, and music. Walk the **Lantern Road**: each land is a branching storybook map of fights, lantern-lighting and hold-the-line goals, rift-touched battles, visitors and hidden stops, ending at its Guardian. Calm or take each Guardian's flame, push the rift up or down, and reach one of three endings over many journeys, or venture into Endless Mode. Saves and installed game assets work offline after the first load.
 
 Arena props and moving models cast real-time sun shadows, and drifting dust catches in light shafts as the camera follows the Keeper.
 

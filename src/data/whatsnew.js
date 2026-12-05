@@ -4,6 +4,17 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "6.0.0",
+    title: "The Lantern Road",
+    items: [
+      "Each land is now a branching storybook map: pick your next stop among fights, lantern goals, hold-the-line stands, visitors and rift-touched battles.",
+      "Light three lanterns or hold out against the tide in land-specific goal fights, with bigger rewards for the harder road.",
+      "After each Guardian falls, choose: rekindle its flame or take its power. The rift grows or calms with your choices and the lands remember them.",
+      "Three endings, hidden shrines, treasure caches and mystery stops unlock over many journeys; the storybook keeps every ending you find.",
+      "Rift-touched lands glow violet with drifting motes, and the road ahead adapts to the Guardians you calmed.",
+    ],
+  },
+  {
     version: "5.19.0",
     title: "The Keeper's tale",
     items: [
@@ -44,17 +55,6 @@ export const WHATS_NEW = [
       "Morning birdsong fades as a biome goes on, and the wind picks up as its Guardian draws near.",
       "Guardian weather is heard as well as seen: rain, blizzard, a volcano's roar, bubbling spores, sand gusts and chiming stars.",
       "Every biome has its own echo, its own arrival chime, and little creatures that chirp, chitter and squish.",
-    ],
-  },
-  {
-    version: "5.15.0",
-    title: "Weapon mastery and a clearer screen",
-    items: [
-      "Every weapon has three mastery goals in the Journal, each with a shard reward.",
-      "On big monitors the HUD and menus grow with the window, so they stay easy to read.",
-      "On phones, tips and enemy introductions now appear at the bottom centre instead of over your character.",
-      "On your first runs, the Bell and Burst buttons appear once the game introduces them.",
-      "Pause stats use plain words with a short hint under each, and the results screen no longer has an empty gap.",
     ],
   },
 ];

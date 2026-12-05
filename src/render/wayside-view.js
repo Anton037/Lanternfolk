@@ -19,7 +19,15 @@ import {
   PARCHMENT,
   IRON,
 } from "./models/kit.js";
+import { LAND_GOALS } from "../data/road.js";
 
+const LAMP_HEX = Object.fromEntries(Object.entries(LAND_GOALS).map(([land, g]) => [land, g.lamps.color]));
+const LAMP_COLORS = Object.fromEntries(
+  Object.entries(LAMP_HEX).map(([land, hex]) => [
+    land,
+    { r: ((hex >> 16) & 255) / 255, g: ((hex >> 8) & 255) / 255, b: (hex & 255) / 255 },
+  ]),
+);
 const WOOD = 0x8a5a36;
 const STONE = 0xa89c8a;
 const CANVAS = 0xd9c39a;
@@ -61,6 +69,16 @@ function shrineGeometry() {
   ]);
 }
 
+// a land goal's lantern post: a stone foot, a wooden post and a crook the lantern hangs from
+function postGeometry() {
+  return mergeGeometries([
+    part(G_CYL8, STONE, { y: 0.12, sx: 0.7, sy: 0.24, sz: 0.7 }),
+    part(G_CYL8, WOOD, { y: 1.1, sx: 0.12, sy: 2.0, sz: 0.12 }),
+    part(G_BOX, WOOD, { x: 0.28, y: 2.06, sx: 0.62, sy: 0.07, sz: 0.07 }),
+    part(G_CYL8, IRON, { x: 0.52, y: 1.94, sx: 0.03, sy: 0.22, sz: 0.03 }),
+  ]);
+}
+
 function lanternGeometry() {
   return mergeGeometries([part(G_LANTERN, IVORY, { sx: 0.36, sy: 0.4, sz: 0.36 })]);
 }
@@ -71,16 +89,36 @@ export class WaysideView {
     const lit = (surface) => worldMaterial({ color: 0xffffff, surface, vertexColors: true });
     this.cart = new Pool(cartGeometry(), lit("wood"), 1);
     this.shrine = new Pool(shrineGeometry(), lit("stone"), 1);
-    this.lamp = new Pool(lanternGeometry(), emissiveMaterial({ color: 0xffd98a, emissiveIntensity: 1.25 }), 2);
+    this.lamp = new Pool(lanternGeometry(), emissiveMaterial({ color: 0xffd98a, emissiveIntensity: 1.25 }), 5);
+    this.post = new Pool(postGeometry(), lit("wood"), 3);
     // the glowing crystal of the shrine and the body of the sprite
-    this.glow = new Pool(G_OCT, emissiveMaterial({ color: 0xffffff, emissiveIntensity: 1.3 }), 5);
-    this.list = [this.cart, this.shrine, this.lamp, this.glow];
+    this.glow = new Pool(G_OCT, emissiveMaterial({ color: 0xffffff, emissiveIntensity: 1.3 }), 8);
+    this.list = [this.cart, this.shrine, this.lamp, this.glow, this.post];
     for (const pool of this.list) {
       pool.mesh.castShadow = true;
       renderer.scene.add(pool.mesh);
     }
     this.t = 0;
     this.light = { x: 0, y: 1.6, z: 0, r: 2.7, i: 0.9, col: { r: 1, g: 0.82, b: 0.5 } };
+    this.lampLights = [0, 1, 2].map(() => ({ x: 0, y: 1.9, z: 0, r: 3, i: 0.9, col: { r: 1, g: 0.8, b: 0.45 } }));
+  }
+
+  // The lit lanterns of a land goal (core/goals.js), for render/lighting.js: they glow once the Keeper lights them
+  goalLights(world, out) {
+    const goal = world?.state === "fight" || world?.state === "cleared" ? world.goal : null;
+    if (!goal || goal.kind !== "lamps") return;
+    const col = LAMP_COLORS[goal.land] || this.light.col;
+    goal.lamps.forEach((lamp, i) => {
+      if (i >= this.lampLights.length || lamp.p <= 0.05) return;
+      const l = this.lampLights[i];
+      l.x = lamp.x + 0.6;
+      l.y = 2.1;
+      l.z = lamp.y;
+      l.r = 2.4 + 3.2 * lamp.p;
+      l.i = (lamp.lit ? 1.35 : 0.55 * lamp.p) * (0.94 + 0.06 * Math.sin(this.t * 6.1 + i));
+      l.col = col;
+      out.push(l);
+    });
   }
 
   // The visitor's warm light, for render/lighting.js (null when nobody waits)
@@ -98,6 +136,8 @@ export class WaysideView {
 
   frame(dt, world) {
     for (const pool of this.list) pool.begin();
+    this.drawGoal(dt, world);
+    this.riftMotes(dt, world);
     const w = world?.state === "wayside" ? world.wayside : null;
     if (w) {
       this.t += dt;
@@ -181,5 +221,80 @@ export class WaysideView {
         );
     }
     for (const pool of this.list) pool.end();
+  }
+
+  // A torn rift (data/road.js) shows in the land: violet rift-light motes drift up from the ground, more of them the
+  // wider it is open, and thick during a rift-touched fight
+  riftMotes(dt, world) {
+    if (!world || (world.state !== "fight" && world.state !== "cleared")) return;
+    const rate = Math.max(0, world.rift - 2) * 3 + (world.stopKind === "rift" ? 9 : 0);
+    if (!rate || !this.r.motion) return;
+    let n = rate * dt;
+    while (n > 0) {
+      if (n < 1 && Math.random() > n) break;
+      n--;
+      const a = Math.random() * Math.PI * 2,
+        d = 2 + Math.random() * 9;
+      this.r.emit(
+        world.player.x + Math.cos(a) * d,
+        0.15,
+        world.player.y + Math.sin(a) * d,
+        (Math.random() - 0.5) * 0.3,
+        0.55 + Math.random() * 0.5,
+        (Math.random() - 0.5) * 0.3,
+        2.2,
+        0.07,
+        Math.random() < 0.3 ? 0xd8c2ff : 0x9a6fd8,
+        { spark: true, drag: 0.4 },
+      );
+    }
+  }
+
+  // A lantern goal: three posts with dark lanterns that warm up while the Keeper stands close, a ring on the ground
+  // that fills with the light, and a burst of sparks when one catches
+  drawGoal(dt, world) {
+    const goal = world?.state === "fight" || world?.state === "cleared" ? world.goal : null;
+    if (!goal || goal.kind !== "lamps") return;
+    this.t += dt;
+    const r = this.r,
+      t = this.t,
+      hex = LAMP_HEX[goal.land] || 0xffd98a;
+    for (const lamp of goal.lamps) {
+      this.post.col(this.post.y(lamp.x, 0, lamp.y, 0, 1.15), 1, 1, 1);
+      const glow = lamp.lit ? 1 : 0.12 + 0.88 * lamp.p;
+      const sway = Math.sin(t * 1.7 + lamp.x) * 0.05;
+      const lx = lamp.x + 0.6,
+        ly = 1.84 + sway;
+      const li = this.lamp.y(lx, ly, lamp.y, t * 0.3, 1.35);
+      this.lamp.col(li, 0.3 + 0.7 * glow, 0.28 + 0.66 * glow, 0.26 + 0.54 * glow);
+      // the flame inside: a soft orb that grows with the light, and a warm pool on the ground once lit
+      if (glow > 0.15) {
+        const pulse = 1 + 0.06 * Math.sin(t * 5 + lamp.y);
+        const orb = this.glow.yr(
+          lx,
+          ly + 0.25,
+          lamp.y,
+          t,
+          0.48 * glow * pulse,
+          0.6 * glow * pulse,
+          0.48 * glow * pulse,
+          0,
+          0,
+        );
+        this.glow.colHex(orb, hex, 1.1 + 0.7 * glow);
+      }
+      if (lamp.lit)
+        r.discs.colHex(r.discs.y(lamp.x, 0.04, lamp.y, 0, 2.6), hex, 0.32 + 0.05 * Math.sin(t * 3 + lamp.x));
+      // the light ring: dim while dark, gathering in as it fills, bright once lit
+      const near = Math.hypot(world.player.x - lamp.x, world.player.y - lamp.y) < 1.9;
+      r.ringPool.colHex(r.ringPool.y(lamp.x, 0.05, lamp.y, t * 0.4, 1.9), hex, lamp.lit ? 0.7 : near ? 0.55 : 0.3);
+      if (!lamp.lit && lamp.p > 0)
+        r.ringPool.colHex(r.ringPool.y(lamp.x, 0.06, lamp.y, -t, 0.3 + 1.6 * lamp.p), hex, 0.85);
+      if ((lamp.lit || (near && lamp.p > 0)) && Math.random() < dt * (lamp.lit ? 5 : 14))
+        r.emit(lx, ly + 0.2, lamp.y, (Math.random() - 0.5) * 0.5, 0.7, (Math.random() - 0.5) * 0.5, 1.3, 0.08, hex, {
+          spark: true,
+          drag: 1.2,
+        });
+    }
   }
 }

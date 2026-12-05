@@ -33,7 +33,8 @@ import { Renderer } from "./render/renderer.js";
 import { Overlay } from "./render/overlay.js";
 import { DevPanel } from "./ui/dev-panel.js";
 import { placeCampSpots, bestiarySpecimen, bestiaryViewSpot } from "./ui/camp-spots.js";
-import { PROLOGUE, ENDING, HARD_EPILOGUE, ENDLESS_LINE, CREDITS } from "./data/story.js";
+import { PROLOGUE, HARD_EPILOGUE, ENDLESS_LINE, CREDITS } from "./data/story.js";
+import { ENDINGS, endingFor, DISCOVERIES, GUARDIAN_CHOICES } from "./data/road.js";
 import { KEEPSAKES, SHRINE_BURDENS } from "./data/keepsakes.js";
 import { devPanelWanted } from "./ui/dev-flag.js";
 
@@ -204,6 +205,8 @@ const overlay = new Overlay(getById("ov")),
           weapon: options.weapon || save.weapon,
           threat: options.threat ?? save.threat,
           ws: save.workshop,
+          found: save.road.found,
+          memory: save.road.memory,
           snap,
         });
       } catch (err) {
@@ -216,6 +219,7 @@ const overlay = new Overlay(getById("ov")),
       if (started) {
         if (!resume) {
           save.stats.runs++;
+          save.road.journeys++;
           this.saveCheckpoint("run-start");
         }
         document.activeElement?.blur?.();
@@ -224,7 +228,8 @@ const overlay = new Overlay(getById("ov")),
         this.clearResume();
         this.chooseShown = false;
         this.interludeShown = false;
-        this._pausedFromChoose = this._pausedFromInterlude = false;
+        this.roadShown = false;
+        this._pausedFromChoose = this._pausedFromInterlude = this._pausedFromRoad = false;
         this.overShown = false;
         this.acc = 0;
         this.slowMo = 0;
@@ -238,6 +243,7 @@ const overlay = new Overlay(getById("ov")),
         ui.hideOver();
         ui.hideChoose();
         ui.hideInterlude();
+        ui.hideRoad();
         this.waysideShown = false;
         ui.hideWayside();
         ui.hideWaysideHint();
@@ -265,6 +271,8 @@ const overlay = new Overlay(getById("ov")),
           this.world.state === "cleared" ||
           this.world.state === "choose" ||
           this.world.state === "interlude" ||
+          this.world.state === "road" ||
+          this.world.state === "wayside" ||
           !!this.world.bossPending;
         sound.setMusic(intermission ? "quiet" : "fight", this.world.biomeFor(this.world.wave).id);
         syncSoundMuffle();
@@ -298,13 +306,26 @@ const overlay = new Overlay(getById("ov")),
       this.endingFor = world;
       input.reset(true);
       ui.showHud(false);
+      const id = endingFor(world.boons),
+        ending = ENDINGS[id],
+        road = store.data.road;
+      const first = !road.endings.includes(id);
+      if (first) road.endings.push(id);
+      store.save("ending");
+      const ENDING = ending.pages;
       ui.openStory(ENDING, {
-        eyebrow: "THE END OF THE EXPEDITION",
+        eyebrow: `THE END OF THE JOURNEY \u00b7 ${ending.name.toUpperCase()}`,
         closing: HARD_EPILOGUE[world.threat] || "",
         credits: CREDITS,
         lastLabel: "Continue",
         onDone: () => {
           for (const page of ENDING) store.data.seen["story_" + page.id] = true;
+          if (first)
+            ui.toast(
+              `Ending found: ${ending.name} (${road.endings.length} of ${Object.keys(ENDINGS).length}). Other choices lead to other endings.`,
+              "good",
+              5200,
+            );
           if (this.world === world && world.state === "victory" && !this.overShown) this.endRun(true);
         },
       });
@@ -327,15 +348,79 @@ const overlay = new Overlay(getById("ov")),
       this._settledOverlayFrames = 0;
       input.reset();
       ui.showInterlude(this.world);
-      this.saveCheckpoint("interlude");
+      if (this.world.state === "interlude") {
+        this.saveCheckpoint("interlude");
+        prefetchNextWave(this.world);
+      }
       syncSoundMuffle();
+      startLoop();
+    },
+    // Rekindle the calmed Guardian's lantern or take its flame (data/road.js). The road remembers the choice for
+    // the next journey; the Star Heart's choice at the very end picks the ending.
+    chooseGuardian(way) {
+      const world = this.world;
+      if (this.paused || !world) return;
+      const final = world.state === "victory",
+        guardian = final ? world.finalChoice() : world.guardianChoice;
+      if (!guardian || !world.chooseGuardian(way)) return;
+      store.syncForeign();
+      const road = store.data.road;
+      road.memory[guardian] = way;
+      if (guardian !== "starHeart") road.calmed++;
+      this.discover();
+      const boon = GUARDIAN_CHOICES[guardian][way];
+      if (!final) ui.toast(`${boon.name}: ${boon.desc}`, way === "take" ? "warn" : "good", 4200);
+      sound.play(way === "take" ? "deny" : "storyPage");
+      if (!final) this.saveCheckpoint("guardian");
+      else store.save("guardian");
+      if (final) {
+        this.interludeShown = false;
+        ui.hideInterlude();
+        this.tellEnding();
+        return;
+      }
+      ui.showInterlude(world);
+    },
+    // New kinds of stop the road shows from the next journey on (data/road.js DISCOVERIES)
+    discover() {
+      const road = store.data.road,
+        world = this.world;
+      const ready = {
+        shrine: road.calmed >= 1,
+        treasure: !!world && Math.floor((world.wave - 1) / WAVES_PER_BIOME) >= 2,
+        mystery: road.calmed >= 5,
+      };
+      for (const d of DISCOVERIES)
+        if (ready[d.id] && !road.found.includes(d.id)) {
+          road.found.push(d.id);
+          ui.toast(`Discovered for your next journey: ${d.name}`, "good hint", 5200);
+        }
+    },
+    showRoad() {
+      this.roadShown = true;
+      this._settledOverlayFrames = 0;
+      input.reset();
+      ui.showRoad(this.world);
+      this.saveCheckpoint("road");
       prefetchNextWave(this.world);
+      syncSoundMuffle();
+      startLoop();
+    },
+    chooseStop(index) {
+      const world = this.world;
+      if (this.paused || !world?.chooseStop(index)) return;
+      this.roadShown = false;
+      ui.hideRoad();
+      input.reset();
+      this.saveCheckpoint("stop");
+      syncSoundMuffle();
       startLoop();
     },
     leaveInterlude() {
       if (this.paused || !this.world?.leaveInterlude()) return;
       this.interludeShown = false;
       ui.hideInterlude();
+      this.discover();
       input.reset();
       this.saveCheckpoint("interlude-leave");
       syncSoundMuffle();
@@ -456,13 +541,17 @@ const overlay = new Overlay(getById("ov")),
         (world.state !== "fight" &&
           world.state !== "cleared" &&
           world.state !== "choose" &&
+          world.state !== "road" &&
+          world.state !== "wayside" &&
           world.state !== "interlude")
       )) {
         this.paused = true;
         this._pausedFromChoose = this.chooseShown && !getById("choose").hidden;
         this._pausedFromInterlude = this.interludeShown && getById("interlude") && !getById("interlude").hidden;
+        this._pausedFromRoad = this.roadShown && !getById("road").hidden;
         if (this._pausedFromChoose) getById("choose").hidden = true;
         if (this._pausedFromInterlude) getById("interlude").hidden = true;
+        if (this._pausedFromRoad) getById("road").hidden = true;
         input.reset();
         ui.showPause(world);
         performanceOverlay.hidden = true;
@@ -476,7 +565,7 @@ const overlay = new Overlay(getById("ov")),
       if (!this.graphicsReady || !this.paused || this.resumeAt || needsRotate() || document.hidden) return;
       document.activeElement?.blur?.();
       ui.hidePause();
-      if (this._pausedFromChoose || this._pausedFromInterlude) {
+      if (this._pausedFromChoose || this._pausedFromInterlude || this._pausedFromRoad) {
         this.finishResume();
       } else {
         this.resumeAt = performance.now() + RESUME_MS;
@@ -499,6 +588,10 @@ const overlay = new Overlay(getById("ov")),
         this._pausedFromInterlude = false;
         getById("interlude").hidden = false;
         ui.coverHud(true);
+      } else if (this._pausedFromRoad) {
+        this._pausedFromRoad = false;
+        getById("road").hidden = false;
+        ui.coverHud(true);
       } else {
         ui.coverHud(false);
         placeHud();
@@ -513,6 +606,8 @@ const overlay = new Overlay(getById("ov")),
           this.world.state === "cleared" ||
           this.world.state === "choose" ||
           this.world.state === "interlude" ||
+          this.world.state === "road" ||
+          this.world.state === "wayside" ||
           !!this.world.bossPending ||
           (bossWave && !this.world.boss);
         sound.setMusic(
@@ -577,6 +672,8 @@ const overlay = new Overlay(getById("ov")),
       ui.coach(null);
       this._pausedFromChoose = false;
       this._pausedFromInterlude = false;
+      this._pausedFromRoad = false;
+      this.roadShown = false;
       this._settledOverlayFrames = 0;
       input.reset(true);
       overlay.resetCombat();
@@ -584,6 +681,7 @@ const overlay = new Overlay(getById("ov")),
       ui.hideOver();
       ui.hideChoose();
       ui.hideInterlude();
+      ui.hideRoad();
       this.waysideShown = false;
       ui.hideWayside();
       ui.hideWaysideHint();
@@ -662,9 +760,10 @@ const overlay = new Overlay(getById("ov")),
         ui.showHud(false);
         ui.hideChoose();
         ui.hideInterlude();
+        ui.hideRoad();
         ui.hideWayside();
         ui.hideWaysideHint();
-        this.chooseShown = this.interludeShown = this.waysideShown = false;
+        this.chooseShown = this.interludeShown = this.waysideShown = this.roadShown = false;
         ui.showOver({
           win: win,
           abandoned: abandoned,
@@ -763,7 +862,8 @@ function afterProgressReset(message) {
 const ui = new GameUI(game);
 // The developer panel (?dev in the address) closes a craft choice or interlude before it jumps to another wave
 game.devCloseOverlays = () => {
-  game.chooseShown = game.interludeShown = game.waysideShown = false;
+  game.chooseShown = game.interludeShown = game.waysideShown = game.roadShown = false;
+  ui.hideRoad();
   ui.hideWayside();
   ui.hideWaysideHint();
   // a jump also ends the opening tutorial, which holds back the spawns
@@ -935,7 +1035,7 @@ function lockLandscape() {
   } catch {}
 }
 function hasStaticOverlay() {
-  return game.chooseShown || game.interludeShown || game.waysideShown || game.overShown;
+  return game.chooseShown || game.interludeShown || game.waysideShown || game.roadShown || game.overShown;
 }
 // The wayside visitor: the hint while it waits, its page once the Keeper has walked up (ui/screens/wayside.js)
 function syncWayside(world) {
@@ -1022,7 +1122,7 @@ function prefetchNextWave(world) {
     else setTimeout(fn, 100);
   };
   whenIdle(() => {
-    if (game.world !== world || (world.state !== "choose" && world.state !== "interlude")) return;
+    if (game.world !== world || !["choose", "interlude", "road", "wayside"].includes(world.state)) return;
     world.prefetchLayout();
     const arena = world.nextLayout?.arena;
     if (arena && renderer) {
@@ -1130,7 +1230,7 @@ function runFrame(dt) {
     } finally {
       interpRestore();
     }
-    if (!game.chooseShown && !game.interludeShown && !game.overShown) ui.hud(world);
+    if (!game.chooseShown && !game.interludeShown && !game.roadShown && !game.overShown) ui.hud(world);
     if (world.state === "choose" && !game.chooseShown && !game.overShown) {
       game.chooseShown = true;
       game._settledOverlayFrames = 0;
@@ -1142,12 +1242,18 @@ function runFrame(dt) {
     if (world.state === "interlude" && !game.interludeShown && !game.overShown) {
       game.showInterlude();
     }
+    if (world.state === "road" && !game.roadShown && !game.overShown && !game.paused) {
+      game.showRoad();
+    }
     syncWayside(world);
     if (world.state === "dead" && world.stateT > 1.5 && !game.overShown) {
       game.endRun(false);
     }
     if (world.state === "victory" && world.stateT > 0.8 && !game.overShown) {
-      if (!world.endless && game.endingFor !== world) game.tellEnding();
+      // the last Guardian's choice first (it picks the ending), then the ending pages, then the results
+      if (!world.endless && world.finalChoice()) {
+        if (!game.interludeShown) game.showInterlude();
+      } else if (!world.endless && game.endingFor !== world) game.tellEnding();
       else if (!ui.story) game.endRun(true);
     }
   } else {

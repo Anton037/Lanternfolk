@@ -2,7 +2,9 @@ import { getById } from "./dom.js";
 import { setBiomeTheme } from "./presentation.js";
 import { clamp, formatCount, formatTime } from "../core/util.js";
 import { enemyDefs, bossDefs } from "../data/enemies.js";
-import { RUN_WAVES } from "../data/biomes.js";
+import { WAVES_PER_BIOME } from "../data/biomes.js";
+import { LAND_GOALS } from "../data/road.js";
+import { lampsLit } from "../core/goals.js";
 import { MUTATORS } from "../core/mutators.js";
 
 export function showHud(ui, on) {
@@ -27,7 +29,7 @@ export function previewHud(ui) {
   const fill = getById("hpFill");
   fill.style.transform = "scaleX(1)";
   fill.parentElement.classList.remove("low", "heal");
-  getById("waveLabel").textContent = "Wave 1";
+  getById("waveLabel").textContent = "Land 1 \u00b7 1/7";
   getById("waveSub").textContent = "";
   for (const id of ["shieldPip", "hudFoes", "waveProg"]) getById(id).hidden = true;
   getById("buffs").replaceChildren();
@@ -95,15 +97,32 @@ export function hud(ui, world) {
     }
     cache.shardsSeen = true;
   });
-  let waveMax = world.endless ? "" : "/" + RUN_WAVES;
-  update("wave", world.wave + waveMax, () => {
-    getById("waveLabel").textContent = `Wave ${world.wave}${waveMax}`;
+  // where the Keeper is on the Lantern Road: the land of the journey and the step within it
+  const land = Math.floor((world.wave - 1) / WAVES_PER_BIOME) + 1,
+    step = ((world.wave - 1) % WAVES_PER_BIOME) + 1;
+  const where = world.endless
+    ? `Endless \u00b7 ${step}/${WAVES_PER_BIOME}`
+    : `Land ${land} \u00b7 ${step}/${WAVES_PER_BIOME}`;
+  update("wave", where, () => {
+    getById("waveLabel").textContent = where;
   });
-  let sub = world.state === "cleared" ? "Cleared" : "";
+  const goal = world.goal;
+  let sub =
+    world.state === "cleared"
+      ? goal?.done
+        ? "Goal complete"
+        : "Cleared"
+      : goal && !goal.done
+        ? goal.kind === "lamps"
+          ? `Lanterns ${lampsLit(goal)}/${goal.lamps.length}`
+          : `Hold ${Math.ceil(goal.left)}s`
+        : world.stopKind === "rift" && world.state === "fight"
+          ? "Rift-touched"
+          : "";
   update("sub", sub, (text) => {
     getById("waveSub").textContent = text;
   });
-  let showProg = world.state === "fight" && !world.boss && !world.bossPending && world.planTotal > 0;
+  let showProg = world.state === "fight" && !world.boss && !world.bossPending && (world.planTotal > 0 || !!goal);
   update("progOn", showProg, (on) => {
     getById("waveProg").hidden = !on;
   });
@@ -114,7 +133,13 @@ export function hud(ui, world) {
       const group = world.plan[i];
       foesLeft += group.members.length - (group.placed || 0);
     }
-    let progress = clamp(1 - foesLeft / Math.max(world.planTotal, foesLeft), 0, 1);
+    // a goal fight fills the bar with the goal, not the enemies (they keep coming until it is met)
+    const def = goal && LAND_GOALS[goal.land]?.[goal.kind];
+    let progress = goal
+      ? goal.kind === "lamps"
+        ? clamp(goal.lamps.reduce((sum, l) => sum + l.p, 0) / Math.max(1, goal.lamps.length), 0, 1)
+        : clamp(1 - goal.left / Math.max(1, def?.secs || 1), 0, 1)
+      : clamp(1 - foesLeft / Math.max(world.planTotal, foesLeft), 0, 1);
     update("prog", Math.round(progress * 50), () => {
       getById("waveProgFill").style.transform = `scaleX(${progress})`;
     });

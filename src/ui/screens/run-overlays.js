@@ -1,5 +1,6 @@
 import { enemyDefs, bossDefs, bossByBiome } from "../../data/enemies.js";
-import { biomeList, biomesById, RUN_WAVES } from "../../data/biomes.js";
+import { biomeList, biomesById, stepLabel } from "../../data/biomes.js";
+import { stopInfo } from "./road.js";
 import { RL_BIOME_CARD, iconSvg, closePauseSettings } from "../presentation.js";
 import { getById, escapeHtml } from "../dom.js";
 import { clamp, formatCount, formatTime } from "../../core/util.js";
@@ -150,7 +151,11 @@ export function showChoose(ui, world) {
   let bossReward = world.offerBoss;
   getById("chooseEyebrow").textContent = bossReward
     ? `${bossDefs[world.bossFor(world.wave)]?.name || "Boss"} Defeated`
-    : `Wave ${world.wave} Cleared`;
+    : world.goal?.done
+      ? `${stopInfo(world.goal.kind, world.goal.land).name} \u00b7 Done`
+      : world.offerKind === "treasure"
+        ? "A Forgotten Cache"
+        : `${stepLabel(world.wave, world.endless)} Cleared`;
   getById("chooseTitle").textContent = bossReward ? "Choose a Boss Reward" : "Choose a Craft";
   getById("chooseFirstHint").hidden = bossReward || world.wave !== 1;
   let hpFrac = clamp(world.player.hp / world.stats.maxHp, 0, 1);
@@ -166,7 +171,7 @@ export function renderNextWave(ui, world) {
   const box = getById("nextWave");
   if (!box) return;
   const next = world.previewWave(world.wave + 1),
-    chips = [[`Wave ${next.wave}`, ""]];
+    chips = [[next.boss ? "Next: Guardian" : next.newBiome ? "Next: new land" : "Next: the map", ""]];
   if (next.newBiome) chips.push([`Entering ${biomesById[next.biome].name}`, "biome"]);
   if (next.boss) chips.push([`Boss \u00b7 ${bossDefs[next.boss] ? bossDefs[next.boss].name : next.boss}`, "boss"]);
   if (next.mutator && MUTATORS[next.mutator]) chips.push([`Modifier \u00b7 ${MUTATORS[next.mutator].name}`, "mut"]);
@@ -347,7 +352,7 @@ export function buildHtml(ui, world, interactive = false) {
 }
 
 export function showPause(ui, world) {
-  getById("pauseTitle").textContent = `Wave ${world.wave}${world.endless ? " \xB7 Endless" : ""}`;
+  getById("pauseTitle").textContent = stepLabel(world.wave, world.endless);
   getById("abandonBtn").textContent = "Abandon run";
   getById("pauseStats").innerHTML =
     `<span>${formatTime(world.time)}</span><span>${formatCount(world.kills)} ${world.kills === 1 ? "KILL" : "KILLS"}</span><span>${formatCount(world.shards)} ${world.shards === 1 ? "SHARD" : "SHARDS"}</span>`;
@@ -415,7 +420,7 @@ export function showOver(ui, result) {
   overEl.classList.toggle("is-lose", !result.win);
   const rules = threatLevels[result.threat].name;
   getById("overEyebrow").textContent = result.win
-    ? `${rules} · All ${RUN_WAVES} Waves`
+    ? `${rules} · All six lands`
     : `${result.endless ? "Endless · " : ""}${weaponDefs[result.weapon].name} · ${rules}`;
   let title = getById("overTitle");
   title.textContent = result.win ? "Victory" : result.abandoned ? "Expedition Ended" : "Fallen";
@@ -431,7 +436,7 @@ export function showOver(ui, result) {
   counter.textContent = result.counter || "";
   ui.renderRecap(result);
   getById("overStats").innerHTML = [
-    ["Wave", result.wave],
+    ["Reached", stepLabel(result.wave, result.endless).replace(" \u00b7 ", " ")],
     ["Time", formatTime(result.time)],
     ["Kills", result.kills],
     ["Bosses", result.bosses],
@@ -583,7 +588,7 @@ export function biomeCard(ui, biome, wave, ms = 9000) {
   holdTitleCard(
     ui,
     "biome",
-    `<div class="tcard biome hold" data-biome="${escapeHtml(info.id)}" style="--bc:${info.color}"><div class="tc-band"><div class="tc-eye">${wave ? `Wave ${escapeHtml(wave)} \xB7 ` : ""}Entering</div><div class="tc-name">${escapeHtml(info.name)}</div>${info.hazard ? `<div class="tc-haz">${escapeHtml(info.hazard)}</div>` : ""}${info.boss ? `<div class="tc-boss"><span>Boss</span>${escapeHtml(info.boss)}</div>` : ""}</div></div>`,
+    `<div class="tcard biome hold" data-biome="${escapeHtml(info.id)}" style="--bc:${info.color}"><div class="tc-band"><div class="tc-eye">${wave ? `Land ${escapeHtml(Math.floor((wave - 1) / 7) + 1)} \xB7 ` : ""}Entering</div><div class="tc-name">${escapeHtml(info.name)}</div>${info.hazard ? `<div class="tc-haz">${escapeHtml(info.hazard)}</div>` : ""}${info.boss ? `<div class="tc-boss"><span>Boss</span>${escapeHtml(info.boss)}</div>` : ""}</div></div>`,
     2500,
     ms,
   );

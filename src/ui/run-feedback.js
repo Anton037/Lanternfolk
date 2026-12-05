@@ -5,6 +5,8 @@ import { upgradesById } from "../data/upgrades.js";
 import { rlBiomeTitle } from "./ui.js";
 import { touchInput } from "./input.js";
 import { logError } from "../core/error-log.js";
+import { stopInfo } from "./screens/road.js";
+import { LAND_GOALS, GUARDIAN_MEMORY, STOP_KINDS } from "../data/road.js";
 
 const LOCKED_ACTIONS = ["gravityBell", "fireBurst"];
 
@@ -110,11 +112,26 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
             if (newBiome) renderer.clearTransient();
             renderer.resetCamera();
           }
+          // the stop's own name: a skirmish, a rift-touched fight, the land's goal or the Guardian
+          const stop = stopInfo(ev.stop || "fight", biome.id);
+          const goal = LAND_GOALS[biome.id]?.[ev.stop];
           ui.banner(
-            ev.boss ? "Boss" : `Wave ${ev.n}`,
-            ev.boss ? "Boss incoming" : newBiome ? rlBiomeTitle(biome) : world.endless ? "Endless" : "",
-            ev.boss ? "boss" : "",
-            ev.boss ? 3e3 : 2e3,
+            ev.boss ? stop.name : goal ? goal.name : ev.stop === "rift" ? "Rift-touched" : stop.name,
+            ev.boss
+              ? "Guardian"
+              : newBiome
+                ? rlBiomeTitle(biome)
+                : goal
+                  ? ev.stop === "lamps"
+                    ? "Stand by each lantern to light it"
+                    : `Hold out for ${goal.secs} seconds`
+                  : ev.stop === "rift"
+                    ? "Tougher foes, better rewards"
+                    : world.endless
+                      ? "Endless"
+                      : "",
+            ev.boss ? "boss" : ev.stop === "rift" ? "warn" : "",
+            ev.boss ? 3e3 : goal ? 2.8e3 : 2e3,
           );
           if (!ev.boss && world.arena.ice.length) {
             showTipOnce("ice", "Snow Ridge: the floor is icy and slippery \u2014 enemies slide on it too.");
@@ -157,6 +174,37 @@ export function createRunFeedback({ store, game, input, overlay, renderer, sound
         }
         case "gadgetReady":
           ui.actionFlash("gravityBell", "pop");
+          break;
+        // The Lantern Road (core/road.js, core/goals.js)
+        case "stop":
+          if (ev.mystery)
+            ui.toast(
+              `The unknown path leads to: ${stopInfo(ev.kind, world.biomeFor(world.wave + 1).id).name}`,
+              "hint",
+              3200,
+            );
+          if (!STOP_KINDS[ev.kind]?.fight) sound.setMusic("quiet", world.biomeFor(world.wave + 1).id);
+          break;
+        case "memory":
+          ui.toast(GUARDIAN_MEMORY[ev.guardian]?.[ev.way] || "", ev.way === "take" ? "warn" : "good", 5200);
+          break;
+        case "lampLit":
+          ui.banner(`Lantern ${ev.n} of ${ev.of}`, ev.n === ev.of ? "" : "Find the next one", "good", 1300);
+          break;
+        case "goalDone":
+          ui.banner(
+            "Goal complete",
+            ev.kind === "lamps" ? "The rift here closes" : "The land falls quiet",
+            "good",
+            2200,
+          );
+          game.slowMo = Math.max(game.slowMo, 0.6);
+          break;
+        case "treasure":
+          ui.toast(`A forgotten cache: +${ev.shards} shards. Choose a craft from it.`, "gold", 3600);
+          break;
+        case "riftReward":
+          ui.toast(`Rift-touched spoils: +${ev.shards} shards`, "gold", 2600);
           break;
         case "gadgetDeny":
           ui.actionFlash("gravityBell", "deny");

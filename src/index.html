@@ -297,7 +297,7 @@
         <div class="home-grid">
           <div class="brand">
             <h1 class="logo" data-text="Riftline">Riftline</h1>
-            <p class="tagline">Six Areas · 42 Waves · Lantern Keeper</p>
+            <p class="tagline">Six Lands · Many Roads · Three Endings</p>
             <p id="bestLine" class="best-line" hidden></p>
           </div>
           <div class="home-panel">
@@ -677,13 +677,36 @@
             <p id="interludeText" class="story-text"></p>
           </article>
           <article class="book-page">
-            <div id="interludeEyebrow" class="eyebrow">THE ROAD AHEAD</div>
-            <div id="interludeMap" class="book-map"></div>
-            <h2 id="interludeNext"></h2>
-            <p id="interludeArrival" class="story-text small"></p>
-            <button id="interludeContinueBtn" class="btn primary">
-              Walk on<span class="kbd-hint" aria-hidden="true">ENTER</span>
-            </button>
+            <div id="interludeChoice" class="guardian-choice" hidden></div>
+            <div id="interludeAhead" class="interlude-ahead">
+              <div id="interludeEyebrow" class="eyebrow">THE ROAD AHEAD</div>
+              <div id="interludeMap" class="book-map"></div>
+              <h2 id="interludeNext"></h2>
+              <p id="interludeArrival" class="story-text small"></p>
+              <button id="interludeContinueBtn" class="btn primary">
+                Walk on<span class="kbd-hint" aria-hidden="true">ENTER</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="road" class="screen overlay storybook" hidden>
+        <div class="choose-top-actions">
+          <button id="roadPauseBtn" class="icon-btn" aria-label="Pause" data-icon="pause"></button>
+        </div>
+        <div class="book single road-book">
+          <article class="book-page">
+            <div class="road-head">
+              <div>
+                <div id="roadEyebrow" class="eyebrow"></div>
+                <h2 id="roadLand"></h2>
+              </div>
+              <div id="roadRift" class="rift-meter"></div>
+            </div>
+            <div id="roadMap" class="road-map-box"></div>
+            <p id="roadNote" class="story-text small road-note" hidden></p>
+            <div id="roadChoices" class="road-choices"></div>
           </article>
         </div>
       </section>
