@@ -144,7 +144,7 @@ export function _initPools(renderer) {
       biomeSkin: true,
     });
     const glowMat = emissiveMaterial({ color: 0xffffff, emissiveIntensity: 1.18, vertexColors: true });
-    const cap = type === "smallBug" || type === "littlePod" || type === "sparkMoth" ? 180 : 96;
+    const cap = type === "smallBug" || type === "littlePod" || type === "bumbleBee" ? 180 : 96;
     const body = renderer._addCompactPool(kit.body, bodyMat, cap, 1);
     body.mesh.receiveShadow = true;
     const glow = renderer._addCompactPool(kit.glow, glowMat, cap, 2);

@@ -1,6 +1,6 @@
 // Spatial soundscapes use their own timers and never consume simulation randomness.
 import { updateSpatialBed } from "./beds.js";
-import { stormLandmarks } from "../data/storm-landmarks.js";
+import { meadowLandmarks } from "../data/meadow-landmarks.js";
 import { RUN_WAVES } from "../data/biomes.js";
 import { updateScape, playCues, creatureChatter } from "./soundscape.js";
 import { localTick, playLocalShot } from "./local.js";
@@ -48,10 +48,11 @@ const PLACE = Object.fromEntries(
     "farBoom",
     "cinderGust",
     "galleryChime",
-    "stormArc",
-    "stormChime",
-    "dynamoHum",
-    "thunderRoll",
+    "millCreak",
+    "woodChime",
+    "beeHum",
+    "brookBabble",
+    "songbird",
     "stoneEcho",
     "lampBuzz",
     "gravityHum",
@@ -69,10 +70,17 @@ const PLACE = Object.fromEntries(
 );
 
 const SCAPE = {
-  stormCourt: {
-    bed: [["wind", 6.5, 12.0, 0.34]],
-    // its thunder follows the sky flashes instead (placeTick), so no boom comes from a clear sky
-    far: [{ id: "stoneEcho", every: [22, 42] }],
+  blossomMeadow: {
+    // a soft breeze through the orchard grass and the odd songbird; bees hum by their hives (MEADOW_ACCENTS)
+    bed: [
+      ["wind", 7.0, 13.0, 0.3],
+      ["songbird", 6.5, 12.5, 0.3, 0],
+    ],
+    // a blackbird far off in the orchard, grasshoppers chirping in the long grass
+    far: [
+      { id: "bird", every: [14, 26] },
+      { id: "chirp", every: [18, 34] },
+    ],
   },
   snowRidge: {
     bed: [
@@ -138,9 +146,11 @@ const PLACE_IDS = Object.keys(PLACE);
 
 const PROP_HEAR = 7;
 /* The small sounds a cover prop makes now and then, by the archetype the renderer built (render/arena-cover.js;
-   local.js COVER_LOOPS has the steady ones). Storm Court's copper sounds through its hum and its sparks instead. */
+   local.js COVER_LOOPS has the steady ones): an old tree's leaves rustle, a beehive hums, a well drips, a hay stack
+   rustles. */
 const COVER_VOICE = {
-  stormCourt: [null, null, null, null],
+  // blossom tree, beehive stand, stone well, hay and flower cart
+  blossomMeadow: ["wind", "beeHum", "drip", null],
   // rune cairn, ice crystals, sled + lantern, glacier arch
   snowRidge: ["iceCreak", "iceTink", null, "icicles"],
   // toadstools, log shrine, frog cairn (its frog croaks until you come close), spore pot
@@ -155,7 +165,7 @@ const COVER_VOICE = {
 // a frog that hears you coming goes quiet for this long (and plops into the water once)
 const FROG_HUSH = 12;
 const CORNER_VOICE = {
-  stormCourt: ["stormChime", 5, 10],
+  blossomMeadow: ["songbird", 5, 10],
   snowRidge: ["icicles", 4.5, 9],
   mossBog: ["frogChorus", 6, 11],
   starHall: ["shimmer", 5, 10],
@@ -201,14 +211,14 @@ function updateBiomeProximity(engine, world) {
     }
   };
 
-  if (biome === "stormCourt") {
-    // High-altitude storm wind swells near the outer cliff edges & lightning landmarks (calm in center)
+  if (biome === "blossomMeadow") {
+    // The orchard breeze swells by the open meadow edges, the windmill and the brook (calm in the middle)
     const edge = edgeProximity(arena, player, 6.2);
     prox = edge.prox * 0.85;
     pan = edge.pan;
-    const spots = stormLandmarks(arena.W, arena.H);
-    samplePoint(spots.lightningGantry.x, spots.lightningGantry.z, 10.5, 1.0);
-    samplePoint(spots.stormDynamo.x, spots.stormDynamo.z, 9.5, 0.92);
+    const spots = meadowLandmarks(arena.W, arena.H);
+    samplePoint(spots.windmill.x, spots.windmill.z, 10.5, 1.0);
+    samplePoint(spots.brook.x, spots.brook.z, 9.5, 0.92);
     maxGain = 0.092;
     loCut = 480;
     hiCut = 2300;
@@ -304,20 +314,19 @@ function nearestProp(arena, player) {
   return best;
 }
 
-const STORM_ACCENTS = [
-  ["lightningGantry", "stormArc", 5.5, 11, 0.82],
-  ["chimeRack", "stormChime", 4.0, 8.5, 0.72],
-  ["stormDynamo", "dynamoHum", 4.2, 9.0, 0.68],
-  ["vaneTerrace", "thunderRoll", 6.5, 13, 0.76],
+const MEADOW_ACCENTS = [
+  ["windmill", "millCreak", 4.5, 9, 0.8],
+  ["apiary", "beeHum", 2.6, 5.5, 0.72],
+  ["brook", "brookBabble", 2.4, 5.0, 0.7],
+  ["grove", "woodChime", 3.5, 8, 0.74],
 ];
 
 /* One step of the sounds of the place (called every frame of a running fight). st keeps the timers of each
-   hazard; they start anew in a new arena. At most three one-shot accents start in one frame.
-   skyFlashes: the count of Storm Court sky flashes drawn so far (render/lighting.js), or null. */
-function placeTick(e, world, dt, skyFlashes = null) {
+   hazard; they start anew in a new arena. At most three one-shot accents start in one frame. */
+function placeTick(e, world, dt) {
   const arena = world.arena,
     player = world.player;
-  const isStorm = arena.biome.id === "stormCourt";
+  const isMeadow = arena.biome.id === "blossomMeadow";
   updateBiomeProximity(e, world);
   let st = e.placeSt;
   if (!st || st.arena !== arena) {
@@ -326,7 +335,7 @@ function placeTick(e, world, dt, skyFlashes = null) {
       timers: new Map(),
       featureTimers: new WeakMap(),
       far: null,
-      landmarks: isStorm ? stormLandmarks(arena.W, arena.H) : null,
+      landmarks: isMeadow ? meadowLandmarks(arena.W, arena.H) : null,
     };
   }
   const fight = world.state === "fight",
@@ -402,32 +411,8 @@ function placeTick(e, world, dt, skyFlashes = null) {
     const rim = edgeProximity(arena, player, 4.8);
     if (rim.prox > 0.15 && due("emberRim", 1.8, 3.6)) play("emberPop", { g: 0.24 + rim.prox * 0.36, pan: rim.pan });
   }
-  // Storm Court inlaid copper conduit rings: soft static zip when moving briskly across r≈5.2m or r≈10.4m
-  if (isStorm && player.alive) {
-    const rDist = Math.hypot(player.x, player.y);
-    const onRing = Math.abs(rDist - 5.2) < 0.75 || Math.abs(rDist - 10.4) < 0.75;
-    if (onRing && Math.hypot(player.vx, player.vy) > 4.2 && due("conduitZip", 0.9, 1.8)) {
-      play("stormArc", { g: 0.26, pan: Math.max(-0.6, Math.min(0.6, player.x / 16)) });
-    }
-  }
-  // Storm Court sky flashes: a distant thunder roll follows each one 1-3 s later (sound travels about 1 km in 3 s),
-  // quieter and duller the further the strike, so what the player sees and hears line up.
-  if (isStorm && skyFlashes != null) {
-    st.skyT = (st.skyT || 0) + dt;
-    if (st.skyFlashes == null) st.skyFlashes = skyFlashes;
-    else if (skyFlashes !== st.skyFlashes) {
-      st.skyFlashes = skyFlashes;
-      const delay = rand(1, 3);
-      st.thunder = { at: st.skyT + delay, g: rand(0.3, 0.42) * (1.2 - delay * 0.15), pan: rand(-0.85, 0.85) };
-    }
-    if (st.thunder && st.skyT >= st.thunder.at && budget.n > 0) {
-      const { g, pan } = st.thunder;
-      st.thunder = null;
-      play(Math.random() < 0.7 ? "thunderRoll" : "farBoom", { g: g * (world.boss ? 0.6 : 1), pan });
-    }
-  }
   if (st.landmarks) {
-    for (const [station, id, lo, hi, gain] of STORM_ACCENTS) {
+    for (const [station, id, lo, hi, gain] of MEADOW_ACCENTS) {
       const { x, z } = st.landmarks[station];
       const sound = at(x, z, gain * (world.boss ? 0.5 : 1));
       if (sound.g > 0.08 && due(station, lo, hi, 1.8)) play(id, sound);

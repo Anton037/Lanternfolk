@@ -114,7 +114,7 @@ function renderChronicle(save, stats) {
 
 // Each milestone gets its own icon and, where it counts something, how far along the player is.
 const MS_BOSS_ICON = {
-  stormWarden: "bolt",
+  blossomStag: "leaf",
   mossQueen: "mossHelpers",
   iceCrystal: "snow",
   sandDragon: "wing",

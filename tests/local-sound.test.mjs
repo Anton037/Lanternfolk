@@ -45,8 +45,8 @@ test("local sound: every cover archetype has a material and sounds use loops of 
 test("local sound: cover keeps the archetype the renderer built, and shots find what they hit", () => {
   const ob = { t: "c", x: 3.5, y: -2, r: 1 };
   // the same hash as core/util.js, so audio and render agree on the archetype
-  const seed = hashString(`stormCourt:obs:2:${ob.x}:${ob.y}`);
-  assert.equal(coverVariant("stormCourt", ob, 2), (2 + (seed & 3)) % 4);
+  const seed = hashString(`blossomMeadow:obs:2:${ob.x}:${ob.y}`);
+  assert.equal(coverVariant("blossomMeadow", ob, 2), (2 + (seed & 3)) % 4);
   for (const biome of biomeList) {
     const arena = new Arena(biome);
     for (const [i, o] of arena.obs.entries()) assert.equal(o.variant, coverVariant(biome.id, biome.obstacles[i], i));
@@ -65,6 +65,6 @@ test("local sound: every biome has objects that sound by themselves", () => {
     const emitters = localEmitters(arena);
     for (const em of emitters) assert.ok(LOCAL_LOOPS[em.loop] && em.reach > 0 && em.level > 0);
     // Storm Court's two landmarks hum even with no copper cover in the layout
-    if (biome.id === "stormCourt") assert.ok(emitters.filter((e) => e.loop === "hum").length >= 2);
+    if (biome.id === "blossomMeadow") assert.ok(emitters.filter((e) => e.loop === "hum").length >= 2);
   }
 });

@@ -23,7 +23,7 @@ const hurtColor = hexColor(0xff4258);
 
 // Biome-specific entrance dressing to go with the actor entrance in actors-view (SPAWN_ENTRY).
 const ENTRY_COLORS = {
-  bolt: hexColor(0xd8f4ff),
+  petal: hexColor(0xffc8da),
   frost: hexColor(0xdff6ff),
   bog: hexColor(0x5d6b3a),
   bogWater: hexColor(0x7fc9a0),
@@ -33,14 +33,26 @@ const ENTRY_COLORS = {
 function spawnEntrance(renderer, biomeId, x, z, size) {
   const k = Math.max(0.7, Math.min(1.6, size * 1.4));
   switch (biomeId) {
-    case "stormCourt":
-      // A short lightning drop: a bright column of sparks falling onto the spot and a cold flash.
-      for (let i = 0; i < 6; i++)
-        renderer.emit(x + (Math.random() - 0.5) * 0.2, 1 + i * 0.9, z, 0, -14, 0, 0.12, 0.14, ENTRY_COLORS.bolt, {
-          spark: true,
-          drag: 0,
-        });
-      renderer.flash(x, z, 3.2 * k, 1.1, ENTRY_COLORS.bolt, 9, 2.5);
+    case "blossomMeadow":
+      // A puff of blossom: petals spring up from the grass where it arrives, with a soft pink glow.
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        renderer.emit(
+          x,
+          0.3,
+          z,
+          Math.cos(a) * 1.6,
+          2.4 + Math.random(),
+          Math.sin(a) * 1.6,
+          0.7,
+          0.13,
+          ENTRY_COLORS.petal,
+          {
+            drag: 0.8,
+          },
+        );
+      }
+      renderer.flash(x, z, 2.6 * k, 0.8, ENTRY_COLORS.petal, 7, 1.5);
       break;
     case "snowRidge":
       renderer.burst(x, z, 0.1, Math.round(6 * k), 2.2, ENTRY_COLORS.frost, 0.45, 0.13, {
@@ -81,6 +93,7 @@ const GLARE_COLOR = hexColor(0xffe68a);
 
 const STEP_LOOK = {
   flagstone: { color: hexColor(0x98b4c8), up: 1.2, life: 0.28, size: 0.14, grav: 4.5, ring: true },
+  grass: { color: hexColor(0xbfe08a), up: 1.0, life: 0.3, size: 0.12, grav: 3.5 },
   frost: { color: hexColor(0xe6f8ff), up: 1.4, life: 0.36, size: 0.18, grav: 3, spark: true },
   snow: { color: hexColor(0xe6f8ff), up: 1.4, life: 0.36, size: 0.18, grav: 3, spark: true },
   ice: { color: hexColor(0xb8f0ff), up: 1.35, life: 0.32, size: 0.15, grav: 3, spark: true },
@@ -486,10 +499,10 @@ export function consume(renderer, events, world, opts) {
               { drag: 1.2 },
             );
           renderer.ring(ev.x, ev.y, 0.4, 4.5, hexColor(0xd9fff0), 0.5);
-        } else if (ev.type === "stormWarden") {
-          renderer.burst(ev.x, ev.y, 1.2, 16, 8, hexColor(0x3a8bff), 0.55, 0.24, { spark: true, drag: 3 });
-          renderer.burst(ev.x, ev.y, 1.2, 16, 8, hexColor(0xff4258), 0.55, 0.24, { spark: true, drag: 3 });
-          renderer.ring(ev.x, ev.y, 0.5, 5.2, hexColor(0x3a8bff), 0.42);
+        } else if (ev.type === "blossomStag") {
+          renderer.burst(ev.x, ev.y, 1.4, 18, 7, hexColor(0xffb8d0), 0.8, 0.26, { up: 3, drag: 2 });
+          renderer.burst(ev.x, ev.y, 1.4, 12, 6, hexColor(0xfff2f4), 0.7, 0.22, { up: 3, drag: 2 });
+          renderer.ring(ev.x, ev.y, 0.5, 5.2, hexColor(0xff9cc0), 0.42);
         } else if (ev.type === "iceCrystal") {
           renderer.burst(ev.x, ev.y, 1.5, 22, 9, hexColor(0xcff6ff), 0.75, 0.28, { spark: true, up: 4, drag: 2 });
           renderer.ring(ev.x, ev.y, 0.4, 5.4, hexColor(0x7be8ff), 0.48);
@@ -619,7 +632,7 @@ export function consume(renderer, events, world, opts) {
         renderer.addShake(
           (ev.kind === "blastShot"
             ? 0.02
-            : ev.kind === "rain" || ev.kind === "stomp" || ev.kind === "thunderMortar"
+            : ev.kind === "rain" || ev.kind === "stomp" || ev.kind === "acornLobber"
               ? 0.25
               : 0.1) * shakeK,
         );
@@ -631,7 +644,7 @@ export function consume(renderer, events, world, opts) {
           renderer.burst(ev.x, ev.y, 0.2, Math.round(8 + radius * 4), radius * 1.6, whiteColor, 0.6, 0.22, {
             spark: true,
           });
-        if (["emberLauncher", "firePot", "thunderMortar", "volatile"].includes(ev.kind))
+        if (["emberLauncher", "firePot", "acornLobber", "volatile"].includes(ev.kind))
           renderer.debrisBurst(ev.x, ev.y, 0.3, 4, hexColor(0x3a2e28), 0.12, 5);
         break;
       }
@@ -760,7 +773,7 @@ export function consume(renderer, events, world, opts) {
         const a = Math.atan2(p.vy, p.vx);
         const copper = hexColor(FINISH.copper);
         const biomeId = world.arena?.biome?.id;
-        const wake = BIOME_WAKE_VFX[biomeId] || BIOME_WAKE_VFX.stormCourt;
+        const wake = BIOME_WAKE_VFX[biomeId] || BIOME_WAKE_VFX.blossomMeadow;
         const onIce = !!p.onIce;
         const inAcid = !!world.arena?.inAcid?.(p.x, p.y);
         const soft = !onIce && !inAcid && (biomeId === "sunDunes" || biomeId === "snowRidge" || biomeId === "mossBog");

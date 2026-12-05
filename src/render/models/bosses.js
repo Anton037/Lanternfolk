@@ -32,7 +32,7 @@ import { TAU, dampFactor } from "../../core/util.js";
 
 const attackWindup = {
   barrage: 0.8,
-  arcVolley: 0.95,
+  petalVolley: 0.95,
   firestorm: 1.15,
   frostbeam: 0.95,
   frostnova: 0.9,
@@ -72,7 +72,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
   phase2.visible = false;
   group.add(phase2);
 
-  if (type === "stormWarden") {
+  if (type === "blossomStag") {
     // STORM COURT — Towering storm-slate & copper Tesla Colossus with a swinging induction core and shoulder lightning rods.
     const SLATE = 0x1e2c3e;
     const SLATE_LIGHT = 0x30445c;
@@ -922,7 +922,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       }
 
       if (pose.casting) {
-        const swing = st === "arcVolley" && active ? 0.28 : winding ? 0.12 : 0.045;
+        const swing = st === "petalVolley" && active ? 0.28 : winding ? 0.12 : 0.045;
         pose.casting.rotation.x = Math.sin(time * (active ? 9 : 3.4)) * swing;
         pose.casting.rotation.z += ((rushing ? -0.22 : 0) - pose.casting.rotation.z) * k;
       }
@@ -960,18 +960,18 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         }
       }
 
-      // Attack-specific arm & weapon choreography (stomp/ring/arcVolley, crucible/trench, charge, barrage/firestorm/rain)
+      // Attack-specific arm & weapon choreography (stomp/ring/petalVolley, crucible/trench, charge, barrage/firestorm/rain)
       if (pose.armL && pose.armR) {
         let pitchL = Math.sin(time * 5.5) * (walking ? 0.2 : 0.05);
         let pitchR = -pitchL;
         let splayL = 0;
         let splayR = 0;
-        if (st === "stomp" || st === "ring" || st === "arcCage" || st === "crucible" || st === "trench") {
+        if (st === "stomp" || st === "ring" || st === "briarRows" || st === "crucible" || st === "trench") {
           // Overhead double-arm seismic/anvil slam
           pitchL = pitchR = winding ? 1.12 : active ? -0.78 : 0;
           splayL = winding ? 0.22 : -0.12;
           splayR = -splayL;
-        } else if (st === "arcVolley") {
+        } else if (st === "petalVolley") {
           // Alternating rhythmic storm-coil arc volleys
           const pulse = Math.sin(time * 11.5);
           pitchL = winding ? 0.92 : pulse * 0.68;

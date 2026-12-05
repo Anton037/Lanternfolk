@@ -15,7 +15,7 @@ const OUT = process.argv[3] || null;
 const ONLY = (process.argv[4] || "").split(",").filter(Boolean);
 const SECS = 26;
 const SR = 32000;
-const BIOMES = ["stormCourt", "snowRidge", "mossBog", "emberHill", "sunDunes", "starHall"].filter(
+const BIOMES = ["blossomMeadow", "snowRidge", "mossBog", "emberHill", "sunDunes", "starHall"].filter(
   (b) => !ONLY.length || ONLY.includes(b),
 );
 

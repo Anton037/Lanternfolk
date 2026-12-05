@@ -27,8 +27,8 @@ test("spatial river clip, victory/defeat music tracks, and wave-clear profile ar
   const { musicTrack } = await import("../src/audio/score.js");
   const river = getRiverClip();
   assert.ok(river && river.duration > 3 && river.start >= 0, "spatial river clip must exist in ambience bank");
-  const victory = musicTrack("victory", "stormCourt");
-  const defeat = musicTrack("defeat", "stormCourt");
+  const victory = musicTrack("victory", "blossomMeadow");
+  const defeat = musicTrack("defeat", "blossomMeadow");
   assert.ok(victory.bpm > defeat.bpm && victory.bars === 16 && defeat.bars === 16);
   const cleared = physicalProfile("cleared");
   assert.equal(cleared.family, "cleared");
@@ -39,11 +39,11 @@ test("home menu theme is musically distinct from Storm Court and quiet intermiss
   const { musicTrack, scoreOrigin } = await import("../src/audio/score.js");
   const { setVolumes } = await import("../src/audio/audio-graph.js");
   const { AMB_REF } = await import("../src/audio/sound-data.js");
-  const menu = musicTrack("menu", "stormCourt");
-  const yard = musicTrack("fight", "stormCourt");
+  const menu = musicTrack("menu", "blossomMeadow");
+  const yard = musicTrack("fight", "blossomMeadow");
   assert.notEqual(
     Math.round(scoreOrigin("menu")),
-    Math.round(scoreOrigin("stormCourt")),
+    Math.round(scoreOrigin("blossomMeadow")),
     "Menu (G Major) and Storm Court (D Dorian) must use different keys",
   );
   assert.notEqual(menu.bpm, yard.bpm, "Menu and Storm Court must use different tempos");
@@ -163,13 +163,13 @@ test("ambient weather, wildlife and machinery stay independent of weapon and imp
 
 test("hits and critical hits use the target material; only crystal targets use glass", () => {
   const families = {
-    coilWalker: "hitArmor",
+    hedgehog: "hitArmor",
     longshot: "hitArmor",
     healingStone: "hitStone",
     crystalTower: "hitCrystal",
     smallBug: "hitOrganic",
     mossHealer: "hitOrganic",
-    stormCarrier: "hitArmor",
+    hiveBalloon: "hitArmor",
     starHeart: "hitStone",
     emberKing: "hitStone",
     iceCrystal: "hitCrystal",
@@ -184,7 +184,7 @@ test("hits and critical hits use the target material; only crystal targets use g
     assert.equal(hit.sample === "glass", family === "hitCrystal", type);
     assert.ok(crit.gain > hit.gain && hit.dur <= 0.17, type);
   }
-  assert.equal(physicalProfile("hit", { type: "coilWalker", shield: true }).family, "hitEnergy");
+  assert.equal(physicalProfile("hit", { type: "hedgehog", shield: true }).family, "hitEnergy");
 });
 
 test("physical voice cache distinguishes filters and excitation without changing procedural weather", () => {
@@ -217,7 +217,7 @@ test("prefix and place rules map movement, desert/volcanic cues and place accent
 
 test("Storm Court casts elemental storm sounds at its four visible landmarks", () => {
   const arena = {
-    biome: { id: "stormCourt" },
+    biome: { id: "blossomMeadow" },
     W: 18,
     H: 18,
     obs: [],
@@ -226,10 +226,10 @@ test("Storm Court casts elemental storm sounds at its four visible landmarks", (
     portals: [],
   };
   const expected = [
-    ["stormArc", -4.0, -17.25, -1, "metal"],
-    ["stormChime", 17.25, -4.8, 1, "plate"],
-    ["dynamoHum", -17.25, 2.2, -1, undefined],
-    ["thunderRoll", 4.0, 17.25, 1, undefined],
+    ["millCreak", -4.0, -17.25, -1, "wood"],
+    ["beeHum", 17.25, -4.8, 1, undefined],
+    ["brookBabble", -17.25, 2.2, -1, undefined],
+    ["woodChime", 4.0, 17.25, 1, undefined],
   ];
   for (const [cue, x, y, side, sample] of expected) {
     const calls = new Map();
@@ -247,7 +247,7 @@ test("Storm Court casts elemental storm sounds at its four visible landmarks", (
     assert.ok(calls.get(cue).g > 0.2, cue);
     assert.equal(physicalProfile(cue, null, true).sample, sample, cue);
   }
-  assert.ok(SCAPE.stormCourt.far.every(({ id }) => PLACE_IDS.includes(id)));
+  assert.ok(SCAPE.blossomMeadow.far.every(({ id }) => PLACE_IDS.includes(id)));
 });
 
 const placeArena = (id, extra = {}) => ({
@@ -259,25 +259,6 @@ const placeArena = (id, extra = {}) => ({
   acid: [],
   portals: [],
   ...extra,
-});
-
-test("each Storm Court sky flash is followed by one distant thunder 1-3 s later", () => {
-  const thunder = [];
-  let t = 0;
-  const engine = { placePlay: (id, a) => /thunderRoll|farBoom/.test(id) && thunder.push({ t, g: a.g }) };
-  const world = { arena: placeArena("stormCourt"), player: { x: 0, y: 0, vx: 0, vy: 0, alive: true }, state: "fight" };
-  for (let flash = 0; flash < 6; flash++) {
-    const from = thunder.length;
-    const flashT = t;
-    for (let i = 0; i < 110; i++, t += 0.05) placeTick(engine, world, 0.05, flash);
-    // the first count only sets the clock: no thunder without a flash
-    assert.equal(thunder.length - from, flash ? 1 : 0, `flash ${flash}`);
-    if (flash) {
-      const delay = thunder.at(-1).t - flashT;
-      assert.ok(delay >= 0.95 && delay <= 3.1, `thunder ${delay.toFixed(2)} s after the flash`);
-      assert.ok(thunder.at(-1).g > 0.1 && thunder.at(-1).g < 0.5, "a distant, subtle roll");
-    }
-  }
 });
 
 test("Moss Bog acid pools never bubble closer together than a quarter second", () => {
@@ -491,13 +472,13 @@ test("six-biome CC0 ambience loop bank covers all biomes and drives seamless sam
   const mp3 = fs.readFileSync(new URL("../public/audio/ambience.mp3", import.meta.url));
   assert.ok(mp3.length > 200_000, "ambience.mp3 must contain the encoded 6-biome loop bank");
 
-  const expectedBiomes = ["stormCourt", "snowRidge", "mossBog", "emberHill", "sunDunes", "starHall"];
+  const expectedBiomes = ["blossomMeadow", "snowRidge", "mossBog", "emberHill", "sunDunes", "starHall"];
   assert.deepEqual(Object.keys(AMBIENCE_CLIPS).sort(), expectedBiomes.sort());
   for (const id of expectedBiomes) {
     const clip = getAmbienceClip(id);
     assert.ok(clip && clip.start >= 0 && clip.duration >= 4.0, `${id}: expected valid seamless loop clip`);
   }
-  assert.equal(getAmbienceClip("nonexistent"), AMBIENCE_CLIPS.stormCourt);
+  assert.equal(getAmbienceClip("nonexistent"), AMBIENCE_CLIPS.blossomMeadow);
 
   const startedLoops = [];
   const makeParam = () => ({

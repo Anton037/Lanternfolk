@@ -1,23 +1,20 @@
 """Build Riftline's local sound bank (public/audio/local.mp3) and src/audio/local-bank.js.
 
 The sounds that belong to one spot of an arena rather than to the whole place (src/audio/local.js):
-  loops     - steady sounds of objects, heard only near them: the hum of a copper coil, a brazier's fire, a bubbling
+  loops     - steady sounds of objects, heard only near them: bees humming round a hive, a babbling brook, a brazier's
+              fire, a bubbling
               lava crag, water lapping at a bog pool, wind whistling through a glass spire, the ticking of an orrery,
               the soft singing of a star monolith, the hiss of skates on ice
-  one-shots - what the Lantern Keeper's own feet and fights do to the place: splashes, wading, small sparks
+  one-shots - what the Lantern Keeper's own feet and fights do to the place: splashes, wading, plops
 
 Sources (all CC0 1.0 Universal, OpenGameArt.org); download them into --src (default /tmp/riftline-local):
   splash/*.ogg (splash_*, slime_*, loop_water_*, loop_bubbles_*)  40 CC0 water / splash / slime SFX
                                                                   opengameart.org/content/40-cc0-water-splash-slime-sfx
-  crackleelectricityloop.wav                                      Electricity Game Sound Pack
-                                                                  opengameart.org/content/electricity-game-sound-pack
-  spark.wav, continuousspark.wav                                  Electricity Sound Effects
-                                                                  opengameart.org/content/electricity-sound-effects-0
   fire.wav                                                        Fireplace Sound Loop
                                                                   opengameart.org/content/fireplace-sound-loop
   wind4.wav                                                       wind1   opengameart.org/content/wind1
   ticking_clock.wav                                               Ticking clock   opengameart.org/content/ticking-clock
-The coil hum, the monolith's song and the ice skate hiss are synthesised here (no recording).
+The beehive's hum, the monolith's song and the ice skate hiss are synthesised here (no recording).
 """
 import argparse
 import subprocess
@@ -34,7 +31,8 @@ PAD_S = 0.04
 
 # (id, file or synth, length_s, target_rms, ffmpeg filter)
 LOOPS = [
-    ("hum", "synth:hum", 6.0, 0.1, None),
+    ("bees", "synth:bees", 8.0, 0.09, None),
+    ("brook", "splash/loop_water_03.ogg", 6.0, 0.09, "highpass=f=240,lowpass=f=6800"),
     ("flame", "fire.wav", 7.0, 0.11, "highpass=f=180,lowpass=f=7000"),
     ("lava", "splash/loop_bubbles_02.ogg", 6.0, 0.11, "asetrate=44100*0.55,aresample=44100,lowpass=f=1400,highpass=f=50"),
     ("water", "splash/loop_water_02.ogg", 6.0, 0.1, "highpass=f=90,lowpass=f=5200"),
@@ -55,8 +53,6 @@ SHOTS = [
     ("wade3", "splash/splash_15.ogg", 0.12, "highpass=f=140,lowpass=f=6500"),
     ("wade4", "splash/splash_09.ogg", 0.12, "highpass=f=140,lowpass=f=6500"),
     ("plop", "splash/bubble_02.ogg", 0.12, "highpass=f=200"),
-    ("spark1", "spark.wav", 0.12, "highpass=f=500"),
-    ("spark2", "continuousspark.wav", 0.12, "highpass=f=500"),
 ]
 
 
@@ -72,20 +68,29 @@ def synth(kind, length, src):
     n = int(length * RATE)
     t = np.arange(n) / RATE
     rng = np.random.default_rng(7)
-    if kind == "hum":
-        # a copper coil: 100 Hz mains hum with soft harmonics, a slow breathing swell and a little crackle on top
-        hum = sum(a * np.sin(2 * np.pi * f * t + p) for f, a, p in [(100, 1, 0), (200, 0.55, 1), (300, 0.3, 2), (400, 0.16, 0.5), (600, 0.08, 1.4)])
-        hum *= 0.82 + 0.18 * np.sin(2 * np.pi * 0.5 * t)
-        crackle = load(src / "crackleelectricityloop.wav", "highpass=f=1800")
-        while len(crackle) < n:
-            crackle = np.concatenate([crackle, crackle[::-1]])
-        crackle = crackle[:n] / (np.abs(crackle[:n]).max() or 1)
-        # brief buzzy flutters: the coil chatters now and then
-        flutter = np.zeros(n)
-        for c in rng.uniform(0.3, length - 0.4, 5):
-            i, w = int(c * RATE), int(rng.uniform(0.05, 0.16) * RATE)
-            flutter[i : i + w] = np.hanning(w) * np.sign(np.sin(2 * np.pi * 100 * t[i : i + w])) * 0.5
-        return hum / 1.6 + crackle * 0.35 + flutter * 0.4
+    if kind == "bees":
+        # a beehive: a soft low drone of the hive under a handful of bees, each a buzzing wing tone (about 190-250 Hz
+        # with its harmonics) that drifts in pitch and level as it circles near and away. Every bee's motion is
+        # periodic in the loop length, so the loop is seamless.
+        out = np.zeros(n)
+        drone = sum(a * np.sin(2 * np.pi * f * t + p) for f, a, p in [(118, 1, 0), (236, 0.4, 1.1), (354, 0.15, 2)])
+        out += drone * 0.22 * (0.85 + 0.15 * np.sin(2 * np.pi * (1 / length) * 3 * t))
+        for k in range(7):
+            base = rng.uniform(188, 252)
+            orbit = rng.integers(1, 4) / length
+            ph = rng.uniform(0, 2 * np.pi)
+            f = base * (1 + 0.035 * np.sin(2 * np.pi * orbit * t + ph))
+            phase = 2 * np.pi * np.cumsum(f) / RATE
+            # a buzz: a few harmonics with a little wing-beat roughness
+            tone = sum(np.sin(h * phase) / h**1.2 for h in range(1, 7))
+            tone *= 1 + 0.25 * np.sin(phase * 0.5)
+            near = 0.5 + 0.5 * np.sin(2 * np.pi * orbit * t + ph + 1.3)
+            out += tone * (0.15 + 0.85 * near**2) * rng.uniform(0.5, 1)
+        # soft, warm: roll off the top so it hums instead of rasps
+        spec = np.fft.rfft(out)
+        freqs = np.fft.rfftfreq(n, 1 / RATE)
+        spec /= 1 + (freqs / 1400) ** 2
+        return np.fft.irfft(spec, n)
     if kind == "choir":
         # a star monolith sings: a soft C#3 fifth and octave, each partial a slowly beating pair, with some air
         out = np.zeros(n)

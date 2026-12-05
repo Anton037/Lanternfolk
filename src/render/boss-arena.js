@@ -1,5 +1,5 @@
 // Boss arenas react to the fight: once a Guardian reaches phase 2 (and more so in phase 3) its biome stirs with
-// its own weather. Storm Court flickers with distant lightning, Snow Ridge blows into a blizzard, Ember Hill's
+// its own weather. Blossom Meadow catches a soft spring shower, Snow Ridge blows into a blizzard, Ember Hill's
 // cracks spit lava, Moss Bog's pools breathe spores, Star Hall rains falling stars and Sun Dunes sends sand gusts.
 // All of it is cosmetic (Math.random is fine here) and kept sparse so it never competes with attack warnings.
 import { hexColor } from "./materials.js";
@@ -7,8 +7,8 @@ import { clamp, dampFactor } from "../core/util.js";
 import { soundCue } from "../audio/cues.js";
 
 const C = {
-  bolt: hexColor(0xcfefff),
-  boltCore: hexColor(0xffffff),
+  rain: hexColor(0x9ab8d4),
+  petal: hexColor(0xffc8da),
   snow: hexColor(0xf2fbff),
   lava: hexColor(0xff6a2a),
   lavaHot: hexColor(0xffc070),
@@ -21,7 +21,7 @@ const C = {
 
 // Seconds between events at phase 2 and phase 3.
 const INTERVAL = {
-  stormCourt: [6.5, 3.4],
+  blossomMeadow: [0.1, 0.05],
   snowRidge: [0.12, 0.06],
   emberHill: [2.6, 1.3],
   mossBog: [2.2, 1.1],
@@ -63,14 +63,28 @@ export function updateBossArena(renderer, dt, world, menu) {
     return null;
   };
   switch (id) {
-    case "stormCourt": {
-      // Distant lightning: a cold flash from beyond the arena edge lights the court for a moment.
-      const side = Math.random() < 0.5 ? -1 : 1;
-      const x = side * (W + 6),
-        z = renderer.camZ + (Math.random() - 0.5) * 16;
-      renderer.flash(x, z, 30, 1.6 + hot, C.bolt, 7, 9);
-      renderer.flash(x * 0.8, z, 12, 0.9, C.boltCore, 11, 6);
-      soundCue("lightning", x, z, hot);
+    case "blossomMeadow": {
+      // Spring shower: thin rain streaks slanting across the view, heavier in phase 3, and now and then a wet petal
+      // shaken loose from the trees.
+      const n = 2 + Math.round(hot * 3);
+      for (let i = 0; i < n; i++)
+        renderer.emit(
+          renderer.camX + (Math.random() - 0.5) * 30 - 1.2,
+          6.5 + Math.random() * 1.5,
+          renderer.camZ + (Math.random() - 0.5) * 22 - 0.4,
+          1.4,
+          -9.5,
+          0.5,
+          0.72,
+          0.05,
+          C.rain,
+          { ambient: true, spark: true, drag: 0 },
+        );
+      if (Math.random() < 0.08) {
+        const at = spot(4);
+        if (at)
+          renderer.emit(at[0], 3.5, at[1], 1.2, -0.9, 0.4, 2.6, 0.1, C.petal, { ambient: true, drag: 0.4 });
+      }
       break;
     }
     case "snowRidge": {

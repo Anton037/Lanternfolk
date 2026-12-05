@@ -27,7 +27,7 @@ const RL_FLOOD = [
   ["dClang", 1.6],
   ["dConstruct", 1.6],
   ["bigkill"],
-  ["bSlam", "stormWarden"],
+  ["bSlam", "blossomStag"],
   ["eshotBoss"],
 ];
 
@@ -36,9 +36,9 @@ export function rlSoundCatalog() {
     add = (name, spec) => list.push({ name, spec }),
     ids = (names, arg) => names.forEach((id) => add(id + (arg !== undefined ? ":" + arg : ""), { id, arg }));
   ids(RL_SFX_VOICES);
-  for (const type of ["coilWalker", "smallBug", "starHeart", "iceCrystal", "starGhost"])
+  for (const type of ["hedgehog", "smallBug", "starHeart", "iceCrystal", "starGhost"])
     for (const id of ["hit", "crit"]) add(`${id}:${type}`, { id, arg: { type } });
-  add("hit:shield", { id: "hit", arg: { type: "coilWalker", shield: true } });
+  add("hit:shield", { id: "hit", arg: { type: "hedgehog", shield: true } });
   ids([
     "block",
     "guardBreak",
@@ -192,14 +192,14 @@ export function rlSoundCatalog() {
   for (const ground of ["terracotta", "frost", "ice", "mud", "glass", "acid", "crust", "sandglass"])
     add("step:" + ground, { id: "step", arg: { ground } });
   add("land:crust", { id: "land", arg: { ground: "crust" } });
-  ids(["sparkStormCourt", "sparkSnowRidge", "sparkMossBog", "sparkStarHall", "sparkEmberHill", "sparkSunDunes"]);
+  ids(["sparkBlossomMeadow", "sparkSnowRidge", "sparkMossBog", "sparkStarHall", "sparkEmberHill", "sparkSunDunes"]);
   ids(["bcCage", "bcLock", "bcShatter", "bcHatch", "bcBurst", "bcImplode"]);
   add("bed:hum", { bed: "hum", stopAt: 1.1, stopRel: 0.1 });
   for (const biome of Object.keys(ROOM_TONE_LEVEL)) add("tone:" + biome, { tone: biome, stopAt: 1.0, fade: 0.25 });
   for (const biome of scoreBiomes)
     for (const music of ["fight", "boss"]) add(`music:${biome}:${music}`, { music, biome });
-  add("music:victory", { music: "victory", biome: "stormCourt" });
-  add("music:defeat", { music: "defeat", biome: "stormCourt" });
+  add("music:victory", { music: "victory", biome: "blossomMeadow" });
+  add("music:defeat", { music: "defeat", biome: "blossomMeadow" });
   return list;
 }
 

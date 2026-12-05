@@ -62,7 +62,7 @@ test("a wave waits for space and then places all its enemies at distinct arrival
   arena.obs = [{ t: "b", x: -8, y: -8, w: 1.2, h: 3 }];
   arena.acid = [{ x: -8, y: 8, r: 1.8 }];
   arena.portals = [{ ax: 8, ay: -9, bx: -9, by: 1 }];
-  assert.ok(w.queueEnemySpawn("coilWalker", { elite: true, champion: true }));
+  assert.ok(w.queueEnemySpawn("hedgehog", { elite: true, champion: true }));
   w.updateSpawns(0.5);
   assert.equal(w.planIdx, 1);
   assert.equal(w.markers.length, 15);

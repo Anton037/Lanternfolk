@@ -268,7 +268,7 @@ test("corrupt-save backups remain readable after reload and oversized stat maps 
     huge.run.dmgSrc[`src_${i}`] = i;
     huge.run.takenBy[`hit_${i}`] = i;
   }
-  for (let i = 0; i < 400; i++) huge.run.bossKills.push("stormWarden");
+  for (let i = 0; i < 400; i++) huge.run.bossKills.push("blossomStag");
   const parsed = reloaded.parse(JSON.stringify(huge));
   assert.equal(parsed.ok, true);
   assert.ok(Object.keys(parsed.data.stats.bosses).length <= 64);

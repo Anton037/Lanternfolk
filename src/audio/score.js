@@ -279,108 +279,113 @@ const DEFEAT_THEME = {
 };
 
 const THEMES = {
-  // 1. Storm Court: lo-fi courtyard boom-bap (D Dorian, 92 BPM, lazy swing; tremolo keys under a kalimba hook)
-  stormCourt: {
-    id: "stormCourt",
+  // 1. Blossom Meadow: a spring country dance (D major, 104 BPM, a light skip; clarinet tune over oom-pah pizzicato,
+  //    a flute answering like a songbird, tambourine and woodblock)
+  blossomMeadow: {
+    id: "blossomMeadow",
     tonic: 50,
-    scale: [0, 2, 3, 5, 7, 9, 10],
-    bpm: [92, 132],
-    lead: "kalimba",
-    comp: "ceramic",
-    answer: "harp",
-    bed: [196, 0.16, 0.06],
-    style: { swing: 0.16, tremComp: true },
+    scale: [0, 2, 4, 5, 7, 9, 11],
+    bpm: [104, 128],
+    lead: "reed",
+    comp: "pizz",
+    answer: "flute",
+    bed: [220, 0.14, 0.05],
+    style: { swing: 0.08, leadLen: 0.9 },
     chordsA: [
-      [0, 2, 4], // Dm
+      [0, 2, 4], // D
       [3, 5, 7], // G
-      [6, 8, 10], // C
-      [4, 6, 8], // Am
+      [5, 7, 9], // Bm
+      [4, 6, 8], // A
     ],
     chordsB: [
-      [2, 4, 6], // F
       [3, 5, 7], // G
-      [0, 2, 4], // Dm
-      [4, 6, 8], // Am
+      [0, 2, 4], // D
+      [1, 3, 5], // Em
+      [4, 6, 8], // A
     ],
     melA: [
       [
-        [0, 4, 1.2, 1],
-        [4, 5, 0.8],
-        [6, 4, 0.9],
-        [10, 2, 1.1],
-        [14, 0, 0.8],
+        [0, 4, 1.0, 1],
+        [4, 2, 0.5],
+        [6, 4, 0.5],
+        [8, 7, 1.2],
+        [12, 4, 0.9],
       ],
       [
-        [0, 3, 1.3, 1],
-        [6, 4, 0.9],
-        [8, 5, 1.1],
-        [12, 4, 1.0],
+        [0, 5, 1.0, 1],
+        [4, 3, 0.5],
+        [6, 5, 0.5],
+        [8, 7, 1.0],
+        [12, 5, 0.9],
       ],
       [
-        [0, 6, 1.2, 1],
-        [4, 5, 0.8],
-        [8, 4, 1.1],
-        [12, 2, 1.0],
+        [0, 4, 0.8, 1],
+        [4, 5, 0.5],
+        [6, 4, 0.5],
+        [8, 2, 1.0],
+        [12, 1, 0.9],
       ],
       [
-        [0, 4, 1.6, 1],
-        [8, 2, 0.9],
-        [12, 0, 1.4],
+        [0, 1, 1.0, 1],
+        [4, 2, 0.6],
+        [8, 4, 1.8],
       ],
     ],
     melB: [
       [
         [0, 7, 1.2, 1],
-        [4, 6, 0.9],
-        [8, 5, 1.1],
-        [12, 4, 1.0],
+        [6, 8, 0.6],
+        [8, 9, 0.8],
+        [12, 7, 0.9],
       ],
       [
-        [0, 5, 1.2, 1],
-        [6, 4, 0.9],
-        [8, 3, 1.1],
-        [12, 5, 1.0],
+        [0, 9, 1.0, 1],
+        [4, 8, 0.5],
+        [6, 7, 0.5],
+        [8, 4, 1.2],
+        [12, 2, 0.8],
       ],
       [
-        [0, 4, 1.2, 1],
-        [4, 2, 0.8],
-        [8, 3, 1.0],
-        [12, 4, 1.0],
+        [0, 3, 0.8, 1],
+        [4, 4, 0.5],
+        [6, 5, 0.5],
+        [8, 4, 0.9],
+        [12, 1, 0.9],
       ],
       [
-        [0, 2, 1.5, 1],
-        [6, 1, 0.9],
-        [8, 0, 1.6],
+        [0, 4, 1.0, 1],
+        [4, 5, 0.5],
+        [6, 6, 0.5],
+        [8, 7, 1.6],
       ],
     ],
     bassSteps: [
       [0, 0, -12, 0.8],
-      [7, 0, -12, 0.32],
-      [10, 2, -12, 0.5],
-      [14, 1, -12, 0.3],
+      [4, 2, -12, 0.36],
+      [8, 0, -12, 0.66],
+      [12, 2, -12, 0.36],
     ],
     arpSteps: [
-      [0, 0],
-      [6, 1],
-      [8, 2],
-      [14, 1],
+      [2, 1],
+      [6, 2],
+      [10, 1],
+      [14, 2],
     ],
     groove: {
       low: [
-        [0, "bdrum", 0.092],
-        [7, "bdrum", 0.052],
-        [10, "bdrum", 0.07],
+        [0, "bdrum", 0.07],
+        [8, "bdrum", 0.056],
       ],
       mid: [
-        [4, "rim", 0.07],
-        [12, "rim", 0.074],
+        [4, "tamb", 0.05],
+        [12, "tamb", 0.054],
+        [14, "rim", 0.034],
       ],
       high: [
-        [2, "shaker", 0.03],
-        [6, "shaker", 0.026],
-        [10, "shaker", 0.03],
-        [13, "shaker", 0.018],
-        [14, "shaker", 0.024],
+        [2, "shaker", 0.022],
+        [6, "shaker", 0.02],
+        [10, "shaker", 0.022],
+        [14, "shaker", 0.018],
       ],
     },
   },
@@ -903,90 +908,106 @@ const THEMES = {
 // 24-bar loop runs A1 A2 B1 B2 B1' B2'. Degrees index the biome's own scale (7 = the octave above the tonic).
 // ost: a repeating figure that follows the chord ([step, chord tone, octave lift]).
 const BOSS_SCORES = {
-  // Storm Warden (132 BPM, D Aeolian): a stern brass call over a marching snare, timpani rolls and thunder;
-  // a pulsing marimba ostinato.
-  stormCourt: {
-    lead: "trumpet",
-    style: { bpm: 132, scale: [0, 2, 3, 5, 7, 8, 10], kick: [0, 8], kickF: 70, kit: "timpani" },
+  // Blossom Stag (138 BPM, D Mixolydian): a galloping fiddle reel over woodblock hooves and a frame drum, a hunting
+  // horn on the downbeats and a rolling harp ostinato.
+  blossomMeadow: {
+    lead: "violin",
+    style: { bpm: 138, scale: [0, 2, 4, 5, 7, 9, 10], kick: [0, 8], kickF: 76, kit: "hooves" },
     chordsA: [
       [0, 2, 4],
       [6, 8, 10],
+      [3, 5, 7],
       [0, 2, 4],
-      [4, 6, 8],
     ],
     chordsB: [
-      [2, 4, 6],
+      [5, 7, 9],
       [6, 8, 10],
       [3, 5, 7],
       [4, 6, 8],
     ],
     melA: [
       [
-        [0, 4, 1.5, 1],
+        [0, 7, 0.5, 1],
+        [2, 4, 0.5],
+        [4, 2, 0.5],
+        [6, 4, 0.5],
+        [8, 7, 0.5, 1],
+        [10, 8, 0.5],
+        [12, 9, 0.8],
+      ],
+      [
+        [0, 6, 0.5, 1],
+        [2, 3, 0.5],
+        [4, 1, 0.5],
         [6, 3, 0.5],
-        [8, 2, 1],
-        [12, 0, 1.5],
+        [8, 6, 0.5, 1],
+        [10, 7, 0.5],
+        [12, 8, 0.8],
       ],
       [
-        [0, 6, 1.5, 1],
-        [6, 5, 0.5],
-        [8, 4, 1.5],
-        [14, 6, 0.5],
+        [0, 5, 0.5, 1],
+        [2, 3, 0.5],
+        [4, 5, 0.5],
+        [6, 7, 0.5],
+        [8, 9, 0.8, 1],
+        [12, 7, 0.5],
+        [14, 5, 0.5],
       ],
       [
-        [0, 7, 1.5, 1],
-        [4, 6, 0.8],
-        [8, 4, 1],
-        [12, 2, 1],
-      ],
-      [
-        [0, 4, 2, 1],
-        [8, 3, 1],
-        [12, 4, 1.5],
+        [0, 4, 0.8, 1],
+        [4, 2, 0.5],
+        [6, 1, 0.5],
+        [8, 0, 1.4],
       ],
     ],
     melB: [
       [
-        [0, 9, 1.2, 1],
-        [4, 8, 0.8],
-        [8, 7, 1],
-        [12, 6, 1],
+        [0, 9, 1.0, 1],
+        [4, 8, 0.5],
+        [6, 7, 0.5],
+        [8, 5, 1.0],
+        [12, 7, 0.8],
       ],
       [
-        [0, 7, 1.2, 1],
-        [4, 6, 0.8],
-        [8, 4, 1.2],
-        [14, 3, 0.5],
+        [0, 8, 1.0, 1],
+        [4, 7, 0.5],
+        [6, 6, 0.5],
+        [8, 3, 1.0],
+        [12, 6, 0.8],
       ],
       [
-        [0, 5, 1, 1],
-        [4, 6, 0.8],
-        [8, 7, 1.2],
-        [12, 8, 1],
+        [0, 7, 0.5, 1],
+        [2, 5, 0.5],
+        [4, 3, 0.5],
+        [6, 5, 0.5],
+        [8, 7, 0.5, 1],
+        [10, 9, 0.5],
+        [12, 10, 0.8],
       ],
       [
-        [0, 9, 2, 1],
-        [8, 7, 1],
-        [12, 4, 1.5],
+        [0, 8, 1.0, 1],
+        [4, 6, 0.5],
+        [6, 4, 0.5],
+        [8, 4, 1.6],
       ],
     ],
     bass: [
       [0, 0, -12, 0.45],
-      [3, 0, -12, 0.2],
-      [6, 0, -12, 0.3],
-      [8, 2, -12, 0.35],
-      [11, 1, -12, 0.2],
-      [14, 0, -12, 0.25],
+      [4, 2, -12, 0.3],
+      [6, 0, -12, 0.2],
+      [8, 0, -12, 0.4],
+      [12, 2, -12, 0.3],
+      [14, 1, -12, 0.2],
     ],
     ost: {
-      voice: "marimba",
+      voice: "harp",
       vol: 0.03,
       steps: [
         [0, 0, 12],
-        [2, 2, 12],
-        [4, 1, 12],
-        [6, 2, 12],
-        [8, 0, 12],
+        [2, 1, 12],
+        [4, 2, 12],
+        [6, 1, 24],
+        [8, 0, 24],
         [10, 2, 12],
         [12, 1, 12],
         [14, 2, 24],
@@ -1445,14 +1466,14 @@ const BOSS_SCORES = {
 const BOSS_SECTIONS = [0, 1, 2, 3, 2, 3];
 
 const SPECIAL_THEMES = { menu: MENU_THEME, victory: VICTORY_THEME, defeat: DEFEAT_THEME };
-const themeFor = (biome) => SPECIAL_THEMES[biome] || THEMES[biome] || THEMES.stormCourt;
+const themeFor = (biome) => SPECIAL_THEMES[biome] || THEMES[biome] || THEMES.blossomMeadow;
 
 export const scoreBiomes = Object.keys(THEMES);
 export const scoreOrigin = (biome) => freq(themeFor(biome).tonic);
 
 // Balanced output trim per biome (calibrated via probe:music so every fight sits ~0.0088 RMS and every boss +2.2 dB above).
-const fightGain = { stormCourt: 1.8, snowRidge: 1.93, mossBog: 1.48, starHall: 2.29, emberHill: 1.24, sunDunes: 1.21 };
-const bossGain = { stormCourt: 0.74, snowRidge: 0.89, mossBog: 0.77, starHall: 0.7, emberHill: 0.66, sunDunes: 0.59 };
+const fightGain = { blossomMeadow: 1.8, snowRidge: 1.93, mossBog: 1.48, starHall: 2.29, emberHill: 1.24, sunDunes: 1.21 };
+const bossGain = { blossomMeadow: 0.74, snowRidge: 0.89, mossBog: 0.77, starHall: 0.7, emberHill: 0.66, sunDunes: 0.59 };
 
 /** Returns a MIDI note quantized to the active biome's key & diatonic scale for musical reward & prop chimes. */
 export function scoreScaleMidi(biome, degree = 0, octaveLift = 24) {
@@ -1482,21 +1503,6 @@ function feelOffset(beat, swing, triplet) {
   const q = beat % 4;
   if (triplet) return q === 1 ? 1 / 3 : q === 2 ? 2 / 3 : q === 3 ? 1 / 3 : 0;
   return beat % 2 === 1 ? swing : 0;
-}
-
-// A tremolo level curve (electric-piano keys): 0..1 over the note, wobbling `cycles` times as it decays.
-const tremCache = new Map();
-function tremolo(cycles) {
-  if (!tremCache.has(cycles)) {
-    const env = new Float32Array(48);
-    for (let i = 0; i < env.length; i++) {
-      const x = i / (env.length - 1);
-      env[i] = Math.max(0, (1 - x) ** 1.4 * (0.72 + 0.28 * Math.cos(2 * Math.PI * cycles * x)));
-    }
-    env[0] = 0;
-    tremCache.set(cycles, env);
-  }
-  return tremCache.get(cycles);
 }
 
 export function playScore(engine, kind, biome, step, at) {
@@ -1597,7 +1603,7 @@ export function playScore(engine, kind, biome, step, at) {
   }
 
   // --------------------------------------------------------------------------
-  // 2. CHORD COMPING (Storm: tremolo keys; Snow: triplet celesta cascades; Star: echoing harp 16ths;
+  // 2. CHORD COMPING (Meadow: oom-pah pizzicato; Snow: triplet celesta cascades; Star: echoing harp 16ths;
   //    Ember: chugging strings; Sun: oud-style picked harp; Moss: offbeat kalimba skank)
   // --------------------------------------------------------------------------
   const arpHit = theme.arpSteps.find(([s]) => s === beat);
@@ -1611,9 +1617,6 @@ export function playScore(engine, kind, biome, step, at) {
     const compOpts = { attack: 0.01, lp: 2300, pan, rev: 0.16, dest: engine.pump };
     if (boss || menu || !style) {
       tone(compMidi, Math.min(0.48, stepSec * 3.2), theme.comp, compVol, compOpts);
-    } else if (style.tremComp) {
-      const len = Math.min(1.1, stepSec * 6);
-      tone(compMidi, len, theme.comp, compVol * 1.1, { ...compOpts, env: tremolo(5), lp: 1900 });
     } else if (style.triplet) {
       for (let k = 0; k < 3; k++)
         tone(chordTone(toneIdx + k) + 12, Math.min(0.5, stepSec * 3), theme.comp, compVol * (k ? 0.72 : 1), {
@@ -1820,23 +1823,23 @@ function bossGroove(engine, id, style, { beat, barInPhrase, chord, energy, stepS
   if (style.kick.includes(beat))
     kick(beat === 0 ? 0.22 : 0.18, style.kit === "forge" || style.kit === "astral" ? 0.36 : 0.24);
 
-  if (style.kit === "timpani") {
-    // Storm Warden: marching snare, a brass toll, timpani rolls into every phrase and thunder on the downbeat
+  if (style.kit === "hooves") {
+    // Blossom Stag: woodblock hooves galloping on every beat, a frame drum and tambourine on the backbeat, a hunting
+    // horn on the downbeats and a bongo run into every phrase
+    if (beat % 4 === 2 || beat % 4 === 3) perc("rim", (beat % 4 === 3 ? 0.034 : 0.042) * energy, 0.06, band(2100, 1.3));
     if (beat === 4 || beat === 12) {
-      perc("snare", 0.08 * energy, 0.2, band(2200, 1.2));
-      perc("tamb", 0.04 * energy, 0.1, band(3400, 1.4));
+      perc("tumba", 0.085 * energy, 0.18, band(620, 1.0));
+      perc("tamb", 0.045 * energy, 0.1, band(3600, 1.4));
     }
     if (beat === 0 && barInPhrase % 2 === 0)
-      tone(midiOf(chord[0], 12), 0.34, "trumpet", 0.06, { attack: 0.014, lp: 2400, pan: -0.2, rev: 0.18 });
+      tone(midiOf(chord[0], 0), 0.6, "brass", 0.05, { attack: 0.03, lp: 1800, pan: -0.2, rev: 0.26 });
     if (barInPhrase === 3 && beat >= 12)
-      engine.tone(freq(midiOf(0, -24)), 0.2, "sine", 0.06 + (beat - 12) * 0.02, { at, to: 60, dest: engine.mus });
-    if (barInPhrase === 0 && beat === 0)
-      engine.noise(1.4, 0.05 * energy, { at, f: 220, to: 60, q: 0.7, color: "brown", dest: engine.mus });
-    if (barInPhrase === 0 && beat === 0) perc("gong", 0.05 * energy, 1.6, band(900, 0.7));
-    if (heat >= 1 && (beat === 14 || beat === 15)) perc("snare", 0.034 * energy, 0.1, band(2600));
+      perc("bongo", 0.03 + (beat - 12) * 0.012, 0.08, { ...band(1800), at: at + stepSec * 0.5 });
+    if (barInPhrase === 0 && beat === 0) perc("bells", 0.04 * energy, 1.0, band(5200, 1.2));
+    if (heat >= 1 && beat % 2 === 1) perc("shaker", 0.02 * energy, 0.05, band(5200, 1.6));
     if (heat >= 2 && (beat === 2 || beat === 10)) {
-      tone(midiOf(chord[0], 12), 0.2, "trumpet", 0.05, { attack: 0.01, lp: 2600, pan: -0.25 });
-      tone(midiOf(chord[2], 12), 0.2, "trumpet", 0.04, { attack: 0.01, lp: 2600, pan: 0.25 });
+      tone(midiOf(chord[0], 12), 0.22, "violin", 0.034, { attack: 0.01, lp: 3200, pan: -0.25 });
+      tone(midiOf(chord[2], 12), 0.22, "violin", 0.028, { attack: 0.01, lp: 3200, pan: 0.25 });
     }
   } else if (style.kit === "glass") {
     // Ice Crystal: light 12/8 pulse, cracking glass on the backbeat, triplet bells
@@ -1937,7 +1940,7 @@ export function scoreBed({ osc, loop, filt, lfo, level, pad, root, barRate, boss
 // Each Guardian announces itself with its own motif: its lead instrument and mode, plus one sound of its kit.
 // [scale degrees, step length in seconds, kit hit]
 const BOSS_MOTIFS = {
-  stormCourt: [[0, 4, 3, 7], 0.15, "thunder"],
+  blossomMeadow: [[0, 4, 7, 9, 7], 0.12, "bloom"],
   snowRidge: [[11, 9, 7, 4, 2], 0.09, "glass"],
   mossBog: [[0, 2, 3, 0, -2], 0.12, "croak"],
   starHall: [[0, 4, 6, 9, 11], 0.13, "swell"],
@@ -1946,9 +1949,11 @@ const BOSS_MOTIFS = {
 };
 function kitHit(e, kit, at, root) {
   const o = { dest: e.stings, at };
-  if (kit === "thunder") {
-    e.noise(1.6, 0.09, { ...o, f: 260, to: 50, q: 0.7, color: "brown" });
-    e.noise(1.8, 0.06, { ...o, perc: "gong", f: 900, type: "bandpass", q: 0.7 });
+  if (kit === "bloom") {
+    // a ring of little bells and a flute trill, like birds lifting off a blossoming tree
+    e.noise(1.0, 0.05, { ...o, perc: "bells", f: 5200, type: "bandpass", q: 1.2 });
+    for (let k = 0; k < 4; k++)
+      e.tone(root * (k % 2 ? 4.49 : 4), 0.08, "flute", 0.04, { ...o, at: at + k * 0.06, lp: 5200, pan: 0.3 });
   } else if (kit === "glass") {
     e.noise(0.08, 0.05, { ...o, f: 6400, type: "bandpass", q: 2.4 });
     e.noise(0.9, 0.05, { ...o, perc: "triangle", f: 6000, type: "bandpass", q: 1.2 });

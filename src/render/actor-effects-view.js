@@ -38,7 +38,7 @@ export class ActorEffectsView {
         ];
         for (const muzzle of origins) {
           r.burst(muzzle.x, muzzle.y, muzzle.height, boss ? 5 : 2, 2.2, color, 0.15, 0.09, {
-            spark: source !== "mossQueen" && source !== "stormCarrier",
+            spark: source !== "mossQueen" && source !== "hiveBalloon",
             drag: 5,
           });
           if (boss) r.flash(muzzle.x, muzzle.y, 1.6, 0.28, color, 12);
@@ -142,7 +142,7 @@ export class ActorEffectsView {
             const a = (i * Math.PI * 2) / 3;
             r.line(ev.x, ev.y, ev.x + Math.cos(a) * big, ev.y + Math.sin(a) * big, color, 0.3, 0.055, 0.05, 0.14);
           }
-        } else if (summon === "rift" || summon === "stormCourt" || summon === "frost") {
+        } else if (summon === "rift" || summon === "blossomMeadow" || summon === "frost") {
           r.burst(ev.x, ev.y, 0.8, Math.round(10 * big), 4, color, 0.5, 0.16, { up: 3, drag: 2, spark: true });
           r.ring(ev.x, ev.y, 0.2, 1.8 * big, color, 0.35);
           r.ring(ev.x, ev.y, 0.4, 1.2 * big, accent, 0.24, 0.25);

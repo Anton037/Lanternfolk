@@ -9,7 +9,8 @@ room only repeats after minutes instead of every few seconds:
 plus short soft creature voices (chirps, chitters and squishes) for the enemies.
 
 Sources (all CC0 1.0 Universal, OpenGameArt.org); download them into --src (default /tmp/riftline-soundscape):
-  park_ambience_wind.wav, park_ambience_birds.wav   (Park Ambiences)            opengameart.org/content/park-ambiences
+  park_ambience_wind.wav, park_ambience_birds.wav,  (Park Ambiences)            opengameart.org/content/park-ambiences
+  park_ambience_river.wav
   storm_arwen_2022.mp3                              (Storm Arwen 2022)          opengameart.org/content/storm-arwen-2022
   swamp.ogg                                         (Swamp Environment Audio)   opengameart.org/content/swamp-environment-audio
   amb_morning.wav                                   (Morning Sounds, loop)      opengameart.org/content/amb-morning-sounds-perfect-loop
@@ -36,10 +37,12 @@ PAD_S = 0.04
 
 # (biome, layer, file, length_s, target_rms, ffmpeg filter, preferred start or None for the calmest window)
 LOOPS = [
-    ("stormCourt", "base", "park_ambience_wind.wav", 17, 0.11, "highpass=f=70,lowpass=f=2600", None),
-    ("stormCourt", "detail", "storm_arwen_2022.mp3", 11, 0.11, "highpass=f=60,lowpass=f=1700", None),
-    ("stormCourt", "early", "park_ambience_birds.wav", 10, 0.1, "highpass=f=900,lowpass=f=7500", None),
-    ("stormCourt", "weather", "amb_rain_loop_1.wav", 9, 0.12, "highpass=f=180,lowpass=f=6500", None),
+    # Blossom Meadow: a soft orchard breeze, a little brook that grows as the waves go on, morning birdsong and the
+    # Guardian's spring shower
+    ("blossomMeadow", "base", "park_ambience_wind.wav", 17, 0.1, "highpass=f=90,lowpass=f=3200", None),
+    ("blossomMeadow", "detail", "park_ambience_river.wav", 11, 0.09, "highpass=f=160,lowpass=f=5200", None),
+    ("blossomMeadow", "early", "park_ambience_birds.wav", 10, 0.1, "highpass=f=900,lowpass=f=7500", None),
+    ("blossomMeadow", "weather", "amb_rain_loop_1.wav", 9, 0.11, "highpass=f=220,lowpass=f=6500", None),
     ("snowRidge", "base", "wind3.wav", 17, 0.11, "highpass=f=90,lowpass=f=2400", None),
     ("snowRidge", "detail", "wind5.wav", 11, 0.1, "highpass=f=380,lowpass=f=3600", None),
     ("snowRidge", "weather", "storm_arwen_2022.mp3", 9, 0.13, "highpass=f=160,lowpass=f=4200", 95.0),

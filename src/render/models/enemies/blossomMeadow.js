@@ -21,7 +21,7 @@ import { radialStrideMode } from "../../../engine/geometry.js";
 import { ENEMY_MUZZLES } from "../../../data/combat-effects.js";
 
 export const STORMCOURT_ENEMIES = {
-  coilWalker(accent, body, glow) {
+  hedgehog(accent, body, glow) {
     // Storm Court armored coil-walker with dark storm-slate chassis, hammered copper induction rings & arc gauntlets
     body.push(
       part(G_DOME, IRON, { x: 0.04, y: 0.0, z: -0.22, sx: 0.34, sy: 0.28, sz: 0.26, anim: [2, 0.34, 0.04, 0.0] }),
@@ -51,8 +51,8 @@ export const STORMCOURT_ENEMIES = {
       part(G_OCT, 0xffffff, { x: -0.34, y: 0.78, sx: 0.16, sy: 0.2, sz: 0.2 }),
     );
   },
-  voltGunner(accent, body, glow) {
-    const muzzle = ENEMY_MUZZLES.voltGunner;
+  snapdragon(accent, body, glow) {
+    const muzzle = ENEMY_MUZZLES.snapdragon;
     // Storm Court volt-gunner in dark storm-slate cowl with copper capacitor pack & twin coil-ringed rail barrels
     body.push(
       part(G_DOME, IRON, { x: 0.04, y: 0.0, z: -0.2, sx: 0.28, sy: 0.22, sz: 0.22, anim: [2, 0.28, 0.04, 0.0] }),
@@ -120,7 +120,7 @@ export const STORMCOURT_ENEMIES = {
       }),
     );
   },
-  thunderMortar(accent, body, glow) {
+  acornLobber(accent, body, glow) {
     // Storm Court spider-mortar with 4 GPU-striding iron legs & recoiling copper-coiled Tesla barrel
     body.push(
       ...Array.from({ length: 4 }, (_, i) => {
@@ -173,7 +173,7 @@ export const STORMCOURT_ENEMIES = {
       part(G_BOX, 0xffffff, { x: 0.48, y: 0.64, sx: 0.1, sy: 0.14, sz: 0.38 }),
     );
   },
-  stormCarrier(accent, body, glow) {
+  hiveBalloon(accent, body, glow) {
     // Storm Court armored slate-and-copper dynamo sky-carrier with 4-blade copper airscrews & plasma hangar bay
     body.push(
       part(G_DOME, 0x24364a, { y: 0.76, rx: Math.PI, sx: 1.24, sy: 0.42, sz: 1.32 }),
@@ -219,7 +219,7 @@ export const STORMCOURT_ENEMIES = {
       part(G_OCT, 0xffffff, { x: -0.06, y: 1.76, sx: 0.3, sy: 0.28, sz: 0.3, anim: [3, 1.76, -0.06, 1.6] }),
     );
   },
-  sparkMoth(accent, body, glow) {
+  bumbleBee(accent, body, glow) {
     // Storm Court spark-moth with dark storm-slate thorax, copper induction collar, electric-blue wing vanes & plasma tail
     body.push(
       part(G_CYL8, 0x24364a, { x: -0.26, y: 0.54, rz: Math.PI / 2, sx: 0.24, sy: 0.48, sz: 0.24 }),

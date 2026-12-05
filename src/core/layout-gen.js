@@ -6,7 +6,7 @@ import { RL_BIOME_HAZARD } from "../data/biomes.js";
 const OBSTACLE_GAP = 2.7,
   spawnZone = { x: 0, y: 2, r: 4.6 },
   obstacleShapes = {
-    stormCourt: [
+    blossomMeadow: [
       [5, (rng) => ({ t: "c", r: rng.range(1, 1.5) })],
       [
         3,
@@ -70,7 +70,7 @@ const OBSTACLE_GAP = 2.7,
     ],
   },
   mapTemplates = {
-    stormCourt: ["scatter", "ring", "rot4", "mirror2"],
+    blossomMeadow: ["scatter", "ring", "rot4", "mirror2"],
     snowRidge: ["scatter", "rot2", "ring", "rot4"],
     starHall: ["scatter", "ring", "rot2", "mirror4"],
     mossBog: ["scatter", "mirror2", "ring", "rot2"],

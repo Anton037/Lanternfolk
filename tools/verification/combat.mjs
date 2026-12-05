@@ -32,7 +32,7 @@ const times = {
   iceshards: 1.7,
   cross: 1.5,
   barrage: 1.4,
-  arcCage: 1.6,
+  briarRows: 1.6,
   whiteout: 1.6,
   plague: 1.8,
   collapse: 1.6,
@@ -45,11 +45,11 @@ const times = {
 };
 const specs = [];
 for (const weapon of Object.keys(WEAPON_EFFECTS))
-  specs.push({ kind: "weapon", weapon, biome: "stormCourt", time: weapon === "starSpear" ? 0.06 : 0.12 });
+  specs.push({ kind: "weapon", weapon, biome: "blossomMeadow", time: weapon === "starSpear" ? 0.06 : 0.12 });
 specs.push(
-  { kind: "weapon", weapon: "sparkWand", biome: "stormCourt", time: 0.28, extra: "chain" },
-  { kind: "weapon", weapon: "ringBlade", biome: "stormCourt", time: 0.82, extra: "return" },
-  { kind: "weapon", weapon: "fireBellows", biome: "stormCourt", time: 0.38, extra: "stream" },
+  { kind: "weapon", weapon: "sparkWand", biome: "blossomMeadow", time: 0.28, extra: "chain" },
+  { kind: "weapon", weapon: "ringBlade", biome: "blossomMeadow", time: 0.82, extra: "return" },
+  { kind: "weapon", weapon: "fireBellows", biome: "blossomMeadow", time: 0.38, extra: "stream" },
 );
 for (const [boss, attacks] of Object.entries(bossPatterns)) {
   const biome = Object.keys(bossByBiome).find((id) => bossByBiome[id] === boss) || "emberHill";
@@ -67,7 +67,7 @@ for (const [boss, attacks] of Object.entries(bossPatterns)) {
 for (const [biome, skin] of Object.entries(SENTINEL_BEAMS)) specs.push({ kind: "beam", biome, skin, time: 1.3 });
 // Close views check material detail and silhouette on every boss, plus the Ember King's magma lob.
 specs.push(
-  { kind: "boss", boss: "stormWarden", biome: "stormCourt", attack: "ring", time: 1.45, close: true },
+  { kind: "boss", boss: "blossomStag", biome: "blossomMeadow", attack: "ring", time: 1.45, close: true },
   { kind: "boss", boss: "mossQueen", biome: "mossBog", attack: "spiral", time: 1.8, close: true },
   { kind: "boss", boss: "iceCrystal", biome: "snowRidge", attack: "icelances", time: 1.3, close: true },
   { kind: "boss", boss: "starHeart", biome: "starHall", attack: "spiral", time: 1.8, close: true },
@@ -196,7 +196,7 @@ try {
           [9, 4],
           [5, 5],
         ]) {
-          const e = w.spawnEnemy("coilWalker", x, y, { noVariant: true });
+          const e = w.spawnEnemy("hedgehog", x, y, { noVariant: true });
           e.spawnT = 0;
           e.hp = e.maxHp = 1e6;
           e.t = 1e6;

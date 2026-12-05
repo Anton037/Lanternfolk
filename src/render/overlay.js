@@ -50,7 +50,7 @@ function placeMarker(pos, cx, cy, left, right, top, bottom) {
 }
 
 const BIOME_RETICLE = {
-  stormCourt: "rgba(130,244,218,0.92)",
+  blossomMeadow: "rgba(255,120,170,0.94)",
   snowRidge: "rgba(38,142,216,0.92)",
   mossBog: "rgba(140,255,176,0.92)",
   starHall: "rgba(228,176,255,0.92)",
@@ -81,9 +81,9 @@ const healthBarTypes = {
     mushroomNest: 1,
     sporePod: 1,
     longshot: 1,
-    voltGunner: 1,
+    snapdragon: 1,
     shieldGuard: 1,
-    thunderMortar: 1,
+    acornLobber: 1,
     blinkBlade: 1,
     mossHealer: 1,
     bogHopper: 1,
@@ -93,7 +93,7 @@ const healthBarTypes = {
     bombMaker: 1,
     starGhost: 1,
     crystalTower: 1,
-    stormCarrier: 1,
+    hiveBalloon: 1,
     dartSprite: 1,
     burrowMole: 1,
     healingStone: 1,
@@ -105,10 +105,10 @@ const healthBarTypes = {
     astralOrb: 1,
   },
   bossAttackNames = {
-    charge: "STORM CHARGE",
+    charge: "CHARGE",
     ring: "RING OF SHOTS",
-    stomp: "THUNDER SLAM",
-    arcVolley: "ARC VOLLEY",
+    stomp: "GROUND SLAM",
+    petalVolley: "BLOOM BURST",
     summon: "MUSHROOM RING",
     spiral: "FIREFLY SWIRL",
     burst: "SPORE BURST",
@@ -123,7 +123,7 @@ const healthBarTypes = {
     trench: "FIRE LINE",
     crucible: "FORGE SLAM",
     // Enraged Crescendo signatures
-    arcCage: "ARC CAGE",
+    briarRows: "BRIAR ROWS",
     whiteout: "SNOWSTORM",
     plague: "SPORE WAVE",
     collapse: "STAR PULL",
@@ -143,12 +143,12 @@ const healthBarTypes = {
     noon: "SUN CLOCK",
   },
   bossCalloutByBoss = {
-    stormWarden: {
-      charge: "STORM CHARGE",
-      ring: "VOLT RING",
-      stomp: "THUNDER SLAM",
-      arcVolley: "ARC VOLLEY",
-      arcCage: "ARC CAGE",
+    blossomStag: {
+      charge: "ANTLER CHARGE",
+      ring: "PETAL RING",
+      stomp: "HOOF STAMP",
+      petalVolley: "BLOOM BURST",
+      briarRows: "BRIAR ROWS",
     },
     emberKing: {
       barrage: "MOLTEN TRENCH",
@@ -574,7 +574,7 @@ const healthBarTypes = {
           enemy.st === 1 &&
           (enemy.type === "longshot" ||
             enemy.type === "blinkBlade" ||
-            enemy.type === "thunderMortar" ||
+            enemy.type === "acornLobber" ||
             enemy.type === "ironGolem" ||
             enemy.type === "bogHopper" ||
             enemy.type === "watchTower" ||
@@ -585,10 +585,10 @@ const healthBarTypes = {
             enemy.type === "crystalTower" ||
             enemy.type === "starSpider" ||
             enemy.type === "astralOrb" ||
-            enemy.type === "voltGunner" ||
+            enemy.type === "snapdragon" ||
             enemy.type === "cinderSlinger" ||
             enemy.type === "sunLancer" ||
-            enemy.type === "stormCarrier" ||
+            enemy.type === "hiveBalloon" ||
             enemy.type === "dartSprite" ||
             enemy.type === "frostSkater" ||
             enemy.type === "sandScarab");

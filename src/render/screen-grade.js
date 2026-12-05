@@ -7,7 +7,7 @@ import { IMMERSION_OFF_AT } from "../data/atmosphere.js";
 // shadow / high: split-tone tints (multipliers around 1) for dark and bright tones. sat: saturation. con: contrast.
 // Kept gentle: the biomes already have their own palettes, this only pushes each one further into its own mood.
 export const BIOME_GRADE = {
-  stormCourt: { shadow: [0.94, 0.98, 1.08], high: [1.02, 1.0, 0.97], sat: 1.02, con: 1.03 },
+  blossomMeadow: { shadow: [0.97, 1.0, 1.04], high: [1.04, 1.02, 0.96], sat: 1.05, con: 1.01 },
   snowRidge: { shadow: [0.94, 0.99, 1.08], high: [1.0, 1.01, 1.03], sat: 0.95, con: 1.02 },
   starHall: { shadow: [1.01, 0.94, 1.08], high: [1.03, 0.99, 0.98], sat: 1.05, con: 1.04 },
   emberHill: { shadow: [1.02, 0.99, 0.97], high: [1.03, 1.0, 0.95], sat: 1.0, con: 1.0 },
@@ -25,7 +25,7 @@ export const HEAT_SHIMMER = {
 
 // Boss phases 2 and 3 lean the grade toward each Guardian's own colour, so the fight visibly escalates.
 export const BOSS_PHASE_TINT = {
-  stormWarden: [0.9, 0.98, 1.14],
+  blossomStag: [1.1, 0.96, 1.02],
   iceCrystal: [0.92, 1.01, 1.12],
   starHeart: [1.06, 0.9, 1.14],
   emberKing: [1.14, 0.93, 0.84],

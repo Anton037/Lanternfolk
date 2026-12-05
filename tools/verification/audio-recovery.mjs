@@ -26,7 +26,7 @@ const result = await page.evaluate(async () => {
   // H1: the scheduler is alive and stepping after unlock
   sound.unlock();
   await sound.ctx?.resume?.().catch(() => {});
-  sound.setMusic("fight", "stormCourt");
+  sound.setMusic("fight", "blossomMeadow");
   await wait(500);
   if (!sound.timer) out.fail.push("scheduler not running after unlock");
   const sched0 = sound.musicScheduled;
@@ -77,7 +77,7 @@ const result = await page.evaluate(async () => {
   sound.deadTone = Object.create(null);
   let toneThrew = false;
   try {
-    sound.startTone("stormCourt");
+    sound.startTone("blossomMeadow");
   } catch (e) {
     toneThrew = true;
   }
@@ -85,22 +85,22 @@ const result = await page.evaluate(async () => {
   sound.ctx.createBufferSource = realSource;
   if (toneThrew) out.fail.push("a failed tone build escaped startTone");
   if (sound.toneBed) out.fail.push("toneBed left registered after a failed build");
-  if (sound.deadTone.stormCourt == null) out.fail.push("deadTone not marked after the throw");
+  if (sound.deadTone.blossomMeadow == null) out.fail.push("deadTone not marked after the throw");
   try {
-    sound.startTone("stormCourt");
+    sound.startTone("blossomMeadow");
   } catch {}
   if (sound.toneBed) out.fail.push("dead tone was rebuilt inside the 10 s window");
   sound.deadTone = Object.create(null);
-  sound.startTone("stormCourt");
+  sound.startTone("blossomMeadow");
   if (!sound.toneBed) out.fail.push("tone did not start after the dead mark was cleared");
   sound.stopTone();
 
   // Track switches swap the music room for a fresh one (quietOld); the old room fades out and is released
   const rooms = new Set([sound.musicEffects]);
   for (const [kind, biome] of [
-    ["boss", "stormCourt"],
+    ["boss", "blossomMeadow"],
     ["fight", "snowRidge"],
-    ["menu", "stormCourt"],
+    ["menu", "blossomMeadow"],
     ["fight", "mossBog"],
     ["fight", "emberHill"],
     ["boss", "emberHill"],

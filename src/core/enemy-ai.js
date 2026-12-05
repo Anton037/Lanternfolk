@@ -11,16 +11,16 @@ const SKATER_WINDUP = 0.28;
 const SCARAB_WINDUP = 0.25;
 
 const RL_KITERS = new Set([
-  "voltGunner",
+  "snapdragon",
   "longshot",
   "mushroomNest",
-  "thunderMortar",
+  "acornLobber",
   "mossHealer",
   "watchTower",
   "mineCart",
   "bombMaker",
   "crystalTower",
-  "stormCarrier",
+  "hiveBalloon",
   "dartSprite",
   "healingStone",
   "starSpider",
@@ -30,7 +30,7 @@ const RL_KITERS = new Set([
 ]);
 
 function updateSwarmer(game, enemy, dt, ctx) {
-  if (enemy.paperSkiff) {
+  if (enemy.hiveBee) {
     // Orbit around the player at mid-range, then periodically swoop inward along a curved dive
     const swoop = Math.sin(enemy.age * 2.4 + enemy.phase) > 0.45;
     const orbitDir = enemy.phase > Math.PI ? 1 : -1;
@@ -568,7 +568,7 @@ function updateMortar(game, enemy, dt, ctx) {
         r: 2,
         delay: 1.5 + k * 0.15,
         dmg: enemy.dmg,
-        kind: "thunderMortar",
+        kind: "acornLobber",
         sx: enemy.x,
         sy: enemy.y,
         chill: enemy.variant === "frost",
@@ -872,7 +872,7 @@ function updateCarrier(game, enemy, dt, ctx) {
       // The dynamo cannon crackles and ratchets for a beat before the broadside (the beat comes off the reload).
       enemy.st = 1;
       enemy.t = CARRIER_WINDUP;
-      game.emit("aim", { x: enemy.x, y: enemy.y, type: "stormCarrier" });
+      game.emit("aim", { x: enemy.x, y: enemy.y, type: "hiveBalloon" });
     }
     return true;
   }
@@ -882,7 +882,7 @@ function updateCarrier(game, enemy, dt, ctx) {
     if (!alive) return true;
     // Fire heavy brass broadside cannonball
     game.shoot(enemy.x, enemy.y, ang, 16, enemy.dmg * 1.05, {
-      kind: "stormCarrier",
+      kind: "hiveBalloon",
       r: 0.28,
       life: 3.4,
       homing: 0.7,
@@ -892,7 +892,7 @@ function updateCarrier(game, enemy, dt, ctx) {
     if (enemy.escorts.length < 2 && game.enemies.length < 75) {
       const launchAng = ang + (enemy.escorts.length === 0 ? -0.65 : 0.65);
       const skiff = game.spawnEnemy(
-        "sparkMoth",
+        "bumbleBee",
         enemy.x + Math.cos(launchAng) * (enemy.r + 0.45),
         enemy.y + Math.sin(launchAng) * (enemy.r + 0.45),
         {
@@ -904,14 +904,14 @@ function updateCarrier(game, enemy, dt, ctx) {
       );
       skiff.spawnT = 0.12;
       skiff.noDrop = true;
-      skiff.paperSkiff = true;
+      skiff.hiveBee = true;
       skiff.kx = Math.cos(launchAng) * 6;
       skiff.ky = Math.sin(launchAng) * 6;
       enemy.escorts.push(skiff);
-      game.emit("hatch", { x: enemy.x, y: enemy.y, src: "stormCarrier" });
+      game.emit("hatch", { x: enemy.x, y: enemy.y, src: "hiveBalloon" });
     }
     enemy.recoilT = 0.25;
-    game.emit("eshot", { x: enemy.x, y: enemy.y, type: "stormCarrier" });
+    game.emit("eshot", { x: enemy.x, y: enemy.y, type: "hiveBalloon" });
   }
   return true;
 }
@@ -1354,12 +1354,12 @@ function updateAstralOrb(game, enemy, dt, ctx) {
 }
 
 const ENEMY_HANDLERS = {
-  sparkMoth: updateSwarmer,
+  bumbleBee: updateSwarmer,
   smallBug: updateSwarmer,
   littlePod: updateSwarmer,
-  coilWalker: updateWalker,
+  hedgehog: updateWalker,
   sporePod: updateWalker,
-  voltGunner: updateGunner,
+  snapdragon: updateGunner,
   firePot: updateBomber,
   ironGolem: updateBrute,
   longshot: updateSniper,
@@ -1369,13 +1369,13 @@ const ENEMY_HANDLERS = {
   bogHopper: updateLeaper,
   watchTower: updateTurret,
   mossHealer: updateMender,
-  thunderMortar: updateMortar,
+  acornLobber: updateMortar,
   wildBoar: updateCharger,
   mineCart: updateMinebot,
   bombMaker: updateSapper,
   starGhost: updatePhantom,
   crystalTower: updateSentinel,
-  stormCarrier: updateCarrier,
+  hiveBalloon: updateCarrier,
   dartSprite: updateDrone,
   burrowMole: updateDriller,
   healingStone: updateBeacon,

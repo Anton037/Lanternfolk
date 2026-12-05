@@ -105,7 +105,7 @@ function computeStats(weaponId, run, workshop) {
   stats.echo = level("echo");
   stats.range *= 1 + 0.06 * level("crit");
   // Boss Relics (core/boss-cards.js)
-  stats.arcCage = has("arcCage");
+  stats.brambleSnare = has("brambleSnare");
   stats.shardField = has("iceShards");
   stats.mossHelpers = has("mossHelpers");
   stats.collapse = has("collapse");

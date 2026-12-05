@@ -19,17 +19,17 @@ import { TAU } from "../../core/util.js";
 import { sculptedCap, mergeGeometries } from "../../engine/geometry.js";
 import { enemyDefs } from "../../data/enemies.js";
 import { MOSSBOG_ENEMIES } from "./enemies/mossBog.js";
-import { STORMCOURT_ENEMIES } from "./enemies/stormCourt.js";
+import { STORMCOURT_ENEMIES } from "./enemies/blossomMeadow.js";
 import { EMBERHILL_ENEMIES } from "./enemies/emberHill.js";
 import { SNOWRIDGE_ENEMIES } from "./enemies/snowRidge.js";
 import { SUNDUNES_ENEMIES } from "./enemies/sunDunes.js";
 import { STARHALL_ENEMIES } from "./enemies/starHall.js";
 
 export const RL_MESH_TYPES = [
-  "sparkMoth",
+  "bumbleBee",
   "smallBug",
-  "coilWalker",
-  "voltGunner",
+  "hedgehog",
+  "snapdragon",
   "firePot",
   "sporePod",
   "littlePod",
@@ -38,7 +38,7 @@ export const RL_MESH_TYPES = [
   "mushroomNest",
   "shieldGuard",
   "blinkBlade",
-  "thunderMortar",
+  "acornLobber",
   "mossHealer",
   "bogHopper",
   "watchTower",
@@ -47,7 +47,7 @@ export const RL_MESH_TYPES = [
   "bombMaker",
   "starGhost",
   "crystalTower",
-  "stormCarrier",
+  "hiveBalloon",
   "dartSprite",
   "burrowMole",
   "healingStone",
@@ -103,7 +103,7 @@ export function enemyGeometry(type) {
 export function variantAttachmentGeometry(id) {
   const body = [];
   const glow = [];
-  if (id === "shorted") {
+  if (id === "pollen") {
     // Storm Court Sparked: compact copper-and-slate Tesla arc spire crowned by a spinning cyan plasma core
     body.push(
       part(G_CYL6, 0x24364a, { x: -0.14, y: 1.18, sx: 0.2, sy: 0.22, sz: 0.2 }),

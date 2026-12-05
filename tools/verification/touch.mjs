@@ -69,7 +69,7 @@ async function scene(name, biome, setup) {
 
 await scene(
   "storm-arcs",
-  "stormCourt",
+  "blossomMeadow",
   `
   const copper = cover.filter((o) => o.variant === 0 || o.variant === 2);
   if (!copper.length) throw new Error("no copper cover: " + JSON.stringify(cover.map((o) => o.variant)));
@@ -80,7 +80,7 @@ await scene(
   return 1;
 `,
 );
-for (const biome of ["stormCourt", "snowRidge", "mossBog", "starHall", "emberHill", "sunDunes"])
+for (const biome of ["blossomMeadow", "snowRidge", "mossBog", "starHall", "emberHill", "sunDunes"])
   await scene(
     `cover-hits-${biome}`,
     biome,

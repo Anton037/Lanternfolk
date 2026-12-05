@@ -10,7 +10,7 @@ export const warnColor = hexColor(FINISH.vermilion);
 export const healColor = hexColor(0x5effa8);
 
 export const BIOME_WAKE_VFX = {
-  stormCourt: { color: hexColor(0x6ae4ff), up: 1.25, life: 0.32, size: 0.14, grav: 2.2, spark: true, ring: false },
+  blossomMeadow: { color: hexColor(0xffd2e0), up: 1.2, life: 0.42, size: 0.15, grav: 1.2, spark: false, ring: false },
   snowRidge: { color: hexColor(0xe6f9ff), up: 1.45, life: 0.38, size: 0.16, grav: 2.4, spark: true, ring: false },
   mossBog: { color: hexColor(0x7effbe), up: 1.15, life: 0.48, size: 0.17, grav: -0.6, spark: false, ring: true },
   starHall: { color: hexColor(0xffe094), up: 1.5, life: 0.36, size: 0.15, grav: -0.4, spark: true, ring: false },
@@ -19,7 +19,7 @@ export const BIOME_WAKE_VFX = {
 };
 
 export const BIOME_PORTAL_ACCENT = {
-  stormCourt: hexColor(0x7ae8ff),
+  blossomMeadow: hexColor(0xffb8d4),
   snowRidge: hexColor(0x9ceeff),
   mossBog: hexColor(0x7cf8b2),
   starHall: hexColor(0xd29cff),

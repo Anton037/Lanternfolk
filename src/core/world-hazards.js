@@ -352,7 +352,7 @@ function updateHazards(world, dt) {
         }
         continue;
       }
-      if (hazard.kind === "shorted") world.shortArc(hazard);
+      if (hazard.kind === "pollen") world.pollenBurst(hazard);
       if (hazard.slag && world.burnPools.length < 14) {
         world.burnPools.push({
           x: hazard.x,

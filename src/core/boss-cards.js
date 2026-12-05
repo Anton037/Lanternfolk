@@ -84,7 +84,7 @@ function lockTarget(world) {
       : null;
 }
 
-function updateArcCage(world, dt) {
+function updateBrambleSnare(world, dt) {
   const player = world.player,
     dmg = LOCK_DPS * world.stats.dmgMul;
   player.lockT = (player.lockT ?? LOCK_EVERY * 0.5) - dt;
@@ -94,7 +94,7 @@ function updateArcCage(world, dt) {
       player.lockT = LOCK_EVERY;
       const cage = { id: world.nextId++, x: at.x, y: at.y, r: LOCK_R, t: 0, held: [] };
       world.cages.push(cage);
-      world.emit("arcCage", { x: at.x, y: at.y, r: LOCK_R });
+      world.emit("brambleSnare", { x: at.x, y: at.y, r: LOCK_R });
     } else player.lockT = 0.5;
   }
   for (const cage of world.cages) {
@@ -135,7 +135,7 @@ function updateArcCage(world, dt) {
       }
       enemy.lockAcc = (enemy.lockAcc || 0) + dmg * dt;
       if (enemy.lockAcc >= dmg * 0.5) {
-        world.hurtEnemy(enemy, enemy.lockAcc, 0, 0, 0, false, "arcCage");
+        world.hurtEnemy(enemy, enemy.lockAcc, 0, 0, 0, false, "brambleSnare");
         enemy.lockAcc = 0;
       }
     }
@@ -530,7 +530,7 @@ function bossCardBossHit(world, boss) {
 function updateBossCards(world, dt) {
   const stats = world.stats;
   if (!world.player.mossHelpers) world.player.mossHelpers = [];
-  if (stats.arcCage) updateArcCage(world, dt);
+  if (stats.brambleSnare) updateBrambleSnare(world, dt);
   else if (world.cages.length) world.cages = [];
   updateBurnPools(world, dt);
   updateSplinters(world, dt);

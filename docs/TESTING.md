@@ -92,7 +92,7 @@ node tools/verify.js combat review land phone-review
 node tools/verify.js visual review tablet all 60 boss
 # Guardian phase changes on a DPR 3 phone and all nine Storm Court views on desktop
 node tools/verify.js visual review land all 60 overdrive 3
-node tools/verify.js visual review desktop stormCourt 60 map 1
+node tools/verify.js visual review desktop blossomMeadow 60 map 1
 ```
 
 Pass the output tag, layout (`land`/`phone`, `tablet`, or `desktop`), biome ID or `all`,

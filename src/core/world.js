@@ -28,7 +28,7 @@ import {
   explode,
   chainFrom,
   updateTrails,
-  shortArc,
+  pollenBurst,
 } from "./combat.js";
 import {
   idle,
@@ -478,7 +478,7 @@ const World = class {
   }
   championType(biome, wave, rng) {
     // Champions always come strictly from the active biome's exclusive roster.
-    const roster = RL_BIOME_INFO[biome]?.enemies || RL_BIOME_INFO.stormCourt.enemies;
+    const roster = RL_BIOME_INFO[biome]?.enemies || RL_BIOME_INFO.blossomMeadow.enemies;
     const unlocked = roster.filter((id) => enemyDefs[id] && rlEnemyFrom(id, biome, wave) <= wave);
     const pool = unlocked.length ? unlocked : roster.filter((id) => enemyDefs[id]);
     const preferred = pool.filter((id) => enemyDefs[id].cost >= 3);
@@ -1156,8 +1156,8 @@ const World = class {
   updateHazards(dt) {
     updateHazards(this, dt);
   }
-  shortArc(hazard) {
-    return shortArc(this, hazard);
+  pollenBurst(hazard) {
+    return pollenBurst(this, hazard);
   }
 
   updatePickups(dt) {

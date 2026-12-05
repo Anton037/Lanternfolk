@@ -91,28 +91,28 @@
   color-scheme: dark;
 }
 
-/* Biome 1: Storm Court — dark storm-slate masonry with electric sky-cyan & brushed copper accents */
-#app[data-biome="stormCourt"] {
-  --surf-hi: #182332;
-  --surf-lo: #0e1520;
-  --panel: rgba(15, 22, 33, 0.95);
-  --panel2: #141e2c;
-  --panel3: #1e2c40;
-  --overlay-bg: rgba(8, 12, 20, 0.88);
-  --hud-fade: rgba(10, 16, 26, 0.36);
-  --hud-pill: rgba(13, 20, 32, 0.78);
-  --hud-btn: rgba(16, 25, 38, 0.84);
-  --hud-border: rgba(114, 212, 245, 0.44);
-  --line: rgba(114, 212, 245, 0.24);
-  --line2: rgba(114, 212, 245, 0.44);
-  --text: #e2edf8;
-  --dim: #b4c8dc;
-  --mute: #8ea6be;
-  --cyan: #62dcff;
-  --amber: #e6b468;
-  --accent: #62dcff;
-  --boss-a: #d86446;
-  --boss-b: #68dcff;
+/* Biome 1: Blossom Meadow — deep orchard green with blossom-pink lines and honey-gold accents */
+#app[data-biome="blossomMeadow"] {
+  --surf-hi: #1c2a1c;
+  --surf-lo: #101810;
+  --panel: rgba(18, 28, 19, 0.95);
+  --panel2: #172317;
+  --panel3: #233623;
+  --overlay-bg: rgba(10, 16, 11, 0.88);
+  --hud-fade: rgba(12, 20, 13, 0.36);
+  --hud-pill: rgba(16, 25, 17, 0.78);
+  --hud-btn: rgba(20, 31, 21, 0.84);
+  --hud-border: rgba(248, 184, 208, 0.46);
+  --line: rgba(248, 184, 208, 0.24);
+  --line2: rgba(248, 184, 208, 0.46);
+  --text: #f0f2e6;
+  --dim: #cdd6bc;
+  --mute: #a3b294;
+  --cyan: #9ee6b4;
+  --amber: #ffc85a;
+  --accent: #ffb8d0;
+  --boss-a: #e86a6a;
+  --boss-b: #ffb8d0;
 }
 
 /* Biome 2: Snow Ridge — deep midnight-fjord navy with calm frost-sapphire trim */

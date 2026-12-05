@@ -1,6 +1,6 @@
 // Presentation identities: shared by the simulation, rendering and audio. No random draws or balance values.
 export const BOSS_EFFECTS = {
-  stormWarden: {
+  blossomStag: {
     projectile: "volt-ring",
     shot: "eshotWarden",
     height: 2.15,
@@ -8,7 +8,7 @@ export const BOSS_EFFECTS = {
     color: 0x56dcff,
     accent: 0xe6f8ff,
     surface: "armor",
-    summon: "stormCourt",
+    summon: "blossomMeadow",
   },
   mossQueen: {
     projectile: "spore",
@@ -64,10 +64,10 @@ export const BOSS_EFFECTS = {
 
 // Melee/support actors deliberately have no projectile. Every ranged actor has an explicit identity.
 export const ENEMY_EFFECTS = {
-  sparkMoth: { motion: "scuttle" },
+  bumbleBee: { motion: "scuttle" },
   smallBug: { motion: "scuttle" },
-  coilWalker: { motion: "tread" },
-  voltGunner: { projectile: "bolt", shot: "eshotGunner", height: 1.0 },
+  hedgehog: { motion: "tread" },
+  snapdragon: { projectile: "bolt", shot: "eshotGunner", height: 1.0 },
   firePot: { motion: "fuse" },
   sporePod: { motion: "mossHelpers" },
   littlePod: { motion: "scuttle" },
@@ -76,7 +76,7 @@ export const ENEMY_EFFECTS = {
   mushroomNest: { motion: "mossHelpers" },
   shieldGuard: { motion: "shield" },
   blinkBlade: { motion: "blink" },
-  thunderMortar: { motion: "shell" },
+  acornLobber: { motion: "shell" },
   mossHealer: { motion: "heal" },
   bogHopper: { motion: "leap" },
   watchTower: { projectile: "watchTower", shot: "eshotTurret", height: 1.3 },
@@ -85,7 +85,7 @@ export const ENEMY_EFFECTS = {
   bombMaker: { motion: "charge" },
   starGhost: { motion: "phase" },
   crystalTower: { motion: "beam" },
-  stormCarrier: { projectile: "stormCarrier", shot: "eshotCarrier", height: 1.45 },
+  hiveBalloon: { projectile: "hiveBalloon", shot: "eshotCarrier", height: 1.45 },
   dartSprite: { projectile: "dartSprite", shot: "eshotDrone", height: 1.15 },
   burrowMole: { motion: "drill" },
   healingStone: { motion: "heal" },
@@ -99,7 +99,7 @@ export const ENEMY_EFFECTS = {
 
 // Barrel openings in model space, with +X pointing forward and +Z to the side.
 export const ENEMY_MUZZLES = {
-  voltGunner: { forward: 0.96, side: 0.38, height: 0.76 },
+  snapdragon: { forward: 0.96, side: 0.38, height: 0.76 },
   longshot: { forward: 1.66, side: 0, height: 1.12 },
   watchTower: { forward: 1.16, side: 0.24, height: 0.88 },
 };
@@ -130,7 +130,7 @@ export const BEAM_EFFECTS = {
   sun: { warning: "bwFlare" },
 };
 export const SENTINEL_BEAMS = {
-  stormCourt: "laser",
+  blossomMeadow: "laser",
   snowRidge: "iceShot",
   mossBog: "acid",
   starHall: "rift",
@@ -157,7 +157,7 @@ export function attackSurface(kind, source, biome, chill) {
     if (source === "sandDragon") return "glass";
     return "crack";
   }
-  if (kind === "drill" || kind === "shorted") return "crack";
+  if (kind === "drill" || kind === "pollen") return "crack";
   if (kind === "fire" || kind === "volatile") return "burn";
   if (kind === "rain") {
     const who =

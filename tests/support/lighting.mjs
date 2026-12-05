@@ -17,7 +17,7 @@ export function probeLightShaft(post) {
   const x = -34,
     y = 9.77,
     z = -34;
-  const shaftMesh = createLightShafts("stormCourt", 100, 100);
+  const shaftMesh = createLightShafts("blossomMeadow", 100, 100);
   const blocker = new MeshNode(box(2, 2, 0.1), new Material({ shader: "emissive", color: 0, fog: false }));
   scene.add(shaftMesh, blocker);
   const camera = new Camera(44, 1, 0.5, 45);

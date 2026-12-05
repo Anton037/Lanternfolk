@@ -24,7 +24,7 @@ const IMPACT_KINDS = new Set([
   "stomp",
   "drill",
   "rain",
-  "thunderMortar",
+  "acornLobber",
   "frost",
   "glacier",
   "mine",
@@ -32,7 +32,7 @@ const IMPACT_KINDS = new Set([
   "fire",
   "volatile",
   "firePot",
-  "shorted",
+  "pollen",
   "crucible",
 ]);
 const LAVA = new Color(0xff6a1f);
@@ -45,8 +45,8 @@ const RIFT_PINK = new Color(0xf092cc);
 const FIRE = new Color(0xff8a2a);
 const FIRE_HOT = new Color(0xffda7a);
 const SMOKE = new Color(0x4a4440);
-const ARC = new Color(0x56dcff);
-const ARC_HOT = new Color(0xdaf8ff);
+const POLLEN = new Color(0xffc81e);
+const POLLEN_HOT = new Color(0xfff2a8);
 const FROST_SHOT = new Color(0x28a4f0);
 const RIFT_RIM_SHOT = new Color(FINISH.lavender);
 // Pollen-bright spore core: the queen's sage green vanished against the bog floor and its green debris.
@@ -59,7 +59,7 @@ const SHOT = {
   watchTower: new Color(0xe85a4a),
   dartSprite: new Color(0xf06b62),
   starSpider: new Color(0xd684ff),
-  stormCarrier: new Color(0x66e4ff),
+  hiveBalloon: new Color(0xffa820),
   cinderBolt: new Color(0xff7e30),
   sunBolt: new Color(0xffe07a),
   astralPulse: new Color(0xc89cff),
@@ -67,7 +67,7 @@ const SHOT = {
 };
 
 const DUST = {
-  stormCourt: new Color(0x6a7686),
+  blossomMeadow: new Color(0x8a9a5a),
   snowRidge: new Color(0x9ec8e2),
   mossBog: new Color(0x2f4238),
   starHall: new Color(0x64429e),
@@ -326,7 +326,7 @@ export class AttackView {
     }
   }
   biomeId() {
-    return (this.r.biome && this.r.biome.id) || "stormCourt";
+    return (this.r.biome && this.r.biome.id) || "blossomMeadow";
   }
   clear() {
     this.marks.length = this.spikes.length = this.pillars.length = 0;
@@ -615,10 +615,10 @@ export class AttackView {
           });
       }
     }
-    if (hazard.kind === "shorted") {
-      // Storm Court Sparked: crackling cyan lightning discharge ring & rising arc sparks
-      r.ringPool.colC(r.ringPool.y(x, 0.08, z, time * 3.4, rr * (0.45 + k * 0.52)), ARC_HOT, 0.62 + k * 0.4);
-      r.discs.colC(r.discs.y(x, 0.06, z, seed * TAU, rr * (0.3 + k * 0.65)), ARC, 0.16 + k * 0.18);
+    if (hazard.kind === "pollen") {
+      // Blossom Meadow Pollen-dusted: a swelling golden pollen ring with motes puffing up before it bursts
+      r.ringPool.colC(r.ringPool.y(x, 0.08, z, time * 3.4, rr * (0.45 + k * 0.52)), POLLEN_HOT, 0.62 + k * 0.4);
+      r.discs.colC(r.discs.y(x, 0.06, z, seed * TAU, rr * (0.3 + k * 0.65)), POLLEN, 0.16 + k * 0.18);
       if (Math.random() < dt * q * (12 + k * 24)) {
         const a = Math.random() * TAU,
           d = rr * (0.2 + Math.random() * 0.65);
@@ -627,13 +627,12 @@ export class AttackView {
           0.14,
           z + Math.sin(a) * d,
           (Math.random() - 0.5) * 1.4,
-          1.8 + k * 2.4,
+          1.2 + k * 1.6,
           (Math.random() - 0.5) * 1.4,
-          0.36,
+          0.5,
           0.15,
-          ARC_HOT,
+          POLLEN_HOT,
           {
-            spark: true,
             drag: 2.0,
           },
         );
@@ -677,7 +676,7 @@ export class AttackView {
         if (k > 0.5 && Math.random() < dt * q * (20 * k)) {
           const a = Math.random() * TAU,
             d = Math.random() * rr * k;
-          r.emit(x + Math.cos(a) * d, 0.1, z + Math.sin(a) * d, 0, 0.8, 0, 0.5, 0.25, DUST[biome] || DUST.stormCourt, {
+          r.emit(x + Math.cos(a) * d, 0.1, z + Math.sin(a) * d, 0, 0.8, 0, 0.5, 0.25, DUST[biome] || DUST.blossomMeadow, {
             drag: 2,
             grow: 1,
           });
@@ -826,7 +825,7 @@ export class AttackView {
       z = ev.y,
       rr = ev.r;
     const biome = world?.arena ? world.arena.biome.id : this.biomeId();
-    const dust = DUST[biome] || DUST.stormCourt;
+    const dust = DUST[biome] || DUST.blossomMeadow;
     const dustCol = this._dustCol || (this._dustCol = new Color());
     const kind = ev.kind;
     const look = kind === "firePot" ? Z.target : lookOf(kind, ev.src, biome, ev.chill);
@@ -834,11 +833,12 @@ export class AttackView {
       return false;
     }
     const shake = (amount) => r.addShake(amount * shakeK);
-    if (kind === "shorted") {
-      r.burst(x, z, 0.3, 22, 6, WHITE, 0.3, 0.26, { up: 6, spark: true, drag: 1 });
-      r.burst(x, z, 0.3, 12, 3.5, ARC, 0.45, 0.3, { up: 3, spark: true });
-      r.ring(x, z, rr * 0.3, rr * 1.3, ARC, 0.28);
-      r.flash(x, z, rr * 1.15, 0.42, ARC, 7);
+    if (kind === "pollen") {
+      // a soft golden puff of pollen, drifting up and out
+      r.burst(x, z, 0.3, 22, 4.5, POLLEN_HOT, 0.6, 0.3, { up: 3, drag: 1.4, grow: 1.6 });
+      r.burst(x, z, 0.3, 12, 3.0, POLLEN, 0.7, 0.34, { up: 2, drag: 1.2, grow: 1.4 });
+      r.ring(x, z, rr * 0.3, rr * 1.3, POLLEN, 0.32);
+      r.flash(x, z, rr * 1.15, 0.42, POLLEN, 7);
       this.mark(x, z, rr * 0.9, M.burn);
       shake(0.08);
       return true;
@@ -903,7 +903,7 @@ export class AttackView {
         r.ring(x, z, rr * 0.3, rr * 1.2, LAVA, 0.35);
         r.flash(x, z, rr * 2.6, 1.25, LAVA, 3.5);
         this.mark(x, z, rr * 0.95, M.molten);
-        shake(kind === "thunderMortar" ? 0.2 : 0.12);
+        shake(kind === "acornLobber" ? 0.2 : 0.12);
         break;
       case Z.frost:
         this.spikeBurst(x, z, rr);
@@ -964,10 +964,10 @@ export class AttackView {
         r.ring(x, z, rr * 0.3, rr, FIRE, 0.3);
         r.flash(x, z, rr * 1.6, 1.15, FIRE, 4.5);
         this.mark(x, z, rr * 0.75, M.burn);
-        shake(kind === "thunderMortar" ? 0.25 : 0.1);
+        shake(kind === "acornLobber" ? 0.25 : 0.1);
     }
     // Heavy enemy blasts bend the air around them; small pops do not.
-    if (rr >= 2.2 || kind === "thunderMortar" || kind === "stomp" || kind === "rain")
+    if (rr >= 2.2 || kind === "acornLobber" || kind === "stomp" || kind === "rain")
       r.addShockwave?.(x, z, Math.min(0.0055, 0.0025 + rr * 0.0008), rr * 1.5, 0.45);
     return true;
   }
@@ -1053,7 +1053,7 @@ export class AttackView {
           P.glow.colC(P.glow.y(shot.x, h, shot.y, angle, s, s, s), color, 0.95);
           break;
         }
-        case "stormCarrier": {
+        case "hiveBalloon": {
           const P = this.get("pod"),
             s = shot.r * 1.3,
             roll = Math.sin(time * 5 + shot.x) * 0.2;

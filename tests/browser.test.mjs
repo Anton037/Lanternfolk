@@ -605,7 +605,7 @@ test(
       const { game, store } = window.__riftTest;
       store.data.settings.autoFire = false;
       const w = game.world;
-      const enemy = w.spawnEnemy("coilWalker", w.player.x - 5, w.player.y, {});
+      const enemy = w.spawnEnemy("hedgehog", w.player.x - 5, w.player.y, {});
       enemy.spawnT = 0;
       return w.player.shotN;
     });
@@ -685,7 +685,7 @@ test(
       const w = window.__riftTest.game.world;
       w.player.fireBurst = 100;
       if (w.player.gadgetN < 1) w.player.gadgetN = 1;
-      w.spawnEnemy("coilWalker", w.player.x + 4, w.player.y, {});
+      w.spawnEnemy("hedgehog", w.player.x + 4, w.player.y, {});
     });
     await page.keyboard.press("KeyE");
     await page.waitForFunction(() => window.__riftTest.game.world.player.fireBurst < 100);
@@ -750,7 +750,7 @@ test(
       const { game, ui } = window.__riftTest;
       const w = game.world;
       const savedOffer = w.offer;
-      w.offer = ["dmg", "orbit", "acidCoat", "killStreak", "halo", "arcCage"];
+      w.offer = ["dmg", "orbit", "acidCoat", "killStreak", "halo", "brambleSnare"];
       ui.renderCards(w);
       const cards = [...document.querySelectorAll("#cards .card")];
       const styles = cards.map((el) => {
@@ -840,12 +840,12 @@ test(
       const foreign = JSON.parse(store.text());
       foreign.shards = 987;
       localStorage.setItem("riftline.save.v1", JSON.stringify(foreign));
-      game.world.emit("bossDown", { id: "stormWarden", secs: 12, damage: 0 });
+      game.world.emit("bossDown", { id: "blossomStag", secs: 12, damage: 0 });
     });
-    await page.waitForFunction(() => window.__riftTest.game.world.runMedals.some(({ id }) => id === "stormWarden"));
+    await page.waitForFunction(() => window.__riftTest.game.world.runMedals.some(({ id }) => id === "blossomStag"));
     const merged = await page.evaluate(() => JSON.parse(localStorage.getItem("riftline.save.v1")));
     assert.equal(merged.shards, 987);
-    assert.equal(merged.stats.medals.stormWarden.medal, 3);
+    assert.equal(merged.stats.medals.blossomStag.medal, 3);
 
     assert.deepEqual(errors, []);
   },
@@ -958,7 +958,7 @@ test(
         },
       };
       const enemies = Array.from({ length: 8 }, (_, x) => ({
-        type: "sparkMoth",
+        type: "bumbleBee",
         x,
         y: 0,
         r: 0.4,

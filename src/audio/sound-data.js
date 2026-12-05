@@ -8,7 +8,7 @@ export const RL_SFX_VOICES = Object.keys(WEAPON_EFFECTS);
 export const rlShotSfx = (id) => WEAPON_EFFECTS[id]?.shot || "lanternGun";
 
 export const RL_BIOME_SPARK = {
-  stormCourt: "sparkStormCourt",
+  blossomMeadow: "sparkBlossomMeadow",
   snowRidge: "sparkSnowRidge",
   mossBog: "sparkMossBog",
   starHall: "sparkStarHall",
@@ -20,7 +20,7 @@ export const RL_BIOME_SPARK = {
    clockwork kettle-kin (dClockwork) and arcane constructs (dConstruct) stand apart from armour, flesh,
    electric drones and ghosts. Bosses and champions keep "bigkill". */
 export const RL_DEATH_FAMILY = {
-  sparkMoth: "dClockwork",
+  bumbleBee: "dClockwork",
   smallBug: "dPop",
   littlePod: "dPop",
   sporePod: "dSquelch",
@@ -31,18 +31,18 @@ export const RL_DEATH_FAMILY = {
   blinkBlade: "dArmor",
   shieldGuard: "dArmor",
   burrowMole: "dArmor",
-  thunderMortar: "dArmor",
+  acornLobber: "dArmor",
   dartSprite: "dZap",
   crystalTower: "dConstruct",
   watchTower: "dZap",
   starGhost: "dGhost",
   starSpider: "dGhost",
-  coilWalker: "dClang",
-  voltGunner: "dClang",
+  hedgehog: "dClang",
+  snapdragon: "dClang",
   bombMaker: "dRattle",
   firePot: "dClockwork",
   wildBoar: "dClockwork",
-  stormCarrier: "dSquelch",
+  hiveBalloon: "dSquelch",
   mineCart: "dClockwork",
   longshot: "dClang",
   healingStone: "dConstruct",
@@ -64,7 +64,7 @@ export const RL_CHARGE_VOICE = {
   dartSprite: "windSlash",
   frostSkater: "windSlash",
   sandScarab: "windLeap",
-  stormWarden: "bWind",
+  blossomStag: "bWind",
   iceCrystal: "bWind",
   emberKing: "bWind",
 };
@@ -83,7 +83,7 @@ export const RL_DASH_VOICE = {
 export const RL_BOSS_ATK = {
   charge: null,
   ring: "bRing",
-  arcVolley: "bRing",
+  petalVolley: "bRing",
   stomp: "bSlam",
   summon: "bSummon",
   spiral: "bRing",
@@ -106,7 +106,7 @@ export const RL_BOSS_ATK = {
   sunlance: null,
   sandstorm: null,
   // The Overdrive attacks (they also sound the Overdrive alarm, bOverdrive)
-  arcCage: "bLance",
+  briarRows: "bLance",
   whiteout: "bNova",
   plague: "bSummon",
   collapse: "bRain",
@@ -115,14 +115,14 @@ export const RL_BOSS_ATK = {
 
 // The warning voice of a beam by its skin (the rest keep "beam" / "beamSmall")
 export const BEAM_VOICE = Object.fromEntries(Object.entries(BEAM_EFFECTS).map(([id, effect]) => [id, effect.warning]));
-export const RL_OVERDRIVE = new Set(["arcCage", "whiteout", "plague", "collapse", "firestorm", "noon"]);
+export const RL_OVERDRIVE = new Set(["briarRows", "whiteout", "plague", "collapse", "firestorm", "noon"]);
 export const BOSS_WARNING_VOICES = new Set(Object.values(RL_BOSS_ATK).filter(Boolean));
 
 /* The voice of the blast of an attack zone, by its kind and, where the kind is shared, its maker (the same
    choice as the look in render/attacks-view.js); null: the generic explosion ("boom"). 3.32.0: a blast that chills (a
    Frost mortar's shell) cracks like ice whatever its kind */
 export function attackVoice(kind, src, biome, chill) {
-  if (kind === "shorted" && !chill) return "aShort";
+  if (kind === "pollen" && !chill) return "aShort";
   if (kind === "volatile" && !chill) return null;
   return (
     {
@@ -214,7 +214,7 @@ export const SFX_ROOM = {
 
 /* How much room each biome gives the sounds: Snow Ridge and Star Hall are vast, Moss Bog damp, Ember Hill a crater bowl. */
 export const SFX_ROOM_BIOME = {
-  stormCourt: 0.28,
+  blossomMeadow: 0.28,
   snowRidge: 0.5,
   mossBog: 0.2,
   starHall: 0.55,
@@ -223,7 +223,7 @@ export const SFX_ROOM_BIOME = {
 };
 
 export const ROOM_TONE_LEVEL = {
-  stormCourt: 0.023,
+  blossomMeadow: 0.023,
   snowRidge: 0.025,
   mossBog: 0.022,
   starHall: 0.024,
@@ -234,10 +234,10 @@ export const ROOM_TONE_LEVEL = {
 // [Hz, gain]: the sampled room tone of a biome whose recording is mostly inaudible low rumble is high-passed and
 // made up in level. Storm Court's wind loop carries ~80% of its energy below 120 Hz, so on speakers its audible wind
 // sat ~10 dB under the other biomes and the arena centre was near silent between accents.
-export const ROOM_TONE_HIGHPASS = { stormCourt: [110, 2.2] };
+export const ROOM_TONE_HIGHPASS = { blossomMeadow: [110, 2.2] };
 
 export const ROOM_TONE_RECIPES = {
-  stormCourt: [238, 2.1, 0.08, 65, 1280],
+  blossomMeadow: [238, 2.1, 0.08, 65, 1280],
   snowRidge: [940, 1.7, 0.053, 113, 2810],
   mossBog: [387, 1.3, 0.119, 83, 1460],
   starHall: [510, 3.7, 0.072, 94, 1860],

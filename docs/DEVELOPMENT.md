@@ -48,8 +48,8 @@ marble, plaster, metal, bark, and wood grain. Arena biomes, bespoke perimeter ar
 sculpted cover, exterior dioramas, articulated hero & weapon rigs, 31 GPU-animated enemies with 3D variant/elite
 attachments, 6 multi-phase bosses and combat VFX are assembled in `src/render/` on top of `src/engine/` and
 respect the existing simulation footprints. Storm Court's lightning terrace is built in
-`src/render/exteriors/stormCourt.js`. Its scenery and positional audio share the station coordinates in
-`src/data/storm-landmarks.js`.
+`src/render/exteriors/blossomMeadow.js`. Its scenery and positional audio share the station coordinates in
+`src/data/meadow-landmarks.js`.
 
 The foley bank (`public/audio/physical-bank.wav`) combines 29 trimmed CC0 recordings from `tools/audio-sources/`
 (Kenney Impact/RPG Audio and VSCO-2-CE Percussion), rebuilt with `python3 tools/build-audio-bank.py`. The multi-sampled

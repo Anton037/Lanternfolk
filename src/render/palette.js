@@ -2,27 +2,27 @@
 // Every biome owns a distinct value range, hue triad and key/shadow temperature contrast.
 
 export const GLAZES = {
-  stormCourt: {
-    // High-altitude storm-slate lightning terrace: dark steel-slate flagstones, brushed copper & electric cyan arcs
+  blossomMeadow: {
+    // Sunny spring orchard morning: fresh clover green, blossom pink and honey gold under a clear sky-blue fill
     style: 5,
-    base: 0x2c3640,
-    body: 0x364d68,
-    trim: 0xe6a656,
-    accent: 0x56d8ff,
-    light: 0x9ceeff,
-    fogColor: 0x162234,
-    skyFill: 0x7ca6d2,
-    groundFill: 0x233146,
-    shadowTint: 0x121c30,
-    rimColor: 0x9ae6ff,
-    sun: 0xdceafb,
-    sunDir: [-0.56, 0.76, 0.32],
+    base: 0x5a8a3c,
+    body: 0x8ab85a,
+    trim: 0xffb8d0,
+    accent: 0xffc85a,
+    light: 0xfff0c0,
+    fogColor: 0x9cc4d4,
+    skyFill: 0xb8dcf2,
+    groundFill: 0x557a3a,
+    shadowTint: 0x2c4a3c,
+    rimColor: 0xfff2d0,
+    sun: 0xfff2dc,
+    sunDir: [-0.5, 0.8, 0.34],
     fillDir: [0.62, 0.42, -0.66],
-    hemi: 0.9,
-    sunI: 1.4,
-    fill: [0x68a8e4, 0.48],
-    fog: [1.46, 3.45],
-    bloom: 0.27,
+    hemi: 0.92,
+    sunI: 1.42,
+    fill: [0x8cc0e8, 0.44],
+    fog: [1.5, 3.6],
+    bloom: 0.2,
   },
   snowRidge: {
     // Alpine twilight snowfield: crisp powder blue-silver snow, deep sapphire glacier ponds & emerald-violet aurora

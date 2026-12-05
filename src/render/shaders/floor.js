@@ -33,78 +33,47 @@ void main() {
   const needCrack = fixedStyle !== 5 && fixedStyle !== 1;
 
   const block5 = `
-    // STORM COURT: carved dark storm-slate flagstones, inlaid copper grounding coils, electric conduits & storm-cloud sea
-    // Laid storm-slate flagstones with bevelled, mortared joints, a few chipped slabs and rain puddles
-    vec3 sl = ashlar(p, vec2(2.6, 2.0));
-    float bevel = smoothstep(0.02, 0.12, sl.x);
-    float stoneGrain = (n2 - 0.5) * 0.09 * detailAmt;
-    albedo *= 0.76 + sl.y * 0.38 * mix(0.75, 1.0, detailAmt) + stoneGrain;
-    albedo *= 0.9 + smoothstep(0.35, 0.75, n1) * 0.18;
-    albedo = mix(albedo * vec3(0.92, 0.97, 1.06), albedo * vec3(1.06, 1.0, 0.94), step(0.82, sl.z) * 0.6);
-    albedo *= mix(0.6, 1.0, bevel);
-    detailRelief += bevel * 0.3 + (sl.y - 0.5) * 0.06;
-    vec3 chip = scatter(p, 1.1, 0.16 * detailAmt + 0.05, 0.05, 0.12);
-    albedo = mix(albedo, albedo * vec3(1.24, 1.26, 1.3), chip.x * 0.7);
-    detailRelief += chip.y * 0.22;
-    float puddle = smoothstep(0.6, 0.68, fbm(p * 0.21 + vec2(4.1, 1.3))) * (1.0 - bevel * 0.35) * inside;
-    albedo = mix(albedo, albedo * 0.55, puddle * 0.75);
-    float radius = length(p);
-    float ringAA = max(0.055, fwidth(radius) * 1.35);
-    float coilRing = (1.0 - smoothstep(0.02, ringAA, abs(radius - 5.2)))
-                   + (1.0 - smoothstep(0.02, ringAA, abs(radius - 10.4))) * 0.72;
-    float conduitMask = clamp(coilRing * smoothstep(2.4, 3.6, radius), 0.0, 1.0) * inside;
-    float edgeRail = (1.0 - smoothstep(0.03, max(0.08, fwidth(edgeMin) * 1.35), abs(edgeMin - 1.05))) * inside;
-    // Inlaid copper grounding coils (metal, not painted lines)
-    vec3 copper = mix(vec3(0.30, 0.13, 0.055), vec3(0.52, 0.27, 0.12), n2);
-    albedo = mix(albedo, copper, clamp(conduitMask * 0.8 + edgeRail * 0.55, 0.0, 0.85));
-    detailRelief -= conduitMask * 0.12;
-    float arcSurge = sq(sq(0.5 + 0.5 * sin(radius * 1.35 - uTime * 3.1 + n2 * 2.2)));
-    float skyFlash = clamp((uSunIntensity - 1.50) * 1.6, 0.0, 1.0);
-    float boltSpark = 0.0;
-    if (borderRich > 0.01) {
-      vec2 bsUv = p * 5.2;
-      float bsH = hash21(floor(bsUv));
-      if (bsH > 0.955) {
-        vec2 bsF = fract(bsUv) - 0.5;
-        float bsR = max(0.0, 1.0 - dot(bsF, bsF) * 14.0);
-        boltSpark = bsR * bsR * borderRich;
-      }
-    }
-    albedo *= 1.0 - wakeTrack * 0.16 * inside;
-    emissive += (uFloorAccent * (conduitMask * (0.05 + 0.22 * arcSurge + skyFlash * 0.3) + edgeRail * (0.18 + skyFlash * 0.14) + boltSpark * 0.22 + max(0.0, ripWave) * 0.16)
-              + uFloorTrim * wakeGlow * 0.16) * inside;
-    specBoost = mix(0.09, 0.26, clamp(conduitMask * 0.65 + borderRich * 0.45 + wakeRip * 0.3 + skyFlash * 0.25, 0.0, 1.0)) * inside;
-    specBoost = max(specBoost, puddle * 0.7);
-    if (uDrizzle > 0.01) {
-      // Light drizzle: raindrops ring out on the wet slabs, brighter in the puddles, and the stone gets a soft sheen
-      vec2 dCell = floor(p * 0.9);
-      vec2 dFrac = fract(p * 0.9) - 0.5;
-      float dH = hash21(dCell);
-      vec2 dOff = (vec2(dH, hash21(dCell + 4.7)) - 0.5) * 0.5;
-      float dCycle = uTime * 0.7 + dH * 7.0;
-      float dK = fract(dCycle);
-      float dOn = step(hash21(dCell + floor(dCycle) * 1.3), (0.05 + 0.16 * uDrizzle) * (0.45 + puddle));
-      float drop = exp(-sq((length(dFrac - dOff) - dK * 0.2) * 40.0)) * sq(1.0 - dK) * dOn;
-      emissive += vec3(0.16, 0.24, 0.32) * drop * (0.2 + puddle * 0.5) * uDrizzle * inside;
-      specBoost = max(specBoost, (0.14 + puddle * 0.2) * uDrizzle * inside);
-    }
+    // BLOSSOM MEADOW: soft clover grass dotted with daisies and buttercups, fallen blossom petals, a few mossy
+    // stepping stones, grass that bows in waves when the breeze comes (uBreeze), and meadow rolling on outside
+    float clump = smoothstep(0.3, 0.75, n2);
+    albedo *= 0.9 + clump * 0.16 * detailAmt;
+    // sunlit and shaded drifts of grass so the field reads as living turf, not paint
+    albedo = mix(albedo, albedo * vec3(1.08, 1.1, 0.86), smoothstep(0.55, 0.85, n1) * 0.5);
+    float clover = smoothstep(0.62, 0.82, vnoise(p * 1.4 + 7.0));
+    albedo = mix(albedo, albedo * vec3(0.86, 1.06, 0.92), clover * 0.45 * detailAmt);
+    // the breeze: long soft bands of lighter grass rolling across the meadow
+    float wave = sin(dot(p, vec2(0.42, 0.24)) - uTime * 1.6 + n1 * 2.4);
+    float sheen = smoothstep(0.55, 1.0, wave) * uBreeze;
+    albedo = mix(albedo, albedo * vec3(1.14, 1.16, 1.0), sheen * 0.5);
+    // walked grass is pressed flat and a touch paler
+    albedo = mix(albedo, albedo * vec3(1.06, 1.04, 0.86), wakeTrack * 0.5 * inside);
+    // tiny flowers: white daisies, yellow buttercups and the odd pink clover, thicker toward the fence
+    vec3 daisy = scatter(p + vec2(1.3, 0.4), 0.55, 0.18 * detailAmt + 0.05 + borderRich * 0.1, 0.035, 0.06);
+    vec3 flowerCol = daisy.z < 0.45 ? vec3(0.95, 0.94, 0.88) : daisy.z < 0.8 ? vec3(0.98, 0.82, 0.22) : vec3(0.96, 0.62, 0.74);
+    albedo = mix(albedo, flowerCol, daisy.x * 0.92 * (1.0 - wakeTrack * 0.6));
+    detailRelief += daisy.x * 0.05;
+    // fallen blossom petals
+    vec3 petal = scatter(p + vec2(4.7, 2.1), 0.9, 0.12 * detailAmt + 0.04, 0.05, 0.09);
+    albedo = mix(albedo, mix(vec3(0.98, 0.78, 0.84), vec3(1.0, 0.92, 0.94), petal.z), petal.x * 0.85);
+    // mossy stepping stones
+    vec3 stone = scatter(p, 3.1, 0.12, 0.28, 0.46);
+    albedo = mix(albedo, vec3(0.42, 0.42, 0.36) * (0.85 + stone.z * 0.3), stone.x * 0.9);
+    albedo = mix(albedo, albedo * vec3(0.8, 1.05, 0.78), stone.x * smoothstep(0.55, 0.85, n2) * 0.5);
+    detailRelief += stone.y * 0.3;
+    emissive += (uFloorAccent * (wakeGlow * 0.12 + max(0.0, ripWave) * 0.1)) * inside;
+    specBoost = mix(0.04, 0.12, clamp(sheen * 0.6 + wakeRip * 0.3 + stone.x * 0.4, 0.0, 1.0)) * inside;
 
     if (outMask > 0.001) {
-      float cloudDrop = smoothstep(3.4, 5.8, outDist + (n1 - 0.5) * 1.4);
-      float cliffLip = exp(-sq((outDist - 3.6) * 2.2));
-      vec3 terraceSlate = mix(vec3(0.035, 0.055, 0.082), vec3(0.062, 0.092, 0.128), n2);
-      terraceSlate *= 1.0 - gridLine * 0.28;
-      float c1 = fbm(p * 0.09 + vec2(uTime * 0.055, -uTime * 0.032));
-      float c2 = fbm(p * 0.18 - vec2(uTime * 0.075, uTime * 0.045));
-      vec3 stormCloud = mix(vec3(0.018, 0.034, 0.058), vec3(0.068, 0.112, 0.165), smoothstep(0.28, 0.78, c1 * 0.62 + c2 * 0.38));
-      vec3 extCol = mix(terraceSlate, stormCloud, cloudDrop);
-      extCol = mix(extCol, vec3(0.11, 0.15, 0.20), cliffLip * 0.55);
+      // outside the fence the meadow carries on: longer, lusher grass thick with wildflowers, rolling softly
+      float roll = 0.5 + 0.5 * sin(p.x * 0.11 + n1 * 2.0) * cos(p.y * 0.09 - n2 * 1.6);
+      vec3 longGrass = mix(vec3(0.16, 0.30, 0.10), vec3(0.27, 0.44, 0.15), roll * 0.6 + n2 * 0.4);
+      vec3 wild = scatter(p + vec2(2.2, 7.1), 0.6, 0.42, 0.06, 0.12);
+      vec3 wildCol = wild.z < 0.3 ? vec3(0.96, 0.86, 0.3) : wild.z < 0.55 ? vec3(0.95, 0.62, 0.74) : wild.z < 0.8 ? vec3(0.95, 0.95, 0.9) : vec3(0.66, 0.54, 0.92);
+      vec3 extCol = mix(longGrass, wildCol, wild.x * 0.85);
+      extCol = mix(extCol, extCol * vec3(1.12, 1.14, 1.0), smoothstep(0.55, 1.0, sin(dot(p, vec2(0.3, 0.2)) - uTime * 1.3 + n1 * 2.0)) * (0.25 + uBreeze * 0.5));
       albedo = mix(albedo, extCol, outMask);
-      float cellFlash = pow(max(0.0, sin(uTime * 1.35 + p.x * 0.14 - p.y * 0.11 + c1 * 4.8)), 14.0);
-      float sheetGlow = smoothstep(0.42, 0.86, c2) * cellFlash * cloudDrop;
-      extEmissive += uFloorAccent * (sheetGlow * 0.45 + cliffLip * 0.05) * outMask;
-      specBoost = mix(specBoost, mix(0.14, 0.06, cloudDrop), outMask);
-      extScale = 0.92;
+      specBoost = mix(specBoost, 0.05, outMask);
+      extScale = 0.95;
     }`;
 
   const block2 = `
@@ -359,7 +328,7 @@ uniform vec3 uFloorAccent;
 uniform float uPulse;
 uniform float uStyle;
 uniform float uFloorDark;
-uniform float uDrizzle;
+uniform float uBreeze;
 
 in vec3 vWorldPos;
 in vec3 vWorldNorm;
@@ -381,18 +350,6 @@ float vnoise(vec2 p) {
 }
 float fbm(vec2 p) {
   return vnoise(p) * 0.55 + vnoise(p * 2.13 + 7.1) * 0.30 + vnoise(p * 4.41 - 3.7) * 0.15;
-}
-// Storm Court ashlar: rows of uneven height, slabs of uneven length, so the court reads as laid slate, not brick.
-vec3 ashlar(vec2 p, vec2 size) {
-  vec2 q = p / size;
-  q += (vec2(vnoise(p * 0.9), vnoise(p * 0.9 + 5.3)) - 0.5) * 0.03;
-  float row = floor(q.y);
-  float len = mix(0.65, 1.55, hash21(vec2(row, 9.1)));
-  float x = q.x / len + hash21(vec2(row, 2.7)) * 7.0;
-  vec2 id = vec2(floor(x), row);
-  vec2 f = vec2(fract(x), fract(q.y));
-  vec2 e = min(f, 1.0 - f) * vec2(size.x * len, size.y);
-  return vec3(min(e.x, e.y), hash21(id + 3.1), hash21(id + 7.7));
 }
 // Ember Hill basalt: the hexagonal columns lava leaves behind when it cools.
 // x: distance to the nearest joint in metres, y/z: two random values of the column.
@@ -489,7 +446,7 @@ void main() {
   float ripWave = sin(wakeRip * 20.0 - uTime * 9.5) * wakeRip;
 
   int style = ${fixedStyle != null ? `${fixedStyle}` : "int(uStyle + 0.5)"};
-  // Map biome style to terrain atlas tile (0=stormCourt, 1=snowRidge, 2=mossBog, 3=starHall, 4=emberHill, 5=sunDunes)
+  // Map biome style to terrain atlas tile (0=blossomMeadow, 1=snowRidge, 2=mossBog, 3=starHall, 4=emberHill, 5=sunDunes)
   int tile = (style == 5) ? 0 : (style == 2) ? 1 : (style == 3) ? 2 : (style == 4) ? 3 : (style == 6) ? 4 : 5;
 
   vec3 brush = uFloorBase;

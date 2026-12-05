@@ -1,5 +1,5 @@
 import { GLAZES } from "./palette.js";
-import { buildStormCourt } from "./exteriors/stormCourt.js";
+import { buildBlossomMeadow } from "./exteriors/blossomMeadow.js";
 import { buildSnowRidgeExterior } from "./exteriors/snowRidge.js";
 import { buildMossBogExterior } from "./exteriors/mossBog.js";
 import { buildStarHallExterior } from "./exteriors/starHall.js";
@@ -19,7 +19,7 @@ const EXTERIOR_BUILDERS = {
 
 function buildArchitectureAndVistas(view, biome, W, H, rng) {
   const props = view.sceneryGroup;
-  const look = GLAZES[biome.id] || GLAZES.stormCourt;
+  const look = GLAZES[biome.id] || GLAZES.blossomMeadow;
   const matCache = new Map();
   const mat = (surf, color) => {
     const k = `${surf}:${color}`;
@@ -40,8 +40,8 @@ function buildArchitectureAndVistas(view, biome, W, H, rng) {
     return m;
   };
 
-  if (biome.id === "stormCourt") {
-    return buildStormCourt(view, W, H, mat, glow, look);
+  if (biome.id === "blossomMeadow") {
+    return buildBlossomMeadow(view, W, H, mat, glow, look);
   }
 
   const darkMat = mat("basalt", look.base);

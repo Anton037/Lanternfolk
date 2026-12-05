@@ -25,7 +25,7 @@ export const HAPTIC_PATTERNS = {
 const KIND_GAP = { hurt: 0.16, hurtHeavy: 0.16, slam: 0.35, eliteKill: 0.12, heart: 0.5 };
 // Big ground slams only vibrate when they land this close to the player (arena units).
 const SLAM_RANGE = 7.5;
-const SLAM_BOOMS = new Set(["stomp", "rain", "thunderMortar"]);
+const SLAM_BOOMS = new Set(["stomp", "rain", "acornLobber"]);
 
 const patternMs = (pattern) => pattern.reduce((sum, ms) => sum + ms, 0);
 

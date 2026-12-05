@@ -18,7 +18,7 @@ export function measureDps(weapon, targets, seeds = [1, 2, 3]) {
       pack = [];
     for (let i = 0; i < targets; i++) {
       const a = (i / targets) * Math.PI * 2,
-        e = w.spawnEnemy("coilWalker", p.x + 5 + Math.cos(a) * 1.2, p.y + Math.sin(a) * 1.2, {});
+        e = w.spawnEnemy("hedgehog", p.x + 5 + Math.cos(a) * 1.2, p.y + Math.sin(a) * 1.2, {});
       e.hp = e.maxHp = 1e9;
       pack.push([e, e.x, e.y]);
     }

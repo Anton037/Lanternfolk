@@ -97,14 +97,14 @@ def load_material_map(name, kind, size):
 
 def make_terrain_atlas():
     """3x2 seamless painterly storybook gouache terrain atlas (512x512 per biome tile).
-    Order: 0=courtyard, 1=shelf, 2=marsh, 3=core, 4=caldera, 5=flats.
+    Order: 0=meadow, 1=shelf, 2=marsh, 3=core, 4=caldera, 5=flats.
     Combines calm mid-frequency gouache brushwork with CC0 Poly Haven real material grain.
     """
     size = ATLAS_TILE - 2 * ATLAS_GUTTER
     atlas = Image.new("RGB", (ATLAS_TILE * 3, ATLAS_TILE * 2))
     specs = [
         # (base_rgb, warm_tint, cool_tint, angle, spread, seed, polyhaven_asset, grain_weight)
-        ((34, 50, 64), (52, 70, 84), (22, 32, 46), 18, 22, 101, "monastery_stone_floor", 0.24),
+        ((72, 112, 50), (104, 148, 66), (44, 78, 40), 80, 34, 101, "leafy_grass", 0.26),
         ((96, 128, 154), (126, 156, 178), (66, 94, 124), -22, 16, 202, "snow_02", 0.26),
         ((30, 58, 48), (58, 92, 68), (18, 38, 36), 10, 42, 303, "forest_floor", 0.22),
         ((30, 24, 56), (50, 40, 84), (18, 14, 36), 45, 28, 404, "marble_01", 0.24),
@@ -121,8 +121,8 @@ def make_terrain_atlas():
         tooth = np.random.default_rng(seed + 99).normal(0, 0.016, (size, size)).astype(np.float32)
         # Gentle biome-specific handcrafted motif baked cleanly into the brushwork (no ghost grid seams)
         motif = np.zeros((size, size), dtype=np.float32)
-        if idx == 0:  # courtyard soft rain-glazed slate brush wash (flagstone mortar comes cleanly from floor shader)
-            motif = 0.11 * np.cos(TAU * (x * 2.0 + y * 1.0 + fbm * 0.32))
+        if idx == 0:  # meadow: soft sunlit clover drifts in the grass (flowers come from the floor shader)
+            motif = 0.12 * np.sin(TAU * (x * 2.0 - y * 3.0 + fbm * 0.45))
         elif idx == 1:  # shelf gentle wind-carved snow drifts
             motif = 0.14 * np.sin(TAU * (x * 2.0 + y * 1.0 + fbm * 0.30))
         elif idx == 2:  # marsh soft mossy hummocks
