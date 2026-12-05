@@ -45,19 +45,17 @@ export class TableScene {
     this.updaters = new Set();
     this.loadTextures(assets);
     this.resize();
+    // something is always on the table, even before the first page asks for a land
+    this.setLand("blossomMeadow");
   }
 
   loadTextures(base) {
-    const load = (name) => {
-      const tex = new Texture2D({ wrap: "repeat", filter: "linear" });
-      const img = new Image();
-      img.onload = () => tex.setImage(img);
-      img.src = `${base}textures/${name}`;
-      return tex;
-    };
-    this.engine.textures.terrain = load("terrain-atlas.webp");
-    this.engine.textures.surface = load("surface-atlas.webp");
-    this.engine.textures.vfx = load("vfx-atlas.webp");
+    // the painterly brushwork every cel surface samples (tools/build-art.py)
+    const tex = new Texture2D({ wrap: "repeat", filter: "linear" });
+    const img = new Image();
+    img.onload = () => tex.setImage(img);
+    img.src = `${base}textures/surface-atlas.webp`;
+    this.engine.textures.surface = tex;
   }
 
   setLand(land) {
@@ -76,6 +74,8 @@ export class TableScene {
     this.engine.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.fov = this.portrait ? 64 : 50;
+    this.room.setHoist(this.portrait ? 9.5 : 0);
+    this.hands.setLayout(this.portrait);
     this.camera.updateProjectionMatrix();
   }
 
@@ -111,7 +111,9 @@ export class TableScene {
     // map view: bend over the table and look straight down at the open storybook
     const m = this.viewBlend;
     if (m > 0.001) {
-      const mp = this.portrait ? { px: 0, py: 15.5, pz: 6.6, tx: 0, ty: 0, tz: -0.6 } : { px: 0, py: 12.5, pz: 6.8, tx: 0, ty: 0, tz: -1.0 };
+      const mp = this.portrait
+        ? { px: 0, py: 15.5, pz: 6.6, tx: 0, ty: 0, tz: -0.6 }
+        : { px: 0, py: 12.5, pz: 6.8, tx: 0, ty: 0, tz: -1.0 };
       px = lerp(px, mp.px, m);
       py = lerp(py, mp.py, m);
       pz = lerp(pz, mp.pz, m);
@@ -156,19 +158,19 @@ export class TableScene {
     const s = this.seat();
     const pitch = Math.atan2(s.py - s.ty, s.pz - s.tz);
     const out = [];
-    const span = this.portrait ? 5.6 : 7.4;
-    const step = n > 1 ? Math.min(this.portrait ? 1.25 : 1.5, span / (n - 1)) : 0;
+    const span = this.portrait ? 5.4 : 7.0;
+    const step = n > 1 ? Math.min(this.portrait ? 1.2 : 1.3, span / (n - 1)) : 0;
     for (let i = 0; i < n; i++) {
       const t = i - (n - 1) / 2;
       const up = i === raised ? 1 : 0;
       out.push({
         x: t * step,
-        y: (this.portrait ? 3.2 : 2.5) - Math.abs(t) * 0.08 + up * 0.55 + i * 0.012,
-        z: (this.portrait ? 8.0 : 6.5) + Math.abs(t) * 0.06 - up * 0.5,
+        y: (this.portrait ? 3.4 : 2.75) - Math.abs(t) * 0.07 + up * 1.25 + i * 0.012,
+        z: (this.portrait ? 7.7 : 6.2) + Math.abs(t) * 0.05 - up * 0.2,
         rx: Math.PI / 2 - pitch - 0.25,
         ry: 0,
         rz: -t * 0.045,
-        s: this.portrait ? 0.92 : 0.82,
+        s: (this.portrait ? 0.86 : 0.7) * (up ? 1.12 : 1),
       });
     }
     return out;

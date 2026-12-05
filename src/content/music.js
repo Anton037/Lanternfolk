@@ -1,5 +1,5 @@
 // Lanternfolk's score: brand-new pieces written for the table, played live by the CC0 multi-sampled
-// chamber instruments (src/audio/instrument-bank.js). Each song is a key, a meter, a chord progression,
+// chamber instruments (src/sound/instrument-bank.js). Each song is a key, a meter, a chord progression,
 // two melodies (A and B) and a set of layers that enter one after another.
 //   chords: one scale degree per bar (triad built on it); a bar may carry [deg, "sus"] for a suspended chord
 //   melody: per bar a list of [beat, degree, beats]; degrees count up the song's scale (7 = an octave up)
@@ -164,7 +164,17 @@ export const SONGS = {
     layers: [
       { kind: "pad", inst: "bow", oct: -1, gain: 0.06 },
       { kind: "arp", inst: "kalimba", pattern: [0, 2, 1, 2, 0, 2, 1, 3], step: 0.5, oct: 0, gain: 0.11 },
-      { kind: "bass", inst: "bass", pattern: [[0, 0], [2.5, 2]], oct: -2, gain: 0.16, from: 4 },
+      {
+        kind: "bass",
+        inst: "bass",
+        pattern: [
+          [0, 0],
+          [2.5, 2],
+        ],
+        oct: -2,
+        gain: 0.16,
+        from: 4,
+      },
       { kind: "lead", inst: "reed", oct: 0, gain: 0.12, from: 8 },
       { kind: "perc", drum: "shaker", steps: "..x...x...x...x.", gain: 0.06, from: 8, night: 0 },
     ],
@@ -249,7 +259,16 @@ export const SONGS = {
     ],
     layers: [
       { kind: "strum", inst: "harp", at: [0, 3], oct: 0, gain: 0.12 },
-      { kind: "bass", inst: "pizz", pattern: [[0, 0], [3, 2]], oct: -2, gain: 0.2 },
+      {
+        kind: "bass",
+        inst: "pizz",
+        pattern: [
+          [0, 0],
+          [3, 2],
+        ],
+        oct: -2,
+        gain: 0.2,
+      },
       { kind: "lead", inst: "flute", oct: 1, gain: 0.12, from: 4 },
       { kind: "perc", drum: "tamb", steps: "x..x..", stepBeats: 1, gain: 0.05, from: 8 },
       { kind: "perc", drum: "bongo", steps: "x.xx.x", stepBeats: 1, gain: 0.07, from: 8 },
@@ -350,7 +369,18 @@ export const SONGS = {
     layers: [
       { kind: "pad", inst: "bow", oct: -1, gain: 0.05 },
       { kind: "arp", inst: "marimba", pattern: [0, 2, 1, 2, 3, 2, 1, 2], step: 0.5, oct: 0, gain: 0.12 },
-      { kind: "bass", inst: "pizz", pattern: [[0, 0], [1.5, 0], [2, 2], [3, 1]], oct: -2, gain: 0.22 },
+      {
+        kind: "bass",
+        inst: "pizz",
+        pattern: [
+          [0, 0],
+          [1.5, 0],
+          [2, 2],
+          [3, 1],
+        ],
+        oct: -2,
+        gain: 0.22,
+      },
       { kind: "perc", drum: "conga", steps: "x..x..x.x.x..x..", gain: 0.14, night: 0.4 },
       { kind: "perc", drum: "shaker", steps: ".x.x.x.x.x.x.x.x", gain: 0.05, night: 0.3 },
       { kind: "perc", drum: "claves", steps: "....x.......x...", gain: 0.06, from: 4, night: 0 },
@@ -437,7 +467,17 @@ export const SONGS = {
     layers: [
       { kind: "pad", inst: "bow", oct: -1, gain: 0.07 },
       { kind: "arp", inst: "celesta", pattern: [0, 1, 2, 3, 2, 1, 2, 1], step: 0.5, oct: 1, gain: 0.07 },
-      { kind: "bass", inst: "bassoon", pattern: [[0, 0], [2, 0], [3, 2]], oct: -1, gain: 0.13 },
+      {
+        kind: "bass",
+        inst: "bassoon",
+        pattern: [
+          [0, 0],
+          [2, 0],
+          [3, 2],
+        ],
+        oct: -1,
+        gain: 0.13,
+      },
       { kind: "perc", drum: "taikoHand", steps: "x.......x.x.....", gain: 0.16, night: 0.4 },
       { kind: "perc", drum: "triangle", steps: "....x.......x...", gain: 0.05, night: 0.5 },
       { kind: "lead", inst: "flute", oct: 0, gain: 0.12, from: 4 },
@@ -523,7 +563,17 @@ export const SONGS = {
     layers: [
       { kind: "pad", inst: "bow", oct: -1, gain: 0.08 },
       { kind: "arp", inst: "bow", pattern: [0, 0, 2, 0, 0, 0, 2, 1], step: 0.5, oct: -1, gain: 0.08, short: 0.25 },
-      { kind: "bass", inst: "tuba", pattern: [[0, 0], [1.5, 0], [3, 2]], oct: -2, gain: 0.14 },
+      {
+        kind: "bass",
+        inst: "tuba",
+        pattern: [
+          [0, 0],
+          [1.5, 0],
+          [3, 2],
+        ],
+        oct: -2,
+        gain: 0.14,
+      },
       { kind: "perc", drum: "taiko", steps: "x.....x...x.....", gain: 0.28, night: 0.6 },
       { kind: "perc", drum: "snare", steps: "....x.......x..x", gain: 0.12, night: 0.4 },
       { kind: "perc", drum: "tamb", steps: "..x...x...x...x.", gain: 0.06, from: 8, night: 0.3 },
@@ -602,7 +652,18 @@ export const SONGS = {
     layers: [
       { kind: "pad", inst: "bow", oct: -1, gain: 0.08 },
       { kind: "arp", inst: "celesta", pattern: [0, 2, 3, 2, 1, 2, 3, 2], step: 0.5, oct: 1, gain: 0.07 },
-      { kind: "bass", inst: "tuba", pattern: [[0, 0], [2, 0], [2.5, 2], [3.5, 1]], oct: -1, gain: 0.13 },
+      {
+        kind: "bass",
+        inst: "tuba",
+        pattern: [
+          [0, 0],
+          [2, 0],
+          [2.5, 2],
+          [3.5, 1],
+        ],
+        oct: -1,
+        gain: 0.13,
+      },
       { kind: "perc", drum: "taiko", steps: "x.......x.x.....", gain: 0.26, night: 0.6 },
       { kind: "perc", drum: "anvil", steps: "....x.......x...", gain: 0.1, night: 0.3 },
       { kind: "perc", drum: "swell", steps: "x...............", gain: 0.08, every: 4 },

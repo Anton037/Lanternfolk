@@ -8,5 +8,5 @@ Thumbs.db
 .vscode/
 .idea/
 
-verification-output/
+# scratch space and the browser-test build (build.js --test)
 work/

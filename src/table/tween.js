@@ -19,9 +19,6 @@ export const wait = (sec) => anim(sec, () => {});
 export function setAnimSpeed(s) {
   speed = s;
 }
-export function animSpeed() {
-  return speed;
-}
 
 export function stepTweens(dt) {
   for (const tw of [...active]) {
@@ -34,4 +31,3 @@ export function stepTweens(dt) {
     }
   }
 }
-export const tweensRunning = () => active.size;

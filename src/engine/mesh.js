@@ -1,9 +1,6 @@
-// Indexed meshes, animated part metadata and geometry transforms.
+// Indexed meshes and geometry transforms (positions, normals, uvs, optional vertex colours).
 import { Color, Euler, Quat, Mat4, Vec3, Box3 } from "./math.js";
 
-const TAU = Math.PI * 2;
-const radialAxis = (mode) => (mode - 8) * TAU * 4;
-export const radialStrideMode = (angle) => 8 + (((angle % TAU) + TAU) % TAU) / (4 * TAU);
 const _col = new Color();
 const _e = new Euler();
 const _q = new Quat();
@@ -11,13 +8,8 @@ const _m = new Mat4();
 const _p = new Vec3();
 const _s = new Vec3();
 
-function partRotation(x, y, z) {
-  _q.setFromEuler(_e.set(x, y, z));
-  return _m.compose(_p.set(0, 0, 0), _q, _s.set(1, 1, 1));
-}
-
 export class Geometry {
-  constructor(positions, normals, uvs, indices, colors = null, partMeta = null) {
+  constructor(positions, normals, uvs, indices, colors = null) {
     this.positions = positions instanceof Float32Array ? positions : new Float32Array(positions);
     this.normals = normals instanceof Float32Array ? normals : new Float32Array(normals);
     this.uvs = uvs instanceof Float32Array ? uvs : new Float32Array(uvs);
@@ -29,7 +21,6 @@ export class Geometry {
       this.indices = null;
     }
     this.colors = colors ? (colors instanceof Float32Array ? colors : new Float32Array(colors)) : null;
-    this.partMeta = partMeta ? (partMeta instanceof Float32Array ? partMeta : new Float32Array(partMeta)) : null;
     this.bounds = null;
     this.boundingSphere = null;
     this.version = 1;
@@ -81,18 +72,6 @@ export class Geometry {
     this._sphereVersion = this.version;
     return s;
   }
-  setPartMeta(kind, pivotY = 0, pivotAux = 0, phaseOffset = 0) {
-    const n = this.vertexCount;
-    const m = (this.partMeta ||= new Float32Array(n * 4));
-    for (let i = 0; i < n * 4; i += 4) {
-      m[i] = kind;
-      m[i + 1] = pivotY;
-      m[i + 2] = pivotAux;
-      m[i + 3] = phaseOffset;
-    }
-    this.version++;
-    return this;
-  }
   clone() {
     return new Geometry(
       new Float32Array(this.positions),
@@ -104,7 +83,6 @@ export class Geometry {
           : new Uint16Array(this.indices)
         : null,
       this.colors ? new Float32Array(this.colors) : null,
-      this.partMeta ? new Float32Array(this.partMeta) : null,
     );
   }
   translate(dx, dy, dz) {
@@ -114,19 +92,6 @@ export class Geometry {
       p[i] += dx;
       p[i + 1] += dy;
       p[i + 2] += dz;
-    }
-    if (this.partMeta) {
-      const m = this.partMeta;
-      for (let i = 0; i < m.length; i += 4) {
-        const k = m[i];
-        if (k > 0.5) {
-          m[i + 1] += dy;
-          if (k >= 8) {
-            const a = radialAxis(k);
-            m[i + 2] += dx * Math.cos(a) + dz * Math.sin(a);
-          } else m[i + 2] += k < 1.5 || (k > 4.5 && k < 5.5) ? dz : dx;
-        }
-      }
     }
     this.bounds = null;
     this.boundingSphere = null;
@@ -152,22 +117,6 @@ export class Geometry {
       n[i + 1] = ny / l;
       n[i + 2] = nz / l;
     }
-    if (this.partMeta) {
-      const m = this.partMeta;
-      for (let i = 0; i < m.length; i += 4) {
-        const k = m[i];
-        if (k > 0.5) {
-          m[i + 1] *= sy;
-          if (k >= 8) {
-            const a = radialAxis(k),
-              x = Math.cos(a) * sx,
-              z = Math.sin(a) * sz;
-            m[i] = radialStrideMode(Math.atan2(z, x));
-            m[i + 2] *= Math.hypot(x, z);
-          } else m[i + 2] *= k < 1.5 || (k > 4.5 && k < 5.5) ? sz : sx;
-        }
-      }
-    }
     if (sx * sy * sz < 0) this._flipWinding();
     this.bounds = null;
     this.boundingSphere = null;
@@ -176,7 +125,6 @@ export class Geometry {
   }
   rotateX(a) {
     if (this.shared) return this.clone().rotateX(a);
-    if (this.partMeta) return this.applyMatrix4(partRotation(a, 0, 0));
     const c = Math.cos(a),
       s = Math.sin(a),
       p = this.positions,
@@ -198,7 +146,6 @@ export class Geometry {
   }
   rotateY(a) {
     if (this.shared) return this.clone().rotateY(a);
-    if (this.partMeta) return this.applyMatrix4(partRotation(0, a, 0));
     const c = Math.cos(a),
       s = Math.sin(a),
       p = this.positions,
@@ -220,7 +167,6 @@ export class Geometry {
   }
   rotateZ(a) {
     if (this.shared) return this.clone().rotateZ(a);
-    if (this.partMeta) return this.applyMatrix4(partRotation(0, 0, a));
     const c = Math.cos(a),
       s = Math.sin(a),
       p = this.positions,
@@ -287,28 +233,6 @@ export class Geometry {
       n[i + 1] = ry / l;
       n[i + 2] = rz / l;
     }
-    if (this.partMeta) {
-      const m = this.partMeta;
-      for (let i = 0; i < m.length; i += 4) {
-        const mode = m[i];
-        if (!mode) continue;
-        const a = mode >= 8 ? radialAxis(mode) : 0;
-        const zPivot = mode === 1 || mode === 5;
-        const x = zPivot ? 0 : m[i + 2] * Math.cos(a);
-        const y = m[i + 1];
-        const z = zPivot ? m[i + 2] : m[i + 2] * Math.sin(a);
-        const px = a00 * x + a01 * y + a02 * z + e[12];
-        const pz = a20 * x + a21 * y + a22 * z + e[14];
-        m[i + 1] = a10 * x + a11 * y + a12 * z + e[13];
-        if (mode === 2 || mode >= 8) {
-          const dirX = a00 * Math.cos(a) + a02 * Math.sin(a);
-          const dirZ = a20 * Math.cos(a) + a22 * Math.sin(a);
-          const angle = Math.atan2(dirZ, dirX);
-          m[i] = radialStrideMode(angle);
-          m[i + 2] = px * Math.cos(angle) + pz * Math.sin(angle);
-        } else m[i + 2] = zPivot ? pz : px;
-      }
-    }
     if (det < 0) this._flipWinding();
     this.bounds = null;
     this.boundingSphere = null;
@@ -332,7 +256,6 @@ export class Geometry {
       swap(this.normals, 3);
       swap(this.uvs, 2);
       swap(this.colors, 3);
-      swap(this.partMeta, 4);
     }
   }
   setColor(hex) {
@@ -394,14 +317,12 @@ export class Geometry {
     const p = this.positions,
       uv = this.uvs,
       c = this.colors,
-      pm = this.partMeta,
       idx = this.indices;
     const count = idx ? idx.length : p.length / 3;
     const outP = new Float32Array(count * 3);
     const outN = new Float32Array(count * 3);
     const outU = new Float32Array(count * 2);
     const outC = c ? new Float32Array(count * 3) : null;
-    const outM = pm ? new Float32Array(count * 4) : null;
     const outI = count > 65535 ? new Uint32Array(count) : new Uint16Array(count);
     for (let i = 0; i < count; i += 3) {
       const i0 = idx ? idx[i] : i;
@@ -438,15 +359,9 @@ export class Geometry {
           outC[dst * 3 + 1] = c[src * 3 + 1];
           outC[dst * 3 + 2] = c[src * 3 + 2];
         }
-        if (outM) {
-          outM[dst * 4] = pm[src * 4];
-          outM[dst * 4 + 1] = pm[src * 4 + 1];
-          outM[dst * 4 + 2] = pm[src * 4 + 2];
-          outM[dst * 4 + 3] = pm[src * 4 + 3];
-        }
       }
     }
-    const flat = new Geometry(outP, outN, outU, outI, outC, outM);
+    const flat = new Geometry(outP, outN, outU, outI, outC);
     if (this.shared) {
       flat.shared = true;
       flat.computeBounds();
@@ -457,7 +372,7 @@ export class Geometry {
   releaseGpu() {
     this._flatCache?.releaseGpu();
     if (this._gpu) {
-      const { engine, gl, vao, vboPos, vboNorm, vboUv, vboCol, vboPart, ibo } = this._gpu;
+      const { engine, gl, vao, vboPos, vboNorm, vboUv, vboCol, ibo } = this._gpu;
       engine?._geometryUploads.delete(this);
       if (gl && !gl.isContextLost()) {
         if (vao) gl.deleteVertexArray(vao);
@@ -465,7 +380,6 @@ export class Geometry {
         if (vboNorm) gl.deleteBuffer(vboNorm);
         if (vboUv) gl.deleteBuffer(vboUv);
         if (vboCol) gl.deleteBuffer(vboCol);
-        if (vboPart) gl.deleteBuffer(vboPart);
         if (ibo) gl.deleteBuffer(ibo);
       }
       this._gpu = null;
@@ -484,7 +398,6 @@ export function mergeGeometries(list) {
   let totalVerts = 0,
     totalIdx = 0;
   const anyColors = valid.some((g) => g.colors);
-  const anyPartMeta = valid.some((g) => g.partMeta);
   for (const g of valid) {
     totalVerts += g.vertexCount;
     totalIdx += g.indices ? g.indices.length : g.vertexCount;
@@ -493,7 +406,6 @@ export function mergeGeometries(list) {
   const norm = new Float32Array(totalVerts * 3);
   const uv = new Float32Array(totalVerts * 2);
   const col = anyColors ? new Float32Array(totalVerts * 3) : null;
-  const meta = anyPartMeta ? new Float32Array(totalVerts * 4) : null;
   const idx = totalVerts > 65535 ? new Uint32Array(totalIdx) : new Uint16Array(totalIdx);
   let vOff = 0,
     iOff = 0;
@@ -506,9 +418,6 @@ export function mergeGeometries(list) {
       if (g.colors) col.set(g.colors, vOff * 3);
       else col.fill(1, vOff * 3, (vOff + vc) * 3);
     }
-    if (meta && g.partMeta) {
-      meta.set(g.partMeta, vOff * 4);
-    }
     if (g.indices) {
       const src = g.indices;
       for (let i = 0; i < src.length; i++) idx[iOff++] = src[i] + vOff;
@@ -517,10 +426,10 @@ export function mergeGeometries(list) {
     }
     vOff += vc;
   }
-  return new Geometry(pos, norm, uv, idx, col, meta);
+  return new Geometry(pos, norm, uv, idx, col);
 }
 
-/** Build a colored transformed mesh part for merging into composite actor/prop kits. */
+/** A coloured, transformed copy of a geometry, ready to merge into a figure or prop. */
 export function meshPart(geometry, color, p = {}) {
   const g = geometry.clone();
   _p.set(p.x || 0, p.y || 0, p.z || 0);
@@ -530,9 +439,5 @@ export function meshPart(geometry, color, p = {}) {
   _m.compose(_p, _q, _s);
   g.applyMatrix4(_m);
   if (color != null) g.setColor(color);
-  if (p.anim) {
-    const a = p.anim;
-    g.setPartMeta(a[0], a[1] ?? (p.y || 0), a[2] ?? 0, a[3] ?? 0);
-  }
   return g;
 }

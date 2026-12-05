@@ -88,36 +88,77 @@ export class Music {
       const oct = (L.oct || 0) * 12;
       switch (L.kind) {
         case "pad":
-          for (const d of chord.slice(0, 3)) a.pad(degMidi(song, d) + oct, { when: t0, dur: song.beats * beat, gain: g * 1.6, dest: out });
+          for (const d of chord.slice(0, 3))
+            a.pad(degMidi(song, d) + oct, { when: t0, dur: song.beats * beat, gain: g * 1.6, dest: out });
           break;
         case "arp": {
           const step = L.step * beat;
           const n = Math.round(song.beats / L.step);
           for (let i = 0; i < n; i++) {
             const d = chord[L.pattern[i % L.pattern.length]];
-            a.note(L.inst, degMidi(song, d) + oct, { when: t0 + i * step + human(), dur: L.short ?? step * 1.6, gain: g * (i % 2 ? 0.75 : 1), pan: Math.sin(i) * 0.3, dest: out });
+            a.note(L.inst, degMidi(song, d) + oct, {
+              when: t0 + i * step + human(),
+              dur: L.short ?? step * 1.6,
+              gain: g * (i % 2 ? 0.75 : 1),
+              pan: Math.sin(i) * 0.3,
+              dest: out,
+            });
           }
           break;
         }
         case "strum":
           for (const at of L.at)
-            chord.forEach((d, i) => a.note(L.inst, degMidi(song, d) + oct, { when: t0 + at * beat + i * 0.035, dur: beat * 2.5, gain: g * (1 - i * 0.12), pan: -0.2 + i * 0.13, dest: out }));
+            chord.forEach((d, i) =>
+              a.note(L.inst, degMidi(song, d) + oct, {
+                when: t0 + at * beat + i * 0.035,
+                dur: beat * 2.5,
+                gain: g * (1 - i * 0.12),
+                pan: -0.2 + i * 0.13,
+                dest: out,
+              }),
+            );
           break;
         case "bass":
-          for (const [at, tone] of L.pattern) a.note(L.inst, degMidi(song, chord[tone]) + oct, { when: t0 + at * beat + human(), dur: beat * 0.9, gain: g, dest: out });
+          for (const [at, tone] of L.pattern)
+            a.note(L.inst, degMidi(song, chord[tone]) + oct, {
+              when: t0 + at * beat + human(),
+              dur: beat * 0.9,
+              gain: g,
+              dest: out,
+            });
           break;
         case "lead":
-          for (const [at, d, len] of mbar) a.note(L.inst, degMidi(song, d) + oct, { when: t0 + at * beat + human(), dur: len * beat, gain: g, pan: 0.1, dest: out });
+          for (const [at, d, len] of mbar)
+            a.note(L.inst, degMidi(song, d) + oct, {
+              when: t0 + at * beat + human(),
+              dur: len * beat,
+              gain: g,
+              pan: 0.1,
+              dest: out,
+            });
           break;
         case "counter":
           // a gentle answer: the melody's notes a third below, a beat late
-          for (const [at, d, len] of mbar) if (at + 1 < song.beats) a.note(L.inst, degMidi(song, d - 2) + oct, { when: t0 + (at + 1) * beat, dur: len * beat, gain: g, pan: -0.25, dest: out });
+          for (const [at, d, len] of mbar)
+            if (at + 1 < song.beats)
+              a.note(L.inst, degMidi(song, d - 2) + oct, {
+                when: t0 + (at + 1) * beat,
+                dur: len * beat,
+                gain: g,
+                pan: -0.25,
+                dest: out,
+              });
           break;
         case "perc": {
           if (L.every && bar % L.every !== 0) break;
           const stepBeats = L.stepBeats || song.beats / L.steps.length;
           for (let i = 0; i < L.steps.length; i++)
-            if (L.steps[i] === "x") a.drum(L.drum, { when: t0 + i * stepBeats * beat + human(), gain: g * (i === 0 ? 1.1 : 0.9 + Math.random() * 0.15), dest: out });
+            if (L.steps[i] === "x")
+              a.drum(L.drum, {
+                when: t0 + i * stepBeats * beat + human(),
+                gain: g * (i === 0 ? 1.1 : 0.9 + Math.random() * 0.15),
+                dest: out,
+              });
           break;
         }
       }

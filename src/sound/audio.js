@@ -1,17 +1,18 @@
-// Lanternfolk's sound: one AudioContext with music, sound and room buses, the four offline CC0 banks
-// (foley, instruments, ambience, soundscape), and the table's sound effects. Effects are short recipes:
+// Lanternfolk's sound: one AudioContext with music, sound and room buses, three offline CC0 banks
+// (foley, instruments, the room), and the table's sound effects. Effects are short recipes:
 // recorded transients from the banks, shaped noise for paper and flame, and tuned instrument notes.
-import { SOURCE_CLIPS } from "../audio/source-bank.js";
-import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "../audio/instrument-bank.js";
-import { AMBIENCE_CLIPS, AMBIENCE_ACCENTS, MUSIC_PAD_CLIP } from "../audio/ambience-bank.js";
-import { SCAPE_LOOPS } from "../audio/soundscape-bank.js";
+// The banks hold exactly what is played here (tools/build-foley.py and tools/pack-audio.mjs).
+import { FOLEY_CLIPS } from "./foley-bank.js";
+import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "./instrument-bank.js";
+import { FIRE_LOOP, PAD_CLIP, OUTSIDE, ACCENTS } from "./room-bank.js";
 
 const BANKS = {
-  foley: "audio/physical-bank.wav",
+  foley: "audio/foley.wav",
   inst: "audio/instruments.mp3",
-  amb: "audio/ambience.mp3",
-  scape: "audio/soundscape.mp3",
+  room: "audio/room.mp3",
 };
+// what drifts in through the tent flap now and then, per land
+const OUTSIDE_ACCENTS = { blossomMeadow: "bird", snowRidge: "gust" };
 export const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 export class Audio {
@@ -143,23 +144,49 @@ export class Audio {
     for (const z of zones) if (Math.abs(Math.log2(f / z.rootHz)) < Math.abs(Math.log2(f / best.rootHz))) best = z;
     let rate = f / best.rootHz;
     const maxDur = best.duration / rate;
-    this.clip("inst", best, { when, rate, gain, pan, dest: dest || this.sfx, dur: Math.min(maxDur, dur + 0.3), release: Math.min(0.35, dur * 0.5) });
+    this.clip("inst", best, {
+      when,
+      rate,
+      gain,
+      pan,
+      dest: dest || this.sfx,
+      dur: Math.min(maxDur, dur + 0.3),
+      release: Math.min(0.35, dur * 0.5),
+    });
   }
   /** A held string chord tone from the studio string pad (long enough for whole bars). */
   pad(midi, { when, dur = 2, gain = 0.1, dest } = {}) {
-    let rate = midiHz(midi) / MUSIC_PAD_CLIP.rootHz;
+    let rate = midiHz(midi) / PAD_CLIP.rootHz;
     while (rate > 2.2) rate /= 2;
     while (rate < 0.45) rate *= 2;
-    this.clip("amb", MUSIC_PAD_CLIP, { when, rate, gain, dest: dest || this.sfx, attack: 0.35, release: 0.6, dur: Math.min(dur + 0.4, MUSIC_PAD_CLIP.duration / rate) });
+    this.clip("room", PAD_CLIP, {
+      when,
+      rate,
+      gain,
+      dest: dest || this.sfx,
+      attack: 0.35,
+      release: 0.6,
+      dur: Math.min(dur + 0.4, PAD_CLIP.duration / rate),
+    });
   }
   drum(name, { when, gain = 0.5, pan = 0, rate = 1, dest } = {}) {
     this.clip("inst", PERCUSSION_CLIPS[name], { when, gain, pan, rate, dest: dest || this.sfx });
   }
   foley(name, opts = {}) {
-    this.clip("foley", SOURCE_CLIPS[name], opts);
+    this.clip("foley", FOLEY_CLIPS[name], opts);
   }
   /** Shaped noise: paper slides, breaths of flame, hiss. */
-  noise({ when, dur = 0.2, freq = 2000, q = 0.8, gain = 0.3, type = "bandpass", sweep = 0, pan = 0, attack = 0.01 } = {}) {
+  noise({
+    when,
+    dur = 0.2,
+    freq = 2000,
+    q = 0.8,
+    gain = 0.3,
+    type = "bandpass",
+    sweep = 0,
+    pan = 0,
+    attack = 0.01,
+  } = {}) {
     if (!this.ctx) return;
     const c = this.ctx;
     const t0 = Math.max(c.currentTime, when || c.currentTime);
@@ -240,20 +267,42 @@ export class Audio {
     l.src.stop(c.currentTime + fade + 0.2);
     this.loops.delete(key);
   }
-  /** The land outside the tent, the crackle of the candle and the hearth. */
+  /** The land outside the tent flap (layered loops, plus a bird or a gust now and then) and the fire's crackle,
+   * which is loud by the campfire and a whisper at the table. */
   setRoom(land, { camp = false } = {}) {
     if (!this.ctx) return;
+    this.land = land;
     const run = () => {
-      const scape = SCAPE_LOOPS[land];
-      if (scape) this.loop("outside", "scape", scape.base, { gain: 0.22 });
-      else this.stopLoop("outside");
-      this.loop("candle", "amb", AMBIENCE_CLIPS.emberHill, { gain: camp ? 0.5 : 0.09 });
+      const out = OUTSIDE[land];
+      const layers = { base: 0.22, detail: 0.1, early: 0.07, weather: 0.08 };
+      for (const [layer, gain] of Object.entries(layers)) {
+        if (out?.[layer]) this.loop("outside-" + layer, "room", out[layer], { gain });
+        else this.stopLoop("outside-" + layer);
+      }
+      this.loop("fire", "room", FIRE_LOOP, { gain: camp ? 0.5 : 0.09 });
+      clearTimeout(this._accentTimer);
+      const next = () => {
+        this._accentTimer = setTimeout(
+          () => {
+            const name = OUTSIDE_ACCENTS[this.land];
+            if (name && !this.muted && this.ctx?.state === "running")
+              this.accent(name, {
+                gain: 0.16 + Math.random() * 0.1,
+                pan: -0.7 + Math.random() * 0.3,
+                rate: 0.9 + Math.random() * 0.2,
+              });
+            next();
+          },
+          9000 + Math.random() * 14000,
+        );
+      };
+      next();
     };
-    if (this.buffers.scape) run();
+    if (this.buffers.room) run();
     else this.ready?.then(run);
   }
   accent(name, opts = {}) {
-    this.clip("amb", AMBIENCE_ACCENTS[name], { dest: this.room, ...opts });
+    this.clip("room", ACCENTS[name], { dest: this.room, ...opts });
   }
 
   // ---------- the table's sounds ----------
@@ -292,7 +341,9 @@ export class Audio {
         break;
       case "fall": // the figure tumbles, the card is folded away with a falling harp line
         this.foley("ceramic_knock_001", { gain: 0.35, rate: 0.8 * r(), pan });
-        [76, 72, 67, 64].forEach((m, i) => this.note("harp", m, { gain: 0.16, dur: 0.4, pan, when: now + 0.06 + i * 0.07 }));
+        [76, 72, 67, 64].forEach((m, i) =>
+          this.note("harp", m, { gain: 0.16, dur: 0.4, pan, when: now + 0.06 + i * 0.07 }),
+        );
         this.noise({ dur: 0.5, freq: 2000, q: 0.5, gain: 0.08, sweep: 0.3, pan, when: now + 0.15 });
         break;
       case "snuff": // a lamp goes out: a puff, a hiss of smoke
@@ -302,7 +353,17 @@ export class Audio {
         break;
       case "light": // match strike, a breath of flame, a little bell
         this.noise({ dur: 0.12, freq: 5000, q: 1.5, gain: 0.18, pan });
-        this.noise({ dur: 0.6, freq: 700, q: 0.5, gain: 0.18, sweep: 1.8, type: "lowpass", pan, when: now + 0.05, attack: 0.08 });
+        this.noise({
+          dur: 0.6,
+          freq: 700,
+          q: 0.5,
+          gain: 0.18,
+          sweep: 1.8,
+          type: "lowpass",
+          pan,
+          when: now + 0.05,
+          attack: 0.08,
+        });
         this.note("celesta", 84 + (o.pitch || 0), { gain: 0.2, dur: 0.8, pan, when: now + 0.12 });
         break;
       case "wick": // a hit on the candle: flare and sizzle
@@ -320,14 +381,17 @@ export class Audio {
         this.note("ceramic", 55, { gain: 0.2, dur: 1.0 });
         break;
       case "dawn":
-        [0, 4, 7, 12].forEach((s, i) => this.note("celesta", 79 + s, { gain: 0.11, dur: 0.6, when: now + i * 0.09, pan: -0.3 + i * 0.2 }));
+        [0, 4, 7, 12].forEach((s, i) =>
+          this.note("celesta", 79 + s, { gain: 0.11, dur: 0.6, when: now + i * 0.09, pan: -0.3 + i * 0.2 }),
+        );
         break;
       case "night":
         [0, 3, 7, 10].forEach((s, i) => this.note("harp", 62 + s, { gain: 0.13, dur: 0.9, when: now + i * 0.11 }));
         this.accent("cricket", { gain: 0.2, when: now + 0.5 });
         break;
       case "dial": // the dial clicks round one notch
-        for (let i = 0; i < 3; i++) this.foley("stylus_tap_001", { gain: 0.25, rate: 1.6 + i * 0.1, pan: -0.6, when: now + i * 0.06 });
+        for (let i = 0; i < 3; i++)
+          this.foley("stylus_tap_001", { gain: 0.25, rate: 1.6 + i * 0.1, pan: -0.6, when: now + i * 0.06 });
         this.foley("spindle_strike", { gain: 0.2, rate: 1.2, pan: -0.6, when: now + 0.2 });
         break;
       case "glow": // a pebble of light drops in the dish
@@ -396,7 +460,9 @@ export class Audio {
         [0, 7, 12].forEach((s, i) => this.note("celesta", 86 + s, { gain: 0.08, dur: 0.4, when: now + i * 0.06 }));
         break;
       case "win":
-        [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => this.note("harp", m, { gain: 0.2, dur: 1.2, when: now + i * 0.07 }));
+        [60, 64, 67, 72, 76, 79, 84].forEach((m, i) =>
+          this.note("harp", m, { gain: 0.2, dur: 1.2, when: now + i * 0.07 }),
+        );
         this.note("brass", 60, { gain: 0.18, dur: 1.6, when: now + 0.5 });
         this.note("brass", 67, { gain: 0.14, dur: 1.6, when: now + 0.5 });
         break;
@@ -408,5 +474,3 @@ export class Audio {
     }
   }
 }
-
-export { MUSIC_PAD_CLIP };

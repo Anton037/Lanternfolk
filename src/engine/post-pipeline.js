@@ -1,3 +1,5 @@
+// Render targets for the post chain (MSAA scene, HDR resolve, bloom chain) and the adaptive frame pacing that
+// steps the resolution and then the "power level" down on slow devices and back up when frames are on budget.
 export function _createMsaaTarget(engine, w, h, useHalf) {
   const gl = engine.gl;
   // At high density, use shader AA on mobile and limit desktop resolve bandwidth.
@@ -136,9 +138,9 @@ export function resetAdaptivePacing(engine) {
 }
 
 /* The steps the adaptive renderer walks down under sustained load and back up when frames are on budget again.
-   The first steps only lower the resolution a little. The low-power steps after them (5.12) help weak phones and
+   The first steps only lower the resolution a little. The low-power steps after them help weak phones and
    laptops: a lower resolution, then half-size shadows, then no MSAA and shadows redrawn every other frame. Shadows
-   and bloom always stay on, so the diorama keeps its look. */
+   and bloom always stay on, so the table keeps its look. */
 const STEPS = [
   { scale: 1, power: 0 },
   { scale: 0.92, power: 0 },

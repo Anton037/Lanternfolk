@@ -2,7 +2,7 @@
 // cost: { glow: n } | { snuff: n } | { page: n }. strike/heart are the printed numbers.
 // kin groups cards for Swarm. model names the 3D figure that stands on the card (src/table/figures.js).
 // special names a one-off rule the duel engine knows (src/rules/duel.js SPECIALS).
-// rarity: common | uncommon | rare (reward weights in src/journey/rewards.js)
+// rarity: common | uncommon | rare (reward weights in cardChoices, src/journey/run.js)
 
 const c = (id, name, land, cost, strike, heart, charms, model, extra = {}) => ({
   id,
@@ -18,6 +18,7 @@ const c = (id, name, land, cost, strike, heart, charms, model, extra = {}) => ({
   rarity: extra.rarity || "common",
   text: extra.text || "",
   token: !!extra.token,
+  flame: !!extra.flame,
 });
 const G = (n) => ({ glow: n }),
   S = (n) => ({ snuff: n }),
@@ -221,12 +222,22 @@ const LIST = [
   }),
 
   // ---------- tokens (never in reward pools) ----------
+  // ---------- Guardian flames (taken, not found) ----------
+  c("stagFlame", "Flame of the Blossom Stag", "blossomMeadow", G(3), 3, 4, ["sunlit", "thorny"], "hart", {
+    rarity: "rare",
+    flame: true,
+    text: "The orchard's wild heart, burning in your hand.",
+  }),
+  c("glacierFlame", "Flame of the Ice Crystal", "snowRidge", S(2), 2, 6, ["snowcoat", "frostbite"], "iceWisp", {
+    rarity: "rare",
+    flame: true,
+    text: "Cold enough to hold back a whole night.",
+  }),
   c("sprout", "Sprout", "neutral", G(0), 0, 1, [], "sprout", { token: true }),
   c("echoShade", "Faded Echo", "neutral", G(0), 1, 1, [], "echo", { token: true }),
   c("brambleRoot", "Bramble Root", "neutral", G(0), 0, 2, [], "root", { token: true }),
 ];
 
 export const CARDS = Object.fromEntries(LIST.map((d) => [d.id, d]));
-export const CARD_IDS = LIST.map((d) => d.id);
-export const POOL_IDS = LIST.filter((d) => !d.token).map((d) => d.id);
-export const cardsOfLand = (land) => LIST.filter((d) => d.land === land && !d.token).map((d) => d.id);
+export const POOL_IDS = LIST.filter((d) => !d.token && !d.flame).map((d) => d.id);
+export const cardsOfLand = (land) => LIST.filter((d) => d.land === land && !d.token && !d.flame).map((d) => d.id);

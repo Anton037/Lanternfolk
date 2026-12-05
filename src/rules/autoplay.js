@@ -1,5 +1,5 @@
-// A simple, decent Keeper that plays a whole turn on its own. Used by the balance simulator (tools/sim.js),
-// tests, and the dev panel's "play for me" button. It is deliberately greedy, not clever: real players
+// A simple, decent Keeper that plays a whole turn on its own. Used by the balance simulator (tools/sim.js)
+// and the unit tests. It is deliberately greedy, not clever: real players
 // should beat it, so the numbers it produces are a floor for difficulty tuning.
 import { LANES, whyNot, playCard, tend, endTurn, strikeOf, RELIGHT_COST } from "./duel.js";
 

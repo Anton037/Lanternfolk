@@ -1,13 +1,15 @@
 // Build: turns the readable sources into the deployable game in dist/.
-//   src/main.js + the modules it imports (src/engine, core, data, render, audio, ui)
+//   src/main.js + the modules it imports (src/rules, content, journey, table, art, engine, sound, ui, platform)
 //                   -> dist/game-v<version>-<content hash>.js  (one file, bundled and minified by esbuild)
 //   src/styles/main.css -> dist/styles-v<version>-<content hash>.css
 //   src/index.html, src/sw.js, src/build-info.json -> dist/ (placeholders filled in)
 //   public/*          -> dist/ (icons, fonts, textures, audio, manifest; copied as they are)
-// Version and build id live only in package.json ("version", "riftline.build"). The sources use
+// Every URL is relative, so dist/ works under any path (anton037.github.io/Lanternfolk/, a local server, ...).
+// Version and build id live only in package.json ("version", "lanternfolk.build"). The sources use
 // the placeholders __RL_VERSION__, __RL_BUILD__, __RL_VERSION_DASHED__, __RL_ASSETS__ and
 // __RL_GAME_FILE__ and __RL_STYLE_FILE__.
-// Usage: node build.js [--watch] [--test]   (watch also serves the output on http://localhost:8124)
+// Usage: node build.js [--watch] [--test]   (watch also serves the output on http://localhost:8124;
+//        --test writes to work/test-dist for the browser tests)
 
 import { createHash } from "node:crypto";
 import * as esbuild from "esbuild";
@@ -25,11 +27,11 @@ const watch = process.argv.includes("--watch");
 function meta() {
   const pkg = JSON.parse(fs.readFileSync(r("package.json"), "utf8"));
   const version = pkg.version,
-    build = pkg.riftline && pkg.riftline.build;
+    build = pkg.lanternfolk && pkg.lanternfolk.build;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`package.json version "${version}" is not x.y.z`);
-  // 3.10.0: the version digits may be four (r3100 for 3.10.0)
+  // the version digits run together: r7000 for 7.0.0, r7100 for 7.10.0
   if (!/^r\d{3,4}a\d{4}[a-z]-r\d+$/.test(build || ""))
-    throw new Error(`package.json riftline.build "${build}" does not look like r233a0926g-r1`);
+    throw new Error(`package.json lanternfolk.build "${build}" does not look like r7000a1205a-r1`);
   return { version, build, dashed: version.replace(/\./g, "-") };
 }
 
@@ -85,7 +87,7 @@ async function build() {
   // public/THIRD-PARTY-NOTICES.txt, so the bundle carries no license comments.
   const { outputFiles } = await esbuild.build({
     entryPoints: {
-      game: test ? r("tests/support/browser-entry.mjs") : r("src/main.js"),
+      game: r("src/main.js"),
       styles: r("src/styles/main.css"),
     },
     outdir: DIST,
@@ -144,7 +146,7 @@ async function build() {
 
   const kb = (f) => `${(fs.statSync(path.join(DIST, f)).size / 1024).toFixed(0)} KB`;
   console.log(
-    `built Riftline ${m.version} (${m.build}) in ${Date.now() - t0}ms  ${m.gameFile} ${kb(m.gameFile)}, ${m.styleFile} ${kb(m.styleFile)}, index.html ${kb("index.html")}`,
+    `built Lanternfolk ${m.version} (${m.build}) in ${Date.now() - t0}ms  ${m.gameFile} ${kb(m.gameFile)}, ${m.styleFile} ${kb(m.styleFile)}, index.html ${kb("index.html")}`,
   );
 }
 
@@ -175,8 +177,7 @@ if (watch) {
     clearTimeout(timer);
     timer = setTimeout(rebuild, 80);
   };
-  for (const dir of test ? ["src", "public", "tests/support"] : ["src", "public"])
-    fs.watch(r(dir), { recursive: true }, changed);
+  for (const dir of ["src", "public"]) fs.watch(r(dir), { recursive: true }, changed);
   fs.watch(ROOT, (_event, file) => {
     if (file === "package.json") changed();
   });

@@ -1,23 +1,41 @@
 // Paints a card's face onto a canvas: paper, ink frame, hand-lettered name, cost badge, a painted land
 // backdrop behind the little 3D figure that stands on the card, embroidered charm patches, rules or verse,
-// and the strike and heart badges. The canvas becomes the texture of the card's top face (table/cards-view.js).
+// and the strike and heart badges. The canvas becomes the texture of the card's top face (src/table/card-view.js).
 import { CARDS } from "../content/cards.js";
 import { CHARMS } from "../content/charms.js";
 
 export const FACE_W = 512,
   FACE_H = 712;
-// The painted art window, in face pixels; the figure stands on its lower third (cards-view.js uses this)
+// The painted art window, in face pixels; the figure stands on its lower third (card-view.js uses this)
 export const ART = { x: 34, y: 112, w: 444, h: 300 };
 
 const FONT_NAME = '"IM Fell English", "Baskervville", Georgia, serif';
 const FONT_TEXT = '"Baskervville", Georgia, serif';
-const FONT_NUM = '"Fredoka", "Instrument Sans", sans-serif';
+const FONT_NUM = '"Fredoka", system-ui, sans-serif';
 const INK = "#3b2a20";
 
 const LAND_LOOK = {
-  blossomMeadow: { sky: ["#cfe8f4", "#fbefd8"], hills: ["#9cc96c", "#7fb257", "#6a9e48"], seal: "#e88aa8", banner: "#f6dce3", accent: "#e6739a" },
-  snowRidge: { sky: ["#b9d2ea", "#eef4fa"], hills: ["#e9f1f8", "#d3e2ef", "#bcd0e4"], seal: "#7fa8d4", banner: "#dde9f4", accent: "#5f8fc4" },
-  neutral: { sky: ["#3b2c3e", "#8a5a3a"], hills: ["#6a4a34", "#5a3e2c", "#4a3224"], seal: "#d9a24a", banner: "#f1dfbb", accent: "#c98a3a" },
+  blossomMeadow: {
+    sky: ["#cfe8f4", "#fbefd8"],
+    hills: ["#9cc96c", "#7fb257", "#6a9e48"],
+    seal: "#e88aa8",
+    banner: "#f6dce3",
+    accent: "#e6739a",
+  },
+  snowRidge: {
+    sky: ["#b9d2ea", "#eef4fa"],
+    hills: ["#e9f1f8", "#d3e2ef", "#bcd0e4"],
+    seal: "#7fa8d4",
+    banner: "#dde9f4",
+    accent: "#5f8fc4",
+  },
+  neutral: {
+    sky: ["#3b2c3e", "#8a5a3a"],
+    hills: ["#6a4a34", "#5a3e2c", "#4a3224"],
+    seal: "#d9a24a",
+    banner: "#f1dfbb",
+    accent: "#c98a3a",
+  },
 };
 const RARITY_INK = { common: "#6b4a32", uncommon: "#5f7f9e", rare: "#b8862a" };
 
@@ -139,7 +157,8 @@ function landBackdrop(g, look, land, rand, night) {
       g.fillStyle = layer ? "#a9c2dc" : "#c8d9ea";
       g.beginPath();
       g.moveTo(x, y + h * 0.62);
-      for (let i = 0; i <= 6; i++) g.lineTo(x + (i / 6) * w + (rand() - 0.5) * 20, y + h * (0.22 + layer * 0.12) + rand() * 70);
+      for (let i = 0; i <= 6; i++)
+        g.lineTo(x + (i / 6) * w + (rand() - 0.5) * 20, y + h * (0.22 + layer * 0.12) + rand() * 70);
       g.lineTo(x + w, y + h);
       g.lineTo(x, y + h);
       g.fill();
@@ -170,7 +189,8 @@ function landBackdrop(g, look, land, rand, night) {
     g.beginPath();
     const base = y + h * (0.6 + i * 0.12);
     g.moveTo(x, base);
-    for (let k = 0; k <= 8; k++) g.quadraticCurveTo(x + (k - 0.5) * (w / 8), base - 26 - rand() * 18, x + k * (w / 8), base - rand() * 8);
+    for (let k = 0; k <= 8; k++)
+      g.quadraticCurveTo(x + (k - 0.5) * (w / 8), base - 26 - rand() * 18, x + k * (w / 8), base - rand() * 8);
     g.lineTo(x + w, y + h);
     g.lineTo(x, y + h);
     g.fill();

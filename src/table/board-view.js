@@ -2,10 +2,29 @@
 // lamps (real point lights), the opponent's Wick candle, the sun-and-moon dial, the shadow-puppet
 // screen, the deck box, the Glow dish, the hearth brazier and the Keeper's own lantern (ends the turn).
 import { Node } from "../engine/scene.js";
-import { LANES } from "../rules/duel.js";
-import { BEV, BEV_THIN, BOX, CYL, CYL8, CONE, SPH, SPH_LO, TOR, LANTERN, FLAT, add, group, mat, glowMat, ownGlow, ownMat, seeded, lerp } from "./kit.js";
+import {
+  BEV,
+  BEV_THIN,
+  BOX,
+  CYL,
+  CYL8,
+  CONE,
+  SPH,
+  SPH_LO,
+  TOR,
+  LANTERN,
+  FLAT,
+  add,
+  group,
+  mat,
+  glowMat,
+  ownGlow,
+  ownMat,
+  seeded,
+  lerp,
+} from "./kit.js";
 import { CARD_W, CARD_D } from "./card-view.js";
-import { emissiveMaterial } from "../render/materials.js";
+import { emissiveMaterial } from "../art/materials.js";
 import { Texture2D } from "../engine/scene.js";
 import { figureGeometry } from "./figures.js";
 import { CARDS } from "../content/cards.js";
@@ -24,9 +43,33 @@ export const DISH_POS = { x: 6.6, z: 0.9 };
 export const HEARTH_POS = { x: -6.6, z: 0.7 };
 
 export const LAND_CLOTH = {
-  blossomMeadow: { cloth: 0xf0e2cc, stitch: 0xe58fb0, felt: 0x4f7a48, slotYou: 0x456c40, slotFoe: 0x5a4a5a, trim: 0xd7a64a, flower: 0xf2a6c2 },
-  snowRidge: { cloth: 0x8fa3b8, stitch: 0xf4f8ff, felt: 0x3e5872, slotYou: 0x37506a, slotFoe: 0x4a4560, trim: 0xc9d6e6, flower: 0xffffff },
-  neutral: { cloth: 0xd8c4a0, stitch: 0xe9c873, felt: 0x3f5a48, slotYou: 0x37503f, slotFoe: 0x4a3f50, trim: 0xd7a64a, flower: 0xf6d26a },
+  blossomMeadow: {
+    cloth: 0xf0e2cc,
+    stitch: 0xe58fb0,
+    felt: 0x4f7a48,
+    slotYou: 0x456c40,
+    slotFoe: 0x5a4a5a,
+    trim: 0xd7a64a,
+    flower: 0xf2a6c2,
+  },
+  snowRidge: {
+    cloth: 0x8fa3b8,
+    stitch: 0xf4f8ff,
+    felt: 0x3e5872,
+    slotYou: 0x37506a,
+    slotFoe: 0x4a4560,
+    trim: 0xc9d6e6,
+    flower: 0xffffff,
+  },
+  neutral: {
+    cloth: 0xd8c4a0,
+    stitch: 0xe9c873,
+    felt: 0x3f5a48,
+    slotYou: 0x37503f,
+    slotFoe: 0x4a3f50,
+    trim: 0xd7a64a,
+    flower: 0xf6d26a,
+  },
 };
 
 function clothTexture(look, land) {
@@ -125,7 +168,12 @@ export class BoardView {
       ["you", YOU_Z],
     ]) {
       LANE_X.forEach((x, i) => {
-        const slot = add(BEV, mat(side === "you" ? look.slotYou : look.slotFoe, "cloth"), { x, y: 0.085, z, sx: CARD_W + 0.3, sy: 0.03, sz: CARD_D + 0.3 }, R);
+        const slot = add(
+          BEV,
+          mat(side === "you" ? look.slotYou : look.slotFoe, "cloth"),
+          { x, y: 0.085, z, sx: CARD_W + 0.3, sy: 0.03, sz: CARD_D + 0.3 },
+          R,
+        );
         slot.userData.slot = { side, lane: i };
         this.slots[side].push(slot);
         for (let k = 0; k < 7; k++) {
@@ -144,7 +192,12 @@ export class BoardView {
         z = -0.13;
       for (let p = 0; p < 5; p++) {
         const a = (p / 5) * Math.PI * 2;
-        add(SPH_LO, mat(look.flower, "cloth"), { x: x + Math.cos(a) * 0.1, y: 0.09, z: z + Math.sin(a) * 0.1, sx: 0.12, sy: 0.03, sz: 0.12 }, R);
+        add(
+          SPH_LO,
+          mat(look.flower, "cloth"),
+          { x: x + Math.cos(a) * 0.1, y: 0.09, z: z + Math.sin(a) * 0.1, sx: 0.12, sy: 0.03, sz: 0.12 },
+          R,
+        );
       }
       add(SPH_LO, mat(0xf6d26a, "cloth"), { x, y: 0.1, z, sx: 0.09, sy: 0.04, sz: 0.09 }, R);
     }
@@ -164,7 +217,12 @@ export class BoardView {
       const n = group({ x, z, s: 0.78 }, R);
       add(CYL, mat(0xc8913f, "metal"), { y: 0.08, sx: 0.78, sy: 0.16, sz: 0.78 }, n);
       add(TOR, mat(0x9a6a2e, "metal"), { y: 0.17, sx: 0.8, sy: 0.6, sz: 0.8 }, n);
-      const glass = add(LANTERN, mat(0xf4e4c0, "crystal", { transparent: true, opacity: 0.35 }), { y: 0.18, sx: 0.72, sy: 0.85, sz: 0.72 }, n);
+      const glass = add(
+        LANTERN,
+        mat(0xf4e4c0, "crystal", { transparent: true, opacity: 0.35 }),
+        { y: 0.18, sx: 0.72, sy: 0.85, sz: 0.72 },
+        n,
+      );
       const flameMat = ownGlow(0xffb84a, 2.4);
       const flame = add(SPH, flameMat, { y: 0.55, sx: 0.2, sy: 0.36, sz: 0.2 }, n);
       const core = add(SPH, ownGlow(0xfff4c8, 3.4), { y: 0.52, sx: 0.09, sy: 0.18, sz: 0.09 }, n);
@@ -172,7 +230,16 @@ export class BoardView {
       add(CONE, mat(0xc8913f, "metal"), { y: 1.13, sx: 0.78, sy: 0.38, sz: 0.78 }, n);
       add(TOR, mat(0x9a6a2e, "metal"), { y: 1.42, rx: Math.PI / 2, sx: 0.22, sy: 0.22, sz: 0.5 }, n);
       // a little brass number plate so lanes read at a glance
-      const light = this.lights.add({ x, y: 1.0, z: z - 0.4, color: 0xffb35a, radius: 4.8, intensity: 1.3, flicker: 0.12, priority: 2 });
+      const light = this.lights.add({
+        x,
+        y: 1.0,
+        z: z - 0.4,
+        color: 0xffb35a,
+        radius: 4.8,
+        intensity: 1.3,
+        flicker: 0.12,
+        priority: 2,
+      });
       this._lights.push(light);
       this.lamps.push({ node: n, glass, flame, core, light, lit: true, lane: i, pulse: 0 });
     });
@@ -190,12 +257,26 @@ export class BoardView {
     this.wickTop = group({ y: 1 }, this.wickStick);
     for (let k = 0; k < 5; k++) {
       const a = k * 1.4;
-      add(SPH, mat(0xf4e6c8, "organic"), { x: Math.cos(a) * 0.46, y: -0.2 - rnd() * 0.3, z: Math.sin(a) * 0.46, sx: 0.14, sy: 0.5, sz: 0.14 }, this.wickTop);
+      add(
+        SPH,
+        mat(0xf4e6c8, "organic"),
+        { x: Math.cos(a) * 0.46, y: -0.2 - rnd() * 0.3, z: Math.sin(a) * 0.46, sx: 0.14, sy: 0.5, sz: 0.14 },
+        this.wickTop,
+      );
     }
     add(CYL, mat(0x2a2020, "metal"), { y: 0.12, sx: 0.05, sy: 0.25, sz: 0.05 }, this.wickTop);
     this.wickFlame = add(SPH, ownGlow(0xffa648, 2.4), { y: 0.45, sx: 0.3, sy: 0.58, sz: 0.3 }, this.wickTop);
     add(SPH, glowMat(0xfff4c8, 3.4), { y: 0.38, sx: 0.13, sy: 0.28, sz: 0.13 }, this.wickTop);
-    this.wickLight = this.lights.add({ x, y: 3, z, color: 0xffa858, radius: 6.5, intensity: 1.3, flicker: 0.15, priority: 2 });
+    this.wickLight = this.lights.add({
+      x,
+      y: 3,
+      z,
+      color: 0xffa858,
+      radius: 6.5,
+      intensity: 1.3,
+      flicker: 0.15,
+      priority: 2,
+    });
     this._lights.push(this.wickLight);
     this.wickDrips = group({}, n);
   }
@@ -210,7 +291,12 @@ export class BoardView {
     const half = (col, a0) => {
       for (let k = 0; k < 9; k++) {
         const a = a0 + (k / 9) * Math.PI + Math.PI / 18;
-        add(SPH_LO, mat(col, "cloth"), { x: Math.cos(a) * 0.62, y: 0.01, z: Math.sin(a) * 0.62, sx: 0.55, sy: 0.03, sz: 0.4, ry: -a }, this.dialDisc);
+        add(
+          SPH_LO,
+          mat(col, "cloth"),
+          { x: Math.cos(a) * 0.62, y: 0.01, z: Math.sin(a) * 0.62, sx: 0.55, sy: 0.03, sz: 0.4, ry: -a },
+          this.dialDisc,
+        );
       }
     };
     half(0xf0c060, 0);
@@ -218,7 +304,21 @@ export class BoardView {
     add(SPH, glowMat(0xffd270, 1.8), { x: 0, y: 0.06, z: 0.62, sx: 0.42, sy: 0.12, sz: 0.42 }, this.dialDisc);
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2;
-      add(CONE, glowMat(0xffc860, 1.4), { x: Math.cos(a) * 0.3, y: 0.06, z: 0.62 + Math.sin(a) * 0.3, rz: -Math.PI / 2, ry: -a, sx: 0.08, sy: 0.16, sz: 0.08 }, this.dialDisc);
+      add(
+        CONE,
+        glowMat(0xffc860, 1.4),
+        {
+          x: Math.cos(a) * 0.3,
+          y: 0.06,
+          z: 0.62 + Math.sin(a) * 0.3,
+          rz: -Math.PI / 2,
+          ry: -a,
+          sx: 0.08,
+          sy: 0.16,
+          sz: 0.08,
+        },
+        this.dialDisc,
+      );
     }
     add(SPH, mat(0xe8ecff, "stone"), { x: 0, y: 0.06, z: -0.62, sx: 0.38, sy: 0.12, sz: 0.38 }, this.dialDisc);
     add(SPH, mat(0x2b2f5e, "cloth"), { x: 0.14, y: 0.1, z: -0.68, sx: 0.3, sy: 0.12, sz: 0.3 }, this.dialDisc);
@@ -244,9 +344,18 @@ export class BoardView {
       // tiny lantern cut-outs along the top rail
       add(BOX, mat(0x5a3a24, "wood"), { x, y: 1.66, z: 0.06, sx: 2.3, sy: 0.08, sz: 0.12 }, n);
     }
-    for (let k = 0; k < 5; k++) add(CYL8, mat(0x4a2e1c, "wood"), { x: -4.6 + k * 2.3, y: 0.85, z: 0.06, sx: 0.12, sy: 1.75, sz: 0.12 }, n);
+    for (let k = 0; k < 5; k++)
+      add(CYL8, mat(0x4a2e1c, "wood"), { x: -4.6 + k * 2.3, y: 0.85, z: 0.06, sx: 0.12, sy: 1.75, sz: 0.12 }, n);
     this.puppetRoot = group({ z: 0.13 }, n);
-    const backLight = this.lights.add({ x: 0, y: 1.0, z: PUPPET_Z - 0.8, color: 0xffb86a, radius: 4, intensity: 0.6, priority: 1 });
+    const backLight = this.lights.add({
+      x: 0,
+      y: 1.0,
+      z: PUPPET_Z - 0.8,
+      color: 0xffb86a,
+      radius: 4,
+      intensity: 0.6,
+      priority: 1,
+    });
     this._lights.push(backLight);
   }
 
@@ -260,7 +369,12 @@ export class BoardView {
     this.deckStack = group({ y: 0.36 }, n);
     this.deckCards = [];
     for (let k = 0; k < 24; k++) {
-      const c = add(BEV_THIN, mat(k % 2 ? 0x4a2a52 : 0x553060, "cloth"), { y: k * 0.035, sx: CARD_W, sy: 0.03, sz: CARD_D, ry: Math.sin(k * 2.3) * 0.03 }, this.deckStack);
+      const c = add(
+        BEV_THIN,
+        mat(k % 2 ? 0x4a2a52 : 0x553060, "cloth"),
+        { y: k * 0.035, sx: CARD_W, sy: 0.03, sz: CARD_D, ry: Math.sin(k * 2.3) * 0.03 },
+        this.deckStack,
+      );
       this.deckCards.push(c);
     }
     this.deckTop = add(TOR, glowMat(0xe9b85a, 1.1), { y: 0, sx: 0.7, sy: 0.4, sz: 0.7 }, this.deckStack);
@@ -276,7 +390,12 @@ export class BoardView {
     for (let k = 0; k < 9; k++) {
       const a = k * 2.4,
         r = k === 0 ? 0 : 0.22 + (k % 3) * 0.14;
-      const p = add(SPH, ownGlow(0xffc860, 2.0), { x: Math.cos(a) * r, y: 0.2, z: Math.sin(a) * r, sx: 0.24, sy: 0.16, sz: 0.24 }, n);
+      const p = add(
+        SPH,
+        ownGlow(0xffc860, 2.0),
+        { x: Math.cos(a) * r, y: 0.2, z: Math.sin(a) * r, sx: 0.24, sy: 0.16, sz: 0.24 },
+        n,
+      );
       p.visible = false;
       this.pebbles.push(p);
     }
@@ -291,15 +410,35 @@ export class BoardView {
     this.hearthNode = n;
     add(CYL, mat(0x8a4a32, "stone"), { y: 0.25, sx: 1.5, sy: 0.5, sz: 1.5 }, n);
     add(TOR, mat(0x6a3424, "stone"), { y: 0.5, sx: 1.52, sy: 1.0, sz: 1.52 }, n);
-    for (let k = 0; k < 3; k++) add(CYL8, mat(0x5a2a1c, "stone"), { x: Math.cos(k * 2.1) * 0.55, y: 0.05, z: Math.sin(k * 2.1) * 0.55, sx: 0.2, sy: 0.12, sz: 0.2 }, n);
+    for (let k = 0; k < 3; k++)
+      add(
+        CYL8,
+        mat(0x5a2a1c, "stone"),
+        { x: Math.cos(k * 2.1) * 0.55, y: 0.05, z: Math.sin(k * 2.1) * 0.55, sx: 0.2, sy: 0.12, sz: 0.2 },
+        n,
+      );
     this.coals = [];
     for (let k = 0; k < 10; k++) {
       const a = k * 2.1,
         r = 0.12 + (k % 4) * 0.12;
-      const c = add(SPH_LO, ownGlow(0xff7a3a, 1.8), { x: Math.cos(a) * r, y: 0.52 + (k % 2) * 0.04, z: Math.sin(a) * r, sx: 0.2, sy: 0.12, sz: 0.18, ry: a }, n);
+      const c = add(
+        SPH_LO,
+        ownGlow(0xff7a3a, 1.8),
+        { x: Math.cos(a) * r, y: 0.52 + (k % 2) * 0.04, z: Math.sin(a) * r, sx: 0.2, sy: 0.12, sz: 0.18, ry: a },
+        n,
+      );
       this.coals.push(c);
     }
-    this.hearthLight = this.lights.add({ x, y: 1.0, z, color: 0xff7a3a, radius: 3.2, intensity: 0.8, flicker: 0.2, priority: 1 });
+    this.hearthLight = this.lights.add({
+      x,
+      y: 1.0,
+      z,
+      color: 0xff7a3a,
+      radius: 3.2,
+      intensity: 0.8,
+      flicker: 0.2,
+      priority: 1,
+    });
     this._lights.push(this.hearthLight);
   }
 
@@ -311,30 +450,52 @@ export class BoardView {
     add(CYL, mat(0x3a3036, "metal"), { y: 0.08, sx: 1.1, sy: 0.16, sz: 1.1 }, n);
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-      add(CYL8, mat(0x3a3036, "metal"), { x: Math.cos(a) * 0.42, y: 0.8, z: Math.sin(a) * 0.42, sx: 0.07, sy: 1.4, sz: 0.07 }, n);
+      add(
+        CYL8,
+        mat(0x3a3036, "metal"),
+        { x: Math.cos(a) * 0.42, y: 0.8, z: Math.sin(a) * 0.42, sx: 0.07, sy: 1.4, sz: 0.07 },
+        n,
+      );
     }
-    add(LANTERN, mat(0xfff0d0, "crystal", { transparent: true, opacity: 0.3 }), { y: 0.16, sx: 0.85, sy: 1.25, sz: 0.85 }, n);
+    add(
+      LANTERN,
+      mat(0xfff0d0, "crystal", { transparent: true, opacity: 0.3 }),
+      { y: 0.16, sx: 0.85, sy: 1.25, sz: 0.85 },
+      n,
+    );
     this.lanternFlame = add(SPH, ownGlow(0xffc060, 2.6), { y: 0.75, sx: 0.32, sy: 0.55, sz: 0.32 }, n);
     add(CONE, mat(0x3a3036, "metal"), { y: 1.5, sx: 1.15, sy: 0.5, sz: 1.15 }, n);
     add(TOR, mat(0xd9a24a, "metal"), { y: 1.95, rx: Math.PI / 2, sx: 0.4, sy: 0.4, sz: 0.8 }, n);
-    this.lanternLight = this.lights.add({ x, y: 1.3, z, color: 0xffc070, radius: 4.2, intensity: 1.1, flicker: 0.08, priority: 2 });
+    this.lanternLight = this.lights.add({
+      x,
+      y: 1.3,
+      z,
+      color: 0xffc070,
+      radius: 4.2,
+      intensity: 1.1,
+      flicker: 0.08,
+      priority: 2,
+    });
     this._lights.push(this.lanternLight);
   }
 
   /** Shadow puppets on the paper screen: next turn's arrivals, in profile, without their charms. */
   setPuppets(queue, animate = true) {
-    const old = this.puppets;
-    this.puppets = [];
-    for (const p of old) {
-      if (!animate) this.puppetRoot.remove(p.node);
-      else {
-        const n = p.node;
-        anim(0.35, (t) => (n.position.y = p.y - t * 1.6)).then(() => this.puppetRoot.remove(n));
+    const keep = [];
+    for (const p of this.puppets) {
+      const q = queue[p.lane];
+      if (q && q.uid === p.uid) {
+        keep.push(p);
+        continue;
       }
+      const n = p.node;
+      if (!animate) this.puppetRoot.remove(n);
+      else anim(0.35, (t) => (n.position.y = p.y - t * 1.6)).then(() => this.puppetRoot.remove(n));
     }
+    this.puppets = keep;
     const ink = mat(0x1a1218, "cloth", { rimStrength: 0, inkStrength: 0 });
     queue.forEach((card, lane) => {
-      if (!card) return;
+      if (!card || this.puppets.some((p) => p.lane === lane)) return;
       const def = CARDS[card.id];
       const g = figureGeometry(def.model);
       const n = group({ x: LANE_X[lane], y: 0.2 }, this.puppetRoot);
@@ -345,13 +506,37 @@ export class BoardView {
       if (g.glow) add(g.glow, ink, {}, f);
       // the stick the Wayfarer holds the puppet up by
       add(CYL8, ink, { y: -0.2, sx: 0.04, sy: 0.6, sz: 0.04 }, n);
-      const rec = { node: n, lane, y: 0.2, id: card.id };
+      const rec = { node: n, lane, y: 0.2, uid: card.uid, id: card.id };
       this.puppets.push(rec);
       if (animate) {
         n.position.y = -1.2;
-        anim(0.45, (t) => (n.position.y = -1.2 + 1.4 * t), (t) => 1 - (1 - t) ** 3);
+        anim(
+          0.45,
+          (t) => (n.position.y = -1.2 + 1.4 * t),
+          (t) => 1 - (1 - t) ** 3,
+        );
       }
     });
+  }
+  /** Frost over one of the Keeper's lanes (Ice Crystal), or the Stag's mark on a lane. */
+  laneSign(kind, lane, on) {
+    this.signs = this.signs || {};
+    const key = kind + lane;
+    if (this.signs[key]) {
+      this.root.remove(this.signs[key]);
+      delete this.signs[key];
+    }
+    if (!on) return;
+    const m =
+      kind === "frost"
+        ? add(
+            BEV,
+            mat(0xcfe8ff, "ice", { transparent: true, opacity: 0.45 }),
+            { x: LANE_X[lane], y: 0.13, z: YOU_Z, sx: CARD_W + 0.4, sy: 0.08, sz: CARD_D + 0.4 },
+            this.root,
+          )
+        : add(TOR, ownGlow(0xff6a6a, 1.8), { x: LANE_X[lane], y: 0.16, z: YOU_Z, sx: 2.2, sy: 1, sz: 2.8 }, this.root);
+    this.signs[key] = m;
   }
   puppetAt(lane) {
     return this.puppets.find((p) => p.lane === lane);
@@ -396,10 +581,15 @@ export class BoardView {
     this.hearthLight.target = 0.25 + Math.min(10, n) * 0.08;
   }
   smoke(i) {
-    const L = this.lamps[i];
     const puffs = [];
     for (let k = 0; k < 8; k++) {
-      const m = emissiveMaterial({ color: 0xcfc4d4, emissiveIntensity: 0.6, transparent: true, opacity: 0, depthWrite: false });
+      const m = emissiveMaterial({
+        color: 0xcfc4d4,
+        emissiveIntensity: 0.6,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      });
       puffs.push(add(SPH_LO, m, { x: LANE_X[i], y: 1.2, z: LAMP_Z, s: 0.1 }, this.root));
     }
     this.smokes.push({ puffs, t: 0, x: LANE_X[i] });
@@ -408,7 +598,12 @@ export class BoardView {
   drip() {
     const a = Math.random() * Math.PI * 2;
     const r = 0.5 + Math.random() * 0.35;
-    add(SPH, mat(0xf4e6c8, "organic"), { x: Math.cos(a) * r, y: 0.17, z: Math.sin(a) * r, sx: 0.28, sy: 0.06, sz: 0.22, ry: a }, this.wickDrips);
+    add(
+      SPH,
+      mat(0xf4e6c8, "organic"),
+      { x: Math.cos(a) * r, y: 0.17, z: Math.sin(a) * r, sx: 0.28, sy: 0.06, sz: 0.22, ry: a },
+      this.wickDrips,
+    );
   }
 
   update(t, dt) {
@@ -433,7 +628,9 @@ export class BoardView {
         p.position.y = 1.2 + tt * 1.1;
         p.position.x = sm.x + Math.sin(tt * 2 + k) * 0.25 * life;
         p.position.z = LAMP_Z - tt * 0.5;
-        p.scale.setScalar ? p.scale.setScalar(0.12 + life * 0.5) : p.scale.set(0.12 + life * 0.5, 0.12 + life * 0.5, 0.12 + life * 0.5);
+        p.scale.setScalar
+          ? p.scale.setScalar(0.12 + life * 0.5)
+          : p.scale.set(0.12 + life * 0.5, 0.12 + life * 0.5, 0.12 + life * 0.5);
         p.material.opacity = Math.max(0, 0.3 * (1 - life));
       });
       if (sm.t > 3.6) {

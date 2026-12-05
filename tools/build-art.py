@@ -1,4 +1,11 @@
-"""Generate Riftline's stylized painterly atlases, VFX sheet, title artwork and install icons."""
+"""Generate Lanternfolk's painterly surface atlas (public/textures/surface-atlas.webp) and the app icons.
+
+    python3 tools/build-art.py        (needs Pillow and numpy)
+
+The surface atlas gives every cel-shaded material its brushwork: R = painterly value / brush height,
+G = micro-roughness, B = edge glint. Tiles blend CC0 Poly Haven material maps from tools/texture-sources/
+with directional gouache strokes. SURFACE_SPEC in src/engine/webgl2.js picks a tile per finish.
+"""
 from pathlib import Path
 import math
 
@@ -95,223 +102,108 @@ def load_material_map(name, kind, size):
     return (arr - float(arr.mean())) * 2.0
 
 
-def make_terrain_atlas():
-    """3x2 seamless painterly storybook gouache terrain atlas (512x512 per biome tile).
-    Order: 0=meadow, 1=shelf, 2=marsh, 3=core, 4=caldera, 5=flats.
-    Combines calm mid-frequency gouache brushwork with CC0 Poly Haven real material grain.
-    """
-    size = ATLAS_TILE - 2 * ATLAS_GUTTER
-    atlas = Image.new("RGB", (ATLAS_TILE * 3, ATLAS_TILE * 2))
-    specs = [
-        # (base_rgb, warm_tint, cool_tint, angle, spread, seed, polyhaven_asset, grain_weight)
-        ((72, 112, 50), (104, 148, 66), (44, 78, 40), 80, 34, 101, "leafy_grass", 0.26),
-        ((96, 128, 154), (126, 156, 178), (66, 94, 124), -22, 16, 202, "snow_02", 0.26),
-        ((30, 58, 48), (58, 92, 68), (18, 38, 36), 10, 42, 303, "forest_floor", 0.22),
-        ((30, 24, 56), (50, 40, 84), (18, 14, 36), 45, 28, 404, "marble_01", 0.24),
-        ((38, 27, 29), (58, 39, 36), (22, 15, 19), -12, 34, 505, "volcanic_rock_tiles", 0.26),
-        ((134, 98, 66), (162, 124, 84), (98, 70, 50), 6, 14, 606, "coast_sand_02", 0.28),
-    ]
-    y, x = np.mgrid[0:size, 0:size] / size
-    for idx, (base, warm, cool, angle, spread, seed, ph_asset, grain_w) in enumerate(specs):
-        fbm = periodic_fbm(size, 4, seed, anisotropy=(1.2, 0.9))
-        fine = periodic_fbm(size, 3, seed + 17, anisotropy=(2.0, 2.0))
-        strokes = brush_strokes(size, 420, seed + 33, angle, spread, (0.07, 0.24), (0.012, 0.032), 0.84)
-        real_grain = load_material_map(ph_asset, "diffuse", size)
-        # Soft gouache watercolor paper tooth (low-noise so floors never sparkle/shimmer)
-        tooth = np.random.default_rng(seed + 99).normal(0, 0.016, (size, size)).astype(np.float32)
-        # Gentle biome-specific handcrafted motif baked cleanly into the brushwork (no ghost grid seams)
-        motif = np.zeros((size, size), dtype=np.float32)
-        if idx == 0:  # meadow: soft sunlit clover drifts in the grass (flowers come from the floor shader)
-            motif = 0.12 * np.sin(TAU * (x * 2.0 - y * 3.0 + fbm * 0.45))
-        elif idx == 1:  # shelf gentle wind-carved snow drifts
-            motif = 0.14 * np.sin(TAU * (x * 2.0 + y * 1.0 + fbm * 0.30))
-        elif idx == 2:  # marsh soft mossy hummocks
-            motif = 0.13 * np.sin(TAU * (x * 3.0 - y * 2.0 + fbm * 0.5))
-        elif idx == 3:  # core subtle carved sanctuary flagstones
-            motif = 0.10 * (np.abs(np.cos(TAU * (x * 3 + y * 2))) - 0.5)
-        elif idx == 4:  # caldera cooled basalt crust ripples
-            motif = 0.13 * np.cos(TAU * (x * 3 - y * 3 + fbm * 0.40))
-        elif idx == 5:  # flats wind-brushed sandstone ripples
-            motif = 0.13 * np.sin(TAU * (y * 6.0 + fbm * 0.25))
-
-        t = np.clip(
-            0.5 + fbm * 0.22 + strokes * 0.15 + fine * 0.06 + motif * 0.22 + real_grain * grain_w + tooth,
-            0.0,
-            1.0,
-        )
-        base_v = np.array(base, dtype=np.float32)[None, None, :]
-        warm_v = np.array(warm, dtype=np.float32)[None, None, :]
-        cool_v = np.array(cool, dtype=np.float32)[None, None, :]
-        # Smooth 3-stop painterly color ramp (cool shadow -> base -> warm lit stroke)
-        lo = np.clip(t * 2.0, 0.0, 1.0)[..., None]
-        hi = np.clip((t - 0.5) * 2.0, 0.0, 1.0)[..., None]
-        rgb = np.where(t[..., None] < 0.5, cool_v * (1.0 - lo) + base_v * lo, base_v * (1.0 - hi) + warm_v * hi)
-        atlas.paste(add_gutter(rgb), (ATLAS_TILE * (idx % 3), ATLAS_TILE * (idx // 3)))
-    atlas.save(PUBLIC / "textures" / "terrain-atlas.webp", "WEBP", quality=90, method=6)
-
-
 def make_surface_atlas():
-    """3x2 seamless painterly material brushwork atlas (256x256 per material tile).
-    Tile layout (col, row):
-      (0,0) metal      (1,0) armor       (2,0) organic
-      (0,1) basalt     (1,1) stone/wood  (2,1) ice/crystal
-    R = painterly value/brush height, G = stylized micro-roughness, B = edge/ridge glint accent.
-    Blends CC0 Poly Haven real material diffuse & roughness maps with directional gouache strokes.
-    Round each channel to 2/255 steps before lossless WebP encoding. This limits error
-    to one 8-bit value and keeps the independent data channels free of chroma bleeding.
+    """3x2 seamless brushwork atlas (256x256 per tile, baked with a wrap gutter). Tile layout (col, row):
+      (0,0) metal (brass lamps, the dish, hinges)   (1,0) cloth (felt, the tent, cloaks, knitted gloves)
+      (2,0) organic (the folk, wax, bark)           (0,1) paper (card faces, the storybook map, puppet screen)
+      (1,1) wood and stone (the table, shelves)     (2,1) ice and crystal
+    Each channel is rounded to 2/255 steps before lossless WebP encoding, which keeps the independent data
+    channels free of chroma bleeding at an error of one 8-bit value.
     """
     size = ATLAS_TILE - 2 * ATLAS_GUTTER
     tile_size = ATLAS_TILE // 2
     atlas = Image.new("RGB", (tile_size * 3, tile_size * 2))
     configs = [
-        # (angle, spread, stroke_count, ridge_freq, roughness_base, seed, polyhaven_asset)
-        (0, 8, 520, 10, 0.24, 701, "blue_metal_plate"),     # metal: brushed brass/iron grain
-        (32, 24, 360, 5, 0.32, 702, "clay_plaster"),        # armor: glazed ceramic & enamel brushwork
-        (74, 38, 440, 7, 0.66, 703, "bark_bluegum"),        # organic: velvety chitin / mushroom cap / bark
-        (-18, 50, 480, 5, 0.82, 704, "volcanic_rock_tiles"),  # basalt/rubber: matte carved volcanic stone
-        (8, 18, 460, 7, 0.70, 705, "ash_veneer"),           # stone/wood/sandstone: masonry & timber gouache
-        (-45, 16, 360, 11, 0.14, 706, "marble_01"),         # ice/crystal: faceted crystalline veining
+        # (angle, spread, stroke_count, ridge_freq, roughness_base, seed, source texture or None)
+        (0, 8, 520, 10, 0.24, 701, "blue_metal_plate"),  # metal: brushed brass and iron grain
+        (90, 4, 900, 24, 0.78, 707, None),  # cloth: a fine woven cross-grain
+        (74, 38, 440, 7, 0.66, 703, "bark_bluegum"),  # organic: velvety fur, wax and bark
+        (20, 60, 260, 3, 0.86, 708, "clay_plaster"),  # paper: soft laid paper tooth
+        (8, 18, 460, 7, 0.70, 705, "ash_veneer"),  # wood and stone: timber and masonry gouache
+        (-45, 16, 360, 11, 0.14, 706, "marble_01"),  # ice and crystal: faceted veining
     ]
     y, x = np.mgrid[0:size, 0:size] / size
-    for idx, (ang, spread, count, rfreq, rough_base, seed, ph_asset) in enumerate(configs):
+    for idx, (ang, spread, count, rfreq, rough_base, seed, src) in enumerate(configs):
         fbm = periodic_fbm(size, 4, seed)
         strokes = brush_strokes(size, count, seed + 11, ang, spread, (0.06, 0.24), (0.008, 0.024), 0.92)
-        real_val = load_material_map(ph_asset, "diffuse", size)
-        real_rough = load_material_map(ph_asset, "rough", size)
+        if src:
+            real_val = load_material_map(src, "diffuse", size)
+            real_rough = load_material_map(src, "rough", size)
+        else:
+            # woven cloth: warp and weft threads crossing over and under each other
+            warp = np.sin(TAU * x * 64) * np.sign(np.sin(TAU * y * 32))
+            weft = np.sin(TAU * y * 64) * np.sign(np.sin(TAU * x * 32))
+            real_val = ((warp + weft) * 0.5).astype(np.float32)
+            real_rough = (np.abs(warp - weft) * 0.25).astype(np.float32)
         tooth = np.random.default_rng(seed + 29).normal(0, 0.018, (size, size)).astype(np.float32)
         val = np.clip(0.50 + fbm * 0.12 + strokes * 0.16 + real_val * 0.18 + tooth, 0.0, 1.0)
         rough = np.clip(rough_base + fbm * 0.08 - strokes * 0.07 + real_rough * 0.14, 0.05, 0.98)
         bins_x = round(rfreq * math.cos(math.radians(ang)))
         bins_y = round(rfreq * math.sin(math.radians(ang)))
         band = np.abs(np.cos(TAU * (x * bins_x + y * bins_y + fbm * 0.35)))
-        glint = np.clip((band ** 7) * 0.36 + np.maximum(0.0, strokes) * 0.24 + np.maximum(0.0, real_val) * 0.16, 0.0, 1.0)
+        glint = np.clip((band**7) * 0.36 + np.maximum(0.0, strokes) * 0.24 + np.maximum(0.0, real_val) * 0.16, 0.0, 1.0)
         rgb = np.dstack([val * 255.0, rough * 255.0, glint * 255.0])
-        # Bake the first mip level while keeping the periodic gutter around each tile.
+        # bake the first mip level while keeping the periodic gutter around each tile
         tile = add_gutter(rgb).resize((tile_size, tile_size), Image.Resampling.BOX)
         atlas.paste(tile, (tile_size * (idx % 3), tile_size * (idx // 3)))
     levels = [min(255, ((value + 1) // 2) * 2) for value in range(256)]
     atlas.point(levels * 3).save(PUBLIC / "textures" / "surface-atlas.webp", "WEBP", lossless=True, method=6)
 
 
-def make_vfx_atlas():
-    """2x2 RGBA stylized painterly VFX sprite atlas (256x256 per quadrant):
-      (0,0) painterly glow orb       (1,0) sharp kinetic spark/slash
-      (0,1) stylized billowing smoke (1,1) soft contact shadow disc
-    """
-    q = 256
-    atlas = Image.new("RGBA", (q * 2, q * 2), (0, 0, 0, 0))
-    yy, xx = np.mgrid[0:q, 0:q]
-    u = (xx + 0.5) / q * 2.0 - 1.0
-    v = (yy + 0.5) / q * 2.0 - 1.0
-    r = np.sqrt(u * u + v * v)
-    ang = np.arctan2(v, u)
+def lantern_icon(side):
+    """The Lanternfolk icon: a brass lantern glowing over two fanned cards on a warm night-plum ground."""
+    k = 4  # draw large, then scale down for smooth edges
+    n = side * k
+    img = Image.new("RGB", (n, n), "#2a1b2a")
+    # warm radial glow behind the lantern
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    d = np.sqrt((xx - 0.5) ** 2 + (yy - 0.44) ** 2)
+    glow = np.clip(1.0 - d / 0.62, 0, 1) ** 1.6
+    base = np.array([42, 27, 42], dtype=np.float32)
+    warm = np.array([196, 118, 62], dtype=np.float32)
+    rgb = base[None, None, :] * (1 - glow[..., None]) + warm[None, None, :] * glow[..., None] * 0.85
+    img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
+    draw = ImageDraw.Draw(img, "RGBA")
+    u = n / 100.0
 
-    # (0,0) Painterly glow orb: punchier crisp luminous heart + soft painterly halo
-    wobble = 1.0 + 0.05 * np.cos(ang * 5.0) + 0.03 * np.sin(ang * 3.0 + 1.1)
-    rr = r / wobble
-    core = np.clip(1.0 - rr / 0.42, 0.0, 1.0) ** 1.35
-    halo = np.clip(1.0 - rr, 0.0, 1.0) ** 2.2
-    alpha0 = np.clip(core * 0.92 + halo * 0.72, 0.0, 1.0)
-    lum0 = np.clip(0.78 + core * 0.22, 0.0, 1.0)
-    q0 = np.dstack([lum0, lum0, lum0, alpha0]) * 255.0
-    atlas.paste(Image.fromarray(q0.astype("uint8"), "RGBA"), (0, 0))
+    def card(cx, cy, w, h, ang, fill, edge):
+        c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        pts = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+        draw.polygon([(cx + (px * c - py * s_) * u, cy + (px * s_ + py * c) * u) for px, py in pts], fill=fill, outline=edge, width=max(1, int(u * 0.8)))
 
-    # (1,0) Punchy kinetic star-spark / stylized 4-point impact flash
-    rx = np.abs(u)
-    ry = np.abs(v)
-    diamond = np.clip(1.0 - (rx / 0.24 + ry / 0.94), 0.0, 1.0) ** 1.1
-    flare = np.clip(1.0 - np.sqrt((rx / 0.18) ** 2 + (ry / 0.90) ** 2), 0.0, 1.0) ** 1.6
-    cross = np.clip(1.0 - (rx / 0.62 + ry / 0.16), 0.0, 1.0) ** 1.35 * 0.72
-    center = np.clip(1.0 - r / 0.30, 0.0, 1.0) ** 1.5 * 0.85
-    alpha1 = np.clip(np.maximum(diamond, flare) + cross + center, 0.0, 1.0)
-    q1 = np.dstack([np.ones_like(alpha1), np.ones_like(alpha1), np.ones_like(alpha1), alpha1]) * 255.0
-    atlas.paste(Image.fromarray(q1.astype("uint8"), "RGBA"), (q, 0))
-
-    # (0,1) Stylized storybook gouache smoke puff (crisp cel silhouette with soft internal shading)
-    puff = np.zeros((q, q), dtype=np.float32)
-    lobes = [(0.0, 0.0, 0.58), (-0.27, -0.14, 0.40), (0.27, -0.10, 0.42),
-             (-0.18, 0.24, 0.38), (0.22, 0.22, 0.36), (0.0, -0.30, 0.34)]
-    for lx, ly, lr in lobes:
-        d = np.sqrt((u - lx) ** 2 + (v - ly) ** 2) / lr
-        puff = np.maximum(puff, np.clip(1.0 - d, 0.0, 1.0))
-    noise = periodic_fbm(q, 3, 912)
-    edge = np.clip((puff + noise * 0.09) * 1.55, 0.0, 1.0)
-    alpha2 = np.clip((edge - 0.24) / 0.28, 0.0, 1.0) * np.clip(1.0 - np.maximum(0.0, r - 0.84) / 0.14, 0.0, 1.0)
-    # Soft cel-stepped top-left storybook highlight baked into RGB
-    raw_shade = np.clip(0.66 - u * 0.15 - v * 0.25 + puff * 0.24, 0.34, 1.0)
-    shade = np.clip(0.45 + 0.55 * (1.0 / (1.0 + np.exp(-9.0 * (raw_shade - 0.62)))), 0.38, 1.0)
-    q2 = np.dstack([shade, shade, shade, alpha2]) * 255.0
-    atlas.paste(Image.fromarray(q2.astype("uint8"), "RGBA"), (0, q))
-
-    # (1,1) Soft ground contact shadow disc (warm indigo-ink shadow)
-    alpha3 = np.clip(1.0 - r, 0.0, 1.0) ** 1.85 * 0.76
-    q3 = np.dstack([np.full_like(alpha3, 0.06), np.full_like(alpha3, 0.05), np.full_like(alpha3, 0.11), alpha3]) * 255.0
-    atlas.paste(Image.fromarray(q3.astype("uint8"), "RGBA"), (q, q))
-
-    atlas.save(PUBLIC / "textures" / "vfx-atlas.webp", "WEBP", quality=92, method=6)
-
-
-def orbital_emblem(draw, cx, cy, unit, opacity=1.0):
-    def col(r, g, b, a):
-        return r, g, b, round(a * opacity)
-
-    def ring(rad, width, fill, start=0, end=360):
-        rad *= unit
-        draw.arc((cx - rad, cy - rad, cx + rad, cy + rad), start, end, fill, max(1, round(width * unit)))
-
-    for rad, width, shade in [
-        (1.24, 0.003, col(120, 214, 210, 68)),
-        (1.15, 0.005, col(244, 186, 108, 178)),
-        (0.98, 0.012, col(236, 134, 86, 185)),
-        (0.955, 0.003, col(255, 224, 168, 210)),
-        (0.74, 0.004, col(110, 220, 206, 168)),
-        (0.54, 0.006, col(244, 178, 98, 215)),
-        (0.32, 0.003, col(252, 226, 180, 160)),
-    ]:
-        ring(rad, width, shade)
-    ring(1.04, 0.018, col(255, 118, 88, 215), 196, 260)
-    ring(1.04, 0.018, col(255, 118, 88, 215), 16, 80)
-    ring(0.86, 0.008, col(94, 232, 212, 192), 38, 152)
-    ring(0.86, 0.008, col(94, 232, 212, 192), 212, 326)
-    for i in range(96):
-        a = TAU * i / 96
-        dx, dy = math.cos(a) * unit, math.sin(a) * unit
-        mark = 0.075 if i % 8 == 0 else 0.036 if i % 2 == 0 else 0.018
-        draw.line(
-            (cx + dx * 1.15, cy + dy * 1.15, cx + dx * (1.15 + mark), cy + dy * (1.15 + mark)),
-            col(248, 198, 128, 188 if i % 2 == 0 else 94),
-            max(1, round(unit * 0.004)),
-        )
-    for i in range(8):
-        a = TAU * i / 8
-        dx, dy = math.cos(a) * unit, math.sin(a) * unit
-        draw.line((cx + dx * 0.34, cy + dy * 0.34, cx + dx * 0.94, cy + dy * 0.94), col(172, 216, 218, 95), 2)
-        px, py = cx + dx * 0.74, cy + dy * 0.74
-        d = unit * (0.025 if i % 2 else 0.042)
-        draw.polygon([(px, py - d), (px + d, py), (px, py + d), (px - d, py)], fill=col(255, 206, 134, 218))
+    # two fanned cards at the bottom
+    card(50 * u - 9 * u, 74 * u, 26, 36, -14, (238, 222, 192, 255), (120, 78, 46, 255))
+    card(50 * u + 9 * u, 74 * u, 26, 36, 12, (246, 232, 204, 255), (120, 78, 46, 255))
+    draw.ellipse((50 * u + 4 * u, 68 * u, 50 * u + 14 * u, 78 * u), fill=(214, 120, 90, 255))
+    # the lantern: ring, cap, glass with flame, base
+    brass = (214, 160, 78, 255)
+    dark = (120, 78, 40, 255)
+    draw.arc((43 * u, 12 * u, 57 * u, 24 * u), 180, 360, fill=brass, width=int(2.2 * u))
+    draw.polygon([(36 * u, 30 * u), (64 * u, 30 * u), (56 * u, 22 * u), (44 * u, 22 * u)], fill=brass, outline=dark)
+    draw.rounded_rectangle((38 * u, 30 * u, 62 * u, 56 * u), radius=4 * u, fill=(255, 226, 150, 255), outline=dark, width=int(1.6 * u))
+    fl = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(fl).ellipse((45 * u, 34 * u, 55 * u, 52 * u), fill=255)
+    fl = fl.filter(ImageFilter.GaussianBlur(3 * u))
+    img.paste(Image.new("RGB", (n, n), (255, 250, 220)), (0, 0), fl)
+    draw = ImageDraw.Draw(img, "RGBA")
+    draw.ellipse((47 * u, 38 * u, 53 * u, 50 * u), fill=(255, 170, 70, 255))
+    draw.ellipse((48.6 * u, 42 * u, 51.4 * u, 49 * u), fill=(255, 244, 200, 255))
+    for x in (44, 50, 56):
+        draw.line((x * u, 30 * u, x * u, 56 * u), fill=dark, width=int(1.2 * u))
+    draw.rounded_rectangle((35 * u, 55 * u, 65 * u, 60 * u), radius=2 * u, fill=brass, outline=dark)
+    return img.resize((side, side), Image.Resampling.LANCZOS)
 
 
 def make_app_icons():
-    canvas = Image.new("RGB", (1536, 1536), "#0e1924")
-    ink = ImageDraw.Draw(canvas, "RGBA")
-    orbital_emblem(ink, 768, 768, 464, 0.96)
-    ink.ellipse((514, 514, 1022, 1022), fill="#162836", outline="#f2b263", width=11)
-    ink.polygon([(768, 535), (918, 768), (768, 1001), (618, 768)], fill="#f27d52", outline="#ffe0ae", width=8)
-    ink.polygon([(768, 616), (832, 768), (768, 920), (704, 768)], fill="#11222e")
-    ink.ellipse((736, 736, 800, 800), fill="#7df2dc")
-    for name, side in [("icon-512", 512), ("icon-maskable-512", 512), ("icon-192", 192),
-                       ("apple-touch-icon", 180), ("favicon-48", 48)]:
-        image = canvas
-        if name == "icon-maskable-512":
-            image = Image.new("RGB", canvas.size, "#0e1924")
-            inset = 96
-            size = canvas.width - inset * 2
-            image.paste(canvas.resize((size, size), Image.Resampling.LANCZOS), (inset, inset))
-        image.resize((side, side), Image.Resampling.LANCZOS).save(PUBLIC / f"{name}.png", optimize=True)
+    for name, side in [("icon-512", 512), ("icon-192", 192), ("apple-touch-icon", 180), ("favicon-48", 48)]:
+        lantern_icon(side).save(PUBLIC / f"{name}.png", optimize=True)
+    # maskable: the same art inset into the safe zone on the ground colour
+    inner = lantern_icon(512 - 2 * 76)
+    mask = Image.new("RGB", (512, 512), "#2a1b2a")
+    mask.paste(inner, (76, 76))
+    mask.save(PUBLIC / "icon-maskable-512.png", optimize=True)
 
 
 if __name__ == "__main__":
-    make_terrain_atlas()
     make_surface_atlas()
-    make_vfx_atlas()
     make_app_icons()

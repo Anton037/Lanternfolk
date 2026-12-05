@@ -1,16 +1,13 @@
 {
-  "name": "riftline",
-  "version": "6.0.0",
+  "name": "lanternfolk",
+  "version": "7.0.0",
   "private": true,
   "type": "module",
-  "description": "Riftline – a Tactile Cozy Diorama 3D arena roguelite with twin-stick touch and mouse + keyboard controls (GPU-First WebGL2 Engine v2, spatial WebAudio).",
-  "homepage": "https://anton037.github.io/Riftline/",
+  "description": "Lanternfolk: a cozy card journey by lamplight, played at a 3D lantern-lit table (custom WebGL2 engine, live chamber-instrument score, spatial WebAudio).",
+  "homepage": "https://anton037.github.io/Lanternfolk/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Anton037/Riftline.git"
-  },
-  "riftline": {
-    "build": "r6000a1205a-r1"
+    "url": "git+https://github.com/Anton037/Lanternfolk.git"
   },
   "scripts": {
     "build": "node build.js",
@@ -18,21 +15,13 @@
     "serve": "node tools/serve.js",
     "test": "node tools/test.js",
     "check": "node tools/check.js",
-    "probe:audio": "node tools/verify.js probe-audio",
-    "probe:mix": "node tools/verify.js mix",
-    "probe:music": "node tools/verify.js music",
     "format": "prettier --write \"src/**/*.js\" \"tests/**/*.mjs\" \"tools/**/*.{js,mjs}\" build.js eslint.config.mjs",
     "format:check": "prettier --check \"src/**/*.js\" \"tests/**/*.mjs\" \"tools/**/*.{js,mjs}\" build.js eslint.config.mjs",
     "lint": "eslint .",
     "test:unit": "node tools/test.js --unit",
     "e2e": "node tools/test.js --browser",
-    "test:render": "node tools/test.js --browser --draw",
     "release-check": "node tools/check.js",
-    "audit:visual": "node tools/verify.js visual current tablet && node tools/verify.js visual current land",
-    "verify:audio": "node tools/verify.js audio",
-    "verify:audio-budget": "node tools/verify.js audio-budget",
-    "verify:combat": "node tools/verify.js combat current",
-    "verify:abilities": "node tools/verify.js abilities current tablet && node tools/verify.js abilities current land"
+    "sim": "node tools/sim.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
@@ -51,5 +40,8 @@
     "@eslint/config-array": {
       "minimatch": "11.0.10"
     }
+  },
+  "lanternfolk": {
+    "build": "r7000a1205a-r1"
   }
 }

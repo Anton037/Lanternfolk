@@ -1,9 +1,9 @@
 // The little 3D figures that stand on the cards. Each is built once from smooth primitives into two merged
 // meshes: body (lit, vertex-coloured) and glow (emissive bits: eyes of light, lanterns, frost).
-// Every figure stands on y = 0, is about 1.1 units tall and faces +x, like the creature models of
-// src/render/models/enemies.js, which are reused for the creatures that already have one.
+// Every figure stands on y = 0, is about 1.1 units tall and faces +x, like the hand-built folk of
+// src/art/creatures.js, which this file scales to the same height.
 import { sphere, cylinder, cone, closedLathe, mergeGeometries, meshPart, torus } from "../engine/geometry.js";
-import { enemyGeometry, RL_MESH_TYPES } from "../render/models.js";
+import { creatureGeometry, CREATURE_MODELS } from "../art/creatures.js";
 
 const SPH = sphere(0.5, 18, 12);
 const CYL = cylinder(0.5, 0.5, 1, 16);
@@ -82,15 +82,21 @@ function critter(o) {
   const hx = L * 0.46,
     hy = by + H * 0.42 + (o.headLift ?? 0.08);
   body.push(p(SPH, c, { x: hx, y: hy, s: hr * 2 }));
-  if (o.face) body.push(p(SPH, o.face, { x: hx + hr * 0.4, y: hy - hr * 0.2, sx: hr * 1.2, sy: hr * 1.0, sz: hr * 1.3 }));
+  if (o.face)
+    body.push(p(SPH, o.face, { x: hx + hr * 0.4, y: hy - hr * 0.2, sx: hr * 1.2, sy: hr * 1.0, sz: hr * 1.3 }));
   // snout
   const sn = o.snout ?? 0.14;
-  body.push(p(SPH, o.snoutColor ?? belly, { x: hx + hr * 0.78, y: hy - hr * 0.22, sx: sn * 2.2, sy: sn * 1.5, sz: sn * 1.8 }));
+  body.push(
+    p(SPH, o.snoutColor ?? belly, { x: hx + hr * 0.78, y: hy - hr * 0.22, sx: sn * 2.2, sy: sn * 1.5, sz: sn * 1.8 }),
+  );
   body.push(p(SPH, o.nose ?? NOSE, { x: hx + hr * 0.78 + sn * 1.1, y: hy - hr * 0.12, s: 0.07 }));
   eyes(body, hx + hr * 0.62, hy + hr * 0.18, hr * 0.42, o.eye ?? 0.065, o.glowEyes ? glow : null, o.eyeColor ?? EYE);
   // cheeks
   if (o.blush !== false)
-    for (const s of [-1, 1]) body.push(p(SPH, 0xf2a0a8, { x: hx + hr * 0.6, y: hy - hr * 0.25, z: s * hr * 0.62, sx: 0.08, sy: 0.05, sz: 0.04 }));
+    for (const s of [-1, 1])
+      body.push(
+        p(SPH, 0xf2a0a8, { x: hx + hr * 0.6, y: hy - hr * 0.25, z: s * hr * 0.62, sx: 0.08, sy: 0.05, sz: 0.04 }),
+      );
   // ears
   const ears = o.ears ?? "round";
   for (const s of [-1, 1]) {
@@ -98,11 +104,45 @@ function critter(o) {
       body.push(p(SPH, c, { x: hx - 0.04, y: hy + hr * 0.82, z: s * hr * 0.62, sx: 0.08, sy: 0.2, sz: 0.2 }));
       body.push(p(SPH, 0xf2b0b8, { x: hx - 0.01, y: hy + hr * 0.82, z: s * hr * 0.62, sx: 0.04, sy: 0.14, sz: 0.14 }));
     } else if (ears === "pointy") {
-      body.push(p(CONE, c, { x: hx - 0.04, y: hy + hr * 0.7, z: s * hr * 0.52, sx: 0.16, sy: 0.28, sz: 0.12, rx: s * 0.25 }));
-      body.push(p(CONE, o.earTip ?? 0x3a2a24, { x: hx - 0.03, y: hy + hr * 0.7 + 0.2, z: s * hr * 0.52 + s * 0.05, sx: 0.07, sy: 0.1, sz: 0.06, rx: s * 0.25 }));
+      body.push(
+        p(CONE, c, { x: hx - 0.04, y: hy + hr * 0.7, z: s * hr * 0.52, sx: 0.16, sy: 0.28, sz: 0.12, rx: s * 0.25 }),
+      );
+      body.push(
+        p(CONE, o.earTip ?? 0x3a2a24, {
+          x: hx - 0.03,
+          y: hy + hr * 0.7 + 0.2,
+          z: s * hr * 0.52 + s * 0.05,
+          sx: 0.07,
+          sy: 0.1,
+          sz: 0.06,
+          rx: s * 0.25,
+        }),
+      );
     } else if (ears === "long") {
-      body.push(p(SPH, c, { x: hx - 0.08, y: hy + hr + 0.18, z: s * hr * 0.38, sx: 0.1, sy: 0.42, sz: 0.14, rz: 0.2, rx: s * 0.18 }));
-      body.push(p(SPH, 0xf2b0b8, { x: hx - 0.05, y: hy + hr + 0.18, z: s * hr * 0.38, sx: 0.05, sy: 0.32, sz: 0.08, rz: 0.2, rx: s * 0.18 }));
+      body.push(
+        p(SPH, c, {
+          x: hx - 0.08,
+          y: hy + hr + 0.18,
+          z: s * hr * 0.38,
+          sx: 0.1,
+          sy: 0.42,
+          sz: 0.14,
+          rz: 0.2,
+          rx: s * 0.18,
+        }),
+      );
+      body.push(
+        p(SPH, 0xf2b0b8, {
+          x: hx - 0.05,
+          y: hy + hr + 0.18,
+          z: s * hr * 0.38,
+          sx: 0.05,
+          sy: 0.32,
+          sz: 0.08,
+          rz: 0.2,
+          rx: s * 0.18,
+        }),
+      );
     } else if (ears === "small") {
       body.push(p(SPH, c, { x: hx - 0.06, y: hy + hr * 0.78, z: s * hr * 0.55, s: 0.12 }));
     }
@@ -111,14 +151,53 @@ function critter(o) {
     for (const s of [-1, 1]) {
       const ax = hx - 0.06,
         az = s * 0.12;
-      body.push(p(CYL, o.antlerColor ?? 0xc8a070, { x: ax, y: hy + hr + 0.14, z: az, sx: 0.035, sy: 0.32, sz: 0.035, rx: s * 0.3, rz: 0.2 }));
-      body.push(p(CYL, o.antlerColor ?? 0xc8a070, { x: ax + 0.07, y: hy + hr + 0.28, z: az + s * 0.1, sx: 0.03, sy: 0.18, sz: 0.03, rx: s * 0.9 }));
-      body.push(p(CYL, o.antlerColor ?? 0xc8a070, { x: ax - 0.05, y: hy + hr + 0.34, z: az + s * 0.05, sx: 0.03, sy: 0.16, sz: 0.03, rz: 0.7 }));
+      body.push(
+        p(CYL, o.antlerColor ?? 0xc8a070, {
+          x: ax,
+          y: hy + hr + 0.14,
+          z: az,
+          sx: 0.035,
+          sy: 0.32,
+          sz: 0.035,
+          rx: s * 0.3,
+          rz: 0.2,
+        }),
+      );
+      body.push(
+        p(CYL, o.antlerColor ?? 0xc8a070, {
+          x: ax + 0.07,
+          y: hy + hr + 0.28,
+          z: az + s * 0.1,
+          sx: 0.03,
+          sy: 0.18,
+          sz: 0.03,
+          rx: s * 0.9,
+        }),
+      );
+      body.push(
+        p(CYL, o.antlerColor ?? 0xc8a070, {
+          x: ax - 0.05,
+          y: hy + hr + 0.34,
+          z: az + s * 0.05,
+          sx: 0.03,
+          sy: 0.16,
+          sz: 0.03,
+          rz: 0.7,
+        }),
+      );
       if (o.antlerBloom)
         for (let k = 0; k < 3; k++)
-          body.push(p(SPH, o.antlerBloom, { x: ax + (k - 1) * 0.06, y: hy + hr + 0.36 + k * 0.03, z: az + s * (0.08 + k * 0.03), s: 0.07 }));
+          body.push(
+            p(SPH, o.antlerBloom, {
+              x: ax + (k - 1) * 0.06,
+              y: hy + hr + 0.36 + k * 0.03,
+              z: az + s * (0.08 + k * 0.03),
+              s: 0.07,
+            }),
+          );
       if (o.antlerLights)
-        for (let k = 0; k < 2; k++) glow.push(p(SPH, 0xffd27a, { x: ax + k * 0.06, y: hy + hr + 0.3 + k * 0.06, z: az + s * 0.12, s: 0.05 }));
+        for (let k = 0; k < 2; k++)
+          glow.push(p(SPH, 0xffd27a, { x: ax + k * 0.06, y: hy + hr + 0.3 + k * 0.06, z: az + s * 0.12, s: 0.05 }));
     }
   }
   // tail
@@ -132,9 +211,16 @@ function critter(o) {
     body.push(p(SPH, o.tailTip ?? c, { x: -L * 0.5 - 0.3, y: by + 0.3, s: 0.08 }));
   } else if (tail === "stripe") {
     for (let k = 0; k < 4; k++)
-      body.push(p(SPH, k % 2 ? o.tailTip ?? 0x3a2a24 : c, { x: -L * 0.5 - k * 0.08, y: by + 0.05 + k * 0.08, s: 0.16 - k * 0.015 }));
+      body.push(
+        p(SPH, k % 2 ? (o.tailTip ?? 0x3a2a24) : c, {
+          x: -L * 0.5 - k * 0.08,
+          y: by + 0.05 + k * 0.08,
+          s: 0.16 - k * 0.015,
+        }),
+      );
   }
-  if (o.stripe) body.push(p(SPH, o.stripe, { x: hx + 0.02, y: hy + hr * 0.5, sx: hr * 1.1, sy: hr * 0.4, sz: hr * 0.4 }));
+  if (o.stripe)
+    body.push(p(SPH, o.stripe, { x: hx + 0.02, y: hy + hr * 0.5, sx: hr * 1.1, sy: hr * 0.4, sz: hr * 0.4 }));
   if (o.scarf) {
     body.push(p(TOR, o.scarf, { x: hx - 0.08, y: hy - hr * 0.72, sx: hr * 1.6, sy: hr * 1.2, sz: hr * 1.6, rz: 0.3 }));
     body.push(p(SPH, o.scarf, { x: hx - 0.18, y: hy - hr * 1.0, z: 0.1, sx: 0.08, sy: 0.2, sz: 0.06, rz: 0.4 }));
@@ -159,13 +245,27 @@ function bird(o) {
   if (o.neck) body.push(p(CYL, c, { x: 0.12, y: hy - o.neck * 0.5, sx: 0.1, sy: o.neck + 0.1, sz: 0.1 }));
   body.push(p(SPH, o.head ?? c, { x: 0.12, y: hy, s: o.headSize ?? 0.42 }));
   if (o.disc) body.push(p(SPH, o.disc, { x: 0.24, y: hy, sx: 0.12, sy: 0.32, sz: 0.36 }));
-  body.push(p(CONE, o.beak ?? 0xe8a23a, { x: 0.36 + (o.beakLen ?? 0.1) * 0.5, y: hy - 0.04, sx: 0.08, sy: o.beakLen ?? 0.14, sz: 0.08, rz: -Math.PI / 2 }));
+  body.push(
+    p(CONE, o.beak ?? 0xe8a23a, {
+      x: 0.36 + (o.beakLen ?? 0.1) * 0.5,
+      y: hy - 0.04,
+      sx: 0.08,
+      sy: o.beakLen ?? 0.14,
+      sz: 0.08,
+      rz: -Math.PI / 2,
+    }),
+  );
   eyes(body, 0.3, hy + 0.05, 0.1, o.eye ?? 0.06, o.glowEyes ? glow : null, o.eyeColor ?? EYE);
   if (o.tufts)
-    for (const s of [-1, 1]) body.push(p(CONE, c, { x: 0.08, y: hy + 0.2, z: s * 0.12, sx: 0.08, sy: 0.16, sz: 0.06, rx: s * 0.3 }));
+    for (const s of [-1, 1])
+      body.push(p(CONE, c, { x: 0.08, y: hy + 0.2, z: s * 0.12, sx: 0.08, sy: 0.16, sz: 0.06, rx: s * 0.3 }));
   for (const s of [-1, 1]) {
-    body.push(p(SPH, o.wing ?? c, { x: -0.04, y: by, z: s * 0.25, sx: 0.4, sy: 0.32 * tall, sz: 0.1, rx: s * 0.15, rz: 0.3 }));
-    body.push(p(CYL, o.legs ?? 0xd89a3a, { x: 0.04, y: 0.06, z: s * 0.1, sx: 0.04, sy: 0.14 + (o.legLen ?? 0), sz: 0.04 }));
+    body.push(
+      p(SPH, o.wing ?? c, { x: -0.04, y: by, z: s * 0.25, sx: 0.4, sy: 0.32 * tall, sz: 0.1, rx: s * 0.15, rz: 0.3 }),
+    );
+    body.push(
+      p(CYL, o.legs ?? 0xd89a3a, { x: 0.04, y: 0.06, z: s * 0.1, sx: 0.04, sy: 0.14 + (o.legLen ?? 0), sz: 0.04 }),
+    );
   }
   body.push(p(CONE, o.tail ?? c, { x: -0.32, y: 0.2 * tall, sx: 0.16, sy: 0.26, sz: 0.2, rz: 1.9 }));
   if (o.scarf) body.push(p(TOR, o.scarf, { x: 0.1, y: hy - 0.18, sx: 0.32, sy: 0.24, sz: 0.32 }));
@@ -185,53 +285,294 @@ function flier(o) {
   body.push(p(SPH, o.head ?? o.color, { x: 0.18, y: y + 0.02, s: 0.28 }));
   eyes(body, 0.29, y + 0.06, 0.07, 0.05, o.glowEyes ? glow : null, o.eyeColor ?? EYE);
   for (const s of [-1, 1]) {
-    body.push(p(CYL, 0x3a2a2a, { x: 0.26, y: y + 0.2, z: s * 0.06, sx: 0.015, sy: 0.24, sz: 0.015, rx: s * 0.4, rz: -0.4 }));
+    body.push(
+      p(CYL, 0x3a2a2a, { x: 0.26, y: y + 0.2, z: s * 0.06, sx: 0.015, sy: 0.24, sz: 0.015, rx: s * 0.4, rz: -0.4 }),
+    );
     body.push(p(SPH, o.antennaTip ?? 0x3a2a2a, { x: 0.33, y: y + 0.32, z: s * 0.13, s: 0.06 }));
-    body.push(p(SPH, o.wing, { x: -0.06, y: y + 0.14, z: s * 0.32, sx: o.wingLen ?? 0.46, sy: 0.04, sz: o.wingW ?? 0.5, rx: s * 0.45, ry: s * 0.25 }));
-    if (o.wing2) body.push(p(SPH, o.wing2, { x: -0.2, y: y + 0.06, z: s * 0.26, sx: 0.32, sy: 0.035, sz: 0.36, rx: s * 0.35, ry: -s * 0.4 }));
-    if (o.wingSpot) glow.push(p(SPH, o.wingSpot, { x: -0.04, y: y + 0.2, z: s * 0.4, sx: 0.12, sy: 0.05, sz: 0.12, rx: s * 0.45 }));
+    body.push(
+      p(SPH, o.wing, {
+        x: -0.06,
+        y: y + 0.14,
+        z: s * 0.32,
+        sx: o.wingLen ?? 0.46,
+        sy: 0.04,
+        sz: o.wingW ?? 0.5,
+        rx: s * 0.45,
+        ry: s * 0.25,
+      }),
+    );
+    if (o.wing2)
+      body.push(
+        p(SPH, o.wing2, {
+          x: -0.2,
+          y: y + 0.06,
+          z: s * 0.26,
+          sx: 0.32,
+          sy: 0.035,
+          sz: 0.36,
+          rx: s * 0.35,
+          ry: -s * 0.4,
+        }),
+      );
+    if (o.wingSpot)
+      glow.push(p(SPH, o.wingSpot, { x: -0.04, y: y + 0.2, z: s * 0.4, sx: 0.12, sy: 0.05, sz: 0.12, rx: s * 0.45 }));
   }
   if (o.stripes)
-    for (let k = 0; k < 2; k++) body.push(p(TOR, o.stripes, { x: -0.16 - k * 0.12, y: y - 0.12, sx: 0.24, sy: 0.18, sz: 0.28, rz: Math.PI / 2 + 0.25 }));
+    for (let k = 0; k < 2; k++)
+      body.push(
+        p(TOR, o.stripes, { x: -0.16 - k * 0.12, y: y - 0.12, sx: 0.24, sy: 0.18, sz: 0.28, rz: Math.PI / 2 + 0.25 }),
+      );
   if (o.glowTail) glow.push(p(SPH, o.glowTail, { x: -0.36, y: y - 0.2, s: 0.22 }));
   // a thin stalk of light under hovering fliers so they read as standing on the card
-  glow.push(p(CYL, o.stalk ?? 0xffe9a8, { x: -0.05, y: (y - 0.3) / 2, sx: 0.01, sy: Math.max(0.05, y - 0.3), sz: 0.01 }));
+  glow.push(
+    p(CYL, o.stalk ?? 0xffe9a8, { x: -0.05, y: (y - 0.3) / 2, sx: 0.01, sy: Math.max(0.05, y - 0.3), sz: 0.01 }),
+  );
   return { body, glow };
 }
 
 const BUILDERS = {
-  moth: () => flier({ color: 0xcbb8d8, head: 0xe8dcef, wing: 0xb79ad0, wing2: 0x9c80bc, wingSpot: 0xffe28a, antennaTip: 0x8a6a5a, hover: 0.6 }),
+  moth: () =>
+    flier({
+      color: 0xcbb8d8,
+      head: 0xe8dcef,
+      wing: 0xb79ad0,
+      wing2: 0x9c80bc,
+      wingSpot: 0xffe28a,
+      antennaTip: 0x8a6a5a,
+      hover: 0.6,
+    }),
   glowWorm: () => {
     const body = [],
       glow = [];
-    for (let k = 0; k < 5; k++) body.push(p(SPH, 0x9ab86a, { x: 0.3 - k * 0.15, y: 0.12 + Math.sin(k * 1.2) * 0.04, s: 0.22 - k * 0.012 }));
+    for (let k = 0; k < 5; k++)
+      body.push(p(SPH, 0x9ab86a, { x: 0.3 - k * 0.15, y: 0.12 + Math.sin(k * 1.2) * 0.04, s: 0.22 - k * 0.012 }));
     glow.push(p(SPH, 0xd8ff7a, { x: -0.32, y: 0.14, s: 0.24 }));
     eyes(body, 0.38, 0.18, 0.05, 0.04);
     return { body, glow };
   },
-  mouse: () => critter({ color: 0xb8a490, belly: 0xf2e6d6, len: 0.5, height: 0.34, head: 0.26, ears: "round", tail: "thin", tailTip: 0xe8b8b0, snout: 0.1, nose: 0xe88a9a }),
-  cat: () => critter({ color: 0xd88a4a, belly: 0xf6e2c8, len: 0.62, height: 0.38, head: 0.3, ears: "pointy", earTip: 0xd88a4a, tail: "stripe", tailTip: 0xb86a2a, snout: 0.1, nose: 0xe88a9a, stripe: 0xb86a2a }),
-  fox: () => critter({ color: 0xe0773a, belly: CREAM, len: 0.62, height: 0.38, head: 0.28, ears: "pointy", tail: "bushy", snout: 0.16, legColor: 0x3a2a24 }),
-  frostFox: () => critter({ color: 0xf2f6fa, belly: 0xffffff, len: 0.62, height: 0.38, head: 0.28, ears: "pointy", earTip: 0x9ab8d8, tail: "bushy", tailTip: 0xcfe2f2, snout: 0.16, legColor: 0xd8e4f0, glowEyes: true, eyeColor: 0x7ac8ff, blush: false }),
-  rabbit: () => critter({ color: 0xc8a884, belly: 0xf6ecdc, len: 0.46, height: 0.4, head: 0.28, ears: "long", tail: "puff", tailColor: 0xffffff, snout: 0.09, nose: 0xe88a9a, leg: 0.1 }),
-  hare: () => critter({ color: 0xf4f6fa, belly: 0xffffff, len: 0.5, height: 0.4, head: 0.28, ears: "long", tail: "puff", snout: 0.09, nose: 0xe88a9a, leg: 0.12, scarf: 0x6a8ac8 }),
-  badger: () => critter({ color: 0x5a5a62, belly: 0xd8d4cc, len: 0.66, height: 0.42, head: 0.3, ears: "small", face: 0xf4f0e8, stripe: 0x2a2a30, tail: "puff", tailColor: 0x5a5a62, snout: 0.15, scarf: 0xc8503a }),
-  bear: () => critter({ color: 0x8a5a3a, belly: 0xd8b08a, len: 0.72, height: 0.56, head: 0.38, ears: "round", tail: "puff", tailColor: 0x8a5a3a, snout: 0.16, leg: 0.18, scarf: 0x3a6a8a, lantern: true }),
-  doe: () => critter({ color: 0xc8864e, belly: 0xf2dcc0, len: 0.6, height: 0.36, head: 0.26, ears: "pointy", earTip: 0xc8864e, tail: "puff", snout: 0.12, leg: 0.3, headLift: 0.22, antlers: false }),
+  mouse: () =>
+    critter({
+      color: 0xb8a490,
+      belly: 0xf2e6d6,
+      len: 0.5,
+      height: 0.34,
+      head: 0.26,
+      ears: "round",
+      tail: "thin",
+      tailTip: 0xe8b8b0,
+      snout: 0.1,
+      nose: 0xe88a9a,
+    }),
+  cat: () =>
+    critter({
+      color: 0xd88a4a,
+      belly: 0xf6e2c8,
+      len: 0.62,
+      height: 0.38,
+      head: 0.3,
+      ears: "pointy",
+      earTip: 0xd88a4a,
+      tail: "stripe",
+      tailTip: 0xb86a2a,
+      snout: 0.1,
+      nose: 0xe88a9a,
+      stripe: 0xb86a2a,
+    }),
+  fox: () =>
+    critter({
+      color: 0xe0773a,
+      belly: CREAM,
+      len: 0.62,
+      height: 0.38,
+      head: 0.28,
+      ears: "pointy",
+      tail: "bushy",
+      snout: 0.16,
+      legColor: 0x3a2a24,
+    }),
+  frostFox: () =>
+    critter({
+      color: 0xf2f6fa,
+      belly: 0xffffff,
+      len: 0.62,
+      height: 0.38,
+      head: 0.28,
+      ears: "pointy",
+      earTip: 0x9ab8d8,
+      tail: "bushy",
+      tailTip: 0xcfe2f2,
+      snout: 0.16,
+      legColor: 0xd8e4f0,
+      glowEyes: true,
+      eyeColor: 0x7ac8ff,
+      blush: false,
+    }),
+  rabbit: () =>
+    critter({
+      color: 0xc8a884,
+      belly: 0xf6ecdc,
+      len: 0.46,
+      height: 0.4,
+      head: 0.28,
+      ears: "long",
+      tail: "puff",
+      tailColor: 0xffffff,
+      snout: 0.09,
+      nose: 0xe88a9a,
+      leg: 0.1,
+    }),
+  hare: () =>
+    critter({
+      color: 0xf4f6fa,
+      belly: 0xffffff,
+      len: 0.5,
+      height: 0.4,
+      head: 0.28,
+      ears: "long",
+      tail: "puff",
+      snout: 0.09,
+      nose: 0xe88a9a,
+      leg: 0.12,
+      scarf: 0x6a8ac8,
+    }),
+  badger: () =>
+    critter({
+      color: 0x5a5a62,
+      belly: 0xd8d4cc,
+      len: 0.66,
+      height: 0.42,
+      head: 0.3,
+      ears: "small",
+      face: 0xf4f0e8,
+      stripe: 0x2a2a30,
+      tail: "puff",
+      tailColor: 0x5a5a62,
+      snout: 0.15,
+      scarf: 0xc8503a,
+    }),
+  bear: () =>
+    critter({
+      color: 0x8a5a3a,
+      belly: 0xd8b08a,
+      len: 0.72,
+      height: 0.56,
+      head: 0.38,
+      ears: "round",
+      tail: "puff",
+      tailColor: 0x8a5a3a,
+      snout: 0.16,
+      leg: 0.18,
+      scarf: 0x3a6a8a,
+      lantern: true,
+    }),
+  doe: () =>
+    critter({
+      color: 0xc8864e,
+      belly: 0xf2dcc0,
+      len: 0.6,
+      height: 0.36,
+      head: 0.26,
+      ears: "pointy",
+      earTip: 0xc8864e,
+      tail: "puff",
+      snout: 0.12,
+      leg: 0.3,
+      headLift: 0.22,
+      antlers: false,
+    }),
   fawn: () => {
-    const f = critter({ color: 0xd0925a, belly: 0xf2dcc0, len: 0.5, height: 0.32, head: 0.26, ears: "pointy", earTip: 0xd0925a, tail: "puff", snout: 0.1, leg: 0.26, headLift: 0.16 });
-    for (let k = 0; k < 6; k++) f.body.push(p(SPH, 0xfff2e0, { x: -0.18 + (k % 3) * 0.14, y: 0.58 + Math.floor(k / 3) * 0.06, z: (k % 2 ? 1 : -1) * 0.14, s: 0.06 }));
+    const f = critter({
+      color: 0xd0925a,
+      belly: 0xf2dcc0,
+      len: 0.5,
+      height: 0.32,
+      head: 0.26,
+      ears: "pointy",
+      earTip: 0xd0925a,
+      tail: "puff",
+      snout: 0.1,
+      leg: 0.26,
+      headLift: 0.16,
+    });
+    for (let k = 0; k < 6; k++)
+      f.body.push(
+        p(SPH, 0xfff2e0, {
+          x: -0.18 + (k % 3) * 0.14,
+          y: 0.58 + Math.floor(k / 3) * 0.06,
+          z: (k % 2 ? 1 : -1) * 0.14,
+          s: 0.06,
+        }),
+      );
     return f;
   },
-  hart: () => critter({ color: 0x8a5e3a, belly: 0xc8986a, len: 0.66, height: 0.4, head: 0.28, ears: "pointy", earTip: 0x8a5e3a, tail: "puff", snout: 0.13, leg: 0.32, headLift: 0.24, antlers: true, antlerColor: 0x6a4a30, antlerBloom: 0xff9ec4 }),
-  reindeer: () => critter({ color: 0x9a6a44, belly: 0xf2e2cc, len: 0.66, height: 0.42, head: 0.28, ears: "pointy", earTip: 0x9a6a44, tail: "puff", snout: 0.13, leg: 0.3, headLift: 0.22, antlers: true, antlerLights: true, nose: 0xd8404a, scarf: 0xc83a3a }),
+  hart: () =>
+    critter({
+      color: 0x8a5e3a,
+      belly: 0xc8986a,
+      len: 0.66,
+      height: 0.4,
+      head: 0.28,
+      ears: "pointy",
+      earTip: 0x8a5e3a,
+      tail: "puff",
+      snout: 0.13,
+      leg: 0.32,
+      headLift: 0.24,
+      antlers: true,
+      antlerColor: 0x6a4a30,
+      antlerBloom: 0xff9ec4,
+    }),
+  reindeer: () =>
+    critter({
+      color: 0x9a6a44,
+      belly: 0xf2e2cc,
+      len: 0.66,
+      height: 0.42,
+      head: 0.28,
+      ears: "pointy",
+      earTip: 0x9a6a44,
+      tail: "puff",
+      snout: 0.13,
+      leg: 0.3,
+      headLift: 0.22,
+      antlers: true,
+      antlerLights: true,
+      nose: 0xd8404a,
+      scarf: 0xc83a3a,
+    }),
   goat: () => {
-    const f = critter({ color: 0xf2ece2, belly: 0xffffff, len: 0.58, height: 0.42, head: 0.26, ears: "small", tail: "puff", snout: 0.12, leg: 0.24, blush: false });
-    for (const s of [-1, 1]) f.body.push(p(TOR, 0xa89070, { x: 0.32, y: 0.98, z: s * 0.1, s: 0.22, rx: Math.PI / 2, rz: 0.6 }));
+    const f = critter({
+      color: 0xf2ece2,
+      belly: 0xffffff,
+      len: 0.58,
+      height: 0.42,
+      head: 0.26,
+      ears: "small",
+      tail: "puff",
+      snout: 0.12,
+      leg: 0.24,
+      blush: false,
+    });
+    for (const s of [-1, 1])
+      f.body.push(p(TOR, 0xa89070, { x: 0.32, y: 0.98, z: s * 0.1, s: 0.22, rx: Math.PI / 2, rz: 0.6 }));
     f.body.push(p(CONE, 0xe8e2d8, { x: 0.46, y: 0.62, sx: 0.08, sy: 0.16, sz: 0.08, rz: Math.PI }));
     return f;
   },
-  ermine: () => critter({ color: 0xffffff, belly: 0xffffff, len: 0.6, height: 0.3, head: 0.22, ears: "small", tail: "thin", tailTip: 0x2a2a2a, snout: 0.08, nose: 0x2a2a2a, leg: 0.08, blush: false }),
+  ermine: () =>
+    critter({
+      color: 0xffffff,
+      belly: 0xffffff,
+      len: 0.6,
+      height: 0.3,
+      head: 0.22,
+      ears: "small",
+      tail: "thin",
+      tailTip: 0x2a2a2a,
+      snout: 0.08,
+      nose: 0x2a2a2a,
+      leg: 0.08,
+      blush: false,
+    }),
   pebbleGolem: () => {
     const body = [],
       glow = [];
@@ -242,16 +583,76 @@ const BUILDERS = {
       [0.04, 0.42, 0.3, 0.2],
       [0.04, 0.42, -0.3, 0.2],
     ];
-    stones.forEach(([x, y, z, r], i) => body.push(p(SPH, [0x9a948a, 0x8a8478, 0xa8a094, 0x7a746a, 0x868076][i], { x, y, z, sx: r * 1.1, sy: r * 0.9, sz: r })));
+    stones.forEach(([x, y, z, r], i) =>
+      body.push(
+        p(SPH, [0x9a948a, 0x8a8478, 0xa8a094, 0x7a746a, 0x868076][i], { x, y, z, sx: r * 1.1, sy: r * 0.9, sz: r }),
+      ),
+    );
     body.push(p(SPH, 0x6a9a4a, { x: -0.02, y: 1.04, sx: 0.24, sy: 0.08, sz: 0.2 }));
     eyes(body, 0.2, 0.92, 0.08, 0.05, glow, 0x9adfff);
     return { body, glow };
   },
-  crane: () => bird({ color: 0xf6f0e4, belly: 0xffffff, head: 0xf6f0e4, beak: 0x8a7a6a, beakLen: 0.24, neck: 0.3, legLen: 0.12, tall: 1.1, wing: 0xe8e0d0, tail: 0xd8d0c0, scarf: 0xd8404a }),
-  owl: () => bird({ color: 0x9a7a5a, belly: 0xe8d8bc, disc: 0xf2e6d0, beak: 0xe0a040, tufts: true, wing: 0x7a5a40, headSize: 0.5, eye: 0.08, lantern: true }),
-  owlet: () => bird({ color: 0xf6f4f0, belly: 0xffffff, disc: 0xffffff, beak: 0x6a6a6a, wing: 0xdcd8d0, headSize: 0.46, eye: 0.08, tall: 0.8 }),
-  heron: () => bird({ color: 0x4a5a7a, belly: 0xb8c4d8, head: 0x4a5a7a, beak: 0xe8c040, beakLen: 0.26, neck: 0.36, legLen: 0.2, tall: 1.05, wing: 0x3a4a6a, glowEyes: true, eyeColor: 0xffd27a }),
-  penguin: () => bird({ color: 0x2a2e3a, belly: 0xffffff, head: 0x2a2e3a, beak: 0xf2a03a, wing: 0x2a2e3a, tall: 0.95, scarf: 0x3a8ac8 }),
+  crane: () =>
+    bird({
+      color: 0xf6f0e4,
+      belly: 0xffffff,
+      head: 0xf6f0e4,
+      beak: 0x8a7a6a,
+      beakLen: 0.24,
+      neck: 0.3,
+      legLen: 0.12,
+      tall: 1.1,
+      wing: 0xe8e0d0,
+      tail: 0xd8d0c0,
+      scarf: 0xd8404a,
+    }),
+  owl: () =>
+    bird({
+      color: 0x9a7a5a,
+      belly: 0xe8d8bc,
+      disc: 0xf2e6d0,
+      beak: 0xe0a040,
+      tufts: true,
+      wing: 0x7a5a40,
+      headSize: 0.5,
+      eye: 0.08,
+      lantern: true,
+    }),
+  owlet: () =>
+    bird({
+      color: 0xf6f4f0,
+      belly: 0xffffff,
+      disc: 0xffffff,
+      beak: 0x6a6a6a,
+      wing: 0xdcd8d0,
+      headSize: 0.46,
+      eye: 0.08,
+      tall: 0.8,
+    }),
+  heron: () =>
+    bird({
+      color: 0x4a5a7a,
+      belly: 0xb8c4d8,
+      head: 0x4a5a7a,
+      beak: 0xe8c040,
+      beakLen: 0.26,
+      neck: 0.36,
+      legLen: 0.2,
+      tall: 1.05,
+      wing: 0x3a4a6a,
+      glowEyes: true,
+      eyeColor: 0xffd27a,
+    }),
+  penguin: () =>
+    bird({
+      color: 0x2a2e3a,
+      belly: 0xffffff,
+      head: 0x2a2e3a,
+      beak: 0xf2a03a,
+      wing: 0x2a2e3a,
+      tall: 0.95,
+      scarf: 0x3a8ac8,
+    }),
   spider: () => {
     const body = [],
       glow = [];
@@ -263,7 +664,8 @@ const BUILDERS = {
         body.push(p(CYL, 0x4a3a4a, { x, y: 0.26, z: s * 0.26, sx: 0.035, sy: 0.32, sz: 0.035, rx: s * 1.1 }));
         body.push(p(CYL, 0x4a3a4a, { x, y: 0.12, z: s * 0.42, sx: 0.03, sy: 0.24, sz: 0.03, rx: -s * 0.5 }));
       }
-    for (let k = 0; k < 3; k++) glow.push(p(SPH, 0xd8f0ff, { x: 0.3, y: 0.34 + (k % 2) * 0.04, z: (k - 1) * 0.07, s: 0.05 }));
+    for (let k = 0; k < 3; k++)
+      glow.push(p(SPH, 0xd8f0ff, { x: 0.3, y: 0.34 + (k % 2) * 0.04, z: (k - 1) * 0.07, s: 0.05 }));
     body.push(p(TOR, 0xf2e8d8, { x: -0.14, y: 0.5, s: 0.2, rz: 0.4 }));
     return { body, glow };
   },
@@ -271,35 +673,58 @@ const BUILDERS = {
     const body = [],
       glow = [];
     body.push(p(EGG, 0x2a2a44, { y: 0, sx: 0.5, sy: 0.7, sz: 0.5 }));
-    for (let k = 0; k < 5; k++) body.push(p(SPH, 0x2a2a44, { x: Math.cos(k * 1.3) * 0.24, y: 0.04, z: Math.sin(k * 1.3) * 0.24, s: 0.16 }));
+    for (let k = 0; k < 5; k++)
+      body.push(p(SPH, 0x2a2a44, { x: Math.cos(k * 1.3) * 0.24, y: 0.04, z: Math.sin(k * 1.3) * 0.24, s: 0.16 }));
     eyes(body, 0.22, 0.46, 0.08, 0.07, glow, 0xfff2c8);
     body.push(p(CYL, 0xc8a040, { x: -0.1, y: 0.8, sx: 0.03, sy: 0.3, sz: 0.03, rz: 0.4 }));
     return { body, glow };
   },
   hiveMother: () => {
-    const b = enemyGeometry("bumbleBee");
-    return { body: [b.body.clone().scale(1.2)], glow: [b.glow.clone().scale(1.2), p(TOR, 0xffd84a, { x: 0, y: 1.05, s: 0.3 })] };
+    const b = creatureGeometry("bumbleBee");
+    return {
+      body: [b.body.clone().scale(1.2)],
+      glow: [b.glow.clone().scale(1.2), p(TOR, 0xffd84a, { x: 0, y: 1.05, s: 0.3 })],
+    };
   },
   queenBee: () => {
-    const b = enemyGeometry("bumbleBee");
+    const b = creatureGeometry("bumbleBee");
     const crown = [];
-    for (let k = 0; k < 5; k++) crown.push(p(CONE, 0xf2c23a, { x: Math.cos((k / 5) * 6.28) * 0.1, y: 1.12, z: Math.sin((k / 5) * 6.28) * 0.1, sx: 0.06, sy: 0.12, sz: 0.06 }));
+    for (let k = 0; k < 5; k++)
+      crown.push(
+        p(CONE, 0xf2c23a, {
+          x: Math.cos((k / 5) * 6.28) * 0.1,
+          y: 1.12,
+          z: Math.sin((k / 5) * 6.28) * 0.1,
+          sx: 0.06,
+          sy: 0.12,
+          sz: 0.06,
+        }),
+      );
     return { body: [b.body.clone().scale(1.35), ...crown], glow: [b.glow.clone().scale(1.35)] };
   },
   hedgehogElder: () => {
-    const h = enemyGeometry("hedgehog");
-    return { body: [h.body.clone().scale(1.25).setColor(0xa89a8a), p(TOR, 0xd8c8a0, { x: 0.42, y: 0.62, s: 0.14, rz: Math.PI / 2 })], glow: [h.glow.clone().scale(1.25)] };
+    const h = creatureGeometry("hedgehog");
+    return {
+      body: [
+        h.body.clone().scale(1.25).setColor(0xa89a8a),
+        p(TOR, 0xd8c8a0, { x: 0.42, y: 0.62, s: 0.14, rz: Math.PI / 2 }),
+      ],
+      glow: [h.glow.clone().scale(1.25)],
+    };
   },
   dandelion: () => {
     const body = [],
       glow = [];
     body.push(p(CYL, 0x5f9a3a, { y: 0.4, sx: 0.04, sy: 0.8, sz: 0.04 }));
-    for (const s of [-1, 1]) body.push(p(SPH, 0x6aae4a, { x: 0.08 * s, y: 0.16, sx: 0.3, sy: 0.05, sz: 0.1, ry: s * 0.4 }));
+    for (const s of [-1, 1])
+      body.push(p(SPH, 0x6aae4a, { x: 0.08 * s, y: 0.16, sx: 0.3, sy: 0.05, sz: 0.1, ry: s * 0.4 }));
     for (let k = 0; k < 40; k++) {
       const a = k * 2.399,
         yy = 1 - (k / 39) * 2,
         r = Math.sqrt(1 - yy * yy);
-      body.push(p(SPH, 0xffffff, { x: Math.cos(a) * r * 0.26, y: 0.92 + yy * 0.26, z: Math.sin(a) * r * 0.26, s: 0.08 }));
+      body.push(
+        p(SPH, 0xffffff, { x: Math.cos(a) * r * 0.26, y: 0.92 + yy * 0.26, z: Math.sin(a) * r * 0.26, s: 0.08 }),
+      );
     }
     eyes(body, 0.26, 0.94, 0.07, 0.04);
     return { body, glow };
@@ -334,15 +759,36 @@ const BUILDERS = {
     glow.push(p(SPH, 0xff9ab0, { x: -0.06, y: 0.68, s: 0.1 }));
     return { body, glow };
   },
-  butterfly: () => flier({ color: 0x3a2a3a, head: 0x3a2a3a, wing: 0xffa8d0, wing2: 0xffd27a, wingSpot: 0xffffff, wingLen: 0.5, wingW: 0.6, hover: 0.62 }),
+  butterfly: () =>
+    flier({
+      color: 0x3a2a3a,
+      head: 0x3a2a3a,
+      wing: 0xffa8d0,
+      wing2: 0xffd27a,
+      wingSpot: 0xffffff,
+      wingLen: 0.5,
+      wingW: 0.6,
+      hover: 0.62,
+    }),
   sunflower: () => {
     const body = [],
       glow = [];
     body.push(p(CYL, 0x4f8a3a, { y: 0.4, sx: 0.06, sy: 0.8, sz: 0.06 }));
-    for (const s of [-1, 1]) body.push(p(SPH, 0x5fa04a, { x: 0.12 * s, y: 0.4, sx: 0.34, sy: 0.05, sz: 0.16, ry: s * 0.6, rz: s * 0.3 }));
+    for (const s of [-1, 1])
+      body.push(p(SPH, 0x5fa04a, { x: 0.12 * s, y: 0.4, sx: 0.34, sy: 0.05, sz: 0.16, ry: s * 0.6, rz: s * 0.3 }));
     for (let k = 0; k < 14; k++) {
       const a = (k / 14) * Math.PI * 2;
-      body.push(p(SPH, 0xf6c23a, { x: 0.08, y: 0.92 + Math.sin(a) * 0.28, z: Math.cos(a) * 0.28, sx: 0.05, sy: 0.22, sz: 0.12, rx: -a }));
+      body.push(
+        p(SPH, 0xf6c23a, {
+          x: 0.08,
+          y: 0.92 + Math.sin(a) * 0.28,
+          z: Math.cos(a) * 0.28,
+          sx: 0.05,
+          sy: 0.22,
+          sz: 0.12,
+          rx: -a,
+        }),
+      );
     }
     body.push(p(SPH, 0x6a4a2a, { x: 0.1, y: 0.92, sx: 0.1, sy: 0.34, sz: 0.34 }));
     eyes(body, 0.16, 0.98, 0.07, 0.04, null, 0xfff2c8);
@@ -356,7 +802,18 @@ const BUILDERS = {
     body.push(p(SPH, 0x8a6aa8, { y: 0.84, s: 0.42 }));
     for (let k = 0; k < 16; k++) {
       const a = (k / 16) * Math.PI * 2;
-      body.push(p(CONE, 0xb08ad0, { x: Math.cos(a) * 0.12, y: 1.04, z: Math.sin(a) * 0.12, sx: 0.05, sy: 0.24, sz: 0.05, rx: Math.sin(a) * 0.5, rz: -Math.cos(a) * 0.5 }));
+      body.push(
+        p(CONE, 0xb08ad0, {
+          x: Math.cos(a) * 0.12,
+          y: 1.04,
+          z: Math.sin(a) * 0.12,
+          sx: 0.05,
+          sy: 0.24,
+          sz: 0.05,
+          rx: Math.sin(a) * 0.5,
+          rz: -Math.cos(a) * 0.5,
+        }),
+      );
     }
     eyes(body, 0.2, 0.86, 0.08, 0.05);
     body.push(p(CYL, 0xd8c8a0, { x: 0.3, y: 0.6, z: 0.22, sx: 0.03, sy: 0.9, sz: 0.03, rz: -0.2 }));
@@ -389,7 +846,18 @@ const BUILDERS = {
     const body = [],
       glow = [];
     glow.push(p(SPH, 0xbfe6ff, { y: 0.6, s: 0.4 }));
-    for (let k = 0; k < 6; k++) glow.push(p(CONE, 0xe8f6ff, { x: Math.cos(k) * 0.16, y: 0.36 - k * 0.04, z: Math.sin(k) * 0.16, sx: 0.08, sy: 0.3, sz: 0.08, rz: Math.PI }));
+    for (let k = 0; k < 6; k++)
+      glow.push(
+        p(CONE, 0xe8f6ff, {
+          x: Math.cos(k) * 0.16,
+          y: 0.36 - k * 0.04,
+          z: Math.sin(k) * 0.16,
+          sx: 0.08,
+          sy: 0.3,
+          sz: 0.08,
+          rz: Math.PI,
+        }),
+      );
     eyes(body, 0.17, 0.66, 0.07, 0.04, null, 0x2a4a6a);
     return { body, glow };
   },
@@ -437,7 +905,8 @@ const BUILDERS = {
       glow = [];
     body.push(p(SPH, 0x6a4a30, { y: 0.04, sx: 0.4, sy: 0.12, sz: 0.4 }));
     body.push(p(CYL, 0x6cc05a, { y: 0.22, sx: 0.04, sy: 0.34, sz: 0.04 }));
-    for (const s of [-1, 1]) body.push(p(SPH, 0x7ad06a, { x: s * 0.1, y: 0.42, sx: 0.22, sy: 0.04, sz: 0.12, rz: s * 0.5 }));
+    for (const s of [-1, 1])
+      body.push(p(SPH, 0x7ad06a, { x: s * 0.1, y: 0.42, sx: 0.22, sy: 0.04, sz: 0.12, rz: s * 0.5 }));
     return { body, glow };
   },
   echo: () => {
@@ -449,8 +918,31 @@ const BUILDERS = {
   root: () => {
     const body = [],
       glow = [];
-    for (let k = 0; k < 4; k++) body.push(p(CYL, 0x5a3a24, { x: Math.cos(k * 1.6) * 0.18, y: 0.24, z: Math.sin(k * 1.6) * 0.18, sx: 0.08, sy: 0.6, sz: 0.08, rx: Math.sin(k) * 0.4, rz: Math.cos(k) * 0.4 }));
-    for (let k = 0; k < 5; k++) body.push(p(CONE, 0x7a5a3a, { x: Math.cos(k) * 0.24, y: 0.4, z: Math.sin(k) * 0.24, sx: 0.04, sy: 0.12, sz: 0.04, rz: 1.2 }));
+    for (let k = 0; k < 4; k++)
+      body.push(
+        p(CYL, 0x5a3a24, {
+          x: Math.cos(k * 1.6) * 0.18,
+          y: 0.24,
+          z: Math.sin(k * 1.6) * 0.18,
+          sx: 0.08,
+          sy: 0.6,
+          sz: 0.08,
+          rx: Math.sin(k) * 0.4,
+          rz: Math.cos(k) * 0.4,
+        }),
+      );
+    for (let k = 0; k < 5; k++)
+      body.push(
+        p(CONE, 0x7a5a3a, {
+          x: Math.cos(k) * 0.24,
+          y: 0.4,
+          z: Math.sin(k) * 0.24,
+          sx: 0.04,
+          sy: 0.12,
+          sz: 0.04,
+          rz: 1.2,
+        }),
+      );
     return { body, glow };
   },
 };
@@ -466,9 +958,9 @@ export function figureGeometry(model) {
       body: built.body.length ? mergeGeometries(built.body) : null,
       glow: built.glow.length ? mergeGeometries(built.glow) : null,
     };
-  } else if (RL_MESH_TYPES.includes(model)) {
-    const e = enemyGeometry(model);
-    // the arena creatures were sized for a battlefield; bring them to the same height as the new folk
+  } else if (CREATURE_MODELS.includes(model)) {
+    const e = creatureGeometry(model);
+    // bring the hand-built folk to the same height as the rest
     const h = e.body.computeBounds().max.y || 1;
     const s = 1.05 / Math.max(0.7, h);
     g = { body: e.body.clone().scale(s), glow: e.glow ? e.glow.clone().scale(s) : null };
@@ -479,5 +971,3 @@ export function figureGeometry(model) {
   cache.set(model, g);
   return g;
 }
-
-export const FIGURE_MODELS = Object.keys(BUILDERS);

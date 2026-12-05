@@ -20,14 +20,27 @@ function buildHand(side, skinMat) {
     rib = mat(RIB, "cloth");
   const wrist = group({}, root);
   // sleeve running back towards the Keeper, with a turned-up cuff
-  add(CYL, mat(SLEEVE, "cloth"), { y: 0.1, z: 2.0, rx: Math.PI / 2, sx: 1.05, sy: 3.2, sz: 0.95 }, wrist);
+  const sleeve = add(
+    CYL,
+    mat(SLEEVE, "cloth"),
+    { y: 0.1, z: 2.0, rx: Math.PI / 2, sx: 1.05, sy: 3.2, sz: 0.95 },
+    wrist,
+  );
   add(TOR_FAT, mat(0x8a5a48, "cloth"), { y: 0.1, z: 0.55, rx: Math.PI / 2, sx: 1.05, sy: 1.05, sz: 1.3 }, wrist);
   // glove rib cuff: little stacked rings
-  for (let k = 0; k < 3; k++) add(TOR_FAT, rib, { y: 0.08, z: 0.25 - k * 0.13, rx: Math.PI / 2, sx: 0.8, sy: 0.7, sz: 0.9 }, wrist);
+  for (let k = 0; k < 3; k++)
+    add(TOR_FAT, rib, { y: 0.08, z: 0.25 - k * 0.13, rx: Math.PI / 2, sx: 0.8, sy: 0.7, sz: 0.9 }, wrist);
   const palm = group({ z: -0.55 }, wrist);
   add(SPH, wool, { sx: 1.05, sy: 0.42, sz: 1.05 }, palm);
   // knitted texture: rows of tiny bumps across the back of the hand
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) add(SPH_LO, r % 2 ? woolDark : wool, { x: (c - 2) * 0.18, y: 0.17, z: -0.3 + r * 0.17, sx: 0.16, sy: 0.07, sz: 0.12 }, palm);
+  for (let r = 0; r < 4; r++)
+    for (let c = 0; c < 5; c++)
+      add(
+        SPH_LO,
+        r % 2 ? woolDark : wool,
+        { x: (c - 2) * 0.18, y: 0.17, z: -0.3 + r * 0.17, sx: 0.16, sy: 0.07, sz: 0.12 },
+        palm,
+      );
   const fingers = [];
   const xs = [-0.33, -0.11, 0.11, 0.33];
   const lens = [0.48, 0.56, 0.52, 0.42];
@@ -53,7 +66,7 @@ function buildHand(side, skinMat) {
     add(LANTERN, mat(0xd9a24a, "metal"), { y: 0.11, z: -0.08, sx: 0.08, sy: 0.1, sz: 0.08 }, f);
     charm = add(SPH, ownGlow(0xffc860, 2.6), { y: 0.15, z: -0.08, s: 0.05 }, f);
   }
-  return { root, wrist, palm, fingers, thumb, charm };
+  return { root, wrist, palm, fingers, thumb, charm, sleeve };
 }
 
 export class HandsView {
@@ -71,6 +84,22 @@ export class HandsView {
     this.curl = 0;
     this.warm = 0;
     this.charmLight = lights.add({ x: 3.4, y: 0.6, z: 6, color: 0xffb860, radius: 1.4, intensity: 0.5, priority: 1 });
+  }
+
+  /** Phones look down from higher up: hands sit wider and the sleeves stay short, so they don't fill the screen. */
+  setLayout(portrait) {
+    if (this.portrait === portrait) return;
+    this.portrait = portrait;
+    const len = portrait ? 1.6 : 3.2;
+    for (const h of [this.left, this.right]) {
+      h.sleeve.scale.y = len;
+      h.sleeve.position.z = 0.4 + len / 2;
+    }
+    const wide = portrait ? 0.25 : 0;
+    this.restL = { x: -3.3 - wide, y: 0.35, z: portrait ? 6.6 : 6.2, ry: 0.35 };
+    this.restR = { x: 3.4 + wide, y: 0.35, z: portrait ? 6.7 : 6.3, ry: -0.3 };
+    this.posL = { ...this.restL };
+    if (!this.curl) this.posR = { ...this.restR };
   }
 
   _apply(h, p, t, idx) {

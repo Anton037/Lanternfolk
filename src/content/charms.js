@@ -88,5 +88,3 @@ export const CHARMS = {
     home: "starHall",
   },
 };
-
-export const CHARM_IDS = Object.keys(CHARMS);

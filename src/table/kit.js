@@ -3,7 +3,7 @@
 import { MeshNode, Node } from "../engine/scene.js";
 import { Color } from "../engine/math.js";
 import { beveledBox, box, cylinder, cone, sphere, torus, closedLathe, plane } from "../engine/geometry.js";
-import { worldMaterial, emissiveMaterial } from "../render/materials.js";
+import { worldMaterial, emissiveMaterial } from "../art/materials.js";
 
 export const BEV = beveledBox(1, 1, 1, 0.12);
 export const BEV_THIN = beveledBox(1, 1, 1, 0.03);
@@ -93,7 +93,22 @@ export class LightRig {
   }
   add({ x = 0, y = 1, z = 0, color = 0xffc070, radius = 5, intensity = 1, flicker = 0, priority = 1, seed = 0 } = {}) {
     const c = new Color(color);
-    const l = { x, y, z, r: c.r, g: c.g, b: c.b, radius, intensity, target: intensity, flicker, priority, seed: seed || Math.random() * 100, now: intensity, fade: 4 };
+    const l = {
+      x,
+      y,
+      z,
+      r: c.r,
+      g: c.g,
+      b: c.b,
+      radius,
+      intensity,
+      target: intensity,
+      flicker,
+      priority,
+      seed: seed || Math.random() * 100,
+      now: intensity,
+      fade: 4,
+    };
     this.lights.push(l);
     return l;
   }
@@ -121,7 +136,11 @@ export class LightRig {
         continue;
       }
       const fl = l.flicker
-        ? 1 - l.flicker * (0.5 + 0.5 * Math.sin(t * 13.1 + l.seed) * Math.sin(t * 7.3 + l.seed * 2.1) + 0.3 * Math.sin(t * 23 + l.seed * 5))
+        ? 1 -
+          l.flicker *
+            (0.5 +
+              0.5 * Math.sin(t * 13.1 + l.seed) * Math.sin(t * 7.3 + l.seed * 2.1) +
+              0.3 * Math.sin(t * 23 + l.seed * 5))
         : 1;
       slot.x = l.x;
       slot.y = l.y;

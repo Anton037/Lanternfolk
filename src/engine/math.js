@@ -1,4 +1,4 @@
-// Allocation-free 3D math, color, bounding box and camera primitives for Riftline's WebGL2 engine.
+// Allocation-free 3D math, colour, bounding box and camera primitives for the Lanternfolk table renderer.
 
 export class Color {
   constructor(r = 1, g, b) {
@@ -62,26 +62,6 @@ export class Color {
     this.g += (c.g - this.g) * t;
     this.b += (c.b - this.b) * t;
     return this;
-  }
-}
-
-export class Vec2 {
-  constructor(x = 0, y = 0) {
-    this.x = x;
-    this.y = y;
-  }
-  set(x, y) {
-    this.x = x;
-    this.y = y;
-    return this;
-  }
-  copy(v) {
-    this.x = v.x;
-    this.y = v.y;
-    return this;
-  }
-  clone() {
-    return new Vec2(this.x, this.y);
   }
 }
 
@@ -612,7 +592,6 @@ export class Camera {
     this.far = far;
     this.position = new Vec3(0, 20, 20);
     this.target = new Vec3(0, 0, 0);
-    this.viewOffset = null;
     this.matrixWorld = new Mat4();
     this.viewMatrix = new Mat4();
     this.projMatrix = new Mat4();
@@ -621,34 +600,15 @@ export class Camera {
     this.updateProjectionMatrix();
     this.updateMatrixWorld();
   }
-  setViewOffset(fullWidth, fullHeight, x, y, width, height) {
-    this.aspect = fullWidth / fullHeight;
-    this.viewOffset = { fullWidth, fullHeight, x, y, width, height };
-    this.updateProjectionMatrix();
-  }
-  clearViewOffset() {
-    if (this.viewOffset) {
-      this.viewOffset = null;
-      this.updateProjectionMatrix();
-    }
-  }
   lookAt(x, y, z) {
     this.target.set(x, y, z);
   }
   updateProjectionMatrix() {
     const top = this.near * Math.tan((this.fov * Math.PI) / 360);
-    let height = 2 * top;
-    let width = this.aspect * height;
-    let left = -0.5 * width;
-    let topEdge = top;
-    if (this.viewOffset) {
-      const v = this.viewOffset;
-      left += (v.x * width) / v.fullWidth;
-      topEdge -= (v.y * height) / v.fullHeight;
-      width *= v.width / v.fullWidth;
-      height *= v.height / v.fullHeight;
-    }
-    this.projMatrix.makePerspective(left, left + width, topEdge, topEdge - height, this.near, this.far);
+    const height = 2 * top;
+    const width = this.aspect * height;
+    const left = -0.5 * width;
+    this.projMatrix.makePerspective(left, left + width, top, top - height, this.near, this.far);
     this.viewProjMatrix.multiplyMatrices(this.projMatrix, this.viewMatrix);
     this.invViewProjMatrix.copy(this.viewProjMatrix).invert();
   }

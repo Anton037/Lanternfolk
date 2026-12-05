@@ -1,115 +1,82 @@
-# Riftline Asset Pipeline & External Tools Guide
+# Asset pipeline
 
-This document describes how to set up the headless CLI asset tools, fetch keyless CC0 materials, prepare audio clips, and drop in externally created assets (from AI generators, DAWs, Blender, Krita, or Material Maker) so they build cleanly into Riftline.
+How Lanternfolk's textures, icons and sound banks are made and rebuilt. Models are not files: the tent, the cards'
+figures, the Wayfarer and the Guardians are sculpted in code (`src/table/`, `src/art/`) from the engine's geometry
+builders, and card faces are painted on a canvas at runtime (`src/table/card-face.js`).
 
-## 1. One-Command Tool Setup (Fresh Machine / VM)
+## 1. Tools
 
-On Debian or Ubuntu, run this before using the asset build or prep scripts. The script uses `sudo apt-get`
-for missing system tools and installs Python packages into the active Python environment.
+On Debian or Ubuntu:
 
 ```bash
 bash tools/setup-asset-tools.sh
 ```
 
-This installs `ffmpeg`, `sox`, `imagemagick`, and Python `pillow`, `numpy`, and `scipy`.
-If you also need headless 3D mesh conversion/baking, pass `--with-blender`:
+It installs `ffmpeg` (with `sudo apt-get` if missing) and the Python packages `pillow` and `numpy` into the active
+Python environment.
+
+## 2. Surface atlas and app icons
+
+`python3 tools/build-art.py` writes:
+
+- `public/textures/surface-atlas.webp`: the painterly brushwork every cel-shaded material samples. One tile per
+  finish: metal, cloth (a woven weave), organic, paper (laid paper tooth for card faces, the map and the puppet
+  screen), wood and stone, ice and crystal. Each tile blends a seamless CC0 Poly Haven map from
+  `tools/texture-sources/` with directional gouache strokes. `SURFACE_SPEC` in `src/engine/webgl2.js` maps finishes
+  to tiles.
+- the lantern app icons in `public/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`,
+  `apple-touch-icon.png`, `favicon-48.png`).
+
+To use another material map, fetch it as a seamless tile pair with `tools/fetch-cc0-texture.py` (Poly Haven and
+ambientCG offer keyless CC0 APIs), name it in `make_surface_atlas()` and rebuild:
 
 ```bash
-bash tools/setup-asset-tools.sh --with-blender
-```
-
----
-
-## 2. Textures & Painterly Atlases
-
-Riftline's terrain, surface, and VFX atlases (`public/textures/*.webp`) are compiled by `python3 tools/build-art.py` from seamless source maps in `tools/texture-sources/`.
-The surface atlas rounds independent data channels by at most one 8-bit value before lossless WebP encoding.
-
-### Fetching Free CC0 PBR Materials (No Account Needed)
-
-Use `tools/fetch-cc0-texture.py` to search and download CC0 textures from **Poly Haven** or **ambientCG**:
-
-```bash
-# Search Poly Haven or ambientCG
 python3 tools/fetch-cc0-texture.py --source polyhaven --search terracotta
-python3 tools/fetch-cc0-texture.py --source ambientcg --search moss
-
-# Download and convert to 512x512 seamless WebP tiles in tools/texture-sources/
 python3 tools/fetch-cc0-texture.py --source polyhaven --id terracotta_wall_01 --size 512
-python3 tools/fetch-cc0-texture.py --source ambientcg --id Moss003 --name moss_stone --size 512
-```
-
-Then wire the new base name into `tools/build-art.py` and rebuild:
-
-```bash
 python3 tools/build-art.py
 ```
 
-### External Texture & 2D Art Drop-In
+Hand-made tiles work the same way: square, seamless `tools/texture-sources/<name>_diffuse.webp` and
+`<name>_rough.webp`.
 
-- **Material Maker** / **Krita** / **Recraft** / **AI image generation**:
-  - For PBR tile sources: export square seamless 512×512 (or 1024×1024) diffuse + roughness maps as `tools/texture-sources/<name>_diffuse.webp` and `tools/texture-sources/<name>_rough.webp`.
-  - For UI cards, emblems, or VFX sprites: drop raw art into `work/` (gitignored) and pack or convert to WebP in `public/` while keeping the offline PWA cache lean.
+## 3. Sound banks
 
----
+| Bank                           | What it holds                                             | Rebuilt by                     |
+| ------------------------------ | --------------------------------------------------------- | ------------------------------ |
+| `public/audio/foley.wav`       | 12 table foley transients, 22,050 Hz mono                 | `python3 tools/build-foley.py` |
+| `public/audio/instruments.mp3` | 16 sampled instruments and 14 percussion hits             | `node tools/pack-audio.mjs`    |
+| `public/audio/room.mp3`        | the tent's fire, a string pad, each land outside, accents | `node tools/pack-audio.mjs`    |
 
-## 3. Audio (Foley, Ambience, Instruments & Music)
+Each bank has a generated region table in `src/sound/` (`foley-bank.js`, `instrument-bank.js`, `room-bank.js`); never
+edit those by hand. The banks hold exactly what `src/sound/audio.js` and `src/sound/music.js` play. Where every
+recording came from is in `public/audio/SOURCES.md`.
 
-Riftline ships three offline-cached audio banks:
+- **Foley**: the clip list is `CLIP_NAMES` in `tools/build-foley.py`; each clip is a prepared WAV in
+  `tools/audio-sources/`.
+- **Instruments and room**: `tools/pack-audio.mjs` cuts the regions named in its `KEEP` list out of the current
+  packs, lays them end to end and re-encodes. To add a sound, prepare it, append it to the pack with ffmpeg, add its
+  region to the bank module and list it in `KEEP`; to drop one, remove it from `KEEP`.
 
-1. `public/audio/physical-bank.wav` — 22,050 Hz mono foley (`python3 tools/build-audio-bank.py` from `tools/audio-sources/*.wav`)
-2. `public/audio/ambience.mp3` — 44,100 Hz mono biome loops, river loop, string pad & accents (`python3 tools/build-ambience.py`)
-3. `public/audio/instruments.mp3` — 44,100 Hz mono multi-sampled orchestra & groove percussion (`python3 tools/build-instruments.py`)
+### Preparing a recording
 
-### Preparing Any Raw Audio Clip
-
-Use `tools/prep-audio.py` on any `.wav`, `.mp3`, `.ogg`, `.flac`, or `.m4a` file (whether downloaded from **Freesound CC0**, **Sonniss GDC**, **OpenGameArt**, **Pianobook**, or generated via **MusicFX**, **Stable Audio**, or **ElevenLabs**):
+`tools/prep-audio.py` turns any `.wav`, `.mp3`, `.ogg`, `.flac` or `.m4a` into the format a bank expects:
 
 ```bash
-# 1. Foley / impact / footstep -> 22,050 Hz mono WAV
-python3 tools/prep-audio.py --mode foley work/raw_bell.mp3 --out work/brass_plate.wav
+# a foley transient: 22,050 Hz mono WAV for tools/audio-sources/
+python3 tools/prep-audio.py --mode foley work/raw_bell.mp3 --out tools/audio-sources/brass_plate.wav
 
-# 2. Seamless ambient/music loop -> 44,100 Hz mono equal-power crossfaded WAV
-python3 tools/prep-audio.py --mode loop work/wind_raw.wav --out work/blossomMeadow.wav --dur 6.4 --xfade 1.0 --rms 0.11
+# a seamless loop for the room (e.g. a new land outside the tent): 44,100 Hz mono, equal-power crossfade
+python3 tools/prep-audio.py --mode loop work/wind_raw.wav --out work/new_land_base.wav --dur 17 --xfade 1.0 --rms 0.11
 
-# 3. Single-note instrument sample -> 44,100 Hz mono WAV + automatic pitch (Hz / note) detection
+# a single instrument note: 44,100 Hz mono WAV, with its detected pitch printed for the region's rootHz
 python3 tools/prep-audio.py --mode instrument work/felt_piano_c4.wav --out work/piano_c4.wav --rms 0.22
 ```
 
-The prep commands process individual clips. To rebuild a bank, assemble its full source set first.
-The foley builder reads the fixed `CLIP_NAMES` list from `tools/audio-sources/`. The ambience and instrument
-builders expect the file names in their source lists in the directory passed to `--src`. When replacing
-a source, check its sample rate and pitch, and update the builder's trim or loop settings as needed.
+## 4. Before committing an asset
 
-```bash
-python3 tools/build-audio-bank.py
-# or rebuild either bank from its complete source directory:
-python3 tools/build-ambience.py --src work/ambience-sources/
-python3 tools/build-instruments.py --src work/instrument-sources/
-```
-
----
-
-## 4. 3D Models & Props (Optional Future Workflow)
-
-Riftline's current WebGL2 engine (`src/engine/`) builds procedural/sculpted geometry in `src/render/models/`.
-If you create external `.glb` hero props in **Blender**, **KayKit / Quaternius / Kenney 3D (CC0)**, or **Tripo / Meshy**:
-
-1. Drop raw `.glb` files into `work/` (gitignored).
-2. Keep triangle counts diorama-lightweight (typically < 1,500–3,000 tris per prop) and bake textures to small WebP atlases.
-3. Headless Blender (`bash tools/setup-asset-tools.sh --with-blender`) can be scripted to decimate, recenter origins, bake AO/diffuse, and export clean JSON/binary buffers or `.glb` assets.
-
----
-
-## 5. Licensing & Verification Checklist
-
-Before committing any new asset:
-
-1. **Verify license:** Prefer **CC0 1.0** or cleared commercial rights. Avoid shipping non-commercial free-tier AI outputs if the game will be distributed commercially.
-2. **Update credits:** Add new third-party textures/models/fonts to `public/THIRD-PARTY-NOTICES.txt` and audio sources to `public/audio/SOURCES.md`.
-3. **Verify build & quality:**
-   ```bash
-   npm run check
-   npm run audit:visual   # when textures/visuals change
-   npm run verify:audio   # when audio banks or score change
-   ```
+1. **License.** Prefer CC0 1.0 or cleared commercial rights.
+2. **Credits.** Add fonts, textures and recordings to `public/THIRD-PARTY-NOTICES.txt`, and recordings to
+   `public/audio/SOURCES.md`.
+3. **Offline list.** A new file in `public/` that the game loads must be added to `FILES` in `src/sw.js`; the build
+   fails if a listed file is missing.
+4. **Check.** Run `npm run check`, then look at the game (see [Testing](TESTING.md)).

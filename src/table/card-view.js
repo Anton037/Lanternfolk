@@ -1,7 +1,7 @@
 // One paper card on the table: a thin card stock slab, the painted face (canvas texture), the painted
 // back, an optional glow rim for highlights, and the little 3D figure that stands on the art window.
 import { Node, MeshNode, Texture2D } from "../engine/scene.js";
-import { worldMaterial, emissiveMaterial } from "../render/materials.js";
+import { worldMaterial, emissiveMaterial } from "../art/materials.js";
 import { BEV_THIN, FLAT, add, group, mat } from "./kit.js";
 import { paintCardFace, paintCardBack, FACE_W, FACE_H } from "./card-face.js";
 import { figureGeometry } from "./figures.js";
@@ -12,7 +12,19 @@ export const CARD_W = 1.62,
   CARD_T = 0.045;
 
 // figures that hover instead of standing
-const FLIERS = new Set(["moth", "bumbleBee", "hiveMother", "queenBee", "butterfly", "bat", "iceWisp", "inkSprite", "echo", "hiveBalloon", "dandelion"]);
+const FLIERS = new Set([
+  "moth",
+  "bumbleBee",
+  "hiveMother",
+  "queenBee",
+  "butterfly",
+  "bat",
+  "iceWisp",
+  "inkSprite",
+  "echo",
+  "hiveBalloon",
+  "dandelion",
+]);
 
 let backTex = null;
 function sharedBack() {
@@ -59,11 +71,28 @@ export class CardView {
       this._full.height = FACE_H;
     }
     this.tex = new Texture2D({ image: this.canvas, wrap: "clamp" });
-    this.faceMat = worldMaterial({ color: 0xffffff, surface: "organic", map: this.tex, rimStrength: 0.05, inkStrength: 0 });
+    this.faceMat = worldMaterial({
+      color: 0xffffff,
+      surface: "paper",
+      map: this.tex,
+      rimStrength: 0.05,
+      inkStrength: 0,
+    });
     this.face = add(FLAT, this.faceMat, { y: CARD_T / 2 + 0.004, sx: CARD_W - 0.04, sz: CARD_D - 0.04 }, this.tilt);
-    this.back = add(FLAT, worldMaterial({ color: 0xffffff, surface: "cloth", map: sharedBack() }), { y: -CARD_T / 2 - 0.004, rz: Math.PI, sx: CARD_W - 0.04, sz: CARD_D - 0.04 }, this.tilt);
+    this.back = add(
+      FLAT,
+      worldMaterial({ color: 0xffffff, surface: "cloth", map: sharedBack() }),
+      { y: -CARD_T / 2 - 0.004, rz: Math.PI, sx: CARD_W - 0.04, sz: CARD_D - 0.04 },
+      this.tilt,
+    );
     // highlight rim: a soft glowing sheet just under the card, a bit larger
-    this.rimMat = emissiveMaterial({ color: 0xffd27a, emissiveIntensity: 1.6, transparent: true, opacity: 0, depthWrite: false });
+    this.rimMat = emissiveMaterial({
+      color: 0xffd27a,
+      emissiveIntensity: 1.6,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
     this.rim = add(FLAT, this.rimMat, { y: -0.03, sx: CARD_W + 0.22, sz: CARD_D + 0.22 }, this.tilt);
     this.rim.visible = false;
     this.figNode = null;
@@ -97,7 +126,13 @@ export class CardView {
 
   repaint(opts = {}) {
     if (opts.night != null) this.night = opts.night;
-    paintCardFace(this._full, this.inst, { night: this.night });
+    if (opts.strike !== undefined) this.liveStrike = opts.strike;
+    if (opts.heart !== undefined) this.liveHeart = opts.heart;
+    paintCardFace(this._full, this.inst, {
+      night: this.night,
+      strike: this.liveStrike ?? undefined,
+      heart: this.liveHeart ?? undefined,
+    });
     if (this._full !== this.canvas) {
       const g = this.canvas.getContext("2d");
       g.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -117,7 +152,30 @@ export class CardView {
     this.rim.visible = true;
   }
 
+  /** Glide towards the resting spot (hand slot, lane) unless an animation or a drag owns the card. */
+  settle(dt) {
+    const T = this.target;
+    if (!T || this.anim || this.dragging) return;
+    const k = 1 - Math.exp(-dt * 12);
+    const p = this.root.position,
+      r = this.root.rotation,
+      s = this.root.scale;
+    p.set(p.x + (T.x - p.x) * k, p.y + (T.y - p.y) * k, p.z + (T.z - p.z) * k);
+    r.set(r.x + ((T.rx || 0) - r.x) * k, r.y + ((T.ry || 0) - r.y) * k, r.z + ((T.rz || 0) - r.z) * k);
+    const ts = T.s ?? 1;
+    s.set(s.x + (ts - s.x) * k, s.y + (ts - s.y) * k, s.z + (ts - s.z) * k);
+  }
+  snap() {
+    const T = this.target;
+    if (!T) return;
+    this.root.position.set(T.x, T.y, T.z);
+    this.root.rotation.set(T.rx || 0, T.ry || 0, T.rz || 0);
+    const s = T.s ?? 1;
+    this.root.scale.set(s, s, s);
+  }
+
   update(t, dt) {
+    this.settle(dt);
     if (this.rim.visible) this.rimMat.opacity = 0.35 + 0.25 * Math.sin(t * 4 + this.seed);
     if (!this.figBob) return;
     const k = this.idle;

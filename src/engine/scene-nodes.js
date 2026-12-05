@@ -60,16 +60,10 @@ export class Material {
     this.vertexColors = !!opts.vertexColors;
     this.fog = opts.fog ?? true;
     this.surface = opts.surface || "stone";
-    this.biomeSkin = !!opts.biomeSkin;
-    this.reedWind = !!opts.reedWind;
-    this.occlusionFade = !!opts.occlusionFade;
     this.rimStrength = opts.rimStrength ?? null;
     this.inkStrength = opts.inkStrength ?? null;
-    this.spriteTile = opts.spriteTile ?? -1; // -1 none, 0 glow, 1 spark, 2 smoke, 3 shadow
     this.map = opts.map || null; // Texture2D painted over the base colour (stylized shader only)
-    this.uniforms = opts.uniforms || {};
     this.userData = opts.userData || {};
-    this.wakeReact = opts.wakeReact ?? (this.reedWind ? 1 : 0);
     this._blendRank = this.additive ? 1 : 0;
   }
   dispose() {
@@ -247,9 +241,6 @@ export class MeshNode extends Node {
       const sy2 = e[4] * e[4] + e[5] * e[5] + e[6] * e[6];
       const sz2 = e[8] * e[8] + e[9] * e[9] + e[10] * e[10];
       s.r = ls.r * Math.sqrt(Math.max(sx2, sy2, sz2));
-    }
-    if (this.material && (this.material.reedWind || this.material.wakeReact > 0)) {
-      s.r += 0.45;
     }
     s.wv = this._worldVersion;
     s.gv = geo.version;

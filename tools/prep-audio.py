@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Prepare external audio files for Riftline's foley, ambience, or instrument banks.
+"""Prepare external recordings for Lanternfolk's sound banks.
 
 Converts any ffmpeg-readable input (.wav, .mp3, .ogg, .flac, .m4a) into the
 exact sample rate, channel layout, loudness, and loop structure expected by:
-  - tools/build-audio-bank.py  (--mode foley: 22,050 Hz mono 16-bit PCM WAV)
-  - tools/build-ambience.py    (--mode loop:  44,100 Hz mono seamless crossfaded loop)
-  - tools/build-instruments.py (--mode instrument: 44,100 Hz mono WAV + pitch estimate)
+  - tools/build-foley.py   (--mode foley: 22,050 Hz mono 16-bit PCM WAV for the table foley bank)
+  - tools/pack-audio.mjs   (--mode loop: 44,100 Hz mono seamless crossfaded loop for the room pack, e.g. the land
+                            outside the tent; --mode instrument: 44,100 Hz mono note + pitch estimate for the
+                            instrument pack)
 
 Examples:
   python3 tools/prep-audio.py --mode foley raw_bell.mp3 --out tools/audio-sources/brass_plate.wav
@@ -167,7 +168,7 @@ def prep_instrument(args: argparse.Namespace) -> None:
 
 def main() -> None:
     require_ffmpeg()
-    parser = argparse.ArgumentParser(description="Prepare audio clips for Riftline's audio banks.")
+    parser = argparse.ArgumentParser(description="Prepare audio clips for Lanternfolk's sound banks.")
     parser.add_argument("--mode", choices=("foley", "loop", "instrument"), required=True)
     parser.add_argument("input", type=Path, help="Source audio file (.wav, .mp3, .ogg, .flac, .m4a)")
     parser.add_argument("--out", type=Path, required=True, help="Destination .wav path")

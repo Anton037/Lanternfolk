@@ -30,7 +30,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 TEX_DIR = ROOT / "tools" / "texture-sources"
-USER_AGENT = "Riftline-AssetPipeline/1.0 (+https://github.com/Anton037/Riftline)"
+USER_AGENT = "Lanternfolk-AssetPipeline/1.0 (+https://github.com/Anton037/Lanternfolk)"
 
 
 def fetch_json(url: str) -> dict:
@@ -191,7 +191,7 @@ def download_ambientcg(asset_id: str, out_name: str, size: int, include_normal: 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Search and fetch CC0 PBR textures for Riftline.")
+    parser = argparse.ArgumentParser(description="Search and fetch CC0 PBR textures for Lanternfolk.")
     parser.add_argument("--source", choices=("polyhaven", "ambientcg"), required=True)
     parser.add_argument("--search", help="Search query to list available CC0 textures")
     parser.add_argument("--id", dest="asset_id", help="Exact asset ID to download")

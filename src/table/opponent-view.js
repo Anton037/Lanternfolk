@@ -4,8 +4,25 @@
 // the Wayfarer steps back to stand at the tent flap with its lantern raised.
 import { Node } from "../engine/scene.js";
 import { closedLathe, lathe } from "../engine/geometry.js";
-import { buildBossModel } from "../render/models.js";
-import { BEV, BOX as BOX_, CYL, CYL8, CONE, SPH, SPH_LO, TOR, TOR_FAT, LANTERN, add, group, mat, glowMat, ownGlow, lerp, ease, limb } from "./kit.js";
+import { buildGuardian } from "../art/guardians.js";
+import {
+  BEV,
+  BOX as BOX_,
+  CYL,
+  CYL8,
+  CONE,
+  SPH,
+  SPH_LO,
+  TOR_FAT,
+  LANTERN,
+  add,
+  group,
+  mat,
+  ownGlow,
+  lerp,
+  ease,
+  limb,
+} from "./kit.js";
 import { anim } from "./tween.js";
 
 const CLOAK = closedLathe(
@@ -22,19 +39,18 @@ const CLOAK = closedLathe(
 );
 const HOOD = lathe(
   [
-    [0.62, 0.0],
-    [0.72, 0.25],
-    [0.7, 0.6],
-    [0.55, 0.95],
-    [0.3, 1.25],
-    [0.0, 1.45],
+    [0.5, -0.06],
+    [0.66, 0.12],
+    [0.74, 0.4],
+    [0.7, 0.7],
+    [0.55, 1.0],
+    [0.3, 1.28],
+    [0.0, 1.5],
   ],
   24,
 );
 const PATCHES = [0xe58fb0, 0x8fb0d8, 0x6a9a5a, 0xd8743a, 0xd8b86a, 0x7a6ab8];
 const CLOAK_COL = 0x3a3446;
-
-const GUARDIAN_ACCENT = { blossomStag: 0xff9ec4, iceCrystal: 0x9ad8ff };
 
 export class OpponentView {
   constructor(lights) {
@@ -61,7 +77,13 @@ export class OpponentView {
     // the cloak: falls from narrow shoulders to a wide hem below the table
     add(CLOAK, cloakMat, { y: -4.2, sx: 2.5, sy: 8.4, sz: 2.0 }, body);
     // soft fold lines down the front
-    for (let k = -2; k <= 2; k++) add(SPH_LO, mat(0x302a3a, "cloth"), { x: k * 0.55, y: 0.9, z: 1.25 - Math.abs(k) * 0.18, sx: 0.16, sy: 3.4, sz: 0.2, rz: k * 0.06 }, body);
+    for (let k = -2; k <= 2; k++)
+      add(
+        SPH_LO,
+        mat(0x302a3a, "cloth"),
+        { x: k * 0.55, y: 0.9, z: 1.25 - Math.abs(k) * 0.18, sx: 0.16, sy: 3.4, sz: 0.2, rz: k * 0.06 },
+        body,
+      );
     // short mantle over the shoulders
     add(CLOAK, mantleMat, { y: 2.3, sx: 2.2, sy: 2.2, sz: 1.85 }, body);
     // patches sewn on the mantle and cloak, one from each land, with big cross stitches
@@ -75,19 +97,46 @@ export class OpponentView {
     ];
     patchSpots.forEach(([x, y, z, r, ry], i) => {
       add(BEV, mat(PATCHES[i], "cloth"), { x, y, z, rz: r, ry, sx: 0.62, sy: 0.55, sz: 0.06 }, body);
-      for (let k = 0; k < 4; k++) add(BOX_, mat(0xe9d9b6, "cloth"), { x: x + (k % 2 ? 0.27 : -0.27), y: y + (k < 2 ? 0.22 : -0.22), z: z + 0.05, rz: r + (k % 3 ? 0.78 : -0.78), ry, sx: 0.16, sy: 0.035, sz: 0.03 }, body);
+      for (let k = 0; k < 4; k++)
+        add(
+          BOX_,
+          mat(0xe9d9b6, "cloth"),
+          {
+            x: x + (k % 2 ? 0.27 : -0.27),
+            y: y + (k < 2 ? 0.22 : -0.22),
+            z: z + 0.05,
+            rz: r + (k % 3 ? 0.78 : -0.78),
+            ry,
+            sx: 0.16,
+            sy: 0.035,
+            sz: 0.03,
+          },
+          body,
+        );
     });
     // a knitted scarf wound twice round the neck, one end hanging down
     add(TOR_FAT, mat(0x8a6a3a, "cloth"), { y: 4.0, sx: 1.7, sy: 1.2, sz: 1.5 }, body);
     add(TOR_FAT, mat(0x9a7a46, "cloth"), { y: 4.35, sx: 1.5, sy: 1.0, sz: 1.35, rz: 0.08 }, body);
-    add(BEV, mat(0x8a6a3a, "cloth"), { x: 0.6, y: 2.9, z: 1.42, rz: 0.12, rx: -0.12, sx: 0.48, sy: 1.8, sz: 0.12 }, body);
-    for (let k = 0; k < 3; k++) add(BOX_, mat(0xe9d9b6, "cloth"), { x: 0.58 + 0.06 * k, y: 2.3 + k * 0.5, z: 1.52 - k * 0.05, rz: 0.12, sx: 0.5, sy: 0.08, sz: 0.04 }, body);
+    add(
+      BEV,
+      mat(0x8a6a3a, "cloth"),
+      { x: 0.6, y: 2.9, z: 1.42, rz: 0.12, rx: -0.12, sx: 0.48, sy: 1.8, sz: 0.12 },
+      body,
+    );
+    for (let k = 0; k < 3; k++)
+      add(
+        BOX_,
+        mat(0xe9d9b6, "cloth"),
+        { x: 0.58 + 0.06 * k, y: 2.3 + k * 0.5, z: 1.52 - k * 0.05, rz: 0.12, sx: 0.5, sy: 0.08, sz: 0.04 },
+        body,
+      );
     // the hood: a deep cowl; inside it there is only darkness, never a face
     const head = group({ y: 5.0, z: 0.75 }, body);
     const cowl = group({ rx: -Math.PI / 2 + 0.22 }, head);
     add(HOOD, mat(0x4a4258, "cloth", { doubleSide: true }), { sx: 1.75, sy: 1.55, sz: 1.9 }, cowl);
     add(SPH, mat(0x040306, "cloth", { rimStrength: 0, inkStrength: 0 }), { y: 0.62, sx: 1.7, sy: 1.0, sz: 1.9 }, cowl);
-    add(TOR_FAT, mat(0x544a64, "cloth"), { y: 0.02, sx: 2.1, sy: 0.8, sz: 2.3 }, cowl);
+    // a soft fold where the hood meets the cloak
+    add(SPH, mat(0x4a4258, "cloth"), { y: 0.9, z: -0.5, sx: 2.2, sy: 1.0, sz: 1.6 }, cowl);
     // the hood's tail falls down the back
     add(CONE, mantleMat, { y: 1.5, z: -0.55, rx: Math.PI - 0.5, sx: 0.7, sy: 1.6, sz: 0.5 }, cowl);
     // arms: sleeves from the shoulders down to gloved hands that rest on the table
@@ -99,17 +148,42 @@ export class OpponentView {
       const hand = group({}, root);
       const glove = mat(0x4a3428, "organic");
       add(SPH, glove, { y: 0.12, sx: 0.7, sy: 0.38, sz: 0.8 }, hand);
-      for (let f = 0; f < 4; f++) add(CYL, glove, { x: (f - 1.5) * 0.16, y: 0.06, z: 0.5, rx: Math.PI / 2 - 0.25, sx: 0.13, sy: 0.42, sz: 0.12 }, hand);
-      add(CYL, glove, { x: -side * 0.36, y: 0.08, z: 0.2, rx: Math.PI / 2, rz: side * 0.9, sx: 0.14, sy: 0.38, sz: 0.14 }, hand);
-      arms.push({ upper, fore, cuff, hand, side, rest: { x: side * 1.7, y: 0.05, z: 4.2 } });
+      for (let f = 0; f < 4; f++)
+        add(
+          CYL,
+          glove,
+          { x: (f - 1.5) * 0.16, y: 0.06, z: 0.5, rx: Math.PI / 2 - 0.25, sx: 0.13, sy: 0.42, sz: 0.12 },
+          hand,
+        );
+      add(
+        CYL,
+        glove,
+        { x: -side * 0.36, y: 0.08, z: 0.2, rx: Math.PI / 2, rz: side * 0.9, sx: 0.14, sy: 0.38, sz: 0.14 },
+        hand,
+      );
+      arms.push({ upper, fore, cuff, hand, side, rest: { x: side * 4.6, y: 0.08, z: 5.0 } });
     }
     // its own lantern on a hook at its side: a cold, pale flame
     const lantern = group({ x: 2.6, y: 2.2, z: 0.9 }, root);
     add(CYL8, mat(0x2a2630, "metal"), { y: 1.6, sx: 0.06, sy: 1.0, sz: 0.06 }, lantern);
-    add(LANTERN, mat(0xe8f0ff, "crystal", { transparent: true, opacity: 0.35 }), { sx: 0.7, sy: 1.0, sz: 0.7 }, lantern);
+    add(
+      LANTERN,
+      mat(0xe8f0ff, "crystal", { transparent: true, opacity: 0.35 }),
+      { sx: 0.7, sy: 1.0, sz: 0.7 },
+      lantern,
+    );
     const lflame = add(SPH, ownGlow(0xb8d8ff, 2.6), { y: 0.5, sx: 0.22, sy: 0.4, sz: 0.22 }, lantern);
     add(CONE, mat(0x2a2630, "metal"), { y: 1.15, sx: 0.75, sy: 0.35, sz: 0.75 }, lantern);
-    const light = this.lights.add({ x: 2, y: 0, z: -9, color: 0xa8c8ff, radius: 5.5, intensity: 0.9, flicker: 0.05, priority: 2 });
+    const light = this.lights.add({
+      x: 2,
+      y: 0,
+      z: -9,
+      color: 0xa8c8ff,
+      radius: 5.5,
+      intensity: 0.9,
+      flicker: 0.05,
+      priority: 2,
+    });
     return { root, body, head, arms, lantern, lflame, light };
   }
 
@@ -126,7 +200,11 @@ export class OpponentView {
     return anim(
       1.6,
       (t) => {
-        w.root.position.set(lerp(from.x, to.x, t), lerp(from.y, to.y, t) + Math.sin(t * Math.PI) * 0.4, lerp(from.z, to.z, t));
+        w.root.position.set(
+          lerp(from.x, to.x, t),
+          lerp(from.y, to.y, t) + Math.sin(t * Math.PI) * 0.4,
+          lerp(from.z, to.z, t),
+        );
         w.root.rotation.y = lerp(from.r, mode === "seat" ? 0 : 0.55, t);
       },
       ease.inOut,
@@ -143,7 +221,7 @@ export class OpponentView {
       await this.placeWayfarer("seat", instant);
       return;
     }
-    const g = buildBossModel(type, GUARDIAN_ACCENT[type] || 0xffc080);
+    const g = buildGuardian(type);
     this.guardian = g;
     this.guardianType = type;
     g.group.position.set(0, -3.6, -10.4);
@@ -152,7 +230,7 @@ export class OpponentView {
     this.gScale = s;
     g.group.scale.set(s, s, s);
     this.root.add(g.group);
-    this.bossState = { st: "walk", t: 0, t2: 0, sub: 0, phaseN: 1, enraged: false };
+    this.phase = 1;
     if (!instant) {
       g.group.scale.set(0.01, 0.01, 0.01);
       const p = this.placeWayfarer("flap");
@@ -162,10 +240,7 @@ export class OpponentView {
   }
 
   setPhase(n) {
-    if (this.bossState) {
-      this.bossState.phaseN = n;
-      this.bossState.enraged = n > 1;
-    }
+    this.phase = n;
   }
 
   hurt() {
@@ -189,7 +264,7 @@ export class OpponentView {
     w.head.rotation.x = 0.12 + Math.sin(t * 0.53) * 0.05 + (this.mode === "seat" ? 0.1 : 0);
     // arms: hands rest on the table; one reaches up behind the screen to raise a puppet
     for (const a of w.arms) {
-      const reaching = this.reach > 0 && (a.side > 0) === this.reachLane >= 2;
+      const reaching = this.reach > 0 && a.side > 0 === this.reachLane >= 2;
       const r = reaching ? this.reach : 0;
       const lx = ([-3.45, -1.15, 1.15, 3.45][this.reachLane] || 0) / 1.15;
       const seated = this.mode === "seat";
@@ -205,10 +280,19 @@ export class OpponentView {
       hx = lerp(hx, lx, r);
       hy = lerp(hy, 1.7, r);
       hz = lerp(hz, 4.6, r);
-      const el = { x: lerp(sh.x, hx, 0.5) + a.side * 0.35, y: lerp(sh.y, hy, 0.55) - 0.9, z: lerp(sh.z, hz, 0.5) - 0.3 };
+      const el = {
+        x: lerp(sh.x, hx, 0.5) + a.side * 0.35,
+        y: lerp(sh.y, hy, 0.55) - 0.9,
+        z: lerp(sh.z, hz, 0.5) - 0.3,
+      };
       limb(a.upper, sh, el, 0.78);
       limb(a.fore, el, { x: hx, y: hy + 0.1, z: hz - 0.35 }, 0.68);
-      limb(a.cuff, { x: lerp(el.x, hx, 0.86), y: lerp(el.y, hy + 0.1, 0.86), z: lerp(el.z, hz - 0.35, 0.86) }, { x: lerp(el.x, hx, 0.9), y: lerp(el.y, hy + 0.1, 0.9), z: lerp(el.z, hz - 0.35, 0.9) }, 0.95);
+      limb(
+        a.cuff,
+        { x: lerp(el.x, hx, 0.86), y: lerp(el.y, hy + 0.1, 0.86), z: lerp(el.z, hz - 0.35, 0.86) },
+        { x: lerp(el.x, hx, 0.9), y: lerp(el.y, hy + 0.1, 0.9), z: lerp(el.z, hz - 0.35, 0.9) },
+        0.95,
+      );
       a.hand.position.set(hx, hy, hz - 0.2);
       a.hand.rotation.set(-r * 0.9, -a.side * 0.15, 0);
     }
@@ -225,12 +309,7 @@ export class OpponentView {
     // the Guardian breathes, flinches, and grows into its later phase
     if (this.guardian) {
       const g = this.guardian;
-      this.bossState.t += dt;
-      try {
-        g.updatePose(this.bossState, t, dt * 0.5);
-      } catch {
-        /* a pose glitch must never stop the duel */
-      }
+      g.update(t, dt, { phase: this.phase, flinch: this.flinch });
       const s = this.gScale * (1 + Math.sin(t * 1.3) * 0.012) * (1 - this.flinch * 0.05);
       if (g.group.scale.x > this.gScale * 0.9) g.group.scale.set(s, s, s);
       g.group.position.z = -10.4 - this.flinch * 0.6;

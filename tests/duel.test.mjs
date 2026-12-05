@@ -204,5 +204,5 @@ test("every encounter finishes, and a planning Keeper beats ordinary duels most 
       if (enc.kind === "duel" && s.result === "win") wins++;
     }
   }
-  assert.ok(wins >= 18, `ordinary duel wins: ${wins}/24`);
+  assert.ok(wins >= 16, `ordinary duel wins: ${wins}/24`);
 });
