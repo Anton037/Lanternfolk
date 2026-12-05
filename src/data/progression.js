@@ -449,33 +449,4 @@ for (const weapon of weaponOrder)
       test: (save) => t.test(save, weapon),
     });
 
-const anvilGoods = [
-  {
-    id: "repair",
-    name: "Heal Up",
-    desc: "Restore 35% of your maximum HP.",
-    cost: 12,
-    available: (world) => world.player.hp < world.stats.maxHp,
-    apply: (world) => {
-      world.player.hp = Math.min(world.stats.maxHp, world.player.hp + Math.ceil(world.stats.maxHp * 0.35));
-    },
-  },
-  {
-    id: "charge",
-    name: "Fire Burst Charge",
-    desc: "Add 50% Fire Burst charge.",
-    cost: 10,
-    available: (world) => world.player.fireBurst < 100,
-    apply: (world) => world.addNova(50, true),
-  },
-  {
-    id: "extraReroll",
-    name: "One More Reroll",
-    desc: "Gain one reroll for a future craft offer.",
-    cost: 16,
-    available: () => true,
-    apply: (world) => world.rerolls++,
-  },
-];
-
-export { threatMods, milestones, workshopModules, threatLevels, anvilGoods, MASTERY_TIERS };
+export { threatMods, milestones, workshopModules, threatLevels, MASTERY_TIERS };

@@ -157,6 +157,12 @@
             <div id="banner" aria-live="polite"></div>
             <div id="hudNotices" class="inline-notices" aria-live="polite"></div>
           </div>
+          <div id="waysideHint" class="wayside-hint" hidden>
+            <p id="waysideHintText"></p>
+            <button id="waysideWalkOnBtn" class="btn small ghost">
+              Walk on<span class="kbd-hint" aria-hidden="true">ENTER</span>
+            </button>
+          </div>
         </div>
         <div class="act">
           <div class="act-row">
@@ -252,6 +258,7 @@
       </section>
 
       <!-- ====================================================== HOME -->
+      <div id="campSpots" class="camp-spots" hidden></div>
       <section id="home" class="screen">
         <header class="topbar">
           <div class="shard-chip big"><span class="shard-ico"></span><span id="bank" class="num">0</span></div>
@@ -412,6 +419,17 @@
           >
             Guide
           </button>
+          <button
+            id="recStoryTab"
+            class="tab-btn"
+            data-rec-tab="story"
+            role="tab"
+            aria-selected="false"
+            aria-controls="recStoryPane"
+            tabindex="-1"
+          >
+            Story
+          </button>
         </div>
         <div class="scroll">
           <div id="recMilestonesPane" role="tabpanel" aria-labelledby="recMilestonesTab" tabindex="0">
@@ -435,10 +453,46 @@
             </div>
             <div id="codexList" class="codex-grid"></div>
           </div>
+          <div id="recStoryPane" role="tabpanel" aria-labelledby="recStoryTab" tabindex="0" hidden>
+            <p class="page-intro">The pages of the tale you have reached so far. Tap one to read it again.</p>
+            <div id="storyList" class="story-list"></div>
+          </div>
         </div>
       </section>
 
       <!-- ====================================================== NEWS -->
+      <section id="bestiary" class="screen bestiary" hidden>
+        <header class="topbar">
+          <button class="icon-btn" data-back aria-label="Back" data-icon="back"></button>
+          <h2>Bestiary</h2>
+        </header>
+        <div class="bestiary-card panel" aria-live="polite">
+          <div class="bestiary-nav">
+            <button
+              id="bestPrev"
+              class="arrow"
+              aria-label="Previous creature"
+              title="Previous creature (←)"
+              data-icon="back"
+            ></button>
+            <div>
+              <div id="bestIndex" class="eyebrow"></div>
+              <div id="bestName" class="wc-name"></div>
+            </div>
+            <button
+              id="bestNext"
+              class="arrow flip"
+              aria-label="Next creature"
+              title="Next creature (→)"
+              data-icon="back"
+            ></button>
+          </div>
+          <p id="bestArea" class="bestiary-area"></p>
+          <p id="bestTip" class="bestiary-tip"></p>
+          <div id="bestStats" class="bestiary-stats"></div>
+        </div>
+      </section>
+
       <section id="news" class="screen page" hidden>
         <header class="topbar">
           <button class="icon-btn" data-back aria-label="Back" data-icon="back"></button>
@@ -613,26 +667,58 @@
       </section>
 
       <!-- ====================================================== ROADSIDE FORGE -->
-      <section id="anvil" class="screen overlay" hidden>
+      <section id="interlude" class="screen overlay storybook" hidden>
         <div class="choose-top-actions">
-          <button id="anvilPauseBtn" class="icon-btn" aria-label="Pause" data-icon="pause"></button>
+          <button id="interludePauseBtn" class="icon-btn" aria-label="Pause" data-icon="pause"></button>
         </div>
-        <div class="center-col">
-          <div id="anvilEyebrow" class="eyebrow">BETWEEN AREAS</div>
-          <h2>Roadside Forge</h2>
-          <p id="anvilNote" class="note">Spend shards here or save them for the Workshop.</p>
-          <div class="anvil-status">
-            <div class="shard-chip"><span class="shard-ico"></span><span id="anvilShards" class="num">0</span></div>
-            <div class="choose-hp">
-              <span class="choose-hp-k">HP</span>
-              <div class="bar hp small"><i id="anvilHp"></i></div>
-              <span id="anvilHpNum" class="num"></span>
+        <div class="book">
+          <article class="book-page">
+            <div id="interludeArt" class="book-art"></div>
+            <p id="interludeText" class="story-text"></p>
+          </article>
+          <article class="book-page">
+            <div id="interludeEyebrow" class="eyebrow">THE ROAD AHEAD</div>
+            <div id="interludeMap" class="book-map"></div>
+            <h2 id="interludeNext"></h2>
+            <p id="interludeArrival" class="story-text small"></p>
+            <button id="interludeContinueBtn" class="btn primary">
+              Walk on<span class="kbd-hint" aria-hidden="true">ENTER</span>
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <section id="wayside" class="screen overlay storybook" hidden>
+        <div class="book single">
+          <article class="book-page">
+            <div id="waysideEyebrow" class="eyebrow"></div>
+            <div id="waysideArt" class="book-art small"></div>
+            <p id="waysideLine" class="story-text small"></p>
+            <div id="waysideOffers" class="wayside-offers"></div>
+            <div class="story-foot">
+              <span id="waysideShards" class="wayside-shards"></span>
+              <button id="waysideLaterBtn" class="btn small ghost">Not yet</button>
+              <button id="waysideLeaveBtn" class="btn small ghost">Walk on</button>
             </div>
-          </div>
-          <div id="anvilOffers" class="anvil-grid"></div>
-          <button id="anvilContinueBtn" class="btn primary">
-            Continue<span class="kbd-hint" aria-hidden="true">ENTER</span>
-          </button>
+          </article>
+        </div>
+      </section>
+
+      <section id="story" class="screen overlay storybook" hidden aria-live="polite">
+        <div class="book single">
+          <article class="book-page">
+            <div id="storyEyebrow" class="eyebrow"></div>
+            <div id="storyArt" class="book-art"></div>
+            <p id="storyText" class="story-text"></p>
+            <div id="storyCredits" class="story-credits" hidden></div>
+            <div class="story-foot">
+              <div id="storyDots" class="story-dots" aria-hidden="true"></div>
+              <button id="storySkipBtn" class="btn small ghost">Skip</button>
+              <button id="storyNextBtn" class="btn primary small">
+                Next<span class="kbd-hint" aria-hidden="true">ENTER</span>
+              </button>
+            </div>
+          </article>
         </div>
       </section>
 

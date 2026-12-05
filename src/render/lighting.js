@@ -5,6 +5,59 @@ import { weaponDefs } from "../data/weapons.js";
 import { GLAZES } from "./palette.js";
 import { updateOcclusionTargets } from "./occlusion-fade.js";
 
+// Extra point lights by low-power level (0 = full): combat flashes first, glowing props fill what is left
+const LIGHT_BUDGET = [15, 11, 7, 5];
+// Glowing cover props become real lights only this close to the camera's target (metres)
+const PROP_LIGHT_REACH = 13;
+const _propPick = [];
+const PROP_LIGHT_DAY = { sunDunes: 0.55, snowRidge: 0.6, blossomMeadow: 0.8 };
+
+// The glowing props of the arena (render/arena-view.js glowSpots) nearest the view, as warm/cool point lights
+function propLights(renderer, world, lights, first, room, power) {
+  const spots = world && renderer.arena?.glowSpots;
+  if (!spots || !spots.length || room <= 0) return 0;
+  // fewer prop lights when the engine is saving power; none while many flashes already fill the slots
+  const want = Math.min(room, power >= 3 ? 2 : power >= 2 ? 4 : 8);
+  const cx = renderer.camX || 0,
+    cz = renderer.camZ || 0;
+  _propPick.length = 0;
+  for (const s of spots) {
+    if (s.small) continue;
+    const d = Math.hypot(s.x - cx, s.z - cz);
+    if (d < PROP_LIGHT_REACH) {
+      s._camD = d;
+      _propPick.push(s);
+    }
+  }
+  _propPick.sort((a, b) => a._camD - b._camD);
+  const rise = renderer.arena.rise ?? 1;
+  const t = renderer.time || 0;
+  // gentler in bright daylight, where strong lamp light looks unnatural
+  const day = PROP_LIGHT_DAY[renderer.biome?.id] ?? 1;
+  let n = 0;
+  for (; n < want && n < _propPick.length; n++) {
+    const s = _propPick[n],
+      d = s._camD;
+    const slot = lights[first + n];
+    const c = hexColor(s.hex);
+    const warm = c.r > c.b;
+    const flicker = warm
+      ? 1 + 0.1 * Math.sin(t * 7.3 + s.ph) + 0.06 * Math.sin(t * 12.7 + s.ph * 2)
+      : 1 + 0.1 * Math.sin(t * 1.1 + s.ph);
+    // fade in at the edge of the reach so lights never pop on or off
+    const edge = Math.min(1, (PROP_LIGHT_REACH - d) / 3);
+    slot.x = s.x;
+    slot.y = s.y + 0.1;
+    slot.z = s.z;
+    slot.r = 0.55 + c.r * 0.45;
+    slot.g = 0.55 + c.g * 0.45;
+    slot.b = 0.55 + c.b * 0.45;
+    slot.radius = 5.2 + Math.min(1.6, s.y * 0.4);
+    slot.intensity = day * flicker * edge * rise;
+  }
+  return n;
+}
+
 function flashOrder(a, b) {
   return b.i - a.i;
 }
@@ -79,6 +132,12 @@ export function updateLights(renderer, dt, world) {
     }
   }
 
+  // A waiting wayside visitor's warm lantern (render/wayside-view.js)
+  const waysideLight = renderer.waysideView?.lightFor(world);
+  if (waysideLight) sorted.push(waysideLight);
+  // Lantern Camp's campfire on the home screen (render/camp-view.js)
+  if (!world) renderer.campView?.lights(sorted);
+
   sorted.sort(flashOrder);
 
   const lights = renderer.scene.pointLights;
@@ -114,23 +173,26 @@ export function updateLights(renderer, dt, world) {
     lights[0].intensity = 0;
   }
 
-  // Slots 1..7: strongest 7 active combat flashes, boss core & major projectiles
-  for (let i = 0; i < 7; i++) {
-    const f = sorted[i];
-    const slot = lights[i + 1];
-    if (f) {
-      slot.x = f.x;
-      slot.y = f.y ?? 1.15;
-      slot.z = f.z;
-      slot.r = f.col.r;
-      slot.g = f.col.g;
-      slot.b = f.col.b;
-      slot.radius = Math.max(2.5, f.r * 2.0);
-      slot.intensity = Math.min(1.5, f.i * 1.05);
-    } else {
-      slot.intensity = 0;
-    }
+  // Slots 1..15: the strongest combat flashes, boss core and major projectiles first, then the glowing cover props
+  // nearest the camera as real lights (lanterns, braziers, crystals light the Keeper and enemies walking past).
+  // The low-power steps (engine/post-pipeline.js) trim how many extra lights the shaders loop over.
+  const power = renderer.engine?.powerLevel || 0;
+  const budget = Math.min(lights.length - 1, LIGHT_BUDGET[Math.min(power, LIGHT_BUDGET.length - 1)]);
+  let used = 0;
+  for (; used < budget && used < sorted.length; used++) {
+    const f = sorted[used];
+    const slot = lights[used + 1];
+    slot.x = f.x;
+    slot.y = f.y ?? 1.15;
+    slot.z = f.z;
+    slot.r = f.col.r;
+    slot.g = f.col.g;
+    slot.b = f.col.b;
+    slot.radius = Math.max(2.5, f.r * 2.0);
+    slot.intensity = Math.min(1.5, f.i * 1.05);
   }
+  used += propLights(renderer, world, lights, used + 1, budget - used, power);
+  for (let i = used + 1; i < lights.length; i++) lights[i].intensity = 0;
 
   renderer.scene.darkness = renderer.rlDarkK || 0;
   updateOcclusionTargets(renderer, world);

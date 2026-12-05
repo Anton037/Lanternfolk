@@ -94,6 +94,7 @@ try {
           Math.random = () => 0.42;
           try {
             T.game.startRun({});
+            T.game.ui?.story?.close(true);
           } finally {
             Math.random = random;
           }

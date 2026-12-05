@@ -15,6 +15,8 @@ import { ActorEffectsView } from "./actor-effects-view.js";
 import { BossCardView } from "./boss-cards-view.js";
 import { HazardView } from "./hazards-view.js";
 import { AmbientLifeView } from "./ambient-life-view.js";
+import { WaysideView } from "./wayside-view.js";
+import { CampView } from "./camp-view.js";
 import { AttackView } from "./attacks-view.js";
 import { _addPool, _addCompactPool, _initPools, _initHeroLocator } from "./kit-pools.js";
 import { camDistance, updateCamera, project, groundAt, resetCamera, focusOn } from "./camera-rig.js";
@@ -219,6 +221,8 @@ const Renderer = class {
     this.bossCardView = new BossCardView(this, InstancePool);
     this.hazardView = new HazardView(this, InstancePool);
     this.lifeView = new AmbientLifeView(this, InstancePool);
+    this.waysideView = new WaysideView(this, InstancePool);
+    this.campView = new CampView(this, InstancePool);
     this.attackView = new AttackView(this, InstancePool);
 
     this._needsResize = true;
@@ -448,6 +452,7 @@ const Renderer = class {
     this.scene.time = this.time;
     if (this.w <= 1 || this._needsResize) this.resize();
     const menu = !world || opts.menu;
+    this.viewSpot = menu ? opts.viewSpot || null : null;
     this.worldT = menu ? this.time : world.time;
 
     if (menu) {
@@ -489,9 +494,28 @@ const Renderer = class {
 
     if (menu) {
       this.drawMenuPlayer(dt);
+      // the Bestiary puts a creature on the plinth in the Keeper's place
+      this.campView.specimen = opts.specimen || null;
+      if (this.campView.specimen) this.player.group.visible = false;
     } else {
       this.drawWorld(dt, world);
       this.abilityView.draw(dt, world);
+    }
+    try {
+      this.campView.frame(dt, menu);
+    } catch (err) {
+      if (!this.rlCampErr) {
+        logError("campView", err);
+        this.rlCampErr = true;
+      }
+    }
+    try {
+      this.waysideView.frame(dt, menu ? null : world);
+    } catch (err) {
+      if (!this.rlWaysideErr) {
+        logError("waysideView", err);
+        this.rlWaysideErr = true;
+      }
     }
     this.updateLights(dt, menu ? null : world);
     try {

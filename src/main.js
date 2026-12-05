@@ -31,6 +31,11 @@ import { milestones } from "./data/progression.js";
 import { upgradesById } from "./data/upgrades.js";
 import { Renderer } from "./render/renderer.js";
 import { Overlay } from "./render/overlay.js";
+import { DevPanel } from "./ui/dev-panel.js";
+import { placeCampSpots, bestiarySpecimen, bestiaryViewSpot } from "./ui/camp-spots.js";
+import { PROLOGUE, ENDING, HARD_EPILOGUE, ENDLESS_LINE, CREDITS } from "./data/story.js";
+import { KEEPSAKES, SHRINE_BURDENS } from "./data/keepsakes.js";
+import { devPanelWanted } from "./ui/dev-flag.js";
 
 const RESUME_MS = 800;
 const noJsNotice = document.getElementById("nojs");
@@ -218,8 +223,8 @@ const overlay = new Overlay(getById("ov")),
         this.paused = false;
         this.clearResume();
         this.chooseShown = false;
-        this.anvilShown = false;
-        this._pausedFromChoose = this._pausedFromAnvil = false;
+        this.interludeShown = false;
+        this._pausedFromChoose = this._pausedFromInterlude = false;
         this.overShown = false;
         this.acc = 0;
         this.slowMo = 0;
@@ -232,7 +237,10 @@ const overlay = new Overlay(getById("ov")),
         ui.hideMenus();
         ui.hideOver();
         ui.hideChoose();
-        ui.hideAnvil();
+        ui.hideInterlude();
+        this.waysideShown = false;
+        ui.hideWayside();
+        ui.hideWaysideHint();
         ui.hidePause();
         ui.hideCrash();
         ui.showHud(true);
@@ -256,13 +264,50 @@ const overlay = new Overlay(getById("ov")),
         const intermission =
           this.world.state === "cleared" ||
           this.world.state === "choose" ||
-          this.world.state === "anvil" ||
+          this.world.state === "interlude" ||
           !!this.world.bossPending;
         sound.setMusic(intermission ? "quiet" : "fight", this.world.biomeFor(this.world.wave).id);
         syncSoundMuffle();
         setWakeLock(true);
+        // The very first run opens with the storybook prologue; the run waits behind the book
+        if (!resume && !store.data.seen.story_prologue_1) this.tellPrologue();
       }
       startLoop();
+    },
+    tellPrologue() {
+      const world = this.world;
+      input.enabled = false;
+      ui.coach(null);
+      ui.openStory(PROLOGUE, {
+        eyebrow: "RIFTLINE",
+        lastLabel: "Begin",
+        onDone: () => {
+          for (const page of PROLOGUE) store.data.seen["story_" + page.id] = true;
+          store.save("story");
+          if (this.world !== world) return;
+          input.reset(true);
+          input.enabled = true;
+          game.last = performance.now();
+          startLoop();
+        },
+      });
+    },
+    // After the last Guardian: the ending pages, the Hard level's own closing line and the credits, then the results
+    tellEnding() {
+      const world = this.world;
+      this.endingFor = world;
+      input.reset(true);
+      ui.showHud(false);
+      ui.openStory(ENDING, {
+        eyebrow: "THE END OF THE EXPEDITION",
+        closing: HARD_EPILOGUE[world.threat] || "",
+        credits: CREDITS,
+        lastLabel: "Continue",
+        onDone: () => {
+          for (const page of ENDING) store.data.seen["story_" + page.id] = true;
+          if (this.world === world && world.state === "victory" && !this.overShown) this.endRun(true);
+        },
+      });
     },
     choose(index) {
       let world = this.world;
@@ -271,34 +316,65 @@ const overlay = new Overlay(getById("ov")),
         this.chooseShown = false;
         ui.hideChoose();
         input.reset();
-        if (world.state === "anvil") this.showAnvil();
+        if (world.state === "interlude") this.showInterlude();
         else this.saveCheckpoint("pick");
         syncSoundMuffle();
         startLoop();
       }
     },
-    showAnvil() {
-      this.anvilShown = true;
+    showInterlude() {
+      this.interludeShown = true;
       this._settledOverlayFrames = 0;
       input.reset();
-      ui.showAnvil(this.world);
-      this.saveCheckpoint("anvil");
+      ui.showInterlude(this.world);
+      this.saveCheckpoint("interlude");
       syncSoundMuffle();
       prefetchNextWave(this.world);
       startLoop();
     },
-    buyAnvil(index) {
-      if (this.paused || !this.world?.buyAnvil(index)) return;
-      this.saveCheckpoint("anvil-buy");
-      sound.play("buy");
-      ui.showAnvil(this.world);
-    },
-    leaveAnvil() {
-      if (this.paused || !this.world?.leaveAnvil()) return;
-      this.anvilShown = false;
-      ui.hideAnvil();
+    leaveInterlude() {
+      if (this.paused || !this.world?.leaveInterlude()) return;
+      this.interludeShown = false;
+      ui.hideInterlude();
       input.reset();
-      this.saveCheckpoint("anvil-leave");
+      this.saveCheckpoint("interlude-leave");
+      syncSoundMuffle();
+      startLoop();
+    },
+    answerWayside(choice) {
+      const world = this.world;
+      if (this.paused || !world) return;
+      const result = world.answerWayside(choice);
+      if (!result) {
+        sound.play("deny");
+        return;
+      }
+      if (result.took) {
+        const k = KEEPSAKES[result.took];
+        ui.toast(`Keepsake: ${k.name}. ${k.desc}`, "good", 4200);
+      }
+      if (result.burden) ui.toast(`The wish has a price. ${SHRINE_BURDENS[result.burden].desc}`, "warn", 4600);
+      if (result.heal) ui.toast(`You rest in the sprite's glow and heal ${result.heal} HP.`, "good", 3200);
+      if (result.spark) ui.toast("The sprite's spark fills your Fire Burst, and you gain a reroll.", "good", 3600);
+      this.afterWayside();
+    },
+    leaveWayside() {
+      if (this.paused || !this.world?.leaveWayside()) return;
+      this.afterWayside();
+    },
+    closeWaysideTalk() {
+      if (this.paused) return;
+      this.world?.closeWaysideTalk();
+      syncWayside(this.world);
+      input.reset();
+      startLoop();
+    },
+    afterWayside() {
+      this.waysideShown = false;
+      ui.hideWayside();
+      ui.hideWaysideHint();
+      input.reset();
+      this.saveCheckpoint("wayside-leave");
       syncSoundMuffle();
       startLoop();
     },
@@ -377,13 +453,16 @@ const overlay = new Overlay(getById("ov")),
         !world ||
         this.paused ||
         this.overShown ||
-        (world.state !== "fight" && world.state !== "cleared" && world.state !== "choose" && world.state !== "anvil")
+        (world.state !== "fight" &&
+          world.state !== "cleared" &&
+          world.state !== "choose" &&
+          world.state !== "interlude")
       )) {
         this.paused = true;
         this._pausedFromChoose = this.chooseShown && !getById("choose").hidden;
-        this._pausedFromAnvil = this.anvilShown && getById("anvil") && !getById("anvil").hidden;
+        this._pausedFromInterlude = this.interludeShown && getById("interlude") && !getById("interlude").hidden;
         if (this._pausedFromChoose) getById("choose").hidden = true;
-        if (this._pausedFromAnvil) getById("anvil").hidden = true;
+        if (this._pausedFromInterlude) getById("interlude").hidden = true;
         input.reset();
         ui.showPause(world);
         performanceOverlay.hidden = true;
@@ -397,7 +476,7 @@ const overlay = new Overlay(getById("ov")),
       if (!this.graphicsReady || !this.paused || this.resumeAt || needsRotate() || document.hidden) return;
       document.activeElement?.blur?.();
       ui.hidePause();
-      if (this._pausedFromChoose || this._pausedFromAnvil) {
+      if (this._pausedFromChoose || this._pausedFromInterlude) {
         this.finishResume();
       } else {
         this.resumeAt = performance.now() + RESUME_MS;
@@ -416,9 +495,9 @@ const overlay = new Overlay(getById("ov")),
       if (this._pausedFromChoose) {
         this._pausedFromChoose = false;
         ui.resumeChoose();
-      } else if (this._pausedFromAnvil) {
-        this._pausedFromAnvil = false;
-        getById("anvil").hidden = false;
+      } else if (this._pausedFromInterlude) {
+        this._pausedFromInterlude = false;
+        getById("interlude").hidden = false;
         ui.coverHud(true);
       } else {
         ui.coverHud(false);
@@ -433,7 +512,7 @@ const overlay = new Overlay(getById("ov")),
         const intermission =
           this.world.state === "cleared" ||
           this.world.state === "choose" ||
-          this.world.state === "anvil" ||
+          this.world.state === "interlude" ||
           !!this.world.bossPending ||
           (bossWave && !this.world.boss);
         sound.setMusic(
@@ -475,11 +554,12 @@ const overlay = new Overlay(getById("ov")),
         ui.showHud(true);
         placeHud();
         this.chooseShown = false;
-        this.anvilShown = false;
+        this.interludeShown = false;
         syncSoundMuffle();
         startLoop();
         // The victory screen released the wake lock; Endless needs it again
         setWakeLock(true);
+        ui.toast(ENDLESS_LINE, "", 5200);
       }
     },
     goHome() {
@@ -489,21 +569,24 @@ const overlay = new Overlay(getById("ov")),
       this.redrawPaused = false;
       this.clearResume();
       this.chooseShown = false;
-      this.anvilShown = false;
+      this.interludeShown = false;
       this.overShown = false;
       this.tut = this.intro = null;
       this.slowMo = 0;
       resetRunFeedback();
       ui.coach(null);
       this._pausedFromChoose = false;
-      this._pausedFromAnvil = false;
+      this._pausedFromInterlude = false;
       this._settledOverlayFrames = 0;
       input.reset(true);
       overlay.resetCombat();
       if (renderer) renderer.clearTransient();
       ui.hideOver();
       ui.hideChoose();
-      ui.hideAnvil();
+      ui.hideInterlude();
+      this.waysideShown = false;
+      ui.hideWayside();
+      ui.hideWaysideHint();
       ui.hidePause();
       ui.showHud(false);
       window.__riftUpdateDeviceProfile?.();
@@ -578,8 +661,10 @@ const overlay = new Overlay(getById("ov")),
       else {
         ui.showHud(false);
         ui.hideChoose();
-        ui.hideAnvil();
-        this.chooseShown = this.anvilShown = false;
+        ui.hideInterlude();
+        ui.hideWayside();
+        ui.hideWaysideHint();
+        this.chooseShown = this.interludeShown = this.waysideShown = false;
         ui.showOver({
           win: win,
           abandoned: abandoned,
@@ -676,6 +761,28 @@ function afterProgressReset(message) {
   ui.toast(message);
 }
 const ui = new GameUI(game);
+// The developer panel (?dev in the address) closes a craft choice or interlude before it jumps to another wave
+game.devCloseOverlays = () => {
+  game.chooseShown = game.interludeShown = game.waysideShown = false;
+  ui.hideWayside();
+  ui.hideWaysideHint();
+  // a jump also ends the opening tutorial, which holds back the spawns
+  if (game.tut) {
+    game.tut = null;
+    if (game.world) game.world.hold = false;
+    ui.coach(null);
+  }
+  ui.hideChoose();
+  ui.hideInterlude();
+  input.reset();
+};
+if (devPanelWanted()) {
+  try {
+    game.devPanel = new DevPanel({ game, ui, renderer, sound });
+  } catch (err) {
+    logError("dev-panel", err);
+  }
+}
 game.ui = ui;
 const {
   syncSoundMuffle,
@@ -828,11 +935,30 @@ function lockLandscape() {
   } catch {}
 }
 function hasStaticOverlay() {
-  return game.chooseShown || game.anvilShown || game.overShown;
+  return game.chooseShown || game.interludeShown || game.waysideShown || game.overShown;
+}
+// The wayside visitor: the hint while it waits, its page once the Keeper has walked up (ui/screens/wayside.js)
+function syncWayside(world) {
+  const waiting = world.state === "wayside" && !!world.wayside && !game.overShown;
+  const talking = waiting && world.wayside.open;
+  if (talking && !game.waysideShown) {
+    game.waysideShown = true;
+    game._settledOverlayFrames = 0;
+    input.reset();
+    ui.hideWaysideHint();
+    ui.showWayside(world);
+    game.saveCheckpoint("wayside");
+    prefetchNextWave(world);
+  } else if (!talking && game.waysideShown) {
+    game.waysideShown = false;
+    ui.hideWayside();
+  }
+  if (waiting && !talking && !game.paused) ui.showWaysideHint(world);
+  else ui.hideWaysideHint();
 }
 function needsFrame() {
   if (document.hidden || game.crashed || !game.graphicsReady || needsRotate()) return false;
-  if (game.mode === "menu") return ui.screen === "home";
+  if (game.mode === "menu") return ui.screen === "home" || ui.screen === "bestiary";
   if (game.paused) return game.redrawPaused || !!game.resumeAt;
   return !hasStaticOverlay() || game._settledOverlayFrames < 2;
 }
@@ -896,7 +1022,7 @@ function prefetchNextWave(world) {
     else setTimeout(fn, 100);
   };
   whenIdle(() => {
-    if (game.world !== world || (world.state !== "choose" && world.state !== "anvil")) return;
+    if (game.world !== world || (world.state !== "choose" && world.state !== "interlude")) return;
     world.prefetchLayout();
     const arena = world.nextLayout?.arena;
     if (arena && renderer) {
@@ -912,7 +1038,7 @@ function runFrame(dt) {
     world = game.world;
   if (game.mode === "game" && world) {
     if (!game.paused) {
-      let slow = game.slowMo > 0 ? 0.35 : 1;
+      let slow = (game.slowMo > 0 ? 0.35 : 1) * (game.devSpeed || 1);
       game.slowMo = Math.max(0, game.slowMo - dt);
       const noMotion = reducedMotion();
       const stopped = noMotion ? 0 : Math.min(world.hitstopT, dt);
@@ -931,6 +1057,8 @@ function runFrame(dt) {
         interpReset();
         game.interpWorld = world;
       }
+      // The run waits while a storybook page is open (the prologue on the first run)
+      if (ui.story) game.acc = 0;
       for (; !(world.hitstopT > 0) && game.acc >= rlStep && steps < maxSteps;) {
         // Where everything was before the step, so a frame can be drawn between two steps (render/interp.js)
         interpCapture(world);
@@ -1002,7 +1130,7 @@ function runFrame(dt) {
     } finally {
       interpRestore();
     }
-    if (!game.chooseShown && !game.anvilShown && !game.overShown) ui.hud(world);
+    if (!game.chooseShown && !game.interludeShown && !game.overShown) ui.hud(world);
     if (world.state === "choose" && !game.chooseShown && !game.overShown) {
       game.chooseShown = true;
       game._settledOverlayFrames = 0;
@@ -1011,23 +1139,29 @@ function runFrame(dt) {
       syncSoundMuffle();
       prefetchNextWave(world);
     }
-    if (world.state === "anvil" && !game.anvilShown && !game.overShown) {
-      game.showAnvil();
+    if (world.state === "interlude" && !game.interludeShown && !game.overShown) {
+      game.showInterlude();
     }
+    syncWayside(world);
     if (world.state === "dead" && world.stateT > 1.5 && !game.overShown) {
       game.endRun(false);
     }
     if (world.state === "victory" && world.stateT > 0.8 && !game.overShown) {
-      game.endRun(true);
+      if (!world.endless && game.endingFor !== world) game.tellEnding();
+      else if (!ui.story) game.endRun(true);
     }
   } else {
-    if (renderer && ui.screen === "home") {
+    if (renderer && (ui.screen === "home" || ui.screen === "bestiary")) {
+      const now = performance.now();
       renderer.frame(dt, null, {
         menu: true,
         home: ui.screen === "home",
         weapon: game.previewW,
         biome: biomeList[menuBiomeIndex()],
+        specimen: bestiarySpecimen(ui),
+        viewSpot: ui.screen === "bestiary" ? bestiaryViewSpot(now) : null,
       });
+      if (ui.screen === "home") placeCampSpots(ui, renderer, now);
     }
     overlay.clear();
   }

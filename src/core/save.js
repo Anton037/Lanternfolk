@@ -5,7 +5,8 @@ import { logError } from "./error-log.js";
 import { own, GAME_VERSION } from "./util.js";
 import { bossOrder } from "../data/enemies.js";
 import { weaponDefs } from "../data/weapons.js";
-import { anvilGoods, milestones, workshopModules } from "../data/progression.js";
+import { milestones, workshopModules } from "../data/progression.js";
+import { KEEPSAKES, MAX_KEEPSAKES, SHRINE_BURDENS, WAYSIDE_KINDS } from "../data/keepsakes.js";
 import { RUN_WAVES } from "../data/biomes.js";
 import { upgradeList, upgradesById } from "../data/upgrades.js";
 import { BOSS_CARD_CHANCE } from "./boss-cards.js";
@@ -309,9 +310,30 @@ function cleanRun(raw) {
         par: Math.round(cleanNumber(m.par, 0, 0, 1e6)),
       });
     }
-  if (Array.isArray(raw.anvil)) {
-    run.anvil = anvilGoods.filter(({ id }) => raw.anvil.includes(id)).map(({ id }) => id);
-  }
+  // wayside keepsakes, the areas whose visitor was met, a shrine burden still owed, and a visitor waiting now
+  if (Array.isArray(raw.keep))
+    run.keep = [...new Set(raw.keep.filter((id) => typeof id === "string" && own(KEEPSAKES, id)))].slice(
+      0,
+      MAX_KEEPSAKES,
+    );
+  if (Array.isArray(raw.waysideMet))
+    run.waysideMet = [...new Set(raw.waysideMet.filter((n) => Number.isInteger(n) && n >= 0 && n < 1000))].slice(
+      0,
+      200,
+    );
+  const burden = asObject(raw.burden);
+  if (own(SHRINE_BURDENS, burden.kind) && burden.kind !== "wound")
+    run.burden = { kind: burden.kind, waves: Math.floor(cleanNumber(burden.waves, 0, 1, 2)) };
+  const wayside = asObject(raw.wayside);
+  if (Number.isInteger(wayside.cycle) && own(WAYSIDE_KINDS, wayside.kind))
+    run.wayside = {
+      cycle: Math.floor(cleanNumber(wayside.cycle, 0, 0, 999)),
+      kind: wayside.kind,
+      x: cleanNumber(wayside.x, 0, -40, 40),
+      y: cleanNumber(wayside.y, 0, -40, 40),
+    };
+  // between two areas: the storybook interlude (runs saved before 5.18 stood at the old Roadside Forge, "anvil")
+  if (raw.interlude === true || Array.isArray(raw.anvil)) run.interlude = true;
   if (Array.isArray(raw.offer)) {
     const offer = [
       ...new Set(raw.offer.filter((id) => own(upgradesById, id) && (!upgradesById[id].boss || raw.offerBoss))),
@@ -446,7 +468,11 @@ function cleanSave(input) {
   let seenCount = 0;
   for (const [id, value] of Object.entries(asObject(raw.seen))) {
     if (seenCount >= 128) break;
-    if (value === true && !isReservedKey(id) && (id === "tutorial" || /^(tip_|news_)[A-Za-z0-9_.-]{1,40}$/.test(id))) {
+    if (
+      value === true &&
+      !isReservedKey(id) &&
+      (id === "tutorial" || /^(tip_|news_|story_)[A-Za-z0-9_.-]{1,40}$/.test(id))
+    ) {
       save.seen[id] = true;
       seenCount++;
     }

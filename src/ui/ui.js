@@ -29,8 +29,6 @@ import {
   statDelta,
   evoHint,
   hideChoose,
-  showAnvil,
-  hideAnvil,
   buildHtml,
   showPause,
   renderStatRows,
@@ -48,16 +46,21 @@ import {
   bossCard,
   releaseTitleCard,
 } from "./screens/run-overlays.js";
+import { showInterlude, hideInterlude, openStory, bindStorybook } from "./screens/storybook.js";
+import { showWayside, hideWayside, showWaysideHint, hideWaysideHint, bindWayside } from "./screens/wayside.js";
+import { bindCamp, openBestiary, stepBestiary, renderBestiary } from "./camp-spots.js";
 
 function rlBiomeTitle(biome) {
   return biome.tag ? `${biome.name} \xB7 ${biome.tag}` : biome.name;
 }
 
-const menuScreens = ["home", "workshop", "records", "news", "settings"];
+const menuScreens = ["home", "workshop", "records", "news", "settings", "bestiary"];
 
 const GameUI = class {
   constructor(game) {
     this.g = game;
+    // input.js reaches the UI through the game (home arrow keys, the storybook keys)
+    game.ui = this;
     this.screen = "home";
     this.stack = [];
     this.viewWeapon = 0;
@@ -177,8 +180,9 @@ const GameUI = class {
         new ResizeObserver(() => requestAnimationFrame(updateScrollHint)).observe(cards);
       }
     }
-    this.click(getById("anvilContinueBtn"), () => this.g.leaveAnvil());
-    this.click(getById("anvilPauseBtn"), () => this.g.pause());
+    bindStorybook(this);
+    bindWayside(this);
+    bindCamp(this);
     this.click(getById("claimAllBtn"), () => this.claimAll());
     const recordTabs = Array.from(getById("recTabs").querySelectorAll("[data-rec-tab]"));
     for (const [index, tabBtn] of recordTabs.entries()) {
@@ -436,6 +440,7 @@ const GameUI = class {
     // The renderer re-measures the free space of the home screen for the hero preview
     this.g.renderer?.markHomeViewDirty();
     for (let id of menuScreens) getById(id).hidden = id !== screen;
+    getById("campSpots").hidden = screen !== "home";
     this.screen = screen;
     window.__riftUpdateDeviceProfile?.();
     if (menuScreens.includes(screen) && !this.rlFromPause) {
@@ -453,6 +458,9 @@ const GameUI = class {
     }
     if (screen === "news") {
       this.renderNews();
+    }
+    if (screen === "bestiary") {
+      renderBestiary(this);
     }
     if (screen === "settings") {
       this.renderSettings();
@@ -476,6 +484,7 @@ const GameUI = class {
   }
   hideMenus() {
     for (let id of menuScreens) getById(id).hidden = true;
+    getById("campSpots").hidden = true;
     this.screen = "game";
   }
   renderHome() {
@@ -507,6 +516,13 @@ const GameUI = class {
 
   stepWeapon(dir) {
     return stepWeapon(this, dir);
+  }
+
+  stepBestiary(dir) {
+    return stepBestiary(this, dir);
+  }
+  openBestiary(id) {
+    return openBestiary(this, id);
   }
 
   stepThreat(dir) {
@@ -771,12 +787,32 @@ const GameUI = class {
     return hideChoose(this);
   }
 
-  showAnvil(world) {
-    return showAnvil(this, world);
+  showInterlude(world) {
+    return showInterlude(this, world);
   }
 
-  hideAnvil() {
-    return hideAnvil(this);
+  hideInterlude() {
+    return hideInterlude(this);
+  }
+
+  openStory(pages, options) {
+    return openStory(this, pages, options);
+  }
+
+  showWayside(world) {
+    return showWayside(this, world);
+  }
+
+  hideWayside() {
+    return hideWayside(this);
+  }
+
+  showWaysideHint(world) {
+    return showWaysideHint(this, world);
+  }
+
+  hideWaysideHint() {
+    return hideWaysideHint(this);
   }
 
   coverHud(on) {

@@ -71,6 +71,14 @@ The final screen pass also applies the per-biome colour grade, the boss-phase sh
 shockwave ripples set up in `src/render/screen-grade.js`. Screen shake sources are capped by size in
 `src/render/transient-view.js`, and Android phone vibration lives in `src/platform/haptics.js`.
 
+## Developer panel
+
+Add `?dev` to the address (for example `http://localhost:8124/?dev` or the live site) to open the developer panel
+in `src/ui/dev-panel.js`. It jumps to any biome, wave or Guardian, clears waves, toggles god mode, spawns enemies,
+grants upgrades, changes the game speed and hides the HUD for screenshots. "Tune the look" changes the current
+biome's light, fog, colours and grade live; "Copy changes" lists the tuned values for `src/render/palette.js` and
+`src/render/screen-grade.js`. Players never see the panel.
+
 ## Verification
 
 Run `npm run check` and specialist checks appropriate to the changed system. [Testing](TESTING.md)

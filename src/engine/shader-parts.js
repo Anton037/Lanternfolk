@@ -5,7 +5,7 @@ precision highp int;
 float sq(float x) { return x * x; }
 `;
 
-// Shared std140 Uniform Buffer Object (152 floats = 608 bytes, 16-byte vec4/mat4 aligned, uploaded once/frame)
+// Shared std140 Uniform Buffer Object (216 floats = 864 bytes, 16-byte vec4/mat4 aligned, uploaded once/frame)
 const COMMON_UNIFORMS = `
 layout(std140) uniform FrameUniforms {
   mat4 uViewProj;
@@ -23,8 +23,8 @@ layout(std140) uniform FrameUniforms {
   vec4 uRimColorPad;
   vec4 uFogColorNear;
   vec4 uWakeHalfFar;
-  vec4 uPointPos[8];
-  vec4 uPointCol[8];
+  vec4 uPointPos[16];
+  vec4 uPointCol[16];
   vec4 uCloud;
 };
 #define uCamPos (uCamPosTime.xyz)
@@ -133,7 +133,7 @@ const POINT_LIGHT_FN = `
 // Slot 0 is the hero lantern. lanternShade scales it so a surface can keep its sun shadow readable around the player.
 vec3 evalPointLights(vec3 worldPos, vec3 N, vec3 albedo, float lanternShade) {
   vec3 sum = vec3(0.0);
-  int nLights = clamp(uPointCount, 0, 8);
+  int nLights = clamp(uPointCount, 0, 16);
   for (int i = 0; i < nLights; i++) {
     float intensity = uPointCol[i].w * (i == 0 ? lanternShade : 1.0);
     if (intensity <= 0.001) continue;

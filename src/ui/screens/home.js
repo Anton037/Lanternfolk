@@ -32,8 +32,8 @@ export function renderHome(ui) {
     btn = getById("continueBtn");
   if (run) {
     btn.hidden = false;
-    const stage = run.anvil
-      ? "Roadside Forge"
+    const stage = run.interlude
+      ? "The road ahead"
       : run.offer
         ? run.offerBoss
           ? "Boss reward"
@@ -47,7 +47,7 @@ export function renderHome(ui) {
     getById("playBtn").classList.add("primary");
   }
   const checkpoint = getById("continueNote");
-  checkpoint.hidden = !run || !!(run.offer || run.anvil);
+  checkpoint.hidden = !run || !!(run.offer || run.interlude);
   ui.updatePlayState();
   getById("recBadge").hidden = !ui.g.claimable().length;
   // A brand-new player has nothing to catch up on: the notes of the version they start with count as read

@@ -2,10 +2,12 @@
 import { makeRng, hashString, own, clamp, dampFactor } from "./util.js";
 import { upgradeList, upgradesById } from "../data/upgrades.js";
 import { weaponDefs } from "../data/weapons.js";
-import { threatMods, anvilGoods } from "../data/progression.js";
+import { threatMods } from "../data/progression.js";
 import { BOSS_CARD_CHANCE, resetBossCards, bossCardOffer, updateBossCards } from "./boss-cards.js";
 import { planBiomeRoute, RL_BIOME_INFO, biomesById, biomeList, WAVES_PER_BIOME, RUN_WAVES } from "../data/biomes.js";
 import { computeStats } from "./stats.js";
+import { applyKeepsakes, KEEPSAKES } from "../data/keepsakes.js";
+import { waysideAfter, waysideOffer, waysideSpot, answerWayside, TALK_RADIUS } from "./wayside.js";
 import { set_RL_BIOME_CUR, planWave, rlEnemyFrom, rlBiomeLocalWave, rollUpgradeOffer } from "./waves.js";
 import { buildLayout, Arena, SpatialHash } from "./arena.js";
 import { rlMutatorsFor } from "./mutators.js";
@@ -197,13 +199,19 @@ const World = class {
         }
       }
     this.route = planBiomeRoute(makeRng(hashString(this.seed + ":route")));
+    // Wayside keepsakes, the areas whose visitor was already met, and a shrine's burden still owed (core/wayside.js)
+    this.keep = Array.isArray(snap?.keep) ? snap.keep.filter((id) => own(KEEPSAKES, id)) : [];
+    this.waysideMet = Array.isArray(snap?.waysideMet) ? snap.waysideMet.filter(Number.isInteger) : [];
+    this.burden =
+      snap?.burden && snap.burden.waves > 0 ? { kind: snap.burden.kind, waves: snap.burden.waves | 0 } : null;
+    this.wayside = null;
     this.combo = 0;
     this.comboT = 0;
     this.trails = [];
     this.hold = false;
     this.nextId = 1;
     this.fx = [];
-    this.stats = computeStats(this.weapon, this.up, this.ws);
+    this.recomputeStats();
     this.player = {
       x: 0,
       y: 2,
@@ -263,11 +271,16 @@ const World = class {
     this.offerBoss = false;
     this.state = "fight";
     this.stateT = 0;
-    const atAnvil = Array.isArray(snap?.anvil) && this.hasAnvilAhead();
+    // between two areas (the storybook interlude; saves from before 5.18 call it the anvil, the old Roadside Forge)
+    const atInterlude = !!(snap?.interlude || Array.isArray(snap?.anvil)) && this.hasInterludeAhead();
     const atOffer = Array.isArray(snap?.offer);
-    this.startWave(this.wave, snap?.fireBurst, !!snap && !atAnvil && !atOffer, atAnvil || atOffer);
-    if (atAnvil) {
-      this.openAnvil(snap.anvil);
+    const atWayside = !atInterlude && !atOffer && !!snap?.wayside;
+    const between = atInterlude || atOffer || atWayside;
+    this.startWave(this.wave, snap?.fireBurst, !!snap && !between, between);
+    if (atInterlude) {
+      this.openInterlude();
+    } else if (atWayside) {
+      this.openWayside(snap.wayside.cycle, snap.wayside.kind, snap.wayside);
     } else if (atOffer) {
       const offer = snap.offer.filter((id) => own(upgradesById, id));
       this.offerBoss = !!snap.offerBoss;
@@ -300,7 +313,7 @@ const World = class {
     if (kit > 0 && wave === 1 && fireBurst == null && !this.kitGiven && !Object.keys(this.up).length) {
       given = rlStarterKit(this, Math.min(3, kit));
       for (const id of given) this.up[id] = (this.up[id] || 0) + 1;
-      this.stats = computeStats(this.weapon, this.up, this.ws);
+      this.recomputeStats();
       this.player.hp = this.stats.maxHp;
     }
     this.kitGiven = true;
@@ -372,6 +385,9 @@ const World = class {
       const scaled = (Math.max(1, wave) - 1) * 0.56;
       this.hpMul = (1 + 0.085 * scaled + 0.0058 * scaled * scaled) * this.tm.hp * endlessHpBoost(wave);
       this.dmgMul = (1 + 0.022 * (wave - 1)) * this.tm.dmg;
+      // A wishing shrine's burden (core/wayside.js) lasts through the next two cleared waves
+      if (this.burden?.kind === "tougher") this.hpMul *= 1.25;
+      if (this.burden?.kind === "hasty") this.mods = { ...this.mods, hasted: (this.mods.hasted || 0) + 1 };
       this.shotMul = 1 + 0.14 * (this.mods.barrage || 0);
       this.stragglerT = 0;
       let boss = this.bossFor(wave);
@@ -561,7 +577,12 @@ const World = class {
       snap.offerBoss = !!this.offerBoss;
       snap.offerRng = this.rng.state;
     }
-    if (this.state === "anvil") snap.anvil = [...this.anvilBought];
+    if (this.state === "interlude") snap.interlude = true;
+    if (this.state === "wayside" && this.wayside)
+      snap.wayside = { cycle: this.wayside.cycle, kind: this.wayside.kind, x: this.wayside.x, y: this.wayside.y };
+    snap.keep = [...this.keep];
+    snap.waysideMet = [...this.waysideMet];
+    if (this.burden) snap.burden = { ...this.burden };
     return snap;
   }
   choose(id) {
@@ -578,7 +599,7 @@ const World = class {
     }
     const gadgetBefore = this.stats.gadgetMax,
       dashBefore = this.stats.dashCharges || 1;
-    this.stats = computeStats(this.weapon, this.up, this.ws);
+    this.recomputeStats();
     // A new gadget cell or dash charge comes charged
     player.gadgetN = Math.min(this.stats.gadgetMax, player.gadgetN + (this.stats.gadgetMax - gadgetBefore));
     player.dashN = Math.min(
@@ -598,40 +619,75 @@ const World = class {
     this.advanceAfterChoice();
     return true;
   }
-  hasAnvilAhead() {
+  // Between two areas the run pauses for the storybook interlude: the fallen Guardian's page and the expedition map
+  hasInterludeAhead() {
     return !this.isFinalWave() && this.biomeFor(this.wave).id !== this.biomeFor(this.wave + 1).id;
   }
   advanceAfterChoice() {
-    if (this.hasAnvilAhead()) this.openAnvil();
+    if (this.hasInterludeAhead()) {
+      this.openInterlude();
+      return;
+    }
+    // (the developer panel can ask for a visitor after any wave)
+    const visitor = this.devVisitor
+      ? { cycle: 1000 + this.wave, kind: this.devVisitor }
+      : waysideAfter(this, this.wave);
+    this.devVisitor = null;
+    if (visitor) this.openWayside(visitor.cycle, visitor.kind);
     else this.startWave(this.wave + 1);
   }
-  openAnvil(bought = []) {
-    this.state = "anvil";
+  // A visitor waits by the road (core/wayside.js): the Keeper can walk over (the offer opens) or walk on
+  openWayside(cycle, kind, at = null) {
+    const spot = at && Number.isFinite(at.x) && Number.isFinite(at.y) ? { x: at.x, y: at.y } : waysideSpot(this);
+    if (!this.waysideMet.includes(cycle)) this.waysideMet.push(cycle);
+    this.state = "wayside";
     this.stateT = 0;
-    this.anvilBought = new Set(bought);
-    this.emit("anvil");
+    this.wayside = { cycle, kind, x: spot.x, y: spot.y, open: false, offer: waysideOffer(this, cycle, kind) };
+    this.emit("wayside", { kind, x: spot.x, y: spot.y });
   }
-  get anvilOffers() {
-    return anvilGoods.map((good) => ({
-      ...good,
-      cost: good.cost + Math.min(24, this.wave),
-      bought: this.anvilBought.has(good.id),
-      available: good.available(this),
-    }));
+  // The offer was answered (choice "a" or "b"); false when it could not be (too few shards, nothing to give)
+  answerWayside(choice) {
+    if (this.state !== "wayside" || !this.wayside?.open) return false;
+    const result = answerWayside(this, choice);
+    if (!result) return false;
+    this.emit("waysideAnswer", { kind: this.wayside.kind, ...result });
+    this.leaveWayside();
+    return result;
   }
-  buyAnvil(index) {
-    if (this.state !== "anvil") return false;
-    const offer = this.anvilOffers[index];
-    if (!offer || offer.bought || !offer.available || this.shards < offer.cost) return false;
-    this.shards -= offer.cost;
-    offer.apply(this);
-    this.anvilBought.add(offer.id);
+  leaveWayside() {
+    if (this.state !== "wayside") return false;
+    this.wayside = null;
+    this.startWave(this.wave + 1);
     return true;
   }
-  leaveAnvil() {
-    if (this.state !== "anvil") return false;
+  // Talking can also be put off: the offer closes and the visitor keeps waiting
+  closeWaysideTalk() {
+    if (this.state === "wayside" && this.wayside?.open) {
+      this.wayside.open = false;
+      this.wayside.cooldown = true;
+    }
+  }
+  recomputeStats() {
+    this.stats = applyKeepsakes(computeStats(this.weapon, this.up, this.ws), this.keep);
+    return this.stats;
+  }
+  addKeepsake(id) {
+    if (!own(KEEPSAKES, id) || this.keep.includes(id)) return false;
+    const before = this.stats.maxHp;
+    this.keep.push(id);
+    this.recomputeStats();
+    if (this.stats.maxHp > before) this.player.hp += this.stats.maxHp - before;
+    this.emit("keepsake", { id, x: this.player.x, y: this.player.y });
+    return true;
+  }
+  openInterlude() {
+    this.state = "interlude";
+    this.stateT = 0;
+    this.emit("interlude");
+  }
+  leaveInterlude() {
+    if (this.state !== "interlude") return false;
     this.startWave(this.wave + 1);
-    this.anvilBought = null;
     return true;
   }
   reroll() {
@@ -697,7 +753,11 @@ const World = class {
        on phones. Both only read the layout (props are seeded from the arena key), so they are built here alongside it. */
   prefetchLayout() {
     const wave = this.wave + 1;
-    if ((this.state !== "choose" && this.state !== "anvil") || this.nextLayout?.wave === wave) return;
+    if (
+      (this.state !== "choose" && this.state !== "interlude" && this.state !== "wayside") ||
+      this.nextLayout?.wave === wave
+    )
+      return;
     const biome = this.biomeFor(wave),
       layout = buildLayout(biome, this.seed, wave, !!this.bossFor(wave));
     this.nextLayout = {
@@ -785,7 +845,13 @@ const World = class {
     const wasDashing = player.dashT > 0;
     try {
       this.stateT += dt;
-      if (this.state === "choose" || this.state === "anvil" || this.state === "victory") this.idle(dt);
+      if (
+        this.state === "choose" ||
+        this.state === "interlude" ||
+        this.state === "victory" ||
+        (this.state === "wayside" && this.wayside?.open)
+      )
+        this.idle(dt);
       else {
         this.time += this.state === "dead" ? 0 : dt;
         this.waveT += dt;
@@ -808,6 +874,16 @@ const World = class {
         }
         if (this.player.alive) {
           this.updatePlayer(dt, input);
+          // Walking up to the wayside visitor opens its offer (stepping away first after putting it off)
+          const ws = this.state === "wayside" ? this.wayside : null;
+          if (ws && !ws.open) {
+            const d2 = (player.x - ws.x) ** 2 + (player.y - ws.y) ** 2;
+            if (ws.cooldown) ws.cooldown = d2 < (TALK_RADIUS + 0.8) ** 2;
+            else if (d2 < TALK_RADIUS * TALK_RADIUS) {
+              ws.open = true;
+              this.emit("waysideTalk", { kind: ws.kind });
+            }
+          }
           // Delayed deterministic Echo Shot volleys (0.10s after main shot)
           if (player.echoQueue && player.echoQueue.length && this.state === "fight") {
             let ew = 0;
@@ -1209,6 +1285,7 @@ const World = class {
           player.hp = Math.min(this.stats.maxHp, player.hp + this.stats.maxHp * 0.3);
         }
         this.offerBoss = boss;
+        if (this.burden && --this.burden.waves <= 0) this.burden = null;
         this.emit("cleared", { n: this.wave, boss: boss, flawless: this.waveDmg === 0 });
       }
     } else if (this.state === "cleared" && ((this.stateT > 1.2 && this.pickups.length === 0) || this.stateT > 2.7)) {

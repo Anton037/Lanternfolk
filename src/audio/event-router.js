@@ -257,12 +257,44 @@ export function _cozyChime(engine, id, arg) {
         bell(m(4, 36), 0.14, "celesta", 0.032, 0.105, 0.22, 5200);
       }
       break;
-    case "anvil":
-      // Warm Roadside Forge welcome: hearth marimba interval + clear ringing brass anvil overtone
-      if (engine.gate("chime:anvil", 0.25)) {
-        bell(m(0, 12), 0.24, "marimba", 0.046, 0, -0.14, 2100);
-        bell(m(4, 24), 0.34, "celesta", 0.044, 0.075, 0.08, 4800);
-        bell(m(7, 24), 0.28, "celesta", 0.032, 0.14, 0.2, 5400);
+    case "interlude":
+      // The storybook opens between two areas: a warm low note, then a slow music-box rise like a page turning
+      if (engine.gate("chime:interlude", 0.25)) {
+        bell(m(0, 12), 0.5, "marimba", 0.04, 0, -0.14, 2100);
+        bell(m(2, 24), 0.42, "celesta", 0.034, 0.16, -0.06, 4600);
+        bell(m(4, 24), 0.42, "celesta", 0.032, 0.32, 0.06, 4800);
+        bell(m(7, 24), 0.6, "celesta", 0.03, 0.5, 0.18, 5200);
+      }
+      break;
+    case "storyPage":
+      // A storybook page turns: two soft music-box notes
+      if (engine.gate("chime:story", 0.2)) {
+        bell(m(4, 24), 0.4, "celesta", 0.026, 0, -0.1, 4600);
+        bell(m(7, 24), 0.5, "celesta", 0.024, 0.12, 0.1, 5000);
+      }
+      break;
+    case "waysideArrive":
+      // A wayside visitor appears in the arena: a bright kalimba call that rises and hangs in the air
+      if (engine.gate("chime:waysideArrive", 0.5)) {
+        bell(m(0, 24), 0.3, "kalimba", 0.036, 0, -0.2, 3600);
+        bell(m(4, 24), 0.3, "kalimba", 0.034, 0.11, 0, 3800);
+        bell(m(7, 24), 0.7, "celesta", 0.032, 0.22, 0.2, 5200);
+      }
+      break;
+    case "waysideHello":
+      // The visitor greets the Keeper: a short friendly marimba hello
+      if (engine.gate("chime:waysideHello", 0.4)) {
+        bell(m(7, 12), 0.22, "marimba", 0.04, 0, -0.08, 2600);
+        bell(m(4, 24), 0.36, "marimba", 0.036, 0.1, 0.08, 2800);
+      }
+      break;
+    case "keepsake":
+      // A keepsake is tucked into the satchel: a warm low note under a sparkling celesta turn
+      if (engine.gate("chime:keepsake", 0.3)) {
+        bell(m(0, 12), 0.6, "marimba", 0.04, 0, 0, 2200);
+        bell(m(4, 24), 0.3, "celesta", 0.032, 0.08, -0.16, 5000);
+        bell(m(7, 24), 0.3, "celesta", 0.03, 0.16, 0.04, 5200);
+        bell(m(0, 36), 0.7, "celesta", 0.026, 0.26, 0.2, 5600);
       }
       break;
     case "mutator":
@@ -579,12 +611,24 @@ export function consume(engine, events, listener) {
         }
         engine.play("offer");
         break;
-      case "anvil":
+      case "interlude":
         if (engine.muffleState) {
           engine.muffleState.choosing = true;
           engine._syncMuffle?.();
         }
-        engine.play("anvil");
+        engine.play("interlude");
+        break;
+      case "wayside":
+        engine.play("waysideArrive");
+        break;
+      case "waysideTalk":
+        engine.play("waysideHello");
+        break;
+      case "keepsake":
+        engine.play("keepsake");
+        break;
+      case "waysideAnswer":
+        if (ev.heal) engine.play("heal");
         break;
       case "maxed":
         engine.play("heal");

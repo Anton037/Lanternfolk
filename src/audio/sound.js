@@ -368,7 +368,10 @@ const SoundEngine = class {
       id === "reroll" ||
       id === "seal" ||
       id === "buy" ||
-      id === "anvil" ||
+      id === "interlude" ||
+      id === "storyPage" ||
+      id === "waysideHello" ||
+      id === "keepsake" ||
       id === "milestone" ||
       id === "equip" ||
       id === "victory" ||
