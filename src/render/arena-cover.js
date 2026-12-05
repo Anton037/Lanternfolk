@@ -62,7 +62,7 @@ function buildCover(view, biomeId, obstacles, rng) {
       //               2 = Stone Well (a dry-stone wall with a flower box on long cover), 3 = Hay Bales and Flower Pots
       const mound = sculptedRock(w * 0.98, 0.3, d * 0.98, seed, isCircle);
       place(props, mound, baseMat("organic", 0x4f7f34), obs.x, 0, obs.y);
-      const pinks = [0xf7b6cc, 0xfbd2de, 0xffeef2];
+      const pinks = [0xf28fb4, 0xf6a8c4, 0xfcd0de];
       const blossom = (k) => pinks[(seed + k) % pinks.length];
 
       if (variant === 0) {

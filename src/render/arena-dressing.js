@@ -54,7 +54,7 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
             ? 0xbe7e4c
             : biome.id === "starHall"
               ? 0x221946
-              : 0xa49a86,
+              : 0x7a8062,
     surface: biome.id === "sunDunes" ? "sandstone" : "stone",
   });
   const daisyMat = worldMaterial({ color: 0xfaf6ec, surface: "organic" });
@@ -84,7 +84,9 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
     if (biome.id === "blossomMeadow") {
       // Blossom Meadow: clover clumps with a daisy or buttercup, and the odd mossy pebble (maxY <= 0.34)
       if (i % 3 === 0) {
-        place(props, sculptedRock(0.5, 0.16, 0.42, i * 7 + 3, true), stoneMat, px, 0, pz, rot);
+        // two small mossy pebbles (big pale ones read as holes in the grass from the camera)
+        place(props, sculptedRock(0.28, 0.12, 0.24, i * 7 + 3, true), stoneMat, px, 0, pz, rot);
+        place(props, sculptedRock(0.18, 0.09, 0.16, i * 7 + 5, true), stoneMat, px + 0.2, 0, pz + 0.1, rot);
       } else {
         place(props, cone(0.08, 0.3, 5), floraMat, px + 0.1, 0.14, pz, rot, 1, 1, 1, 0.18, -0.22);
         place(props, cone(0.07, 0.26, 5), floraMat, px - 0.08, 0.12, pz + 0.07, rot + 0.7, 1, 1, 1, -0.2, 0.16);

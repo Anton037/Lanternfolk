@@ -33,10 +33,15 @@ void main() {
   const needCrack = fixedStyle !== 5 && fixedStyle !== 1;
 
   const block5 = `
-    // BLOSSOM MEADOW: soft clover grass dotted with daisies and buttercups, fallen blossom petals, a few mossy
-    // stepping stones, grass that bows in waves when the breeze comes (uBreeze), and meadow rolling on outside
+    // BLOSSOM MEADOW: soft clover grass dotted with daisies and buttercups, fallen blossom petals,
+    // grass that bows in waves when the breeze comes (uBreeze), and meadow rolling on outside
+    // soften the sunlit grass toward a painterly sage-olive so the field is calm, not lime
+    albedo = mix(albedo, vec3(dot(albedo, vec3(0.299, 0.587, 0.114))) * vec3(1.02, 1.08, 0.82), 0.3) * 0.84;
     float clump = smoothstep(0.3, 0.75, n2);
-    albedo *= 0.9 + clump * 0.16 * detailAmt;
+    albedo *= 0.86 + clump * 0.2 * detailAmt;
+    // broad, soft patches of deeper and lighter turf so the meadow has rolling texture at gameplay distance
+    float patchy = smoothstep(0.25, 0.75, vnoise(p * 0.22 + 3.1));
+    albedo *= mix(0.84, 1.08, patchy);
     // sunlit and shaded drifts of grass so the field reads as living turf, not paint
     albedo = mix(albedo, albedo * vec3(1.08, 1.1, 0.86), smoothstep(0.55, 0.85, n1) * 0.5);
     float clover = smoothstep(0.62, 0.82, vnoise(p * 1.4 + 7.0));
@@ -55,13 +60,8 @@ void main() {
     // fallen blossom petals
     vec3 petal = scatter(p + vec2(4.7, 2.1), 0.9, 0.12 * detailAmt + 0.04, 0.05, 0.09);
     albedo = mix(albedo, mix(vec3(0.98, 0.78, 0.84), vec3(1.0, 0.92, 0.94), petal.z), petal.x * 0.85);
-    // mossy stepping stones
-    vec3 stone = scatter(p, 3.1, 0.12, 0.28, 0.46);
-    albedo = mix(albedo, vec3(0.42, 0.42, 0.36) * (0.85 + stone.z * 0.3), stone.x * 0.9);
-    albedo = mix(albedo, albedo * vec3(0.8, 1.05, 0.78), stone.x * smoothstep(0.55, 0.85, n2) * 0.5);
-    detailRelief += stone.y * 0.3;
     emissive += (uFloorAccent * (wakeGlow * 0.12 + max(0.0, ripWave) * 0.1)) * inside;
-    specBoost = mix(0.04, 0.12, clamp(sheen * 0.6 + wakeRip * 0.3 + stone.x * 0.4, 0.0, 1.0)) * inside;
+    specBoost = mix(0.04, 0.12, clamp(sheen * 0.6 + wakeRip * 0.3, 0.0, 1.0)) * inside;
 
     if (outMask > 0.001) {
       // outside the fence the meadow carries on: longer, lusher grass thick with wildflowers, rolling softly

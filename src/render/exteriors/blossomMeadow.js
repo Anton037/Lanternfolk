@@ -3,8 +3,9 @@
 // north, an apiary to the east, a brook with a little stone bridge to the west and an old grove with a swing and
 // wind chimes to the south, all under rolling green hills.
 import { meadowLandmarks } from "../../data/meadow-landmarks.js";
-import { box, lathe } from "../../engine/geometry.js";
-import { Node } from "../../engine/scene.js";
+import { box, lathe, mergeGeometries } from "../../engine/geometry.js";
+import { Node, MeshNode } from "../../engine/scene.js";
+import { Mat4 } from "../../engine/math.js";
 import { worldMaterial } from "../materials.js";
 import { beveledBox, cone, cylinder, octahedron, place, sculptedRock, torus } from "../arena-kit.js";
 
@@ -26,7 +27,7 @@ export function buildBlossomMeadow(view, W, H, mat, glow) {
   const lavender = mat("organic", 0xa98ae0);
   const water = mat("crystal", 0x5ab4d8);
   const lily = mat("organic", 0x5a9a48);
-  const blossomMats = [0xf7b6cc, 0xfbd2de, 0xffeef2].map((c) => mat("organic", c));
+  const blossomMats = [0xf28fb4, 0xf6a8c4, 0xfcd0de].map((c) => mat("organic", c));
   const flowerMats = FLOWER_COLS.map((c) => mat("organic", c));
   const grass = worldMaterial({ color: 0x5f9a3e, surface: "organic", reedWind: true, doubleSide: true });
   const lamp = glow(0xffd890, 1.2);
@@ -256,7 +257,34 @@ export function buildBlossomMeadow(view, W, H, mat, glow) {
   place(farm, beveledBox(0.5, 0.5, 0.08, 0.03), winGlow, -0.6, 3.0, 1.12);
   place(farm, beveledBox(0.35, 1.2, 0.35, 0.04), fieldstone, 0.9, 4.5, 0.2);
 
+  // Wind-swayed grass and the pulsing lamp glass can't go through the shared static merge, so each is baked into a
+  // single mesh here (one draw each instead of one per tuft or lantern).
+  const animated = new Set((view.rlAnim || []).map((a) => a.o));
+  bakeMaterial(scenery, grass, animated);
+  bakeMaterial(scenery, lamp, animated);
   return lamp;
+}
+
+function bakeMaterial(root, material, animated) {
+  root.updateWorldMatrix(true);
+  const inv = root.worldMatrix.clone().invert();
+  const nodes = [];
+  const walk = (node) => {
+    if (animated.has(node)) return;
+    if (node.isMesh && node.material === material) nodes.push(node);
+    for (const c of node.children) walk(c);
+  };
+  walk(root);
+  if (nodes.length < 2) return;
+  const rel = new Mat4();
+  const geos = nodes.map((node) => {
+    rel.multiplyMatrices(inv, node.worldMatrix);
+    const parent = node.parent;
+    parent.children.splice(parent.children.indexOf(node), 1);
+    node.parent = null;
+    return node.geometry.clone().applyMatrix4(rel);
+  });
+  root.add(new MeshNode(mergeGeometries(geos), material));
 }
 
 // A wooden post with a little lantern hanging from a crook, glowing warm (its light pools on the grass below)
