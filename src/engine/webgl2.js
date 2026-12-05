@@ -190,6 +190,7 @@ function createProgram(gl, vsSrc, fsSrc, label, cache = null) {
   if (uniforms.uVfxAtlas) gl.uniform1i(uniforms.uVfxAtlas, 3);
   if (uniforms.uOcclusion) gl.uniform1i(uniforms.uOcclusion, 4);
   if (uniforms.uWakeMap) gl.uniform1i(uniforms.uWakeMap, 5);
+  if (uniforms.uMap) gl.uniform1i(uniforms.uMap, 6);
   if (uniforms.uSrc) gl.uniform1i(uniforms.uSrc, 0);
   if (uniforms.uScene) gl.uniform1i(uniforms.uScene, 0);
   if (uniforms.uBloom) gl.uniform1i(uniforms.uBloom, 1);
@@ -954,6 +955,13 @@ const WebGL2Engine = class {
       this._u1f(prog, "uUseVertexColors", mat.vertexColors ? 1 : 0);
       this._u1f(prog, "uReedWind", +mat.reedWind || 0);
       this._u1f(prog, "uWakeReact", mat.wakeReact || 0);
+      // a painted picture on the surface (card faces): texture unit 6, mixed over the base colour by its alpha
+      const useMap = mat.map && mat.map.ready ? 1 : 0;
+      this._u1f(prog, "uUseMap", useMap);
+      if (useMap) {
+        gl.activeTexture(gl.TEXTURE6);
+        gl.bindTexture(gl.TEXTURE_2D, this._syncTexture(mat.map));
+      }
       this._occlusionFade(prog, mat);
     } else if (mat.shader === "emissive") {
       this._occlusionFade(prog, mat);

@@ -65,7 +65,8 @@ export function mergeStaticNodes(root, keep = new Set()) {
       !node.geometry.partMeta &&
       !Object.keys(node.material.uniforms).length &&
       (node.material.shader === "stylized" || node.material.shader === "emissive") &&
-      !node.material.reedWind
+      !node.material.reedWind &&
+      !node.material.map
     ) {
       const mat = node.material;
       const we = node.worldMatrix.elements;

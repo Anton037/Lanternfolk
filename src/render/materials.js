@@ -31,9 +31,11 @@ export function worldMaterial({
   rimStrength = null,
   inkStrength = null,
   fog = true,
+  map = null,
 } = {}) {
   return new Material({
     shader: "stylized",
+    map,
     color,
     surface,
     emissive,

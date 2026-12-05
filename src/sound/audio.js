@@ -1,0 +1,412 @@
+// Lanternfolk's sound: one AudioContext with music, sound and room buses, the four offline CC0 banks
+// (foley, instruments, ambience, soundscape), and the table's sound effects. Effects are short recipes:
+// recorded transients from the banks, shaped noise for paper and flame, and tuned instrument notes.
+import { SOURCE_CLIPS } from "../audio/source-bank.js";
+import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "../audio/instrument-bank.js";
+import { AMBIENCE_CLIPS, AMBIENCE_ACCENTS, MUSIC_PAD_CLIP } from "../audio/ambience-bank.js";
+import { SCAPE_LOOPS } from "../audio/soundscape-bank.js";
+
+const BANKS = {
+  foley: "audio/physical-bank.wav",
+  inst: "audio/instruments.mp3",
+  amb: "audio/ambience.mp3",
+  scape: "audio/soundscape.mp3",
+};
+export const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
+
+export class Audio {
+  constructor(base = "") {
+    this.base = base;
+    this.ctx = null;
+    this.buffers = {};
+    this.volumes = { master: 0.9, music: 0.6, sfx: 0.85, room: 0.7 };
+    this.loops = new Map();
+    this.unlocked = false;
+    this.muted = false;
+  }
+
+  /** Must be called from a user gesture (first tap/click). */
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC({ latencyHint: "interactive" });
+      const c = this.ctx;
+      this.master = c.createGain();
+      this.comp = c.createDynamicsCompressor();
+      this.comp.threshold.value = -14;
+      this.comp.ratio.value = 3;
+      this.master.connect(this.comp).connect(c.destination);
+      this.music = c.createGain();
+      this.sfx = c.createGain();
+      this.room = c.createGain();
+      // a small warm room: every bus sends a little into a soft convolution "tent" reverb
+      this.verb = c.createConvolver();
+      this.verb.buffer = this.makeImpulse(1.6, 2.6);
+      this.verbSend = c.createGain();
+      this.verbSend.gain.value = 0.22;
+      this.verbSend.connect(this.verb).connect(this.master);
+      for (const bus of [this.music, this.sfx, this.room]) {
+        bus.connect(this.master);
+        bus.connect(this.verbSend);
+      }
+      // music passes a lowpass the dial closes a little at night
+      this.musicTone = c.createBiquadFilter();
+      this.musicTone.type = "lowpass";
+      this.musicTone.frequency.value = 16000;
+      this.musicIn = c.createGain();
+      this.musicIn.connect(this.musicTone).connect(this.music);
+      this.applyVolumes();
+      this.loadBanks();
+    }
+    if (this.ctx.state === "suspended") this.ctx.resume();
+    this.unlocked = true;
+  }
+
+  makeImpulse(sec, decay) {
+    const c = this.ctx;
+    const len = Math.floor(c.sampleRate * sec);
+    const buf = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** decay;
+    }
+    return buf;
+  }
+
+  loadBanks() {
+    this.ready = Promise.all(
+      Object.entries(BANKS).map(([k, url]) =>
+        fetch(this.base + url)
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((b) => (b ? this.ctx.decodeAudioData(b) : null))
+          .then((buf) => (this.buffers[k] = buf))
+          .catch(() => null),
+      ),
+    );
+    return this.ready;
+  }
+
+  setVolume(kind, v) {
+    this.volumes[kind] = v;
+    this.applyVolumes();
+  }
+  applyVolumes() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const m = this.muted ? 0 : this.volumes.master;
+    this.master.gain.setTargetAtTime(m, t, 0.05);
+    this.music.gain.setTargetAtTime(this.volumes.music, t, 0.05);
+    this.sfx.gain.setTargetAtTime(this.volumes.sfx, t, 0.05);
+    this.room.gain.setTargetAtTime(this.volumes.room, t, 0.05);
+  }
+  setNight(night) {
+    if (!this.ctx) return;
+    this.musicTone.frequency.setTargetAtTime(night ? 3200 : 16000, this.ctx.currentTime, 1.2);
+  }
+
+  // ---------- low-level playback ----------
+  clip(bank, region, { when = 0, rate = 1, gain = 1, pan = 0, dest, attack = 0.004, release = 0.08, dur } = {}) {
+    const buf = this.buffers[bank];
+    if (!this.ctx || !buf || !region) return null;
+    const c = this.ctx;
+    const t0 = Math.max(c.currentTime, when || c.currentTime);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const g = c.createGain();
+    const len = Math.min(dur ?? region.duration / rate, region.duration / rate);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + attack);
+    g.gain.setValueAtTime(gain, t0 + Math.max(attack, len - release));
+    g.gain.linearRampToValueAtTime(0, t0 + len);
+    let out = g;
+    if (pan && c.createStereoPanner) {
+      const p = c.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(p);
+      out = p;
+    }
+    out.connect(dest || this.sfx);
+    src.connect(g);
+    src.start(t0, region.start, len * rate + 0.01);
+    src.stop(t0 + len + 0.05);
+    return { src, gain: g };
+  }
+
+  /** A tuned note from the multi-sampled instruments. */
+  note(inst, midi, { when, dur = 0.8, gain = 0.5, pan = 0, dest } = {}) {
+    const zones = INSTRUMENT_CLIPS[inst];
+    if (!zones) return;
+    const f = midiHz(midi);
+    let best = zones[0];
+    for (const z of zones) if (Math.abs(Math.log2(f / z.rootHz)) < Math.abs(Math.log2(f / best.rootHz))) best = z;
+    let rate = f / best.rootHz;
+    const maxDur = best.duration / rate;
+    this.clip("inst", best, { when, rate, gain, pan, dest: dest || this.sfx, dur: Math.min(maxDur, dur + 0.3), release: Math.min(0.35, dur * 0.5) });
+  }
+  /** A held string chord tone from the studio string pad (long enough for whole bars). */
+  pad(midi, { when, dur = 2, gain = 0.1, dest } = {}) {
+    let rate = midiHz(midi) / MUSIC_PAD_CLIP.rootHz;
+    while (rate > 2.2) rate /= 2;
+    while (rate < 0.45) rate *= 2;
+    this.clip("amb", MUSIC_PAD_CLIP, { when, rate, gain, dest: dest || this.sfx, attack: 0.35, release: 0.6, dur: Math.min(dur + 0.4, MUSIC_PAD_CLIP.duration / rate) });
+  }
+  drum(name, { when, gain = 0.5, pan = 0, rate = 1, dest } = {}) {
+    this.clip("inst", PERCUSSION_CLIPS[name], { when, gain, pan, rate, dest: dest || this.sfx });
+  }
+  foley(name, opts = {}) {
+    this.clip("foley", SOURCE_CLIPS[name], opts);
+  }
+  /** Shaped noise: paper slides, breaths of flame, hiss. */
+  noise({ when, dur = 0.2, freq = 2000, q = 0.8, gain = 0.3, type = "bandpass", sweep = 0, pan = 0, attack = 0.01 } = {}) {
+    if (!this.ctx) return;
+    const c = this.ctx;
+    const t0 = Math.max(c.currentTime, when || c.currentTime);
+    if (!this._noise) {
+      const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      this._noise = b;
+    }
+    const src = c.createBufferSource();
+    src.buffer = this._noise;
+    src.loop = true;
+    const f = c.createBiquadFilter();
+    f.type = type;
+    f.frequency.setValueAtTime(freq, t0);
+    if (sweep) f.frequency.exponentialRampToValueAtTime(Math.max(40, freq * sweep), t0 + dur);
+    f.Q.value = q;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    let out = g;
+    if (pan && c.createStereoPanner) {
+      const p = c.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p);
+      out = p;
+    }
+    src.connect(f).connect(g);
+    out.connect(this.sfx);
+    src.start(t0, Math.random());
+    src.stop(t0 + dur + 0.05);
+  }
+  tone({ when, freq = 440, dur = 0.3, gain = 0.2, type = "sine", glide = 0 } = {}) {
+    if (!this.ctx) return;
+    const c = this.ctx;
+    const t0 = Math.max(c.currentTime, when || c.currentTime);
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (glide) o.frequency.exponentialRampToValueAtTime(freq * glide, t0 + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    o.connect(g).connect(this.sfx);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }
+
+  // ---------- looping room sound ----------
+  loop(key, bank, region, { gain = 0.3, rate = 1, dest, fade = 1.5 } = {}) {
+    if (!this.ctx || !this.buffers[bank] || !region) return;
+    this.stopLoop(key, fade);
+    const c = this.ctx;
+    const src = c.createBufferSource();
+    src.buffer = this.buffers[bank];
+    src.loop = true;
+    src.loopStart = region.start + 0.05;
+    src.loopEnd = region.start + region.duration - 0.05;
+    src.playbackRate.value = rate;
+    const g = c.createGain();
+    g.gain.value = 0;
+    g.gain.setTargetAtTime(gain, c.currentTime, fade / 3);
+    src.connect(g).connect(dest || this.room);
+    src.start(c.currentTime, region.start + 0.05);
+    this.loops.set(key, { src, g, gain });
+  }
+  loopGain(key, gain, t = 0.6) {
+    const l = this.loops.get(key);
+    if (l && this.ctx) l.g.gain.setTargetAtTime(gain, this.ctx.currentTime, t / 3);
+  }
+  stopLoop(key, fade = 1) {
+    const l = this.loops.get(key);
+    if (!l || !this.ctx) return;
+    const c = this.ctx;
+    l.g.gain.setTargetAtTime(0, c.currentTime, fade / 3);
+    l.src.stop(c.currentTime + fade + 0.2);
+    this.loops.delete(key);
+  }
+  /** The land outside the tent, the crackle of the candle and the hearth. */
+  setRoom(land, { camp = false } = {}) {
+    if (!this.ctx) return;
+    const run = () => {
+      const scape = SCAPE_LOOPS[land];
+      if (scape) this.loop("outside", "scape", scape.base, { gain: 0.22 });
+      else this.stopLoop("outside");
+      this.loop("candle", "amb", AMBIENCE_CLIPS.emberHill, { gain: camp ? 0.5 : 0.09 });
+    };
+    if (this.buffers.scape) run();
+    else this.ready?.then(run);
+  }
+  accent(name, opts = {}) {
+    this.clip("amb", AMBIENCE_ACCENTS[name], { dest: this.room, ...opts });
+  }
+
+  // ---------- the table's sounds ----------
+  play(name, o = {}) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const pan = o.pan || 0;
+    const r = () => 0.94 + Math.random() * 0.12;
+    switch (name) {
+      case "draw": // a card slides off the deck and over the cloth
+        this.noise({ dur: 0.22, freq: 3200, q: 0.6, gain: 0.16, sweep: 0.5, pan });
+        this.foley("stylus_tap_000", { gain: 0.25, rate: 1.4 * r(), pan });
+        break;
+      case "pick":
+        this.noise({ dur: 0.12, freq: 4200, q: 0.9, gain: 0.08, pan });
+        break;
+      case "place": // paper meets felt: a soft pat
+        this.foley("felt_tap", { gain: 0.7, rate: r(), pan });
+        this.noise({ dur: 0.16, freq: 1600, q: 0.7, gain: 0.12, sweep: 0.4, pan });
+        this.foley("wooden_resonator", { gain: 0.18, rate: 1.3 * r(), pan, when: now + 0.02 });
+        break;
+      case "hop": // the little figure jumps onto its card
+        this.note("pizz", 72 + (o.pitch || 0), { gain: 0.22, dur: 0.2, pan });
+        this.note("pizz", 79 + (o.pitch || 0), { gain: 0.18, dur: 0.25, pan, when: now + 0.08 });
+        break;
+      case "strike":
+        this.noise({ dur: 0.18, freq: 900, q: 0.5, gain: 0.2, sweep: 2.5, pan });
+        this.foley("clay_thump", { gain: 0.55, rate: (o.big ? 0.8 : 1.05) * r(), pan, when: now + 0.08 });
+        break;
+      case "block":
+        this.foley("wooden_resonator", { gain: 0.6, rate: 0.9 * r(), pan });
+        this.foley("felt_tap", { gain: 0.4, rate: 0.8, pan });
+        break;
+      case "miss":
+        this.noise({ dur: 0.3, freq: 2400, q: 1.2, gain: 0.12, sweep: 0.3, pan });
+        break;
+      case "fall": // the figure tumbles, the card is folded away with a falling harp line
+        this.foley("ceramic_knock_001", { gain: 0.35, rate: 0.8 * r(), pan });
+        [76, 72, 67, 64].forEach((m, i) => this.note("harp", m, { gain: 0.16, dur: 0.4, pan, when: now + 0.06 + i * 0.07 }));
+        this.noise({ dur: 0.5, freq: 2000, q: 0.5, gain: 0.08, sweep: 0.3, pan, when: now + 0.15 });
+        break;
+      case "snuff": // a lamp goes out: a puff, a hiss of smoke
+        this.noise({ dur: 0.18, freq: 500, q: 0.6, gain: 0.35, type: "lowpass", pan });
+        this.noise({ dur: 1.1, freq: 5200, q: 0.4, gain: 0.06, sweep: 0.5, pan, when: now + 0.08, attack: 0.15 });
+        this.note("bow", 50, { gain: 0.1, dur: 0.8, pan });
+        break;
+      case "light": // match strike, a breath of flame, a little bell
+        this.noise({ dur: 0.12, freq: 5000, q: 1.5, gain: 0.18, pan });
+        this.noise({ dur: 0.6, freq: 700, q: 0.5, gain: 0.18, sweep: 1.8, type: "lowpass", pan, when: now + 0.05, attack: 0.08 });
+        this.note("celesta", 84 + (o.pitch || 0), { gain: 0.2, dur: 0.8, pan, when: now + 0.12 });
+        break;
+      case "wick": // a hit on the candle: flare and sizzle
+        this.noise({ dur: 0.5, freq: 900, q: 0.4, gain: 0.32, sweep: 3, type: "lowpass", pan: 0.6 });
+        this.noise({ dur: 0.7, freq: 6000, q: 0.6, gain: 0.07, pan: 0.6, when: now + 0.1 });
+        this.drum("tumba", { gain: 0.35, pan: 0.6 });
+        break;
+      case "hearth": // the Keeper is hurt: a deep thud and a cold breath
+        this.drum("kick", { gain: 0.75 });
+        this.foley("foley_heavy", { gain: 0.4, rate: 0.7 });
+        this.note("bow", 38, { gain: 0.2, dur: 1.2 });
+        break;
+      case "blank": // a blank page: paper flutter and an empty note
+        this.noise({ dur: 0.5, freq: 3000, q: 0.5, gain: 0.12, sweep: 0.4 });
+        this.note("ceramic", 55, { gain: 0.2, dur: 1.0 });
+        break;
+      case "dawn":
+        [0, 4, 7, 12].forEach((s, i) => this.note("celesta", 79 + s, { gain: 0.11, dur: 0.6, when: now + i * 0.09, pan: -0.3 + i * 0.2 }));
+        break;
+      case "night":
+        [0, 3, 7, 10].forEach((s, i) => this.note("harp", 62 + s, { gain: 0.13, dur: 0.9, when: now + i * 0.11 }));
+        this.accent("cricket", { gain: 0.2, when: now + 0.5 });
+        break;
+      case "dial": // the dial clicks round one notch
+        for (let i = 0; i < 3; i++) this.foley("stylus_tap_001", { gain: 0.25, rate: 1.6 + i * 0.1, pan: -0.6, when: now + i * 0.06 });
+        this.foley("spindle_strike", { gain: 0.2, rate: 1.2, pan: -0.6, when: now + 0.2 });
+        break;
+      case "glow": // a pebble of light drops in the dish
+        this.note("celesta", 88 + (o.pitch || 0), { gain: 0.1, dur: 0.5, pan: 0.6 });
+        break;
+      case "spend":
+        this.note("kalimba", 76 - (o.pitch || 0), { gain: 0.12, dur: 0.3, pan: 0.6 });
+        break;
+      case "endTurn": // the Keeper taps the lantern: brass and a soft bell
+        this.foley("brass_plate", { gain: 0.25, rate: 1.2, pan: 0.6 });
+        this.drum("triangle", { gain: 0.18, pan: 0.6, when: now + 0.03 });
+        break;
+      case "puppet": // the Wayfarer raises a puppet behind the paper
+        this.noise({ dur: 0.35, freq: 1800, q: 0.8, gain: 0.1, sweep: 1.6, pan });
+        this.foley("reed_release", { gain: 0.25, rate: 1.1 * r(), pan });
+        break;
+      case "step": // a land creature steps out from behind the screen
+        this.noise({ dur: 0.25, freq: 2600, q: 0.6, gain: 0.12, sweep: 0.5, pan });
+        this.foley("felt_tap", { gain: 0.5, rate: 0.9 * r(), pan, when: now + 0.18 });
+        break;
+      case "damage":
+        this.foley("ceramic_knock_000", { gain: 0.3, rate: 1.2 * r(), pan });
+        break;
+      case "heal":
+        this.note("harp", 79, { gain: 0.14, dur: 0.6, pan });
+        this.note("harp", 86, { gain: 0.12, dur: 0.6, pan, when: now + 0.08 });
+        break;
+      case "freeze":
+        this.foley("frost_step", { gain: 0.5, pan });
+        this.note("celesta", 93, { gain: 0.1, dur: 1, pan, when: now + 0.05 });
+        break;
+      case "charge":
+        this.drum("taiko", { gain: 0.6, pan });
+        this.noise({ dur: 0.6, freq: 300, q: 0.4, gain: 0.25, sweep: 3, type: "lowpass", pan });
+        break;
+      case "mark":
+        this.drum("taikoHand", { gain: 0.4, pan });
+        break;
+      case "phase":
+        this.drum("gong", { gain: 0.5 });
+        this.drum("swell", { gain: 0.3 });
+        break;
+      case "hush":
+        this.note("bow", 41, { gain: 0.25, dur: 2 });
+        this.noise({ dur: 2.2, freq: 400, q: 0.3, gain: 0.08, type: "lowpass", attack: 0.8 });
+        break;
+      case "swap":
+        this.noise({ dur: 0.3, freq: 2200, q: 0.6, gain: 0.12, pan });
+        this.foley("felt_tap", { gain: 0.4, rate: 1.1, pan, when: now + 0.2 });
+        break;
+      case "ui":
+        this.foley("stylus_tap_000", { gain: 0.3, rate: 1.3 });
+        break;
+      case "deny":
+        this.foley("wooden_resonator", { gain: 0.35, rate: 0.7 });
+        break;
+      case "page": // turning a storybook page
+        this.noise({ dur: 0.45, freq: 2600, q: 0.5, gain: 0.16, sweep: 0.6 });
+        this.noise({ dur: 0.2, freq: 1200, q: 0.6, gain: 0.1, when: now + 0.25 });
+        break;
+      case "sew": // Old Moth's needle: quick stitches
+        for (let i = 0; i < 4; i++) this.noise({ dur: 0.07, freq: 5000, q: 2, gain: 0.08, when: now + i * 0.12 });
+        this.note("celesta", 91, { gain: 0.08, dur: 0.5, when: now + 0.5 });
+        break;
+      case "coin": // Glimmers: fireflies chime into the jar
+        [0, 7, 12].forEach((s, i) => this.note("celesta", 86 + s, { gain: 0.08, dur: 0.4, when: now + i * 0.06 }));
+        break;
+      case "win":
+        [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => this.note("harp", m, { gain: 0.2, dur: 1.2, when: now + i * 0.07 }));
+        this.note("brass", 60, { gain: 0.18, dur: 1.6, when: now + 0.5 });
+        this.note("brass", 67, { gain: 0.14, dur: 1.6, when: now + 0.5 });
+        break;
+      case "lose":
+        [67, 63, 60, 55].forEach((m, i) => this.note("bow", m, { gain: 0.16, dur: 1.3, when: now + i * 0.35 }));
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+export { MUSIC_PAD_CLIP };

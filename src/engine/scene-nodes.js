@@ -66,6 +66,7 @@ export class Material {
     this.rimStrength = opts.rimStrength ?? null;
     this.inkStrength = opts.inkStrength ?? null;
     this.spriteTile = opts.spriteTile ?? -1; // -1 none, 0 glow, 1 spark, 2 smoke, 3 shadow
+    this.map = opts.map || null; // Texture2D painted over the base colour (stylized shader only)
     this.uniforms = opts.uniforms || {};
     this.userData = opts.userData || {};
     this.wakeReact = opts.wakeReact ?? (this.reedWind ? 1 : 0);

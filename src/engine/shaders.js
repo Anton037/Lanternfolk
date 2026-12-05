@@ -111,9 +111,11 @@ out vec3 vLocalPos;
 out vec3 vLocalNorm;
 out vec3 vColor;
 out float vFlash;
+out vec2 vUv;
 
 void main() {
   vec3 pos = aPos;
+  vUv = aUv;
   vLocalPos = aPos;
   vLocalNorm = aNorm;
   ${
@@ -156,6 +158,8 @@ uniform float uInkStrength;
 uniform float uBiomeSkin;
 uniform float uFogEnabled;
 uniform float uDustFade;
+uniform sampler2D uMap;
+uniform float uUseMap;
 ${OCCLUSION_FADE_FN}
 
 in vec3 vWorldPos;
@@ -164,6 +168,7 @@ in vec3 vLocalPos;
 in vec3 vLocalNorm;
 in vec3 vColor;
 in float vFlash;
+in vec2 vUv;
 out vec4 fragColor;
 
 float matHash(vec3 p) {
@@ -266,6 +271,12 @@ void main() {
   albedo *= materialDetail(uSurfaceKind, vLocalPos, ln, vWorldPos, uBaseColor, snowSparkle);
   // Subtle painted highlight stroke lift on bevels & ridges
   albedo += albedo * smoothstep(0.68, 0.94, glint) * 0.11;
+  // A painted picture (card faces): its alpha decides where it covers the base, with a whisper of paper grain
+  if (uUseMap > 0.5) {
+    vec4 pic = texture(uMap, vUv);
+    vec3 picLin = pow(pic.rgb, vec3(2.2)) * uBaseColor * (0.95 + brush * 0.08);
+    albedo = mix(albedo, picLin, pic.a);
+  }
 
   // Gentle biome bounce harmony (~8-10% max) so actors stay vividly distinct from every floor
   if (uBiomeSkin > 0.5) {
