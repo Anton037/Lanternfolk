@@ -20,12 +20,12 @@ export function coverVariant(biomeId, ob, i) {
 /* [voice, debris colour, debris kind] per biome, by variant.
    debris: "chips" fall, "puff" drifts up and fades, "shards" glint, "embers" rise and glow, "sparks" snap */
 export const COVER_MATERIAL = {
-  // copper lightning-rod pylon, ceramic insulator bank, copper induction coil, slate grounding bulkhead
-  stormCourt: [
-    ["coverCopper", 0x7ff0ff, "sparks"],
-    ["coverStone", 0xd8d2c4, "chips"],
-    ["coverCopper", 0x7ff0ff, "sparks"],
-    ["coverStone", 0x55606a, "chips"],
+  // blossom tree, beehive stand, stone well, hay bales and flower pots
+  blossomMeadow: [
+    ["coverBlossom", 0xffc8da, "puff"],
+    ["coverWood", 0xe0ac4c, "chips"],
+    ["coverStone", 0xc2b49c, "chips"],
+    ["coverHay", 0xead07a, "puff"],
   ],
   // snow-draped cairn, sapphire ice crystals, wooden supply sled, carved glacier arch
   snowRidge: [

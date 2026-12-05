@@ -16,12 +16,9 @@ import {
   BRASS,
   G_TOR_SM,
   G_CONE6,
-  BRONZE,
   G_CYL8,
   G_SPH,
   G_BELL,
-  G_BOX,
-  IRON,
   G_CYL6,
   G_OCT,
   addMesh,
@@ -32,7 +29,7 @@ import { TAU, dampFactor } from "../../core/util.js";
 
 const attackWindup = {
   barrage: 0.8,
-  arcVolley: 0.95,
+  petalVolley: 0.95,
   firestorm: 1.15,
   frostbeam: 0.95,
   frostnova: 0.9,
@@ -72,55 +69,66 @@ export function buildBossModel(type, accentHex = 0xff6644) {
   phase2.visible = false;
   group.add(phase2);
 
-  if (type === "stormWarden") {
-    // STORM COURT — Towering storm-slate & copper Tesla Colossus with a swinging induction core and shoulder lightning rods.
-    const SLATE = 0x1e2c3e;
-    const SLATE_LIGHT = 0x30445c;
+  if (type === "blossomStag") {
+    // BLOSSOM MEADOW — The Blossom Stag: a great moss-and-bark stag whose antlers are flowering branches,
+    // with a swinging bluebell lantern at its breast and four striding legs ending in mossy hooves.
+    const COAT = 0x8a5e3a;
+    const COAT_LIGHT = 0xc8986a;
+    const BARK = 0x5e4028;
+    const MOSS = 0x5f9a42;
+    const PINK = 0xff9ec4;
+    const BLUSH = 0xffd2e2;
     const hull = [
-      part(G_BEV, SLATE, { y: 0.72, sx: 1.68, sy: 0.46, sz: 2.86 }),
-      part(G_BEV, SLATE_LIGHT, { x: -0.24, y: 3.58, sx: 1.18, sy: 0.36, sz: 3.28 }),
-      part(G_BEV, COPPER, { x: -0.24, y: 3.8, sx: 0.96, sy: 0.14, sz: 3.06 }),
-      part(G_BEV, IVORY, { x: 0.26, y: 3.56, sx: 0.3, sy: 0.36, sz: 1.08 }),
-      part(G_DOME, SLATE, { x: -0.24, y: 3.82, sx: 0.86, sy: 0.44, sz: 0.88 }),
-      // Central crown lightning rod
-      part(G_CONE6, COPPER, { x: -0.24, y: 4.46, sx: 0.24, sy: 0.92, sz: 0.24 }),
-      part(G_TOR_SM, BRASS, { x: -0.24, y: 4.18, rx: Math.PI / 2, sx: 0.54, sy: 0.54, sz: 0.54 }),
+      // Barrel body, chest and haunch, with a cream belly
+      part(G_SPH, COAT, { x: -0.1, y: 2.3, sx: 3.2, sy: 1.5, sz: 1.6 }),
+      part(G_SPH, COAT, { x: 1.0, y: 2.5, sx: 1.7, sy: 1.6, sz: 1.5 }),
+      part(G_SPH, COAT, { x: -1.2, y: 2.4, sx: 1.6, sy: 1.5, sz: 1.5 }),
+      part(G_SPH, COAT_LIGHT, { x: 0.1, y: 1.9, sx: 2.6, sy: 0.8, sz: 1.2 }),
+      // Moss mantle over the shoulders and spine, sprinkled with little flowers
+      part(G_DOME, MOSS, { x: 0.6, y: 2.9, sx: 2.0, sy: 0.6, sz: 1.5 }),
+      part(G_DOME, MOSS, { x: -0.8, y: 2.85, sx: 1.6, sy: 0.4, sz: 1.3 }),
+      ...[
+        [0.9, 3.42, -0.4],
+        [0.2, 3.36, 0.5],
+        [-0.6, 3.2, -0.3],
+        [-1.2, 3.1, 0.35],
+        [1.4, 3.3, 0.3],
+      ].map(([x, y, z], i) => part(G_SPH, i % 2 ? BLUSH : 0xfff4c8, { x, y, z, sx: 0.22, sy: 0.14, sz: 0.22 })),
+      // Neck rising forward to the head
+      part(G_CYL8, COAT, { x: 1.7, y: 3.3, rz: -0.62, sx: 0.9, sy: 1.6, sz: 0.8 }),
+      part(G_DOME, MOSS, { x: 1.62, y: 3.5, rz: -0.62, sx: 0.96, sy: 0.6, sz: 0.86 }),
+      part(G_SPH, COAT, { x: 2.3, y: 4.1, sx: 0.9, sy: 0.8, sz: 0.74 }),
+      part(G_CONE6, COAT_LIGHT, { x: 2.9, y: 3.92, rz: -Math.PI / 2 - 0.2, sx: 0.56, sy: 0.9, sz: 0.5 }),
+      part(G_SPH, 0x3a2418, { x: 3.34, y: 3.84, sx: 0.2, sy: 0.16, sz: 0.24 }),
+      // Leaf-shaped ears
+      part(G_OCT, COAT_LIGHT, { x: 2.0, y: 4.42, z: -0.5, rx: -0.9, sx: 0.5, sy: 0.12, sz: 0.24 }),
+      part(G_OCT, COAT_LIGHT, { x: 2.0, y: 4.42, z: 0.5, rx: 0.9, sx: 0.5, sy: 0.12, sz: 0.24 }),
+      // Short bark-tufted tail
+      part(G_CONE6, COAT_LIGHT, { x: -2.0, y: 2.9, rz: 1.1, sx: 0.4, sy: 0.6, sz: 0.36 }),
+      // Garland collar of blossoms around the neck
+      ...Array.from({ length: 7 }, (_, i) => {
+        const a = (i / 7) * TAU;
+        return part(G_SPH, i % 2 ? PINK : BLUSH, {
+          x: 1.5 + Math.cos(a) * 0.12,
+          y: 3.1 + Math.sin(a) * 0.5,
+          z: Math.cos(a) * 0.6,
+          sx: 0.3,
+          sy: 0.24,
+          sz: 0.3,
+        });
+      }),
     ];
-    for (const side of [-1, 1]) {
-      hull.push(
-        part(G_BEV, SLATE_LIGHT, {
-          x: -0.48,
-          y: 2.21,
-          z: side * 1.33,
-          rz: 0.16,
-          rx: side * 0.08,
-          sx: 0.48,
-          sy: 2.82,
-          sz: 0.38,
-        }),
-        part(G_BOX, COPPER, { x: -0.7, y: 1.15, z: side * 1.48, sx: 0.58, sy: 0.48, sz: 0.48 }),
-        // Shoulder lightning-rod spires with copper insulator coils
-        part(G_CYL6, SLATE, { x: -0.24, y: 4.02, z: side * 1.42, sx: 0.28, sy: 0.52, sz: 0.28 }),
-        part(G_TOR_SM, COPPER, { x: -0.24, y: 4.06, z: side * 1.42, rx: Math.PI / 2, sx: 0.48, sy: 0.48, sz: 0.48 }),
-        part(G_TOR_SM, BRASS, { x: -0.24, y: 4.28, z: side * 1.42, rx: Math.PI / 2, sx: 0.38, sy: 0.38, sz: 0.38 }),
-        part(G_CONE6, COPPER, { x: -0.24, y: 4.58, z: side * 1.42, sx: 0.16, sy: 0.62, sz: 0.16 }),
-        part(G_CYL6, BRASS, { x: 0.22, y: 3.58, z: side * 1.24, rz: Math.PI / 2, sx: 0.24, sy: 0.12, sz: 0.24 }),
-      );
-    }
     group.add(new MeshNode(mergeGeometries(hull), bodyMat));
 
-    // Suspended swinging Tesla induction coil & plasma storm core
+    // Bluebell lantern swinging from the garland: the glowing heart of the meadow
     const casting = new Node();
-    casting.position.set(0, 3.38, 0);
+    casting.position.set(1.62, 2.7, 0);
     casting.add(
       new MeshNode(
         mergeGeometries([
-          part(G_CYL8, SLATE, { y: -1.48, sx: 0.72, sy: 1.56, sz: 0.72 }),
-          part(G_TOR_SM, COPPER, { y: -0.96, rx: Math.PI / 2, sx: 1.56, sy: 1.56, sz: 0.56 }),
-          part(G_TOR_SM, BRASS, { y: -1.36, rx: Math.PI / 2, sx: 1.88, sy: 1.88, sz: 0.62 }),
-          part(G_TOR_SM, COPPER, { y: -1.78, rx: Math.PI / 2, sx: 1.98, sy: 1.98, sz: 0.64 }),
-          part(G_TOR_SM, BRONZE, { y: -2.14, rx: Math.PI / 2, sx: 1.42, sy: 1.42, sz: 0.52 }),
-          part(G_CONE6, IRON, { y: -2.42, rx: Math.PI, sx: 0.42, sy: 0.52, sz: 0.42 }),
+          part(G_CYL8, BARK, { y: -0.3, sx: 0.06, sy: 0.6, sz: 0.06 }),
+          part(G_BELL, 0x7a8ee8, { y: -1.12, rx: Math.PI, sx: 0.86, sy: 0.6, sz: 0.86 }),
+          part(G_OCT, 0x4f8a3a, { y: -0.56, sx: 0.5, sy: 0.12, sz: 0.5 }),
         ]),
         bodyMat,
       ),
@@ -128,9 +136,8 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     casting.add(
       new MeshNode(
         mergeGeometries([
-          part(G_SPH, 0xffffff, { y: -1.56, sx: 0.74, sy: 0.88, sz: 0.74 }),
-          part(G_OCT, 0xffffff, { x: 0.92, y: -1.52, sx: 0.28, sy: 0.52, sz: 0.46 }),
-          part(G_OCT, 0xffffff, { y: -2.48, sx: 0.34, sy: 0.34, sz: 0.34 }),
+          part(G_SPH, 0xffffff, { y: -1.16, sx: 0.46, sy: 0.46, sz: 0.46 }),
+          part(G_OCT, 0xffffff, { y: -1.5, sx: 0.16, sy: 0.2, sz: 0.16 }),
         ]),
         glowMat,
       ),
@@ -138,15 +145,18 @@ export function buildBossModel(type, accentHex = 0xff6644) {
     group.add(casting);
     pose.casting = casting;
 
-    const makeStormLeg = (side) => {
+    // Four striding legs: front pair on legL/legR, hind pair on hindL/hindR (opposite phase)
+    const makeLeg = (x, side) => {
       const leg = new Node();
-      leg.position.set(0.06, 0.78, side * 0.84);
+      leg.position.set(x, 2.1, side * 0.72);
       leg.add(
         new MeshNode(
           mergeGeometries([
-            part(G_CYL8, SLATE, { y: -0.26, sx: 0.68, sy: 0.56, sz: 0.66 }),
-            part(G_TOR_SM, COPPER, { y: -0.44, rx: Math.PI / 2, sx: 0.76, sy: 0.76, sz: 0.76 }),
-            part(G_DOME, 0x162230, { x: 0.1, y: -0.78, sx: 1.24, sy: 0.68, sz: 0.88 }),
+            part(G_SPH, COAT, { y: -0.1, sx: 0.66, sy: 0.8, sz: 0.56 }),
+            part(G_CYL8, COAT, { y: -0.9, sx: 0.36, sy: 1.1, sz: 0.36 }),
+            part(G_CYL8, COAT_LIGHT, { y: -1.7, sx: 0.26, sy: 0.7, sz: 0.26 }),
+            part(G_TOR_SM, MOSS, { y: -1.7, rx: Math.PI / 2, sx: 0.4, sy: 0.4, sz: 0.4 }),
+            part(G_DOME, 0x3a2a20, { x: 0.06, y: -2.1, sx: 0.44, sy: 0.24, sz: 0.4 }),
           ]),
           bodyMat,
         ),
@@ -154,65 +164,77 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       group.add(leg);
       return leg;
     };
-    pose.legL = makeStormLeg(-1);
-    pose.legR = makeStormLeg(1);
+    pose.legL = makeLeg(1.1, -1);
+    pose.legR = makeLeg(1.1, 1);
+    pose.hindL = makeLeg(-1.3, -1);
+    pose.hindR = makeLeg(-1.3, 1);
 
-    const makeArm = (side) => {
-      const arm = new Node();
-      arm.position.set(0.24, 1.72, side * 1.58);
-      arm.add(
+    // Antlers are flowering branches; they toss and sweep for attacks (driven as the arm pair)
+    const makeAntler = (side) => {
+      const antler = new Node();
+      antler.position.set(2.1, 4.5, side * 0.3);
+      const branch = [
+        part(G_CYL8, BARK, { x: -0.1, y: 0.5, z: side * 0.3, rx: side * -0.55, rz: 0.2, sx: 0.16, sy: 1.1, sz: 0.16 }),
+        part(G_CYL8, BARK, { x: -0.34, y: 1.2, z: side * 0.82, rx: side * -0.9, rz: 0.4, sx: 0.12, sy: 0.9, sz: 0.12 }),
+        part(G_CYL8, BARK, { x: 0.2, y: 1.1, z: side * 0.5, rx: side * -0.2, rz: -0.5, sx: 0.1, sy: 0.7, sz: 0.1 }),
+        part(G_CYL8, BARK, { x: -0.5, y: 0.9, z: side * 0.5, rx: side * -0.3, rz: 0.9, sx: 0.1, sy: 0.6, sz: 0.1 }),
+        part(G_CONE6, BARK, { x: -0.1, y: 1.7, z: side * 0.48, rx: side * -0.2, sx: 0.1, sy: 0.5, sz: 0.1 }),
+        part(G_OCT, MOSS, { x: 0.36, y: 1.38, z: side * 0.56, rz: -0.6, sx: 0.4, sy: 0.08, sz: 0.2 }),
+        part(G_OCT, MOSS, { x: -0.7, y: 1.12, z: side * 0.7, rz: 0.7, sx: 0.36, sy: 0.08, sz: 0.2 }),
+      ];
+      const blooms = [
+        [-0.52, 1.6, 1.16, 0.34],
+        [0.36, 1.48, 0.6, 0.3],
+        [-0.12, 2.0, 0.5, 0.32],
+        [-0.8, 1.18, 0.66, 0.26],
+        [0.02, 0.9, 0.62, 0.22],
+      ];
+      for (const [x, y, z, r] of blooms)
+        branch.push(part(G_SPH, PINK, { x, y, z: side * z, sx: r, sy: r * 0.8, sz: r }));
+      antler.add(new MeshNode(mergeGeometries(branch), bodyMat));
+      antler.add(
         new MeshNode(
-          mergeGeometries([
-            part(G_SPH, COPPER, { sx: 0.56, sy: 0.56, sz: 0.56 }),
-            part(G_CYL8, SLATE_LIGHT, { x: 0.96, y: -0.06, rz: -Math.PI / 2, sx: 0.56, sy: 1.62, sz: 0.56 }),
-            part(G_TOR_SM, COPPER, { x: 0.86, y: -0.06, ry: Math.PI / 2, sx: 0.72, sy: 0.72, sz: 0.72 }),
-            part(G_TOR_SM, BRASS, { x: 1.42, y: -0.06, ry: Math.PI / 2, sx: 0.78, sy: 0.78, sz: 0.78 }),
-            part(G_TOR_SM, COPPER, { x: 1.84, y: -0.06, ry: Math.PI / 2, sx: 0.66, sy: 0.66, sz: 0.66 }),
-          ]),
-          bodyMat,
-        ),
-      );
-      arm.add(
-        new MeshNode(
-          mergeGeometries([
-            part(G_CYL6, 0xffffff, { x: 2.18, y: -0.06, rz: Math.PI / 2, sx: 0.34, sy: 0.18, sz: 0.34 }),
-            part(G_OCT, 0xffffff, { x: 2.34, y: -0.06, sx: 0.24, sy: 0.24, sz: 0.24 }),
-          ]),
+          mergeGeometries(
+            blooms.map(([x, y, z, r]) =>
+              part(G_SPH, 0xffffff, { x, y: y + r * 0.32, z: side * z, sx: r * 0.4, sy: r * 0.3, sz: r * 0.4 }),
+            ),
+          ),
           glowMat,
         ),
       );
-      group.add(arm);
-      return arm;
+      group.add(antler);
+      return antler;
     };
-    pose.armL = makeArm(-1);
-    pose.armR = makeArm(1);
+    pose.armL = makeAntler(-1);
+    pose.armR = makeAntler(1);
 
+    // Gentle glowing eyes
     group.add(
       new MeshNode(
         mergeGeometries([
-          part(G_BEV, 0xffffff, { x: 0.44, y: 3.6, sx: 0.16, sy: 0.12, sz: 0.72 }),
-          part(G_OCT, 0xffffff, { x: -0.24, y: 4.94, sx: 0.22, sy: 0.28, sz: 0.22 }),
-          part(G_OCT, 0xffffff, { x: -0.24, y: 4.92, z: -1.42, sx: 0.18, sy: 0.22, sz: 0.18 }),
-          part(G_OCT, 0xffffff, { x: -0.24, y: 4.92, z: 1.42, sx: 0.18, sy: 0.22, sz: 0.18 }),
+          part(G_SPH, 0xffffff, { x: 2.72, y: 4.24, z: -0.36, sx: 0.14, sy: 0.16, sz: 0.1 }),
+          part(G_SPH, 0xffffff, { x: 2.72, y: 4.24, z: 0.36, sx: 0.14, sy: 0.16, sz: 0.1 }),
         ]),
         glowMat,
       ),
     );
 
-    // Phase 2 overdrive ignites a 5-spire crackling lightning crown across its shoulders.
-    phase2.position.set(-0.74, 3.48, 0);
+    // Phase 2 overdrive: the mossy back bursts into a glowing ridge of full blossoms.
+    phase2.position.set(-0.2, 3.3, 0);
     phase2.add(
       new MeshNode(
         mergeGeometries(
-          [-2, -1, 0, 1, 2].map((i) =>
-            part(G_CONE6, 0xffffff, {
-              y: 0.46 + (2 - Math.abs(i)) * 0.22,
-              z: i * 0.52,
-              sx: 0.18,
-              sy: 0.92 - Math.abs(i) * 0.12,
-              sz: 0.18,
+          [-2, -1, 0, 1, 2].flatMap((i) => [
+            part(G_SPH, 0xffffff, {
+              x: i * 0.62,
+              y: 0.24 + (2 - Math.abs(i)) * 0.1,
+              z: (i % 2) * 0.3 - 0.15,
+              sx: 0.5 - Math.abs(i) * 0.04,
+              sy: 0.34,
+              sz: 0.5 - Math.abs(i) * 0.04,
             }),
-          ),
+            part(G_OCT, 0xffffff, { x: i * 0.62, y: 0.6 + (2 - Math.abs(i)) * 0.1, sx: 0.16, sy: 0.3, sz: 0.16 }),
+          ]),
         ),
         overdriveMat,
       ),
@@ -922,7 +944,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
       }
 
       if (pose.casting) {
-        const swing = st === "arcVolley" && active ? 0.28 : winding ? 0.12 : 0.045;
+        const swing = st === "petalVolley" && active ? 0.28 : winding ? 0.12 : 0.045;
         pose.casting.rotation.x = Math.sin(time * (active ? 9 : 3.4)) * swing;
         pose.casting.rotation.z += ((rushing ? -0.22 : 0) - pose.casting.rotation.z) * k;
       }
@@ -937,7 +959,7 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         pose.abdomen.rotation.z = spawning ? (winding ? 0.16 : -0.1) : Math.sin(time * 2.2) * 0.04;
       }
 
-      // Articulated walking strides for bipedal bosses (Storm Warden & Ember King)
+      // Articulated walking strides (Blossom Stag on four legs, Ember King on two)
       if (pose.legL && pose.legR) {
         const strideFreq = rushing ? 13.5 : 6.2;
         const strideAmp = rushing ? 0.54 : walking ? 0.36 : 0;
@@ -945,6 +967,11 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         const targetLegR = strideAmp ? -targetLegL : winding ? 0.18 : -0.12;
         pose.legL.rotation.z += (targetLegL - pose.legL.rotation.z) * k;
         pose.legR.rotation.z += (targetLegR - pose.legR.rotation.z) * k;
+        // Quadrupeds (Blossom Stag): hind legs move diagonally opposite the front pair.
+        if (pose.hindL && pose.hindR) {
+          pose.hindL.rotation.z += (targetLegR - pose.hindL.rotation.z) * k;
+          pose.hindR.rotation.z += (targetLegL - pose.hindR.rotation.z) * k;
+        }
       }
 
       // 6-legged tripod skitter gait for Brood-Empress Queen
@@ -960,19 +987,19 @@ export function buildBossModel(type, accentHex = 0xff6644) {
         }
       }
 
-      // Attack-specific arm & weapon choreography (stomp/ring/arcVolley, crucible/trench, charge, barrage/firestorm/rain)
+      // Attack-specific arm & weapon choreography (stomp/ring/petalVolley, crucible/trench, charge, barrage/firestorm/rain)
       if (pose.armL && pose.armR) {
         let pitchL = Math.sin(time * 5.5) * (walking ? 0.2 : 0.05);
         let pitchR = -pitchL;
         let splayL = 0;
         let splayR = 0;
-        if (st === "stomp" || st === "ring" || st === "arcCage" || st === "crucible" || st === "trench") {
-          // Overhead double-arm seismic/anvil slam
+        if (st === "stomp" || st === "ring" || st === "briarRows" || st === "crucible" || st === "trench") {
+          // Overhead double-arm slam (or the Stag rearing its antlers back before a stamp)
           pitchL = pitchR = winding ? 1.12 : active ? -0.78 : 0;
           splayL = winding ? 0.22 : -0.12;
           splayR = -splayL;
-        } else if (st === "arcVolley") {
-          // Alternating rhythmic storm-coil arc volleys
+        } else if (st === "petalVolley") {
+          // Alternating antler sweeps that fling each petal volley
           const pulse = Math.sin(time * 11.5);
           pitchL = winding ? 0.92 : pulse * 0.68;
           pitchR = winding ? -0.28 : -pulse * 0.68;

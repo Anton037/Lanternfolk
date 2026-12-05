@@ -1,6 +1,7 @@
 // Sounds that belong to one spot of the arena (public/audio/local.mp3, built by tools/build-local.py).
 // The layered soundscape (soundscape.js) is the air of the whole place; this is what is near you:
-// - objects that sound by themselves: copper coils hum and crackle, braziers and lanterns burn, magma crags bubble,
+// - objects that sound by themselves: bees hum round their hives, a brook babbles, braziers and lanterns burn,
+//   magma crags bubble,
 //   bog pools lap, glass spires whistle in the wind, the orrery ticks and the star monoliths sing. Each kind of
 //   sound is one looping channel whose level, pan and brightness follow the objects of that kind near the
 //   Lantern Keeper, so walking across an arena changes what you hear,
@@ -11,7 +12,7 @@
 import { LOCAL_LOOPS, LOCAL_SHOTS } from "./local-bank.js";
 import { createSampleBank } from "./sample-bank.js";
 import { coverVariant } from "../data/cover-materials.js";
-import { stormLandmarks } from "../data/storm-landmarks.js";
+import { meadowLandmarks } from "../data/meadow-landmarks.js";
 
 const bank = createSampleBank("audio/local.mp3");
 export const preloadLocalAudio = bank.preload;
@@ -29,7 +30,7 @@ export class LocalSampler {
   }
 }
 
-/* The level of a local loop right next to its object: some 6-10 dB above the place's bed, so standing by a coil
+/* The level of a local loop right next to its object: some 6-10 dB above the place's bed, so standing by a hive
    or a brazier sounds clearly different from the open middle of the arena (`node tools/verify.js walk`). */
 export const LOCAL_LEVEL = 0.7;
 // how many loop channels play at once (the strongest win); weaker devices keep fewer
@@ -38,8 +39,8 @@ const MAX_CHANNELS = [5, 5, 4, 3, 3];
 /* What each cover archetype sounds like: [loop, level, reach in metres]. Indexed by the variant of
    render/arena-cover.js; null is a quiet prop (a cairn, a crate of stones). */
 export const COVER_LOOPS = {
-  // pylon with a storm orb, insulator bank, induction coil, grounding bulkhead
-  stormCourt: [[["hum", 0.85, 7]], [["hum", 0.6, 6]], [["hum", 1, 8]], [["hum", 0.4, 5]]],
+  // blossom tree (a few bees in the flowers), beehive stand, stone well, hay and flower cart
+  blossomMeadow: [[["bees", 0.3, 4.5]], [["bees", 1, 7]], [["water", 0.35, 4.5]], null],
   // rune cairn, ice crystals, supply sled with a storm lantern, glacier arch with a frost lantern
   snowRidge: [
     null,
@@ -71,7 +72,7 @@ export const COVER_LOOPS = {
 // Ember Hill's molten moat, heard along the whole rim: [loop, level, reach from the edge]
 const RIM_LOOPS = { emberHill: ["lava", 0.75, 5.5] };
 // enemies that fly or hover make no footfalls
-const AIRBORNE = new Set(["sparkMoth", "dartSprite", "starGhost", "astralOrb", "sunLancer", "stormCarrier"]);
+const AIRBORNE = new Set(["bumbleBee", "dartSprite", "starGhost", "astralOrb", "sunLancer", "hiveBalloon"]);
 
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 const clampPan = (p) => Math.max(-0.85, Math.min(0.85, p));
@@ -91,10 +92,11 @@ export function localEmitters(arena) {
       out.push({ x: pool.x, y: pool.y, loop: "water", level: 0.6, reach: (pool.r || 2.5) + 5 });
       out.push({ x: pool.x, y: pool.y, loop: "bubbles", level: 0.15, reach: (pool.r || 2.5) + 2.5 });
     }
-  if (biome === "stormCourt") {
-    const spots = stormLandmarks(arena.W, arena.H);
-    out.push({ x: spots.lightningGantry.x, y: spots.lightningGantry.z, loop: "hum", level: 0.9, reach: 11 });
-    out.push({ x: spots.stormDynamo.x, y: spots.stormDynamo.z, loop: "hum", level: 0.8, reach: 10 });
+  if (biome === "blossomMeadow") {
+    const spots = meadowLandmarks(arena.W, arena.H);
+    // the hives of the apiary hum and the brook babbles past the west edge
+    out.push({ x: spots.apiary.x, y: spots.apiary.z, loop: "bees", level: 0.9, reach: 10 });
+    out.push({ x: spots.brook.x, y: spots.brook.z, loop: "brook", level: 0.85, reach: 10 });
   }
   for (const devil of arena.devils || [])
     out.push({ follow: devil, x: devil.x, y: devil.y, loop: "whistle", level: 0.3, reach: 9 });

@@ -1,5 +1,5 @@
 // Headless damage-per-second measurement for the weapon cards: the real simulation fires its auto-aim at
-// pinned coil walkers 5 m away (one target, or a pack of five) with no crafts, for ten seconds.
+// pinned hedgehogs 5 m away (one target, or a pack of five) with no crafts, for ten seconds.
 import fs from "node:fs";
 const pkg = JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url)));
 globalThis.__RL_VERSION__ ??= pkg.version;
@@ -18,7 +18,7 @@ export function measureDps(weapon, targets, seeds = [1, 2, 3]) {
       pack = [];
     for (let i = 0; i < targets; i++) {
       const a = (i / targets) * Math.PI * 2,
-        e = w.spawnEnemy("coilWalker", p.x + 5 + Math.cos(a) * 1.2, p.y + Math.sin(a) * 1.2, {});
+        e = w.spawnEnemy("hedgehog", p.x + 5 + Math.cos(a) * 1.2, p.y + Math.sin(a) * 1.2, {});
       e.hp = e.maxHp = 1e9;
       pack.push([e, e.x, e.y]);
     }

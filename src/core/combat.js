@@ -252,7 +252,7 @@ export function hurtEnemy(world, enemy, dmg, dx, dy, knock, crit, src = "weapon"
         r: radius,
         delay: 0.9 - 0.08 * level,
         dmg: enemy.dmg * (0.85 + 0.12 * level),
-        kind: "shorted",
+        kind: "pollen",
         src: enemy.type,
       });
       world.emit("shortArm", { x: enemy.x, y: enemy.y, r: radius });
@@ -484,10 +484,10 @@ export function killEnemy(world, enemy) {
   if (enemy.variant === "bloomed") {
     world.arena.acid.push({ x: enemy.x, y: enemy.y, r: 1.4, life: 5 });
   }
-  if (enemy.variant === "shorted") {
+  if (enemy.variant === "pollen") {
     const src = world._src;
     world._src = enemy.type;
-    world.hazard({ x: enemy.x, y: enemy.y, r: SHORT_R, delay: SHORT_DELAY, dmg: enemy.dmg * 0.6, kind: "shorted" });
+    world.hazard({ x: enemy.x, y: enemy.y, r: SHORT_R, delay: SHORT_DELAY, dmg: enemy.dmg * 0.6, kind: "pollen" });
     world._src = src;
     world.emit("shortArm", { x: enemy.x, y: enemy.y, r: SHORT_R });
   }
@@ -551,7 +551,7 @@ export function killEnemy(world, enemy) {
     });
   }
   if (enemy.boss || world.kills <= kills0 || !world.player.alive) return;
-  if (enemy.type === "stormCarrier" && world.state === "fight" && world.rng.chance(0.55)) {
+  if (enemy.type === "hiveBalloon" && world.state === "fight" && world.rng.chance(0.55)) {
     const value = rlCacheShards(world, 5),
       pickup = world.mkPickup("shard", enemy.x, enemy.y, value);
     pickup.vx = 0;
@@ -708,14 +708,14 @@ export function updateTrails(world, dt) {
   world.trails.length = w;
 }
 
-export function shortArc(world, hazard) {
+export function pollenBurst(world, hazard) {
   world.hash.query(hazard.x, hazard.y, hazard.r, (enemy) => {
     if (enemy.dead || enemy.boss || Math.hypot(enemy.x - hazard.x, enemy.y - hazard.y) > hazard.r + enemy.r * 0.5)
       return;
     const burn = enemy.burnT > 0 ? enemy.burnDps : 0;
     enemy.burnT = Math.max(enemy.burnT, 1.5);
     enemy.burnDps = Math.max(burn, enemy.maxHp * 0.1);
-    enemy.burnSrc = "shock";
+    enemy.burnSrc = "pollen";
     enemy.slowT = Math.max(enemy.slowT, 1.2);
   });
   const player = world.player;
@@ -727,7 +727,7 @@ export function shortArc(world, hazard) {
     Math.hypot(player.x - hazard.x, player.y - hazard.y) < hazard.r + player.r
   ) {
     player.slowT = Math.max(player.slowT, 0.9);
-    player.slowKind = "shock";
-    world.emit("stun", { x: player.x, y: player.y, skin: "plate" });
+    player.slowKind = "pollen";
+    world.emit("stun", { x: player.x, y: player.y, skin: "pollen" });
   }
 }

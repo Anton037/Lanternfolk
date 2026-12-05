@@ -10,18 +10,18 @@ const RL_BIOME_HAZARD = {
 };
 const biomeList = [
   {
-    // Storm-slate flagstones, copper lightning conduits and high-altitude thunderhead sky.
-    id: "stormCourt",
-    name: "Storm Court",
+    // A sunny spring orchard: clover grass, flower patches, blossom trees, beehives and a windmill on the hill.
+    id: "blossomMeadow",
+    name: "Blossom Meadow",
     W: 18,
     H: 18,
-    floor: 0x0b121c,
-    grid: 0x56d8ff,
-    accent: 0xe6a656,
-    fog: 0x09101a,
-    sky: 0x263a54,
-    ground: 0x090f18,
-    wall: 0x1a2636,
+    floor: 0x2f5a2a,
+    grid: 0xffd6e6,
+    accent: 0xffc45a,
+    fog: 0x8fb8c8,
+    sky: 0x8cc4e8,
+    ground: 0x24461f,
+    wall: 0x6a5238,
     obstacles: [
       { t: "c", x: -7, y: -7, r: 1.3 },
       { t: "c", x: 7, y: -7, r: 1.3 },
@@ -137,7 +137,7 @@ const RUN_BIOMES = 6;
 const RUN_WAVES = WAVES_PER_BIOME * RUN_BIOMES;
 
 // All 6 biomes appear in the normal 42-wave run (7 waves each):
-// 1. Storm Court (waves 1–7, Storm Warden)
+// 1. Blossom Meadow (waves 1–7, Blossom Stag)
 // 2–5. Snow Ridge, Moss Bog, Ember Hill, and Sun Dunes in random order (waves 8–35)
 // 6. Star Hall (waves 36–42, Star Heart final boss). Endless begins at wave 43.
 function planBiomeRoute(rng) {
@@ -149,17 +149,17 @@ function planBiomeRoute(rng) {
     let j = Math.floor(rng.next() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
-  return ["stormCourt", ...ids, "starHall"];
+  return ["blossomMeadow", ...ids, "starHall"];
 }
 
 // Strict per-biome exclusive enemy rosters (5 unique enemies per biome, zero overlap)
 // and the mechanics that distinguish each biome.
 const RL_BIOME_INFO = {
-  stormCourt: {
-    tag: "Lightning terrace",
-    enemies: ["sparkMoth", "coilWalker", "voltGunner", "thunderMortar", "stormCarrier"],
-    introEnemies: ["sparkMoth", "coilWalker", "voltGunner"],
-    mix: { sparkMoth: 2.2, coilWalker: 2.0, voltGunner: 1.9, thunderMortar: 1.5, stormCarrier: 1.3 },
+  blossomMeadow: {
+    tag: "Spring orchard",
+    enemies: ["bumbleBee", "hedgehog", "snapdragon", "acornLobber", "hiveBalloon"],
+    introEnemies: ["bumbleBee", "hedgehog", "snapdragon"],
+    mix: { bumbleBee: 2.2, hedgehog: 2.0, snapdragon: 1.9, acornLobber: 1.5, hiveBalloon: 1.3 },
   },
   snowRidge: {
     tag: "Glacier drift",

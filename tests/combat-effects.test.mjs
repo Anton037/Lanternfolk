@@ -167,7 +167,7 @@ test("barrel openings determine enemy shot and flash origins, including off-cent
   const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-7, `${actual} != ${expected}`);
   const fired = (w) => w.fx.find(({ k }) => k === "eshot");
 
-  const brass = gun("voltGunner");
+  const brass = gun("snapdragon");
   updateEnemy(brass.w, brass.enemy, 1 / 60);
   close(brass.w.eb[0].x, 0.38);
   close(brass.w.eb[0].y, 0.96);
@@ -199,7 +199,7 @@ test("barrel openings determine enemy shot and flash origins, including off-cent
 
 test("explicit attack sources override ambient context and matching surfaces drive both sound and look", () => {
   const w = world();
-  w._src = "stormWarden";
+  w._src = "blossomStag";
   w.fx = [];
   assert.equal(w.hazard({ x: 0, y: 0, r: 1, src: "emberKing" }).src, "emberKing");
   assert.equal(w.beam({ x: 0, y: 0, a: 0, src: "sandDragon", skin: "sun" }).src, "sandDragon");
@@ -207,17 +207,17 @@ test("explicit attack sources override ambient context and matching surfaces dri
   assert.equal(w.fx.at(-1).src, "emberKing");
   const cases = [
     ["stomp", "emberKing", "lavaCrack", "aLava"],
-    ["stomp", "stormWarden", "crack", "aQuake"],
+    ["stomp", "blossomStag", "crack", "aQuake"],
     ["stomp", "sandDragon", "glass", "aGlass"],
     ["rain", "mossQueen", "acid", "aAcid"],
     ["rain", "starHeart", "rift", "aRift"],
   ];
   for (const [kind, source, surface, voice] of cases) {
-    assert.equal(attackSurface(kind, source, "stormCourt"), surface);
-    assert.equal(attackVoice(kind, source, "stormCourt"), voice);
+    assert.equal(attackSurface(kind, source, "blossomMeadow"), surface);
+    assert.equal(attackVoice(kind, source, "blossomMeadow"), voice);
   }
-  assert.equal(attackSurface("thunderMortar", "thunderMortar", "snowRidge", true), "frost");
-  assert.equal(attackVoice("thunderMortar", "thunderMortar", "snowRidge", true), "aIce");
+  assert.equal(attackSurface("acornLobber", "acornLobber", "snowRidge", true), "frost");
+  assert.equal(attackVoice("acornLobber", "acornLobber", "snowRidge", true), "aIce");
 });
 
 class Pool {
@@ -378,7 +378,7 @@ test("biome map geometry and 6-biome run routes remain deterministic across all 
   for (const seed of [101, 202, 303, 404]) {
     const route = planBiomeRoute(makeRng(hashString(seed + ":route")));
     assert.equal(route.length, 6);
-    assert.equal(route[0], "stormCourt");
+    assert.equal(route[0], "blossomMeadow");
     assert.equal(route[5], "starHall");
     assert.equal(new Set(route).size, 6);
   }
@@ -442,11 +442,11 @@ test("enemies and Champions carry matching spawnDur and emit facing/knockback on
   assert.equal(killEv.ky, -2.25);
 });
 
-test("Dart Sprites, Storm Carriers, Frost Skaters and Sand Scarabs give a short aim beat at the old attack rhythm", () => {
+test("Dart Sprites, Hive Balloons, Frost Skaters and Sand Scarabs give a short aim beat at the old attack rhythm", () => {
   // old: cooldown base + random range, then the attack (a lunge lasts `lunge` s)
   const cases = [
     { type: "dartSprite", event: "charge", base: 2.2, range: 0.8, lunge: 0 },
-    { type: "stormCarrier", event: "aim", base: 2.4, range: 1.0, lunge: 0 },
+    { type: "hiveBalloon", event: "aim", base: 2.4, range: 1.0, lunge: 0 },
     { type: "frostSkater", event: "charge", base: 1.6, range: 0.9, lunge: 0.55 },
     { type: "sandScarab", event: "charge", base: 1.1, range: 0.6, lunge: 0.42 },
   ];

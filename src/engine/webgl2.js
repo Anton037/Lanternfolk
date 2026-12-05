@@ -981,7 +981,7 @@ const WebGL2Engine = class {
       if (mu.uPulse) this._u1f(prog, "uPulse", mu.uPulse.value);
       if (mu.uStyle) this._u1f(prog, "uStyle", mu.uStyle.value);
       if (mu.uDark) this._u1f(prog, "uFloorDark", mu.uDark.value);
-      if (mu.uDrizzle) this._u1f(prog, "uDrizzle", mu.uDrizzle.value);
+      if (mu.uBreeze) this._u1f(prog, "uBreeze", mu.uBreeze.value);
     } else if (mat.shader === "aegis") {
       const mu = mat.uniforms;
       if (mu.uColor) this._uniformLinear3(u.uColor, mu.uColor.value, prog, "uColor");

@@ -18,7 +18,7 @@ import { MeshNode } from "../engine/scene.js";
 
 function buildCover(view, biomeId, obstacles, rng) {
   const props = view.obsGroup;
-  const look = GLAZES[biomeId] || GLAZES.stormCourt;
+  const look = GLAZES[biomeId] || GLAZES.blossomMeadow;
 
   const matCache = new Map();
   const baseMat = (surface, color) => {
@@ -57,86 +57,188 @@ function buildCover(view, biomeId, obstacles, rng) {
     const d = isCircle ? obs.r * 2 : obs.h * 2;
     const rad = isCircle ? obs.r : Math.min(obs.w, obs.h);
 
-    if (biomeId === "stormCourt") {
-      // 4 Archetypes: 0 = Copper Lightning-Rod Pylon, 1 = Arc-Capacitor Transformer Kiosk,
-      //               2 = Stacked Copper Induction Coil, 3 = Storm-Slate Grounding Bulkhead
-      const slateBase = isCircle
-        ? cylinder(rad * 0.91, rad * 0.96, 0.34, 8)
-        : beveledBox(w * 0.95, 0.34, d * 0.95, 0.1);
-      place(props, slateBase, baseMat("basalt", 0x1a2636), obs.x, 0.17, obs.y);
+    if (biomeId === "blossomMeadow") {
+      // 4 Archetypes: 0 = Blossom Tree (a blossoming hedge on long cover), 1 = Beehive Stand,
+      //               2 = Stone Well (a dry-stone wall with a flower box on long cover), 3 = Hay Bales and Flower Pots
+      const mound = sculptedRock(w * 0.98, 0.3, d * 0.98, seed, isCircle);
+      place(props, mound, baseMat("organic", 0x4f7f34), obs.x, 0, obs.y);
+      const pinks = [0xf28fb4, 0xf6a8c4, 0xfcd0de];
+      const blossom = (k) => pinks[(seed + k) % pinks.length];
 
       if (variant === 0) {
-        // Copper Lightning-Rod Pylon with stacked insulator discs & glowing storm orb
-        const h = isCircle ? 2.42 : 2.02;
-        const body = isCircle
-          ? cylinder(rad * 0.62, rad * 0.78, h - 0.52, 8)
-          : beveledBox(w * 0.78, h - 0.52, d * 0.78, 0.1);
-        place(props, body, baseMat("stone", look.body), obs.x, 0.34 + (h - 0.52) * 0.5, obs.y);
-        for (const frac of [0.46, 0.72]) {
-          const collar = isCircle
-            ? cylinder(rad * 0.82, rad * 0.82, 0.1, 8)
-            : beveledBox(w * 0.86, 0.1, d * 0.86, 0.04);
-          place(props, collar, baseMat("metal", frac > 0.6 ? FINISH.copper : FINISH.brass), obs.x, h * frac, obs.y);
-        }
-        place(props, cylinder(rad * 0.36, rad * 0.5, 0.24, 8), baseMat("metal", 0x488284), obs.x, h - 0.04, obs.y);
-        place(props, octahedron(rad * 0.3), glowMat(look.accent, 1.32), obs.x, h + 0.34, obs.y, 0, 0.95, 1.35, 0.95);
-        place(props, cylinder(0.045, 0.09, 0.44, 6), baseMat("metal", FINISH.brass), obs.x, h + 0.72, obs.y);
-      } else if (variant === 1) {
-        // High-Voltage Insulator Bank with dark slate housing, copper collar & 3 ribbed ceramic-and-copper insulator stacks
-        const h = isCircle ? 2.02 : 1.84;
-        const cab = isCircle
-          ? cylinder(rad * 0.74, rad * 0.82, h - 0.44, 8)
-          : beveledBox(w * 0.8, h - 0.44, d * 0.8, 0.1);
-        place(props, cab, baseMat("metal", 0x223347), obs.x, 0.34 + (h - 0.44) * 0.5, obs.y);
-        const trimBand = isCircle
-          ? cylinder(rad * 0.8, rad * 0.8, 0.08, 8)
-          : beveledBox(w * 0.84, 0.08, d * 0.84, 0.03);
-        place(props, trimBand, baseMat("metal", FINISH.copper), obs.x, h - 0.14, obs.y);
-        const capSlab = isCircle
-          ? cylinder(rad * 0.78, rad * 0.82, 0.12, 8)
-          : beveledBox(w * 0.84, 0.12, d * 0.84, 0.05);
-        place(props, capSlab, baseMat("basalt", 0x1a2838), obs.x, h - 0.04, obs.y);
-        for (let t = 0; t < 3; t++) {
-          const a = (t / 3) * TAU + 0.4;
-          const tr = rad * 0.34;
-          const tx = obs.x + Math.cos(a) * tr;
-          const tz = obs.y + Math.sin(a) * tr;
-          place(props, cylinder(rad * 0.075, rad * 0.095, 0.56, 7), baseMat("metal", 0x2b4056), tx, h + 0.28, tz);
-          for (const dy of [0.16, 0.32, 0.46]) {
+        if (isCircle) {
+          // Blossom Tree: a short gnarled trunk under a big round crown of pink and white blossom, with a little
+          // lantern hung from a low bough
+          const trunkH = 1.25;
+          place(
+            props,
+            cylinder(rad * 0.16, rad * 0.26, trunkH, 7),
+            baseMat("wood", 0x6a4a34),
+            obs.x,
+            0.2 + trunkH * 0.5,
+            obs.y,
+          );
+          place(
+            props,
+            cylinder(rad * 0.09, rad * 0.14, 0.7, 6),
+            baseMat("wood", 0x6a4a34),
+            obs.x + rad * 0.22,
+            1.35,
+            obs.y,
+            0,
+            1,
+            1,
+            1,
+            0,
+            -0.7,
+          );
+          const cy = trunkH + 0.75;
+          place(
+            props,
+            sculptedRock(rad * 1.7, 1.15, rad * 1.7, seed + 3, true),
+            baseMat("organic", blossom(0)),
+            obs.x,
+            cy - 0.35,
+            obs.y,
+          );
+          for (let k = 0; k < 4; k++) {
+            const a = (k / 4) * TAU + (seed % 7);
             place(
               props,
-              torus(rad * 0.13, rad * 0.032, 5, 10),
-              baseMat("metal", dy > 0.4 ? FINISH.copper : 0x48768c),
-              tx,
-              h + dy,
-              tz,
+              sculptedRock(rad * 0.8, 0.7, rad * 0.8, seed + 7 + k, true),
+              baseMat("organic", blossom(k + 1)),
+              obs.x + Math.cos(a) * rad * 0.42,
+              cy - 0.2 + (k % 2) * 0.22,
+              obs.y + Math.sin(a) * rad * 0.42,
+            );
+          }
+          const la = (seed % 628) * 0.01;
+          const lx = obs.x + Math.cos(la) * rad * 0.66,
+            lz = obs.y + Math.sin(la) * rad * 0.66;
+          place(props, cylinder(0.012, 0.012, 0.32, 4), baseMat("metal", FINISH.brass), lx, cy - 0.5, lz);
+          place(props, octahedron(0.13), glowMat(0xffd890, 1.3), lx, cy - 0.74, lz, 0, 1, 1.3, 1);
+        } else {
+          // Blossoming hedge: a trimmed green hedge with blossom spilling over its top
+          place(
+            props,
+            beveledBox(w * 0.9, 1.15, d * 0.9, 0.22),
+            baseMat("organic", 0x3f6e2c),
+            obs.x,
+            0.2 + 0.58,
+            obs.y,
+          );
+          const along = w >= d;
+          const len = (along ? w : d) * 0.9;
+          const n = Math.max(2, Math.round(len / 0.9));
+          const puff = Math.min(0.95, Math.min(w, d) * 0.8);
+          for (let k = 0; k < n; k++) {
+            const f = (k + 0.5) / n - 0.5;
+            place(
+              props,
+              sculptedRock(puff, 0.5, puff, seed + k, true),
+              baseMat("organic", blossom(k)),
+              obs.x + (along ? f * len : 0),
+              1.22,
+              obs.y + (along ? 0 : f * len),
+            );
+          }
+        }
+      } else if (variant === 1) {
+        // Beehive Stand: straw skeps on a little wooden bench, a honey pot and a lamp for the bee-keeper
+        const benchW = isCircle ? rad * 1.5 : w * 0.82,
+          benchD = isCircle ? rad * 1.1 : d * 0.72;
+        place(props, beveledBox(benchW, 0.12, benchD, 0.03), baseMat("wood", 0x8a623e), obs.x, 0.7, obs.y);
+        for (const sx of [-1, 1])
+          for (const sz of [-1, 1])
+            place(
+              props,
+              cylinder(0.06, 0.07, 0.5, 6),
+              baseMat("wood", 0x6a4a30),
+              obs.x + sx * benchW * 0.4,
+              0.42,
+              obs.y + sz * benchD * 0.36,
+            );
+        const skep = lathe(
+          [
+            [0.5, 0],
+            [0.52, 0.22],
+            [0.46, 0.46],
+            [0.34, 0.66],
+            [0.16, 0.8],
+            [0.02, 0.84],
+          ],
+          12,
+        );
+        const hives = isCircle ? 1 : Math.max(1, Math.min(3, Math.round((w >= d ? w : d) / 1.4)));
+        const along = w >= d;
+        for (let k = 0; k < hives; k++) {
+          const f = hives === 1 ? 0 : ((k + 0.5) / hives - 0.5) * (along ? benchW : benchD) * 0.95;
+          const hx = obs.x + (along ? f : 0),
+            hz = obs.y + (along ? 0 : f);
+          const sc = isCircle ? Math.min(1.3, rad * 1.05) : Math.min(0.95, (Math.min(w, d) * 0.4) / 0.52);
+          place(props, skep, baseMat("organic", 0xd8a44a), hx, 0.76, hz, 0, sc, sc, sc);
+          for (const ry of [0.2, 0.42, 0.62])
+            place(
+              props,
+              torus(0.49 * sc - ry * 0.35 * sc, 0.035 * sc, 4, 14),
+              baseMat("organic", 0xb07c30),
+              hx,
+              0.76 + ry * sc,
+              hz,
               0,
               1,
               1,
               1,
               Math.PI / 2,
             );
-          }
-          place(props, octahedron(rad * 0.11), glowMat(look.accent, 1.32), tx, h + 0.62, tz, 0, 0.9, 1.35, 0.9);
-        }
-      } else if (variant === 2) {
-        // Stacked Copper Induction Coil Plinth with glowing cyan storm core
-        const h = 1.98;
-        place(
-          props,
-          cylinder(rad * 0.42, rad * 0.5, h - 0.4, 8),
-          baseMat("metal", 0x243040),
-          obs.x,
-          0.34 + (h - 0.4) * 0.5,
-          obs.y,
-        );
-        for (const ry of [0.76, 1.12, 1.48, 1.84]) {
           place(
             props,
-            torus(rad * 0.64, rad * 0.085, 6, 14),
-            baseMat("metal", ry > 1.3 ? FINISH.brass : FINISH.copper),
+            beveledBox(0.16 * sc, 0.08 * sc, 0.06, 0.02),
+            baseMat("wood", 0x3a2616),
+            hx,
+            0.82,
+            hz + 0.48 * sc,
+          );
+        }
+        place(
+          props,
+          cylinder(0.12, 0.1, 0.18, 8),
+          baseMat("organic", 0xe8b040),
+          obs.x - benchW * 0.32,
+          0.86,
+          obs.y + benchD * 0.3,
+        );
+        place(
+          props,
+          cylinder(0.02, 0.02, 0.9, 4),
+          baseMat("wood", 0x6a4a30),
+          obs.x + benchW * (isCircle ? 0.4 : 0.48),
+          1.15,
+          obs.y - benchD * (isCircle ? 0.3 : 0.4),
+        );
+        place(
+          props,
+          octahedron(0.12),
+          glowMat(0xffd890, 1.3),
+          obs.x + benchW * (isCircle ? 0.4 : 0.48),
+          1.68,
+          obs.y - benchD * (isCircle ? 0.3 : 0.4),
+          0,
+          1,
+          1.3,
+          1,
+        );
+      } else if (variant === 2) {
+        if (isCircle) {
+          // Stone Well: a round wall of fieldstones, a little shingled roof on two posts and a wooden bucket
+          const wr = Math.min(rad * 0.82, 1.05);
+          place(props, cylinder(wr, wr * 1.04, 0.78, 12), baseMat("stone", 0xa79a86), obs.x, 0.2 + 0.39, obs.y);
+          place(
+            props,
+            torus(wr * 0.98, 0.09, 5, 16),
+            baseMat("stone", 0xbcae96),
             obs.x,
-            ry,
+            0.98,
             obs.y,
             0,
             1,
@@ -144,54 +246,147 @@ function buildCover(view, biomeId, obstacles, rng) {
             1,
             Math.PI / 2,
           );
-        }
-        place(props, octahedron(rad * 0.34), glowMat(look.accent, 1.34), obs.x, h + 0.24, obs.y, 0, 1, 1.35, 1);
-      } else {
-        // Storm-Slate Grounding Bulkhead with recessed electric conduit bar & copper finials
-        const h = isCircle ? 2.12 : 1.98;
-        const frameW = isCircle ? rad * 1.42 : w * 0.86;
-        const frameD = isCircle ? rad * 0.72 : d * 0.78;
-        place(
-          props,
-          beveledBox(frameW, h - 0.42, frameD, 0.09),
-          baseMat("stone", 0x24364a),
-          obs.x,
-          0.34 + (h - 0.42) * 0.5,
-          obs.y,
-        );
-        place(
-          props,
-          beveledBox(frameW * 0.76, (h - 0.42) * 0.32, frameD * 1.06, 0.03),
-          glowMat(look.accent, 1.24),
-          obs.x,
-          h * 0.62,
-          obs.y,
-        );
-        place(
-          props,
-          beveledBox(frameW * 1.04, 0.1, frameD * 1.08, 0.03),
-          baseMat("metal", FINISH.copper),
-          obs.x,
-          h - 0.12,
-          obs.y,
-        );
-        place(
-          props,
-          beveledBox(frameW * 1.06, 0.2, frameD * 1.12, 0.06),
-          baseMat("basalt", 0x1a2838),
-          obs.x,
-          h + 0.05,
-          obs.y,
-        );
-        for (const sx of [-1, 1]) {
+          place(props, discXZ(wr * 0.86, 12), baseMat("stone", 0x1c2a33), obs.x, 0.9, obs.y);
+          for (const sx of [-1, 1])
+            place(props, cylinder(0.06, 0.07, 1.4, 6), baseMat("wood", 0x6e4c30), obs.x + sx * wr * 0.92, 1.6, obs.y);
           place(
             props,
-            cone(0.14, 0.42, 6),
-            baseMat("metal", FINISH.brass),
-            obs.x + sx * frameW * 0.36,
-            h + 0.34,
+            cylinder(0.05, 0.05, wr * 1.9, 6),
+            baseMat("wood", 0x5a3e28),
+            obs.x,
+            2.05,
+            obs.y,
+            0,
+            1,
+            1,
+            1,
+            0,
+            Math.PI / 2,
+          );
+          for (const sz of [-1, 1])
+            place(
+              props,
+              beveledBox(wr * 1.7, 0.08, wr * 0.7, 0.02),
+              baseMat("wood", 0xa0583a),
+              obs.x,
+              2.42,
+              obs.y + sz * wr * 0.3,
+              0,
+              1,
+              1,
+              1,
+              sz * 0.62,
+            );
+          place(props, cylinder(0.16, 0.13, 0.22, 8), baseMat("wood", 0x8a623e), obs.x + wr * 0.4, 1.72, obs.y);
+        } else {
+          // Dry-stone garden wall with a flower box along its top
+          place(
+            props,
+            sculptedRock(w * 0.92, 0.95, d * 0.92, seed + 5, false),
+            baseMat("stone", 0xa49680),
+            obs.x,
+            0.15,
             obs.y,
           );
+          place(props, beveledBox(w * 0.78, 0.22, d * 0.6, 0.04), baseMat("wood", 0x8a5a3a), obs.x, 1.1, obs.y);
+          const along = w >= d;
+          const len = (along ? w : d) * 0.74;
+          const n = Math.max(3, Math.round(len / 0.36));
+          for (let k = 0; k < n; k++) {
+            const f = (k + 0.5) / n - 0.5;
+            const col = [0xff8aa8, 0xffd25a, 0xf4f0ff, 0xc89cff][(seed + k) % 4];
+            place(
+              props,
+              octahedron(0.12),
+              baseMat("organic", col),
+              obs.x + (along ? f * len : 0),
+              1.3,
+              obs.y + (along ? 0 : f * len),
+              k,
+              1,
+              0.6,
+              1,
+            );
+          }
+        }
+      } else {
+        // Hay Bales and Flower Pots: round golden bales tied with twine, terracotta pots of tulips and a lantern post
+        const bales = isCircle ? 2 : Math.max(2, Math.min(4, Math.round((w >= d ? w : d) / 1.1)));
+        const along = w >= d;
+        const span = isCircle ? rad * 1.1 : (along ? w : d) * 0.8;
+        for (let k = 0; k < bales; k++) {
+          const f = ((k + 0.5) / bales - 0.5) * span;
+          const bx = obs.x + (along ? f : 0),
+            bz = obs.y + (along ? 0 : f);
+          const br = isCircle ? Math.min(0.62, rad * 0.52) : Math.min(0.55, Math.min(w, d) * 0.36);
+          place(
+            props,
+            cylinder(br, br, br * 1.4, 12),
+            baseMat("cloth", 0xe2bf62),
+            bx,
+            0.2 + br,
+            bz,
+            along ? 0 : Math.PI / 2,
+            1,
+            1,
+            1,
+            0,
+            Math.PI / 2,
+          );
+          place(
+            props,
+            torus(br * 1.01, 0.03, 4, 14),
+            baseMat("cloth", 0x9a7438),
+            bx,
+            0.2 + br,
+            bz,
+            along ? 0 : Math.PI / 2,
+            1,
+            1,
+            1,
+            0,
+            Math.PI / 2,
+          );
+        }
+        if (isCircle) {
+          const top = Math.min(0.5, rad * 0.5);
+          const low = Math.min(0.62, rad * 0.52);
+          place(
+            props,
+            cylinder(top, top, top * 1.4, 12),
+            baseMat("cloth", 0xd8b458),
+            obs.x,
+            0.2 + low * 2 + top * 0.75,
+            obs.y,
+            0,
+            1,
+            1,
+            1,
+            0,
+            Math.PI / 2,
+          );
+        }
+        const potA = (seed % 360) * 0.0175;
+        for (let k = 0; k < 2; k++) {
+          const a = potA + k * 1.1;
+          // Pots sit on the mound inside the cover footprint: around a round stack, or at the ends of a long row.
+          const end = (k ? 1 : -1) * ((w >= d ? w : d) * 0.5 - 0.3);
+          const px = obs.x + (isCircle ? Math.cos(a) * rad * 0.62 : w >= d ? end : 0),
+            pz = obs.y + (isCircle ? Math.sin(a) * rad * 0.62 : w >= d ? 0 : end);
+          place(props, cylinder(0.18, 0.13, 0.3, 8), baseMat("stone", 0xc06a42), px, 0.35, pz);
+          for (let t = 0; t < 3; t++)
+            place(
+              props,
+              octahedron(0.09),
+              baseMat("organic", [0xff6a8a, 0xffd04a, 0xffffff][(t + k) % 3]),
+              px + (t - 1) * 0.08,
+              0.66 + (t % 2) * 0.06,
+              pz,
+              t,
+              1,
+              1.4,
+              1,
+            );
         }
       }
     } else if (biomeId === "snowRidge") {

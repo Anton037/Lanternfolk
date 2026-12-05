@@ -950,7 +950,7 @@ function runFrame(dt) {
         if (!game.intro && (world.state === "fight" || world.state === "cleared")) {
           // weaker devices (auto low-power steps) keep fewer local sound loops
           sound.power = renderer?.engine?.powerLevel || 0;
-          sound.place(world, dt, renderer?.skyFlashes);
+          sound.place(world, dt);
         }
         rlIntroEvents(world);
         updateTutorial(dt, world);

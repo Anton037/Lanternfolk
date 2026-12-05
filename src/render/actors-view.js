@@ -14,7 +14,7 @@ import { CARRIER_WINDUP, DART_WINDUP, SKATER_WINDUP } from "../core/enemy-ai.js"
 
 // How enemies enter each biome (cosmetic; the simulation spawn is unchanged).
 const SPAWN_ENTRY = {
-  stormCourt: "drop",
+  blossomMeadow: "bloom",
   snowRidge: "freeze",
   mossBog: "rise",
   starHall: "warp",
@@ -28,10 +28,10 @@ const shardColors = { 1: hexColor(0x62f2d8), 5: hexColor(0xf6c25e), 25: hexColor
 
 const variantColors = Object.fromEntries(Object.values(biomeVariants).map((v) => [v.id, hexColor(v.color)]));
 
-const RECOIL_BARREL_TYPES = new Set(["voltGunner", "longshot", "thunderMortar", "watchTower"]);
+const RECOIL_BARREL_TYPES = new Set(["snapdragon", "longshot", "acornLobber", "watchTower"]);
 
 const WINDUP_GLOW_TYPES = new Set([
-  "voltGunner",
+  "snapdragon",
   "longshot",
   "wildBoar",
   "burrowMole",
@@ -40,21 +40,21 @@ const WINDUP_GLOW_TYPES = new Set([
   "cinderSlinger",
   "sunLancer",
   "astralOrb",
-  "stormCarrier",
+  "hiveBalloon",
   "dartSprite",
   "frostSkater",
   "sandScarab",
 ]);
 const SAND_KICK = hexColor(0xffe2a8);
 const FROST_KICK = hexColor(0xdff6ff);
-const STORM_SPARK = hexColor(0xa8ecff);
+const HONEY_GLOW = hexColor(0xffc23a);
 
 const CHIME_VULN_COLOR = hexColor(0x88f4d4);
 
 const GLAZE_COLOR = hexColor(0xff9a38);
 
 const BOSS_PORTAL = {
-  stormWarden: [hexColor(0x56dcff), hexColor(0xe6f8ff)],
+  blossomStag: [hexColor(0xffa8cc), hexColor(0xfff2d0)],
   iceCrystal: [hexColor(FINISH.glacier), hexColor(FINISH.ivory)],
   mossQueen: [hexColor(FINISH.jade), hexColor(0xd6ffe8)],
   starHeart: [hexColor(FINISH.lavender), hexColor(0xff84cc)],
@@ -63,7 +63,7 @@ const BOSS_PORTAL = {
 };
 
 const BIOME_ENEMY_DRESS = {
-  stormCourt: [0.99, 0.99, 1.02],
+  blossomMeadow: [0.99, 0.99, 1.02],
   snowRidge: [0.97, 1.0, 1.04],
   mossBog: [0.97, 1.02, 0.99],
   starHall: [1.02, 0.98, 1.04],
@@ -72,11 +72,11 @@ const BIOME_ENEMY_DRESS = {
 };
 
 const RL_MOTION = {
-  sparkMoth: { ref: 7, f: 2.0, roll: 0.16, lean: 0.14, bounce: 0, hover: 0.14, hf: 7.4, breath: 0.03, bf: 6 },
+  bumbleBee: { ref: 7, f: 2.0, roll: 0.16, lean: 0.14, bounce: 0, hover: 0.14, hf: 7.4, breath: 0.03, bf: 6 },
   smallBug: { ref: 7, f: 2.2, roll: 0.18, lean: 0.14, bounce: 0.12, hover: 0.08, hf: 7, breath: 0.03, bf: 6 },
   littlePod: { ref: 7, f: 2.8, roll: 0.22, lean: 0.12, bounce: 0.14, hover: 0, hf: 0, breath: 0.04, bf: 8 },
-  coilWalker: { ref: 5, f: 1.6, roll: 0.1, lean: 0.12, bounce: 0.1, hover: 0, hf: 0, breath: 0.025, bf: 3 },
-  voltGunner: { ref: 4, f: 1.3, roll: 0.08, lean: 0.08, bounce: 0.07, hover: 0, hf: 0, breath: 0.02, bf: 2.6 },
+  hedgehog: { ref: 5, f: 1.6, roll: 0.1, lean: 0.12, bounce: 0.1, hover: 0, hf: 0, breath: 0.025, bf: 3 },
+  snapdragon: { ref: 4, f: 1.3, roll: 0.08, lean: 0.08, bounce: 0.07, hover: 0, hf: 0, breath: 0.02, bf: 2.6 },
   firePot: { ref: 5, f: 1.8, roll: 0.14, lean: 0.14, bounce: 0.12, hover: 0, hf: 0, breath: 0.05, bf: 6 },
   sporePod: { ref: 4, f: 1.4, roll: 0.1, lean: 0.08, bounce: 0.08, hover: 0.05, hf: 4, breath: 0.04, bf: 4 },
   ironGolem: { ref: 4, f: 1.1, roll: 0.09, lean: 0.14, bounce: 0.09, hover: 0, hf: 0, breath: 0.02, bf: 2 },
@@ -84,7 +84,7 @@ const RL_MOTION = {
   mushroomNest: { ref: 3, f: 0.8, roll: 0.04, lean: 0.04, bounce: 0.02, hover: 0, hf: 0, breath: 0.05, bf: 2.4 },
   shieldGuard: { ref: 3, f: 1.0, roll: 0.07, lean: 0.06, bounce: 0.06, hover: 0, hf: 0, breath: 0.02, bf: 1.8 },
   blinkBlade: { ref: 7, f: 1.5, roll: 0.16, lean: 0.18, bounce: 0.04, hover: 0.12, hf: 5.5, breath: 0.03, bf: 4 },
-  thunderMortar: { ref: 3, f: 1.1, roll: 0.06, lean: 0.06, bounce: 0.05, hover: 0, hf: 0, breath: 0.025, bf: 2 },
+  acornLobber: { ref: 3, f: 1.1, roll: 0.06, lean: 0.06, bounce: 0.05, hover: 0, hf: 0, breath: 0.025, bf: 2 },
   mossHealer: { ref: 4, f: 1.0, roll: 0.08, lean: 0.08, bounce: 0, hover: 0.16, hf: 3.4, breath: 0.03, bf: 3.2 },
   bogHopper: { ref: 6, f: 2.0, roll: 0.12, lean: 0.16, bounce: 0.16, hover: 0, hf: 0, breath: 0.03, bf: 4 },
   watchTower: { ref: 4, f: 0, roll: 0, lean: 0, bounce: 0, hover: 0, hf: 0, breath: 0.015, bf: 2 },
@@ -93,7 +93,7 @@ const RL_MOTION = {
   bombMaker: { ref: 5, f: 1.7, roll: 0.12, lean: 0.12, bounce: 0.1, hover: 0, hf: 0, breath: 0.03, bf: 3.5 },
   starGhost: { ref: 6, f: 1.2, roll: 0.1, lean: 0.12, bounce: 0, hover: 0.18, hf: 3.6, breath: 0.035, bf: 3 },
   crystalTower: { ref: 4, f: 1.0, roll: 0.05, lean: 0.06, bounce: 0, hover: 0.16, hf: 2.8, breath: 0.025, bf: 2.6 },
-  stormCarrier: { ref: 3.5, f: 0.9, roll: 0.06, lean: 0.08, bounce: 0, hover: 0.14, hf: 2.2, breath: 0.025, bf: 2.2 },
+  hiveBalloon: { ref: 3.5, f: 0.9, roll: 0.06, lean: 0.08, bounce: 0, hover: 0.14, hf: 2.2, breath: 0.025, bf: 2.2 },
   dartSprite: { ref: 7, f: 1.6, roll: 0.16, lean: 0.14, bounce: 0, hover: 0.14, hf: 6.2, breath: 0.02, bf: 5 },
   burrowMole: { ref: 5, f: 1.5, roll: 0.1, lean: 0.14, bounce: 0.08, hover: 0, hf: 0, breath: 0.02, bf: 3 },
   healingStone: { ref: 3, f: 0.8, roll: 0.04, lean: 0.04, bounce: 0, hover: 0.12, hf: 2.6, breath: 0.03, bf: 2.8 },
@@ -343,11 +343,11 @@ export function drawWorld(renderer, dt, world) {
       hexColor(weaponDefs[world.weapon].color),
       0.2,
     );
-    const biomeId = world.arena?.biome?.id || "stormCourt";
+    const biomeId = world.arena?.biome?.id || "blossomMeadow";
     const onIce = !!player.onIce;
     const inAcid = !!world.arena?.inAcid?.(player.x, player.y);
     if (player.dashT > 0 && dt > 0) {
-      const wake = BIOME_WAKE_VFX[biomeId] || BIOME_WAKE_VFX.stormCourt;
+      const wake = BIOME_WAKE_VFX[biomeId] || BIOME_WAKE_VFX.blossomMeadow;
       const soft = !onIce && !inAcid && (biomeId === "sunDunes" || biomeId === "snowRidge" || biomeId === "mossBog");
       renderer.engine.stampWake(
         player.x,
@@ -397,8 +397,8 @@ export function drawWorld(renderer, dt, world) {
           { spark: true, drag: 1.8 },
         );
       }
-      // Playful Storm Court static arc snap off nearby copper cover props when dashing past
-      if (biomeId === "stormCourt" && Math.random() < dt * 26) {
+      // Dashing past meadow cover shakes loose a few blossom petals from the trees, hedges and hay
+      if (biomeId === "blossomMeadow" && Math.random() < dt * 26) {
         for (const ob of world.arena.obs) {
           const d = Math.hypot(ob.x - player.x, ob.y - player.y);
           if (d < (ob.r || ob.w || 1.2) + 2.8) {
@@ -409,10 +409,10 @@ export function drawWorld(renderer, dt, world) {
               (player.x - ob.x) * 1.1,
               0.7,
               (player.y - ob.y) * 1.1,
-              0.26,
-              0.13,
-              hexColor(0x7aeaff),
-              { spark: true, drag: 3 },
+              0.7,
+              0.12,
+              hexColor(Math.random() < 0.6 ? 0xffb8d2 : 0xfff2f6),
+              { drag: 2.6, grav: 1.1 },
             );
             break;
           }
@@ -437,21 +437,21 @@ export function drawWorld(renderer, dt, world) {
           hexColor(0xeafaff),
           { spark: true, grav: 5.5, drag: 2.2 },
         );
-      } else if (biomeId === "stormCourt" && speed > 3.8) {
-        // Subtle cyan static sparks kicking off the inlaid copper floor conduit rings (r≈5.2m / 10.4m)
-        const rDist = Math.hypot(player.x, player.y);
-        if ((Math.abs(rDist - 5.2) < 0.72 || Math.abs(rDist - 10.4) < 0.72) && Math.random() < dt * 16) {
+      } else if (biomeId === "blossomMeadow" && speed > 3.8) {
+        // Running through the meadow grass flicks up clover bits and the odd dandelion seed
+        if (Math.random() < dt * 12) {
+          const seed = Math.random() < 0.3;
           renderer.emit(
-            player.x + (Math.random() - 0.5) * 0.35,
+            player.x + (Math.random() - 0.5) * 0.4,
             0.14,
-            player.y + (Math.random() - 0.5) * 0.35,
-            (Math.random() - 0.5) * 2.2,
-            1.4 + Math.random() * 0.9,
-            (Math.random() - 0.5) * 2.2,
-            0.28,
-            0.12,
-            hexColor(0x7aeaff),
-            { spark: true, drag: 2.6 },
+            player.y + (Math.random() - 0.5) * 0.4,
+            (Math.random() - 0.5) * 1.6,
+            seed ? 1.1 + Math.random() * 0.6 : 0.8 + Math.random() * 0.5,
+            (Math.random() - 0.5) * 1.6,
+            seed ? 1.2 : 0.4,
+            seed ? 0.08 : 0.1,
+            hexColor(seed ? 0xfffbea : 0x7cc04e),
+            seed ? { drag: 3, grav: -0.15 } : { drag: 2.4, grav: 4 },
           );
         }
       } else if (biomeId === "mossBog" && player.dashT <= 0 && Math.random() < dt * 4.5) {
@@ -640,7 +640,7 @@ export function drawWorld(renderer, dt, world) {
       scaleY *= pulse;
     }
     if (enemy.type === "ironGolem" && enemy.st === 1) scaleY *= 0.9;
-    if (enemy.type === "thunderMortar" && enemy.st === 1) scaleY *= 0.88;
+    if (enemy.type === "acornLobber" && enemy.st === 1) scaleY *= 0.88;
     // a skater crouches on its runners and a scarab digs in low before they lunge
     if (enemy.type === "frostSkater" && enemy.st === 1) scaleY *= 1 - 0.14 * clamp(1 - enemy.t / SKATER_WINDUP, 0, 1);
     if (enemy.type === "blinkBlade" && enemy.st === 1) {
@@ -668,8 +668,13 @@ export function drawWorld(renderer, dt, world) {
       if (entry === "rise") {
         // Climbs out of the ground (bog, sand, lava crust): starts below the floor and surfaces with a small hop.
         lift += -(1 - g) * (1 - g) * 1.6 * scale + Math.sin(g * Math.PI) * 0.12 * scale;
+      } else if (entry === "bloom") {
+        // Pops up out of the grass like a flower opening: springs from nothing with a bouncy overshoot.
+        const pop = 1 + 2.2 * (g - 1) ** 3 + 1.2 * (g - 1) ** 2;
+        scale *= Math.max(0.05, pop);
+        lift += Math.sin(g * Math.PI) * 0.28 * scale;
       } else if (entry === "drop") {
-        // Drops in from the storm above and lands with a squash.
+        // Drops in from above and lands with a squash.
         lift += (1 - g) * (1 - g) * 3.4;
         if (g > 0.75) scaleY *= 1 - (1 - (g - 0.75) / 0.25) * 0.18;
       } else if (entry === "freeze") {
@@ -684,7 +689,7 @@ export function drawWorld(renderer, dt, world) {
       scale *= 1 + enemy.flash * 0.16;
       scaleY *= 1 - enemy.flash * 0.2;
     }
-    if (enemy.type === "voltGunner" && enemy.st === 1) {
+    if (enemy.type === "snapdragon" && enemy.st === 1) {
       scaleY *= 1 - 0.11 * clamp((0.45 - enemy.t2) / 0.18, 0, 1);
       pitch = 0;
     }
@@ -756,7 +761,7 @@ export function drawWorld(renderer, dt, world) {
     const flashK = enemy.flash > 0 ? enemy.flash : enemy.slowT > 0 ? 0.25 : 0;
 
     const tint = enemy.variant ? variantColors[enemy.variant] : null;
-    if (enemy.variant === "shorted" && Math.random() < dt * 5) {
+    if (enemy.variant === "pollen" && Math.random() < dt * 5) {
       renderer.emit(
         enemy.x + (Math.random() - 0.5) * enemy.r * 1.6,
         0.4 + Math.random() * 0.8,
@@ -767,7 +772,7 @@ export function drawWorld(renderer, dt, world) {
         0.18,
         0.13,
         Math.random() < 0.5 ? whiteColor : tint,
-        { spark: true, drag: 2 },
+        { drag: 2 },
       );
     }
 
@@ -1012,7 +1017,7 @@ export function drawWorld(renderer, dt, world) {
       renderer.ringPool.colC(renderer.ringPool.y(enemy.x, 0.05, enemy.y, 0, 2.6), warnColor, 0.9);
       renderer.discs.colC(renderer.discs.y(enemy.x, 0.04, enemy.y, 0, 2.6 * k), warnColor, 0.28);
     }
-    if (enemy.type === "voltGunner" && enemy.st === 1) {
+    if (enemy.type === "snapdragon" && enemy.st === 1) {
       const barrels = enemy.elite ? [-1, 1] : [enemy.barrel ?? -1];
       for (const side of barrels) {
         const muzzle = enemyMuzzlePoint(enemy, angle, side);
@@ -1029,18 +1034,18 @@ export function drawWorld(renderer, dt, world) {
         );
       }
     }
-    if (enemy.type === "stormCarrier" && enemy.st === 1) {
-      // the dynamo cannon gathers a crackling storm-blue charge at its bow
+    if (enemy.type === "hiveBalloon" && enemy.st === 1) {
+      // a heavy glob of honey gathers, glowing, at the mouth of the hive
       const k = clamp(1 - enemy.t / CARRIER_WINDUP, 0, 1),
         f = enemy.r * 1.3;
       const bx = enemy.x + Math.cos(angle) * f,
         bz = enemy.y + Math.sin(angle) * f,
         by = lift + 0.95 * scaleY;
-      renderer.sprites.colC(renderer.sprites.bb(bx, by, bz, 0.5 + k * 0.9, basis), STORM_SPARK, 0.9);
+      renderer.sprites.colC(renderer.sprites.bb(bx, by, bz, 0.5 + k * 0.9, basis), HONEY_GLOW, 0.9);
       if (Math.random() < dt * 26)
-        renderer.emit(bx, by, bz, (Math.random() - 0.5) * 2, 0.6, (Math.random() - 0.5) * 2, 0.14, 0.1, STORM_SPARK, {
-          spark: true,
+        renderer.emit(bx, by, bz, (Math.random() - 0.5) * 2, -0.6, (Math.random() - 0.5) * 2, 0.24, 0.1, HONEY_GLOW, {
           drag: 3,
+          grav: 3,
         });
     }
     if (enemy.type === "dartSprite" && enemy.st === 1) {

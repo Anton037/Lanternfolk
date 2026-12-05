@@ -4,13 +4,24 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.18.0",
+    title: "Welcome to Blossom Meadow",
+    items: [
+      "Storm Court is gone: the journey now begins in Blossom Meadow, a sunny spring orchard of blossom trees, beehives, hay bales and a stone well.",
+      "Meet the meadow folk: Bumblebees, Hedgehogs, walking Snapdragons, Acorn Lobbers and Hive Balloons, plus golden Pollen-dusted elites.",
+      "The Guardian is now the Blossom Stag, Keeper of the Spring Orchard, with flowering antlers, petal rings and lashing bramble rows.",
+      "A windmill, an apiary, a babbling brook and a swing in the grove dress the edges; breezes carry petals and bees potter round the trees.",
+      "New music for the meadow and its Guardian, with songbirds, bees and a spring shower in the soundscape; your old Storm Court records carry over.",
+    ],
+  },
+  {
     version: "5.17.0",
     title: "A world that answers",
     items: [
-      "Objects sound from where they stand: copper coils hum and crackle, braziers burn, lava bubbles, bog pools lap, glass spires whistle and the orrery ticks.",
+      "Objects sound from where they stand: beehives hum, braziers burn, lava bubbles, bog pools lap, glass spires whistle and the orrery ticks.",
       "Stepping into a bog pool splashes, wading sloshes and you drip a little as you climb out; skates hiss on ice and cinder crust crackles underfoot.",
       "Shots that hit cover sound like what they hit and knock off sparks, shards, chips, embers or puffs; blasts in a pool throw water.",
-      "Small arcs crackle between Storm Court's copper pylons, and a frog stops croaking when you come near.",
+      "Bees potter round the blossom trees and hives, and a frog stops croaking when you come near.",
       "A cleared wave no longer cuts the music: it rings out while the biome answers with its own soft cadence, and pausing or leaving fades gently.",
     ],
   },
@@ -42,15 +53,7 @@ export const WHATS_NEW = [
       "Cloud shadows drift over the arenas, leaf light dapples Moss Bog and pools of starlight wheel through Star Hall.",
       "Sunbeams slowly brighten and dim with dust drifting through them, and lanterns, crystals and braziers glow on the floor.",
       "Swallows, snow buntings, dragonflies, moths and butterflies live at the edges and scatter when you come close.",
-      "Leaves, petals and ash drift down, grass sways, ice glints, lily pads bob, Storm Court drizzles and hot air shimmers over lava and dunes.",
-    ],
-  },
-  {
-    version: "5.13.1",
-    title: "Defensive upgrades weighed too",
-    items: [
-      "Time Dash is now Epic, since it protects you rather than adding damage.",
-      "Healing Drops mends a little less often and a little less per drop.",
+      "Leaves, petals and ash drift down, grass sways, ice glints, lily pads bob, meadow breezes gust and hot air shimmers over lava and dunes.",
     ],
   },
 ];

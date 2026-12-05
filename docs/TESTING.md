@@ -24,7 +24,7 @@ The map geometry suite is part of the normal gate. `node --test tests/map-geomet
 bounds, animation samples and GPU reed wind extrema. Conservative bounds include maximum wind
 sway, and crossing faces still receive full clipping; a broad solid spanning the arena guards this path.
 Natural cap meshes must be closed and fit their authored envelopes. Snow follows real surface faces.
-The Storm Court checks cover the position and movement of hanging bells after exterior batching.
+The Blossom Meadow checks cover the position and movement of the grove's swinging pieces after exterior batching.
 For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet all 60 map` or
 `node tools/verify.js visual <tag> land all 30 map`; each covers nine views in every biome.
 
@@ -58,7 +58,7 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
   windows and phase gates, Master Craft rolls, wave cleanup rewards, changing cover, lethal burn ticks,
   dash landings, and the Endless burst cap.
 - Biome uniqueness contracts verify pairwise-disjoint five-enemy rosters per biome, six-biome
-  42-wave routing (Storm Court first, four wild areas randomized, Star Hall finale), strict hazard containment
+  42-wave routing (Blossom Meadow first, four wild areas randomized, Star Hall finale), strict hazard containment
   across normal and Endless waves with mutators active, and finite AI stepping for all biome-native enemies.
 - The worker fixture uses the real worker source with small pages. It installs A, rejects incomplete and mixed
   releases, preserves unrelated URLs and caches, installs B with the same product version/build but different content identity, activates B
@@ -90,9 +90,9 @@ node tools/verify.js combat review
 node tools/verify.js combat review land phone-review
 # Recapture just the six biome boss portraits after model changes
 node tools/verify.js visual review tablet all 60 boss
-# Guardian phase changes on a DPR 3 phone and all nine Storm Court views on desktop
+# Guardian phase changes on a DPR 3 phone and all nine Blossom Meadow views on desktop
 node tools/verify.js visual review land all 60 overdrive 3
-node tools/verify.js visual review desktop stormCourt 60 map 1
+node tools/verify.js visual review desktop blossomMeadow 60 map 1
 ```
 
 Pass the output tag, layout (`land`/`phone`, `tablet`, or `desktop`), biome ID or `all`,
@@ -157,7 +157,7 @@ serialize lifecycle notifications. Failed activation includes the worker states 
 `tests/physical-audio.test.mjs` checks source-bank regions, finite faded physical bodies, the 128-entry
 cache bound, multi-sampled instruments (`instruments.mp3`), and biome ambiences (`ambience.mp3`).
 It verifies that weather and wildlife remain independent of the material recordings and that the four
-Storm Court cues play at the matching landmarks with distance and stereo placement.
+Blossom Meadow cues play at the matching landmarks with distance and stereo placement.
 The full audio health suite requires the CC0 acoustic audio banks to decode, then checks samples, tails, mixing, continuous
 fire and voice protection. Its cache includes the binary banks, so changing any bank invalidates previous results.
 Rebuild the banks with `python3 tools/build-audio-bank.py`, `python3 tools/build-instruments.py`, and `python3 tools/build-ambience.py` (Python 3), which also update `src/audio/source-bank.js`, `src/audio/instrument-bank.js`, and `src/audio/ambience-bank.js`.

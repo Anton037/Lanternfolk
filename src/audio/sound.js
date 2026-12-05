@@ -58,7 +58,7 @@ const SoundEngine = class {
     this.placeSt = null;
     this.last = Object.create(null);
     this.mode = "off";
-    this.biome = "stormCourt";
+    this.biome = "blossomMeadow";
     this.step = 0;
     this.nextT = 0;
     this.timer = null;
@@ -97,7 +97,7 @@ const SoundEngine = class {
     // The music tracks: what plays now, the boss heat (0 calm, 1 after a phase change,
     // 2 enraged), the stage buses and the counters of the voice budget
     this.playKind = "off";
-    this.playBiome = "stormCourt";
+    this.playBiome = "blossomMeadow";
     this.heat = 0;
     this.jump = false;
     this.fade = null;
@@ -241,10 +241,10 @@ const SoundEngine = class {
     }
   }
   /* The sounds of the place of a running fight (main.js calls it every frame; see audio/place.js) */
-  place(world, dt, skyFlashes = null) {
+  place(world, dt) {
     if (!this.live() || this.ambVol <= 0 || !world || !world.arena) return;
     try {
-      placeTick(this, world, dt, skyFlashes);
+      placeTick(this, world, dt);
     } catch (err) {
       this.fail(err);
     }
@@ -498,7 +498,7 @@ const SoundEngine = class {
     return this.mode;
   }
   wantBiome() {
-    return scoreBiomes.includes(this.biome) ? this.biome : "stormCourt";
+    return scoreBiomes.includes(this.biome) ? this.biome : "blossomMeadow";
   }
   /* Called when the wanted track changes: restarts the step counter on the spot, cuts the notes that were
      already scheduled for the old track and plays the transition. */

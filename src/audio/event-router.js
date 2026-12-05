@@ -17,14 +17,14 @@ import { upgradesById } from "../data/upgrades.js";
 import { CREATURE_VOICE, playCreature } from "./soundscape.js";
 
 /* The arrival signature of each biome: [scale degree, octave, length, instrument, level, delay, pan, lowpass].
-   Played in the new biome's own key, so Snow Ridge sparkles down like snowfall, Moss Bog croaks low and warm, Ember
+   Played in the new biome's own key, so Blossom Meadow greets you with a flute's birdsong over plucked strings, Snow Ridge sparkles down like snowfall, Moss Bog croaks low and warm, Ember
    Hill calls with horns, Sun Dunes sings an oboe ornament and Star Hall rises on harp and celesta. */
 export const ARRIVAL_CHIMES = {
-  stormCourt: [
-    [0, 12, 0.44, "brass", 0.058, 0, -0.22, 2400],
-    [4, 12, 0.46, "harp", 0.054, 0.08, 0.18, 3800],
-    [0, 24, 0.52, "celesta", 0.048, 0.16, -0.1, 4400],
-    [2, 24, 0.56, "harp", 0.046, 0.24, 0.2, 3800],
+  blossomMeadow: [
+    [0, 12, 0.34, "pizz", 0.05, 0, -0.22, 3200],
+    [4, 24, 0.22, "flute", 0.05, 0.08, 0.18, 4800],
+    [7, 24, 0.22, "flute", 0.048, 0.16, 0.18, 4800],
+    [9, 24, 0.7, "flute", 0.046, 0.24, 0.2, 4800],
   ],
   snowRidge: [
     [7, 24, 0.5, "celesta", 0.05, 0, 0.3, 5200],
@@ -59,21 +59,21 @@ export const ARRIVAL_CHIMES = {
 };
 
 /* A cleared wave: the music rings out (SoundEngine.syncTrack) and the place answers in its own voice, a few
-   soft notes that ring on for one to two seconds in the biome's room: a chime rack in the storm wind, sleigh-bell
+   soft notes that ring on for one to two seconds in the biome's room: a wooden chime in the orchard breeze, sleigh-bell
    celesta over snow, a marimba and reed by the bog, a low horn over the forge, a harp and oboe in the dunes and
    a slow harp and violin under the stars. [deg, oct, dur, wave, vol, delay, pan, lp]; the last is added when
    flawless. place: a sound of the place that settles with it (audio/place.js). */
 export const CLEAR_CUES = {
-  stormCourt: {
+  blossomMeadow: {
     notes: [
-      [0, 12, 1.5, "brass", 0.04, 0, -0.2, 1900],
-      [4, 24, 1.3, "celesta", 0.046, 0.05, 0.3, 4600],
-      [7, 24, 1.2, "harp", 0.044, 0.17, -0.25, 4200],
-      [2, 24, 1.4, "celesta", 0.04, 0.33, 0.15, 4600],
-      [0, 24, 1.8, "harp", 0.042, 0.52, -0.05, 4000],
+      [0, 12, 1.5, "harp", 0.044, 0, -0.2, 3600],
+      [4, 24, 1.1, "flute", 0.04, 0.05, 0.3, 4800],
+      [7, 12, 1.2, "pizz", 0.044, 0.17, -0.25, 3400],
+      [9, 24, 1.3, "flute", 0.038, 0.33, 0.15, 4800],
+      [7, 24, 1.8, "harp", 0.042, 0.52, -0.05, 4000],
     ],
-    flawless: [7, 24, 1.8, "celesta", 0.036, 0.72, 0.3, 5000],
-    place: ["stormChime", 0.5],
+    flawless: [0, 36, 1.8, "celesta", 0.032, 0.72, 0.3, 5600],
+    place: ["woodChime", 0.5],
   },
   snowRidge: {
     notes: [
@@ -129,7 +129,7 @@ export const CLEAR_CUES = {
 };
 
 function clearCue(engine, flawless, note) {
-  const biome = CLEAR_CUES[engine.biome] ? engine.biome : "stormCourt";
+  const biome = CLEAR_CUES[engine.biome] ? engine.biome : "blossomMeadow";
   const cue = CLEAR_CUES[biome];
   const notes = flawless ? [...cue.notes, cue.flawless] : cue.notes;
   for (const [deg, oct, dur, wave, vol, delay, pan, lp] of notes)
@@ -145,7 +145,7 @@ function clearCue(engine, flawless, note) {
 }
 
 function arrivalChime(biome, bell) {
-  const notes = ARRIVAL_CHIMES[biome] || ARRIVAL_CHIMES.stormCourt;
+  const notes = ARRIVAL_CHIMES[biome] || ARRIVAL_CHIMES.blossomMeadow;
   for (const [deg, oct, dur, wave, vol, delay, pan, lp] of notes)
     bell(scoreScaleMidi(biome, deg, oct), dur, wave, vol, delay, pan, lp);
 }
@@ -545,7 +545,7 @@ export function consume(engine, events, listener) {
       case "seal":
         engine.play("seal");
         break;
-      case "arcCage":
+      case "brambleSnare":
         engine.play("bcCage");
         break;
       case "lockOn":
@@ -701,7 +701,7 @@ export function consume(engine, events, listener) {
         if (!engine.gate || engine.gate("sfx:spark", 0.055)) {
           // a shot that hits cover sounds like what it hit: copper, ice, a mossy log, a crystal, an anvil
           const hit = ev.wall && listener?.arena ? coverHitAt(listener.arena, ev.x, ev.y) : null;
-          engine.play(hit ? hit.voice : RL_BIOME_SPARK[engine.biome] || "sparkStormCourt");
+          engine.play(hit ? hit.voice : RL_BIOME_SPARK[engine.biome] || "sparkBlossomMeadow");
         }
         break;
       case "boss":

@@ -108,7 +108,7 @@ test(
       };
       w.hold = true;
       w.god = true;
-      w.spawnBoss("stormWarden");
+      w.spawnBoss("blossomStag");
       w.fx.length = 0;
       w.combo = 27;
       w.stats.heatSink = 2;
@@ -213,7 +213,7 @@ test("desktop combat readouts and messages clear each other even in a short wind
     const w = game.world;
     w.hold = true;
     w.god = true;
-    w.spawnBoss("stormWarden");
+    w.spawnBoss("blossomStag");
     w.fx.length = 0;
     w.stats.heatSink = 2;
     Object.assign(w.player, { heatT: 4.5 });

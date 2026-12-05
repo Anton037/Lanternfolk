@@ -2,18 +2,18 @@ import { turnToward, clamp, dampVelocity, TAU } from "../util.js";
 import { shootRing, endBossAttack } from "./shared.js";
 import { BOSS_CHARGES } from "../../data/boss-charges.js";
 
-export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
+export function updateBlossomStag(game, boss, dt, aim, dist, shotDmg, rage) {
   if (boss.st === "charge") {
-    // Storm Charge: telegraphed rush leaving 2 delayed lightning discharge pads in its wake
+    // Antler Charge: telegraphed rush that leaves delayed hoof-stamp blooms in its wake
     const charges = 2 + rage;
-    const charge = BOSS_CHARGES.stormWarden;
+    const charge = BOSS_CHARGES.blossomStag;
     if (boss.t2 === 0) {
       boss.t2 = 1;
       boss.ta = aim;
       boss.sub = 0;
       boss.subT = 0;
       boss.wakeN = 0;
-      game.emit("charge", { x: boss.x, y: boss.y, type: "stormWarden", src: "stormWarden" });
+      game.emit("charge", { x: boss.x, y: boss.y, type: "blossomStag", src: "blossomStag" });
     }
     boss.subT += dt;
     if (boss.sub === 0) {
@@ -40,14 +40,14 @@ export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
           delay: 0.95,
           dmg: boss.dmg * 0.72,
           kind: "stomp",
-          src: "stormWarden",
+          src: "blossomStag",
         });
       }
       if ((boss.hitWall && boss.subT > 0.1) || boss.subT > charge.duration) {
         boss.charging = false;
         if (boss.hitWall) {
-          game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "stormWarden" });
-          game.explode(boss.x, boss.y, 2.4, 0, { kind: "stomp", src: "stormWarden" });
+          game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "blossomStag" });
+          game.explode(boss.x, boss.y, 2.4, 0, { kind: "stomp", src: "blossomStag" });
           if (rage) shootRing(game, boss, 10, 7.5, shotDmg, boss.spin);
         }
         boss.sub = 2;
@@ -63,14 +63,14 @@ export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
           boss.sub = 0;
           boss.subT = 0;
           boss.ta = aim;
-          game.emit("charge", { x: boss.x, y: boss.y, type: "stormWarden", src: "stormWarden" });
+          game.emit("charge", { x: boss.x, y: boss.y, type: "blossomStag", src: "blossomStag" });
         }
       }
     }
     return;
   }
   if (boss.st === "ring") {
-    // Volt Ring: rhythmic alternating fast outer lightning waves & slower counter-offset inner arcs
+    // Petal Ring: rhythmic alternating fast outer petal waves & slower counter-offset inner rings
     dampVelocity(boss, 0.85, dt);
     const volleys = 3 + rage,
       gap = 0.54;
@@ -86,12 +86,12 @@ export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
     }
     return;
   }
-  if (boss.st === "arcVolley") {
+  if (boss.st === "petalVolley") {
     boss.vx = 0;
     boss.vy = 0;
     if (boss.n === 0) {
       boss.n = 1;
-      game.emit("charge", { x: boss.x, y: boss.y, type: "stormWarden", src: "stormWarden" });
+      game.emit("charge", { x: boss.x, y: boss.y, type: "blossomStag", src: "blossomStag" });
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * TAU + Math.PI / 4;
         game.hazard({
@@ -101,14 +101,14 @@ export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
           delay: 1.0,
           dmg: boss.dmg * 0.8,
           kind: "stomp",
-          src: "stormWarden",
+          src: "blossomStag",
         });
       }
     }
     if (boss.n === 1 && boss.t >= 0.95) {
       boss.n = 2;
       shootRing(game, boss, 12 + rage * 4, 8.0, shotDmg, aim);
-      game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "stormWarden" });
+      game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "blossomStag" });
     }
     if (boss.t > 1.7) {
       endBossAttack(boss, 1.9 - rage * 0.35);
@@ -116,13 +116,13 @@ export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
     return;
   }
   if (boss.st === "stomp") {
-    // Thunder Slam: 3-beat concentric ripple — inner slam, 4 cardinal storm pads, then outer lightning volley
+    // Hoof Stamp: 3-beat concentric ripple — inner stamp, 4 cardinal bloom pads, then an outer petal volley
     boss.vx = 0;
     boss.vy = 0;
     if (boss.n === 0) {
       boss.n = 1;
-      game.hazard({ x: boss.x, y: boss.y, r: 4.2, delay: 0.95, dmg: boss.dmg, kind: "stomp", src: "stormWarden" });
-      game.emit("charge", { x: boss.x, y: boss.y, type: "stormWarden", src: "stormWarden" });
+      game.hazard({ x: boss.x, y: boss.y, r: 4.2, delay: 0.95, dmg: boss.dmg, kind: "stomp", src: "blossomStag" });
+      game.emit("charge", { x: boss.x, y: boss.y, type: "blossomStag", src: "blossomStag" });
     }
     if (boss.n === 1 && boss.t >= 0.42) {
       boss.n = 2;
@@ -132,13 +132,13 @@ export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
         const angle = base + (k / pads) * TAU,
           px = clamp(boss.x + Math.cos(angle) * 5.6, -game.arena.W + 1.4, game.arena.W - 1.4),
           py = clamp(boss.y + Math.sin(angle) * 5.6, -game.arena.H + 1.4, game.arena.H - 1.4);
-        game.hazard({ x: px, y: py, r: 2.05, delay: 1.05, dmg: boss.dmg * 0.8, kind: "stomp", src: "stormWarden" });
+        game.hazard({ x: px, y: py, r: 2.05, delay: 1.05, dmg: boss.dmg * 0.8, kind: "stomp", src: "blossomStag" });
       }
     }
     if (boss.n === 2 && boss.t > 1.0) {
       boss.n = 3;
       shootRing(game, boss, 14 + rage * 4, 8.4, shotDmg, aim);
-      game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "stormWarden" });
+      game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "blossomStag" });
     }
     if (boss.t > 1.75) {
       endBossAttack(boss, 1.95 - rage * 0.35);
@@ -148,11 +148,11 @@ export function updateStormWarden(game, boss, dt, aim, dist, shotDmg, rage) {
   endBossAttack(boss, 1);
 }
 
-export function arcCage(game, boss, dt, aim, dist, shotDmg) {
+export function briarRows(game, boss, dt, aim, dist, shotDmg) {
   const arena = game.arena;
   const { W, H } = arena;
 
-  // Arc Cage: paired storm-lightning corridors clamped to the arena boundary intersection
+  // Briar Rows: paired bramble-lash corridors clamped to the arena boundary intersection
   // so every corridor beam spans the arena with cur > 0 and deals real damage!
   boss.vx = 0;
   boss.vy = 0;
@@ -197,7 +197,7 @@ export function arcCage(game, boss, dt, aim, dist, shotDmg) {
         dur: 1.15,
         w: 0.78,
         dmg: boss.dmg,
-        skin: "laser",
+        skin: "bramble",
       });
     }
   };
@@ -205,25 +205,25 @@ export function arcCage(game, boss, dt, aim, dist, shotDmg) {
     boss.n = 1;
     corridorPair(0, 1.25);
     corridorPair(Math.PI / 2, 1.25);
-    game.emit("beamWarn", { boss: true, x: boss.x, y: boss.y, skin: "laser", src: "stormWarden" });
-    game.emit("charge", { x: boss.x, y: boss.y, type: "stormWarden", src: "stormWarden" });
+    game.emit("beamWarn", { boss: true, x: boss.x, y: boss.y, skin: "bramble", src: "blossomStag" });
+    game.emit("charge", { x: boss.x, y: boss.y, type: "blossomStag", src: "blossomStag" });
   }
   if (boss.n === 1 && boss.t > 2.35) {
     boss.n = 2;
     corridorPair(Math.PI / 4, 1.1);
     corridorPair((3 * Math.PI) / 4, 1.1);
-    game.emit("beamWarn", { boss: true, x: boss.x, y: boss.y, skin: "laser", src: "stormWarden" });
+    game.emit("beamWarn", { boss: true, x: boss.x, y: boss.y, skin: "bramble", src: "blossomStag" });
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * TAU + Math.PI / 4,
         cx = clamp(boss.x + Math.cos(a) * 6.8, -W + 1.8, W - 1.8),
         cy = clamp(boss.y + Math.sin(a) * 6.8, -H + 1.8, H - 1.8);
-      game.hazard({ x: cx, y: cy, r: 2.0, delay: 1.05, dmg: boss.dmg * 0.78, kind: "stomp", src: "stormWarden" });
+      game.hazard({ x: cx, y: cy, r: 2.0, delay: 1.05, dmg: boss.dmg * 0.78, kind: "stomp", src: "blossomStag" });
     }
   }
   if (boss.n === 2 && boss.t > 4.0) {
     boss.n = 3;
     shootRing(game, boss, 20, 7.6, shotDmg, boss.spin);
-    game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "stormWarden" });
+    game.emit("thud", { x: boss.x, y: boss.y, big: true, src: "blossomStag" });
   }
   if (boss.t > 4.65) endBossAttack(boss, 1.8);
   return;

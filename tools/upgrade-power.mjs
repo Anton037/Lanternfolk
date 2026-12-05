@@ -3,7 +3,7 @@
 //
 // Two fights per build, both with the player invulnerable and auto-aiming:
 //  - "single": one pinned target 5 m away (boss-like single-target damage), 8 s.
-//  - "horde": Coil Walkers (one in ten elite) keep pouring in from a ring 7-11 m out and march at the player,
+//  - "horde": Hedgehogs (one in ten elite) keep pouring in from a ring 7-11 m out and march at the player,
 //    16 s; the player rings the Gravity Bell and Fire Burst whenever ready and dashes sideways every 2.5 s.
 //    Score = HP removed from enemies (overkill does not count).
 // Power = score with the upgrade / score of the base build. The base build is a typical wave-12 kit:
@@ -45,7 +45,7 @@ function makeWorld(seed, weapon, up, hpMul = 3.2) {
 function single(seed, weapon, up) {
   const w = makeWorld(seed, weapon, up),
     p = w.player,
-    e = w.spawnEnemy("coilWalker", p.x + 5, p.y, {}),
+    e = w.spawnEnemy("hedgehog", p.x + 5, p.y, {}),
     x = e.x,
     y = e.y;
   e.hp = e.maxHp = 1e9;
@@ -74,7 +74,7 @@ function horde(seed, weapon, up) {
           x = cx + Math.cos(a) * d,
           y = cy + Math.sin(a) * d;
         if (w.arena.blocked(x, y, 0.8)) continue;
-        const e = w.spawnEnemy("coilWalker", x, y, { elite: n++ % 10 === 9 });
+        const e = w.spawnEnemy("hedgehog", x, y, { elite: n++ % 10 === 9 });
         live.add(e);
         return;
       }
@@ -121,7 +121,7 @@ function survive(seed, weapon, up) {
     p = w.player,
     cx = p.x,
     cy = p.y,
-    types = ["coilWalker", "voltGunner", "firePot", "coilWalker", "longshot", "voltGunner"];
+    types = ["hedgehog", "snapdragon", "firePot", "hedgehog", "longshot", "snapdragon"];
   w.dmgMul = (w.dmgMul || 1) * 1.6;
   p.hp = w.stats.maxHp;
   let n = 0;

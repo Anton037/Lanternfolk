@@ -107,7 +107,7 @@ test("Shield Pulse still grants Perfect Dash credit, and Quick Streak counts eve
   assert.equal(w.fx.filter((event) => event.k === "graze").length, 1);
 
   w.stats.killStreak = 1;
-  const boss = w.spawnBoss("stormWarden");
+  const boss = w.spawnBoss("blossomStag");
   boss.spawnT = 0;
   for (let i = 0; i < 9; i++) w.hurtEnemy(boss, 2, 0, 0, 0, false);
   assert.equal(p.rushN, 0);
@@ -139,15 +139,15 @@ test("hostile pools respect hazard resistance and spare the Guardian", async () 
 test("resuming Endless preserves every boss defeat, including repeat bosses", () => {
   const a = world();
   a.endless = true;
-  a.bossKills = ["stormWarden", "mossQueen", "stormWarden"];
+  a.bossKills = ["blossomStag", "mossQueen", "blossomStag"];
   const b = new World({ snap: cleanRun(JSON.parse(JSON.stringify(a.snapshot()))), ws: {} });
   assert.deepEqual(b.bossKills, a.bossKills);
 });
 
 test("a champion's rally expires on ordinary allies after the champion leaves", () => {
   const w = world();
-  const champion = w.spawnEnemy("coilWalker", 0, 0, { champion: true, noVariant: true });
-  const ally = w.spawnEnemy("coilWalker", 2, 0, { noVariant: true });
+  const champion = w.spawnEnemy("hedgehog", 0, 0, { champion: true, noVariant: true });
+  const ally = w.spawnEnemy("hedgehog", 2, 0, { noVariant: true });
   champion.spawnT = ally.spawnT = 0;
   w.hash.build(w.enemies);
   w.variantTick(champion, 1 / 60);
@@ -158,7 +158,7 @@ test("a champion's rally expires on ordinary allies after the champion leaves", 
 });
 
 test("Sunstruck boosts and expires for every eligible enemy role", () => {
-  for (const type of ["coilWalker", "voltGunner", "wildBoar", "burrowMole"]) {
+  for (const type of ["hedgehog", "snapdragon", "wildBoar", "burrowMole"]) {
     const w = world();
     w.arena.obs = [];
     const e = w.spawnEnemy(type, 0, -10, { noVariant: true });
@@ -306,7 +306,7 @@ test("the dash landing uses the ground under the Keeper and does not count as a 
   assert.equal(w.player.stride, 0.9);
   assert.deepEqual(
     w.fx.map(({ k, ground }) => [k, ground]),
-    [["land", "flagstone"]],
+    [["land", "grass"]],
   );
 });
 
@@ -371,7 +371,7 @@ test("every biome owns exclusive hazards and exclusive enemies across standard a
   for (const seed of [17, 42, 731]) {
     const w = new World({ seed, weapon: "lanternGun", threat: 0, ws: {} });
     assert.equal(w.route.length, 6);
-    assert.equal(w.route[0], "stormCourt");
+    assert.equal(w.route[0], "blossomMeadow");
     assert.equal(w.route[5], "starHall");
     assert.equal(WAVES_PER_BIOME, 7);
     assert.equal(RUN_WAVES, 42);
@@ -400,7 +400,7 @@ test("every biome owns exclusive hazards and exclusive enemies across standard a
   // 3. All 6 new biome-native enemies step cleanly and produce finite state
   const aiWorld = world();
   aiWorld.arena.obs = [];
-  for (const type of ["sparkMoth", "frostSkater", "cinderSlinger", "sandScarab", "sunLancer", "astralOrb"]) {
+  for (const type of ["bumbleBee", "frostSkater", "cinderSlinger", "sandScarab", "sunLancer", "astralOrb"]) {
     const foe = aiWorld.spawnEnemy(type, 8, 2, { noVariant: true });
     foe.spawnT = 0;
     foe.t = 0;
@@ -451,13 +451,13 @@ test("projectiles in flight cannot add damage or defeat a Guardian after hull fa
   const w = world();
   w.arena.obs = [];
   w.player.iT = 0;
-  const boss = w.spawnBoss("stormWarden");
+  const boss = w.spawnBoss("blossomStag");
   Object.assign(boss, { hp: 1, phaseN: 2, spawnT: 0, enraged: true, x: 2, y: 2 });
   w.fire(0);
   const bullet = w.pb[0];
   Object.assign(bullet, { x: boss.x, y: boss.y, age: 0.1, vx: 0, vy: 0 });
   w.hash.build(w.enemies);
-  w.hurtPlayer(w.player.hp, w.player.x, w.player.y, "stormWarden");
+  w.hurtPlayer(w.player.hp, w.player.x, w.player.y, "blossomStag");
   const damage = w.dmgDealt;
   w.updatePBullets(1 / 60);
   assert.equal(w.state, "dead");
@@ -468,7 +468,7 @@ test("projectiles in flight cannot add damage or defeat a Guardian after hull fa
 
 test("boss medals of the run survive Save & Continue", () => {
   const a = world();
-  a.runMedals.push({ id: "stormWarden", name: "Storm Warden", medal: 3, secs: 41, par: 65 });
+  a.runMedals.push({ id: "blossomStag", name: "Blossom Stag", medal: 3, secs: 41, par: 65 });
   const b = new World({ snap: cleanRun(JSON.parse(JSON.stringify(a.snapshot()))), ws: {} });
   assert.deepEqual(b.runMedals, a.runMedals);
   const junk = cleanRun({ ...JSON.parse(JSON.stringify(a.snapshot())), runMedals: [{ id: "nope", name: 1 }, null] });
@@ -501,7 +501,7 @@ test("windup enemies brake instead of accelerating while they aim", () => {
 test("Ice Shards splinters chill as frost so Glacier Break can use them", async () => {
   const { updateBossCards } = await import("../src/core/boss-cards.js");
   const w = world();
-  const enemy = w.spawnEnemy("coilWalker", 3, 0, { noVariant: true });
+  const enemy = w.spawnEnemy("hedgehog", 3, 0, { noVariant: true });
   enemy.spawnT = 0;
   enemy.hp = enemy.maxHp = 9999;
   w.hash.build(w.enemies);

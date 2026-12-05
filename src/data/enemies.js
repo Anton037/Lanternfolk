@@ -1,10 +1,10 @@
 // Enemy and boss tables, spawn weights, enemy tips and champion data.
 
 const spawnWeights = {
-    sparkMoth: 4.4,
+    bumbleBee: 4.4,
     smallBug: 4.8,
-    coilWalker: 3.6,
-    voltGunner: 2.9,
+    hedgehog: 3.6,
+    snapdragon: 2.9,
     firePot: 3.4,
     sporePod: 2.4,
     ironGolem: 1.4,
@@ -12,7 +12,7 @@ const spawnWeights = {
     mushroomNest: 0.9,
     shieldGuard: 1.8,
     blinkBlade: 2.4,
-    thunderMortar: 1.6,
+    acornLobber: 1.6,
     mossHealer: 1.3,
     bogHopper: 2.0,
     watchTower: 1.4,
@@ -21,7 +21,7 @@ const spawnWeights = {
     bombMaker: 1.6,
     starGhost: 1.5,
     crystalTower: 1.1,
-    stormCarrier: 1.1,
+    hiveBalloon: 1.1,
     dartSprite: 2.5,
     burrowMole: 1.2,
     healingStone: 0.9,
@@ -36,7 +36,7 @@ const spawnWeights = {
     ironGolem: 1,
     mushroomNest: 1,
     shieldGuard: 1,
-    thunderMortar: 1,
+    acornLobber: 1,
     mossHealer: 1,
     watchTower: 1,
     wildBoar: 2,
@@ -44,7 +44,7 @@ const spawnWeights = {
     bombMaker: 1,
     starGhost: 1,
     crystalTower: 1,
-    stormCarrier: 1,
+    hiveBalloon: 1,
     burrowMole: 2,
     healingStone: 3,
     starSpider: 1,
@@ -53,10 +53,10 @@ const spawnWeights = {
 
 /* ---- enemy intros: one short hint the first time each enemy type appears ---- */
 const RL_ENEMY_TIPS = {
-  sparkMoth: "Spark Moths dart in agile static-charged packs. Clear them quickly before they swarm around cover.",
+  bumbleBee: "Bumblebees buzz in quick, wobbly packs. Clear them fast before they swarm around the trees.",
   smallBug: "Small Bugs rush in groups. Keep moving and clear them with splash or pierce.",
-  coilWalker: "Coil Walkers march straight at you with charged copper frames. Keep your distance while shooting.",
-  voltGunner: "Volt Gunners spark right before firing a burst — step sideways when they charge up.",
+  hedgehog: "Hedgehogs trundle straight at you, prickles up. Keep your distance while shooting.",
+  snapdragon: "Snapdragons puff up their petals right before spitting a burst of seeds — step sideways when they do.",
   firePot: "Fire Pots explode up close. Shoot them early or dash away before they blow up.",
   sporePod: "Spore Pods split into three smaller enemies when killed.",
   ironGolem: "Iron Golems line up and charge forward. Dodge sideways — hitting a pillar stuns them.",
@@ -64,7 +64,7 @@ const RL_ENEMY_TIPS = {
   mushroomNest: "Mushroom Nests keep spawning Small Bugs until you destroy them.",
   shieldGuard: "Shield Guards block shots from the front. Circle behind them or break their shield.",
   blinkBlade: "Blink Blades teleport near you — watch the ring showing where they will land.",
-  thunderMortar: "Thunder Mortars lob lightning shells where you are walking. Change direction often.",
+  acornLobber: "Acorn Lobbers fling heavy acorns where you are walking. Change direction often.",
   mossHealer: "Moss Healers heal nearby enemies. Take them out first.",
   bogHopper: "Bog Hoppers jump over obstacles and splash acid when they land.",
   watchTower: "Watch Towers lock in place to fire twin shots and a close shockwave.",
@@ -73,7 +73,7 @@ const RL_ENEMY_TIPS = {
   bombMaker: "Bomb Makers throw timed bombs to your side. Keep moving.",
   starGhost: "Star Ghosts turn ghostly and flank you quickly before attacking.",
   crystalTower: "Crystal Towers sweep a wide prism beam across the arena. Move behind them.",
-  stormCarrier: "Storm Carriers launch swooping spark-skiffs and fire heavy electric broadsides.",
+  hiveBalloon: "Hive Balloons drift overhead, release swooping bees and drop heavy honey globs.",
   dartSprite: "Dart Sprites fly fast and fire homing needles. Keep moving.",
   burrowMole: "Burrow Moles dig underground where shots miss, then pop out of a warning ring.",
   healingStone: "Healing Stones project golden beams that shield and heal nearby enemies, favoring wounded allies.",
@@ -87,10 +87,10 @@ const RL_ENEMY_TIPS = {
 };
 
 const enemyDefs = {
-  sparkMoth: {
-    id: "sparkMoth",
-    name: "Spark Moth",
-    biome: "stormCourt",
+  bumbleBee: {
+    id: "bumbleBee",
+    name: "Bumblebee",
+    biome: "blossomMeadow",
     localFrom: 1,
     hp: 9,
     speed: 5.4,
@@ -100,7 +100,7 @@ const enemyDefs = {
     cost: 1,
     shards: 1,
     from: 1,
-    color: 0x6ce4ff,
+    color: 0xffc94a,
   },
   smallBug: {
     id: "smallBug",
@@ -117,10 +117,10 @@ const enemyDefs = {
     from: 1,
     color: 0xd94e3f,
   },
-  coilWalker: {
-    id: "coilWalker",
-    name: "Coil Walker",
-    biome: "stormCourt",
+  hedgehog: {
+    id: "hedgehog",
+    name: "Hedgehog",
+    biome: "blossomMeadow",
     localFrom: 1,
     hp: 24,
     speed: 3.3,
@@ -130,12 +130,12 @@ const enemyDefs = {
     cost: 2,
     shards: 2,
     from: 1,
-    color: 0x52c8f4,
+    color: 0xc08a5a,
   },
-  voltGunner: {
-    id: "voltGunner",
-    name: "Volt Gunner",
-    biome: "stormCourt",
+  snapdragon: {
+    id: "snapdragon",
+    name: "Snapdragon",
+    biome: "blossomMeadow",
     localFrom: 2,
     hp: 20,
     speed: 2.9,
@@ -145,7 +145,7 @@ const enemyDefs = {
     cost: 3,
     shards: 3,
     from: 2,
-    color: 0x86e0ff,
+    color: 0xff86b4,
   },
   firePot: {
     id: "firePot",
@@ -267,10 +267,10 @@ const enemyDefs = {
     from: 1,
     color: 9207295,
   },
-  thunderMortar: {
-    id: "thunderMortar",
-    name: "Thunder Mortar",
-    biome: "stormCourt",
+  acornLobber: {
+    id: "acornLobber",
+    name: "Acorn Lobber",
+    biome: "blossomMeadow",
     localFrom: 3,
     hp: 46,
     speed: 1.6,
@@ -280,7 +280,7 @@ const enemyDefs = {
     cost: 4,
     shards: 4,
     from: 3,
-    color: 0x4cc4ff,
+    color: 0xc98a4a,
   },
   mossHealer: {
     id: "mossHealer",
@@ -402,10 +402,10 @@ const enemyDefs = {
     from: 4,
     color: 0xe8e8ff,
   },
-  stormCarrier: {
-    id: "stormCarrier",
-    name: "Storm Carrier",
-    biome: "stormCourt",
+  hiveBalloon: {
+    id: "hiveBalloon",
+    name: "Hive Balloon",
+    biome: "blossomMeadow",
     localFrom: 4,
     hp: 72,
     speed: 2.2,
@@ -415,7 +415,7 @@ const enemyDefs = {
     cost: 6,
     shards: 9,
     from: 4,
-    color: 37119,
+    color: 0xf2b64a,
   },
   dartSprite: {
     id: "dartSprite",
@@ -555,12 +555,12 @@ const enemyDefs = {
 };
 
 const biomeVariants = {
-  stormCourt: {
-    id: "shorted",
-    name: "Sparked",
-    types: ["coilWalker", "voltGunner", "thunderMortar"],
-    color: 0x62dcff,
-    desc: "Brims with live storm charge. Where one falls, a crackling lightning ring discharges a moment later — step clear, or lure others in.",
+  blossomMeadow: {
+    id: "pollen",
+    name: "Pollen-dusted",
+    types: ["hedgehog", "snapdragon", "acornLobber"],
+    color: 0xffd85a,
+    desc: "Heavy with golden pollen. Where one falls, a pollen puff bursts a moment later — step clear, or lure others in.",
   },
   snowRidge: {
     id: "frost",
@@ -610,16 +610,16 @@ const eliteAffixes = {
 };
 
 const bossDefs = {
-  stormWarden: {
-    id: "stormWarden",
-    name: "Storm Warden",
-    title: "Keeper of the Lightning Terrace",
+  blossomStag: {
+    id: "blossomStag",
+    name: "Blossom Stag",
+    title: "Keeper of the Spring Orchard",
     hp: 1500,
     r: 2,
     speed: 2.4,
     dmg: 22,
     shards: 60,
-    color: 0x56dcff,
+    color: 0xffa8cc,
   },
   mossQueen: {
     id: "mossQueen",
@@ -679,7 +679,7 @@ const bossDefs = {
 };
 
 const bossByBiome = {
-  stormCourt: "stormWarden",
+  blossomMeadow: "blossomStag",
   snowRidge: "iceCrystal",
   mossBog: "mossQueen",
   starHall: "starHeart",
@@ -713,7 +713,7 @@ const BOSS_EDGE = {
   sandDragon: { pace: 0.8, shot: 1.2 },
   starHeart: { pace: 0.72, shot: 1.3, dmg: 1.3 },
 };
-const bossOrder = ["stormWarden", "mossQueen", "iceCrystal", "emberKing", "sandDragon", "starHeart"];
+const bossOrder = ["blossomStag", "mossQueen", "iceCrystal", "emberKing", "sandDragon", "starHeart"];
 
 export {
   enemyDefs,

@@ -9,7 +9,7 @@ import { biomeAtmosphere, atmosphereDensity } from "../data/atmosphere.js";
 // Soft sun beams, not haze: peak opacity ~0.12 and radii ~2.6-3.3 keep a shaft to a slanted beam of light instead of a
 // fog bank over a quarter of a phone screen. Each biome keeps its own tint, width and length.
 const LIGHT_SHAFT_LOOK = {
-  stormCourt: { color: 0x9ce0ff, opacity: 0.12, length: 22, radius: 3.1 },
+  blossomMeadow: { color: 0xfff0c4, opacity: 0.12, length: 21, radius: 3.1 },
   snowRidge: { color: 0xd8f2ff, opacity: 0.11, length: 21, radius: 3.0 },
   mossBog: { color: 0xc6f8ac, opacity: 0.12, length: 19.5, radius: 2.5 },
   starHall: { color: 0xd2a8ff, opacity: 0.115, length: 22, radius: 2.9 },
@@ -41,8 +41,8 @@ function lightShaftAnchors(biomeId, W, H) {
       [W * 0.68, H * 0.44, 0.92, 0.89],
     ];
   }
-  if (biomeId === "stormCourt") {
-    // Dramatic cloud-break rays streaming down from the high northern lightning gantry & terrace rim
+  if (biomeId === "blossomMeadow") {
+    // Morning sunbeams slanting down through the blossom crowns and past the windmill
     return [
       [-W * 0.34, -H * 0.34, 1.14, 0.13],
       [W * 0.34, -H * 0.32, 1.08, 0.37],
@@ -63,7 +63,7 @@ function lightShaftAnchors(biomeId, W, H) {
 
 /** Batch the biome's sun-synced light volumes into one draw. */
 export function createLightShafts(biomeId, W, H) {
-  const look = LIGHT_SHAFT_LOOK[biomeId] || LIGHT_SHAFT_LOOK.stormCourt;
+  const look = LIGHT_SHAFT_LOOK[biomeId] || LIGHT_SHAFT_LOOK.blossomMeadow;
   const mat = new Material({
     shader: "lightShaft",
     uniforms: {
@@ -225,33 +225,34 @@ export function rlAmbient(renderer, dt, world, opts = {}) {
     const z = minZ + Math.random() * (maxZ - minZ);
     const layer = Math.random();
     switch (biome.id) {
-      case "stormCourt":
-        if (layer < 0.72) {
+      case "blossomMeadow":
+        if (layer < 0.6) {
+          // Sunlit pollen motes and dandelion fluff floating lazily on the warm air
           renderer.emit(
             x,
-            0.4 + Math.random() * 3.6,
+            0.4 + Math.random() * 3.0,
             z,
-            1.5 + Math.random() * 1.1,
-            0.2 + (Math.random() - 0.5) * 0.4,
-            0.48,
-            1.9,
-            0.12 + Math.random() * 0.08,
-            hexColor(layer < 0.5 ? 0x72eaff : 0xf4c878),
-            { ambient: true, spark: true, drag: 0.42 },
+            0.5 + Math.random() * 0.5,
+            0.12 + (Math.random() - 0.5) * 0.2,
+            0.22,
+            2.6,
+            0.07 + Math.random() * 0.06,
+            hexColor(layer < 0.4 ? 0xfff2c0 : 0xffffff),
+            { ambient: true, spark: true, drag: 0.6 },
           );
         } else {
-          // Soft high-altitude storm mist wisp drifting in the wind
+          // A drifting blossom petal
           renderer.emit(
             x,
-            0.35 + Math.random() * 1.4,
+            1.2 + Math.random() * 2.4,
             z,
-            2.2 + Math.random() * 0.8,
-            0.14,
-            0.55,
-            2.2,
-            0.44,
-            hexColor(0x6e98be),
-            { ambient: true, drag: 0.35, grow: 1.35 },
+            0.8 + Math.random() * 0.6,
+            -0.25,
+            0.3,
+            3.0,
+            0.1,
+            hexColor(layer < 0.8 ? 0xffc8da : 0xfff0f4),
+            { ambient: true, drag: 0.5 },
           );
         }
         break;

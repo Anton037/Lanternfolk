@@ -458,7 +458,7 @@ async function rlRunHealthNow({ context = "startup" } = {}) {
         "healingStone",
         "starSpider",
       ],
-      reqB = ["stormCourt", "snowRidge", "starHall", "mossBog", "emberHill", "sunDunes"],
+      reqB = ["blossomMeadow", "snowRidge", "starHall", "mossBog", "emberHill", "sunDunes"],
       reqU = ["extraCharge", "hunter", "superCrit", "momentum", "closeShot", "hotShot", "bellBoost", "fireWell"],
       badE = Object.keys(enemyDefs).filter(
         (id) => !enemyDefs[id] || (!(enemyDefs[id].from >= 1) && id !== "littlePod"),
@@ -552,7 +552,7 @@ async function rlRunHealthNow({ context = "startup" } = {}) {
         time: "nan",
         shards: "bad",
         rerolls: 999999,
-        bossKills: ["stormWarden", "wat", "stormWarden"],
+        bossKills: ["blossomStag", "wat", "blossomStag"],
         runStats: { dmgTaken: "bad", dashes: "bad", critHits: "bad" }, // old saves carried dashes and crits
         dmgSrc: { watchTower: "bad" },
         offer: ["wat", "dmg", "dmg"],
@@ -569,7 +569,7 @@ async function rlRunHealthNow({ context = "startup" } = {}) {
         cleaned.up.dmg === upgradesById.dmg.max &&
         // Repeated valid defeats count in Endless; discard only unknown boss names.
         cleaned.bossKills.length === 2 &&
-        cleaned.bossKills.every((id) => id === "stormWarden") &&
+        cleaned.bossKills.every((id) => id === "blossomStag") &&
         Number.isFinite(cleaned.time) &&
         Number.isFinite(cleaned.shards) &&
         cleaned.offer.length === 1,

@@ -35,10 +35,10 @@ function clearOfHazards(layout, x, z, pad = 0.65) {
 /** 3D floor edge micro-dressing (maxY <= 0.44 strictly below 0.8) along arena perimeter & corners. */
 function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
   const props = view.sceneryGroup;
-  const look = GLAZES[biome.id] || GLAZES.stormCourt;
+  const look = GLAZES[biome.id] || GLAZES.blossomMeadow;
   const count = 28;
   const floraMat = worldMaterial({
-    color: biome.id === "mossBog" ? 0x387c54 : biome.id === "stormCourt" ? 0x488284 : 0x568268,
+    color: biome.id === "mossBog" ? 0x387c54 : biome.id === "blossomMeadow" ? 0x5e9a40 : 0x568268,
     surface: "organic",
     wakeReact: 1.0,
     doubleSide: true,
@@ -54,10 +54,11 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
             ? 0xbe7e4c
             : biome.id === "starHall"
               ? 0x221946
-              : 0x223446,
+              : 0x7a8062,
     surface: biome.id === "sunDunes" ? "sandstone" : "stone",
   });
-  const trimMat = worldMaterial({ color: FINISH.brass, surface: "metal" });
+  const daisyMat = worldMaterial({ color: 0xfaf6ec, surface: "organic" });
+  const butterMat = worldMaterial({ color: 0xffd23c, surface: "organic" });
   const glowMat = emissiveMaterial({ color: look.accent, emissiveIntensity: 1.1 });
   // Edge glow stones also pool a little light around them (render/ambient-life-view.js)
   glowMat.glowHex = look.accent;
@@ -80,16 +81,16 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
     accents.push({ x: px, z: pz });
     const rot = rng.range(0, TAU);
 
-    if (biome.id === "stormCourt") {
-      // Storm Court: copper grounding medallions, slate insulator bolts & glowing cyan nodes (maxY <= 0.24)
+    if (biome.id === "blossomMeadow") {
+      // Blossom Meadow: clover clumps with a daisy or buttercup, and the odd mossy pebble (maxY <= 0.34)
       if (i % 3 === 0) {
-        place(props, cylinder(0.32, 0.36, 0.05, 8), trimMat, px, 0.025, pz, rot);
-        place(props, octahedron(0.11), glowMat, px, 0.13, pz, rot, 0.9, 1.2, 0.9);
+        // two small mossy pebbles (big pale ones read as holes in the grass from the camera)
+        place(props, sculptedRock(0.28, 0.12, 0.24, i * 7 + 3, true), stoneMat, px, 0, pz, rot);
+        place(props, sculptedRock(0.18, 0.09, 0.16, i * 7 + 5, true), stoneMat, px + 0.2, 0, pz + 0.1, rot);
       } else {
-        place(props, cylinder(0.24, 0.28, 0.09, 6).toFlatShaded(), stoneMat, px, 0.045, pz, rot);
-        if (i % 2 === 0) {
-          place(props, torus(0.18, 0.03, 5, 10), trimMat, px, 0.1, pz, 0, 1, 1, 1, Math.PI / 2);
-        }
+        place(props, cone(0.08, 0.3, 5), floraMat, px + 0.1, 0.14, pz, rot, 1, 1, 1, 0.18, -0.22);
+        place(props, cone(0.07, 0.26, 5), floraMat, px - 0.08, 0.12, pz + 0.07, rot + 0.7, 1, 1, 1, -0.2, 0.16);
+        place(props, octahedron(0.07), i % 2 ? daisyMat : butterMat, px, 0.3, pz, rot, 1, 0.55, 1);
       }
     } else if (biome.id === "snowRidge") {
       // Organic sculpted perimeter snowdrifts & tiny sparkling frost-crystal clusters (maxY <= 0.4)
@@ -137,7 +138,7 @@ function buildEdgeDressing(view, biome, W, H, obstacles, rng, layout = null) {
 // Short grass and flower tufts along the edges that sway in the wind and part when walked through. Each outdoor biome
 // has its own kind; Star Hall is indoors and Ember Hill is bare rock, so they have none.
 const TUFTS = {
-  stormCourt: { blade: 0x5a7a72, tip: 0x9a86b8, n: 18 },
+  blossomMeadow: { blade: 0x6aa84a, tip: 0xffb4cc, n: 20 },
   snowRidge: { blade: 0xb89a5a, tip: null, n: 14 },
   mossBog: { blade: 0x4f8a56, tip: 0xf2d27a, n: 20 },
   sunDunes: { blade: 0x9aa860, tip: 0xf4b8c8, n: 16 },
@@ -202,7 +203,7 @@ function buildGrassTufts(props, biomeId, W, H, obstacles, rng, layout) {
 /** Richly dressed miniature Home/Workshop Home Plinth (maxY <= 0.42) under (0, 0, 0) on the Home screen. */
 function buildMenuPlinth(view, biome) {
   const props = view.sceneryGroup;
-  const look = GLAZES[biome.id] || GLAZES.stormCourt;
+  const look = GLAZES[biome.id] || GLAZES.blossomMeadow;
   const stoneMat = worldMaterial({ color: look.base, surface: "stone" });
   const trimMat = worldMaterial({ color: FINISH.brass, surface: "metal" });
   const copperMat = worldMaterial({ color: FINISH.copper, surface: "metal" });

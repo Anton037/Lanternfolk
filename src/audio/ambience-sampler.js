@@ -7,7 +7,7 @@ const sampleBank = createSampleBank("audio/ambience.mp3");
 export const preloadAmbienceAudio = sampleBank.preload;
 
 export function getAmbienceClip(biome) {
-  return (biome && AMBIENCE_CLIPS[biome]) || AMBIENCE_CLIPS.stormCourt || null;
+  return (biome && AMBIENCE_CLIPS[biome]) || AMBIENCE_CLIPS.blossomMeadow || null;
 }
 
 export function getRiverClip() {

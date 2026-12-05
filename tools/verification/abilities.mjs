@@ -8,13 +8,13 @@ const phone = layout === "land" || layout === "phone";
 const out = `verification-output/${tag}-abilities-${phone ? "phone" : "tablet"}`;
 fs.mkdirSync(out, { recursive: true });
 const specs = [
-  ...[0.07, 0.22, 0.5, 0.85].map((time) => ({ kind: "fireBurst", biome: "stormCourt", time })),
-  ...[0.15, 0.55].map((time) => ({ kind: "collapse", biome: "stormCourt", time })),
-  { kind: "surge", biome: "stormCourt", time: 0.16 },
-  ...[0.12, 0.45, 1, 1.65, 2.05, 2.8].map((time) => ({ kind: "gravityBell", biome: "stormCourt", time })),
-  { kind: "searing", biome: "stormCourt", time: 2.4 },
-  { kind: "shield", biome: "stormCourt", time: 0.15 },
-  ...[0.08, 0.32].map((time) => ({ kind: "block", biome: "stormCourt", time })),
+  ...[0.07, 0.22, 0.5, 0.85].map((time) => ({ kind: "fireBurst", biome: "blossomMeadow", time })),
+  ...[0.15, 0.55].map((time) => ({ kind: "collapse", biome: "blossomMeadow", time })),
+  { kind: "surge", biome: "blossomMeadow", time: 0.16 },
+  ...[0.12, 0.45, 1, 1.65, 2.05, 2.8].map((time) => ({ kind: "gravityBell", biome: "blossomMeadow", time })),
+  { kind: "searing", biome: "blossomMeadow", time: 2.4 },
+  { kind: "shield", biome: "blossomMeadow", time: 0.15 },
+  ...[0.08, 0.32].map((time) => ({ kind: "block", biome: "blossomMeadow", time })),
   { kind: "portal", biome: "starHall", time: 0.4 },
   ...["centre", "north", "south", "east", "west", "northwest", "northeast", "southwest", "southeast"].map(
     (position) => ({ kind: "sky", biome: "snowRidge", position, time: 0.2 }),
@@ -29,7 +29,7 @@ const selected = specs.filter(
     filter === "all" ||
     s.kind === filter ||
     (filter === "before" &&
-      ((s.biome === "stormCourt" &&
+      ((s.biome === "blossomMeadow" &&
         ["fireBurst", "gravityBell", "shield"].includes(s.kind) &&
         [0.22, 1, 0.15].includes(s.time)) ||
         s.kind === "portal" ||
@@ -117,7 +117,7 @@ try {
           [4, 2],
           [4, -2],
         ]) {
-          const e = w.spawnEnemy("coilWalker", x, y, { noVariant: true });
+          const e = w.spawnEnemy("hedgehog", x, y, { noVariant: true });
           Object.assign(e, { spawnT: 0, hp: 1e6, maxHp: 1e6, speed: 0 });
         }
       r.resetCamera();
@@ -164,7 +164,7 @@ try {
           if (spec.kind === "block") {
             w.player.iT = 0;
             w.god = false;
-            w.hurtPlayer(10, 1, 0, "coilWalker");
+            w.hurtPlayer(10, 1, 0, "hedgehog");
             w.god = true;
           }
         }

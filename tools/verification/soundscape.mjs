@@ -14,7 +14,7 @@ const BASE = process.argv[2] || "http://localhost:8124/index.html";
 const OUT = process.argv[3] || null;
 const SECS = 10;
 const SR = 32000;
-const BIOMES = ["stormCourt", "snowRidge", "mossBog", "emberHill", "sunDunes", "starHall"];
+const BIOMES = ["blossomMeadow", "snowRidge", "mossBog", "emberHill", "sunDunes", "starHall"];
 const MOMENTS = ["fight", "lull", "boss"];
 
 const browser = await chromium.launch(launchOptions());
@@ -76,7 +76,6 @@ for (const biome of BIOMES) {
                 if (boss && T.soundCue && t >= cueT) {
                   cueT = t + 1.6;
                   const cue = {
-                    stormCourt: "lightning",
                     emberHill: "lavaSpit",
                     mossBog: "sporeBreath",
                     starHall: "fallingStar",

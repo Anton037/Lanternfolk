@@ -149,17 +149,10 @@ export function updateLights(renderer, dt, world) {
     const elev = Math.max(0.42, by + Math.cos(t * 0.055) * 0.05);
     renderer.scene.sunDir.set(bx * cs - bz * sn, elev, bx * sn + bz * cs).normalize();
 
-    if (biomeId === "stormCourt") {
-      // Subtle, tasteful distant sky sheet-lightning pulse every ~11 seconds (never harsh or blinding).
-      const phase = (t * 0.58) % 6.4;
-      // counts the flashes so the sound can follow each with its thunder (audio/place.js)
-      renderer.skyFlashes = Math.floor((t * 0.58) / 6.4);
-      const pulse =
-        (phase < 0.16 ? Math.sin((phase / 0.16) * Math.PI) : 0) +
-        (phase > 0.24 && phase < 0.44 ? Math.sin(((phase - 0.24) / 0.2) * Math.PI) * 0.65 : 0);
-      renderer.scene.sunIntensity = look.sunI + pulse * 0.32;
-      renderer.scene.hemiIntensity = look.hemi + pulse * 0.24;
-      renderer.scene.bloomStrength = look.bloom + pulse * 0.09;
+    if (biomeId === "blossomMeadow") {
+      // Spring sunshine: the light warms and dims a touch as small clouds sail past (slow, never a flicker).
+      const drift = 0.5 + 0.5 * Math.sin(t * 0.21) * Math.sin(t * 0.083 + 1.3);
+      renderer.scene.sunIntensity = look.sunI * (0.94 + drift * 0.08);
     } else if (biomeId === "emberHill") {
       // Subtle breathing volcanic hearth glow synced to the outer molten moat.
       const magmaBreath = 0.5 + 0.5 * Math.sin(t * 1.65);

@@ -9,8 +9,9 @@ import { LOCK_WARN, LOCK_TIME } from "../core/boss-cards.js";
 
 const GOLD = hexColor(FINISH.brass);
 const GOLD_WHITE = hexColor(FINISH.ivory);
-const VOLT = hexColor(0x56dcff);
-const VOLT_WHITE = hexColor(0xdcf8ff);
+// Bramble Snare (the Blossom Stag's card): thorny stakes spring up from the grass, laced with flowering vines
+const VINE = hexColor(0x84d45e);
+const BLOOM = hexColor(0xffc8da);
 const EMBER = hexColor(0xff8a2a);
 const HOT = hexColor(0xffd27a);
 // The player's own fire carries a teal edge so it never reads as hostile.
@@ -25,9 +26,10 @@ const fac = (color, r, p) => meshPart(octahedron(r), color, p);
 const MODELS = {
   pylon: () => ({
     body: [
-      meshPart(cylinder(0.18, 0.25, 0.12, 6), 0x1d2b3b, { y: 0.06 }),
-      fac(0x3a526c, 0.5, { y: 0.54, sy: 1.02, sx: 0.36, sz: 0.36 }),
-      fac(0xc48a54, 0.24, { y: 1.05, sy: 1.28, sx: 0.72, sz: 0.72 }),
+      meshPart(cylinder(0.18, 0.25, 0.12, 6), 0x4a3424, { y: 0.06 }),
+      fac(0x5a3e28, 0.5, { y: 0.54, sy: 1.02, sx: 0.36, sz: 0.36 }),
+      fac(0x4f8a36, 0.24, { y: 1.05, sy: 1.28, sx: 0.72, sz: 0.72 }),
+      fac(0x6a4a30, 0.1, { y: 0.7, x: 0.14, sy: 1.6, sx: 0.4, sz: 0.4 }),
     ],
     glow: [fac(0xffffff, 0.1, { y: 1.32, sy: 1.25 }), fac(0xffffff, 0.08, { y: 0.52, z: 0.14, sz: 0.5 })],
   }),
@@ -64,7 +66,7 @@ export class BossCardView {
     if (set) return set;
     const m = MODELS[name]();
     const surface =
-      name === "larva" ? "organic" : name === "pylon" ? "metal" : name === "starLance" ? "crystal" : "ice";
+      name === "larva" ? "organic" : name === "pylon" ? "organic" : name === "starLance" ? "crystal" : "ice";
     const emissive = name === "splinter" ? 0x264860 : name === "starLance" ? 0x483214 : 0;
     const mk = (parts, glow, lit) => {
       const pool = new this.Pool(
@@ -111,15 +113,15 @@ export class BossCardView {
         const a = spin + (i / PYLONS) * TAU;
         const x = cage.x + Math.cos(a) * cage.r;
         const z = cage.y + Math.sin(a) * cage.r;
-        const y = fall * 5 - end * 1.2;
+        const y = -fall * 1.6 - end * 1.2;
         pts.push(x, z);
         P.body.y(x, y, z, -a, 1, 1 - end * 0.5, 1);
         const g = P.glow.y(x, y, z, -a, 1, 1 - end * 0.5, 1);
-        P.glow.colC(g, VOLT, live ? (1 - end) * 1.25 : 0.65 + drop);
+        P.glow.colC(g, VINE, live ? (1 - end) * 1.25 : 0.65 + drop);
         r.shadows.y(x, 0.02, z, 0, 0.5 + drop * 0.3);
       }
       if (!live) {
-        r.ringPool.colC(r.ringPool.y(cage.x, 0.05, cage.y, 0, cage.r), VOLT, 0.32 + drop * 0.42);
+        r.ringPool.colC(r.ringPool.y(cage.x, 0.05, cage.y, 0, cage.r), VINE, 0.32 + drop * 0.42);
         continue;
       }
       const k = 1 - end;
@@ -127,34 +129,22 @@ export class BossCardView {
         const j = (i + 1) % PYLONS;
         r.beams.colC(
           r.beams.seg(pts[i * 2], pts[i * 2 + 1], pts[j * 2], pts[j * 2 + 1], 1.2, 0.075, 0.055),
-          VOLT_WHITE,
+          BLOOM,
           1.2 * k,
         );
         r.beams.colC(
           r.beams.seg(pts[i * 2], pts[i * 2 + 1], pts[j * 2], pts[j * 2 + 1], 0.46, 0.065, 0.045),
-          VOLT,
+          VINE,
           1.0 * k,
         );
       }
-      r.discs.colC(r.discs.y(cage.x, 0.04, cage.y, 0, cage.r), VOLT, 0.11 * k);
-      r.ringPool.colC(r.ringPool.y(cage.x, 0.05, cage.y, 0, cage.r), VOLT, 0.65 * k);
+      r.discs.colC(r.discs.y(cage.x, 0.04, cage.y, 0, cage.r), VINE, 0.11 * k);
+      r.ringPool.colC(r.ringPool.y(cage.x, 0.05, cage.y, 0, cage.r), VINE, 0.65 * k);
       for (const enemy of cage.held) {
         if (!enemy.dead && Math.random() < dt * 8 * quality) {
-          r.emit(
-            enemy.x,
-            0.7,
-            enemy.y,
-            (Math.random() - 0.5) * 3,
-            2,
-            (Math.random() - 0.5) * 3,
-            0.3,
-            0.13,
-            VOLT_WHITE,
-            {
-              spark: true,
-              drag: 3,
-            },
-          );
+          r.emit(enemy.x, 0.7, enemy.y, (Math.random() - 0.5) * 3, 2, (Math.random() - 0.5) * 3, 0.3, 0.13, BLOOM, {
+            drag: 3,
+          });
         }
       }
     }
@@ -228,12 +218,12 @@ export class BossCardView {
   event(ev, world, shakeK) {
     const r = this.r;
     switch (ev.k) {
-      case "arcCage":
-        r.ring(ev.x, ev.y, ev.r * 1.2, ev.r, VOLT, 0.3);
+      case "brambleSnare":
+        r.ring(ev.x, ev.y, ev.r * 1.2, ev.r, VINE, 0.3);
         return true;
       case "lockOn":
-        r.ring(ev.x, ev.y, 0.3, ev.r, VOLT_WHITE, 0.25);
-        r.flash(ev.x, ev.y, ev.r * 1.5, 1.15, VOLT, 5);
+        r.ring(ev.x, ev.y, 0.3, ev.r, BLOOM, 0.25);
+        r.flash(ev.x, ev.y, ev.r * 1.5, 1.15, VINE, 5);
         r.addShake(0.08 * shakeK);
         return true;
       case "shatter": {

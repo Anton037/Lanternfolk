@@ -20,8 +20,8 @@ function rlRenderHistory(history) {
   const killerName = (id) =>
     id === "lava"
       ? "a lava vent"
-      : id === "shock"
-        ? "a shock pad"
+      : id === "pollen"
+        ? "a pollen puff"
         : id === "acid"
           ? "an acid pool"
           : id === "devil"
@@ -114,7 +114,7 @@ function renderChronicle(save, stats) {
 
 // Each milestone gets its own icon and, where it counts something, how far along the player is.
 const MS_BOSS_ICON = {
-  stormWarden: "bolt",
+  blossomStag: "leaf",
   mossQueen: "mossHelpers",
   iceCrystal: "snow",
   sandDragon: "wing",

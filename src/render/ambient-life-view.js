@@ -1,5 +1,5 @@
 // Small living touches around each arena, all purely cosmetic (Math.random is fine here):
-// - a few tiny creatures at the edges that scatter when the player comes close (swallows over Storm Court, snow
+// - a few tiny creatures at the edges that scatter when the player comes close (swallows over Blossom Meadow, snow
 //   buntings on Snow Ridge, dragonflies in Moss Bog, star moths in Star Hall, ember moths on Ember Hill and
 //   butterflies in Sun Dunes),
 // - leaves, petals or ash drifting down through the camera's view, settling on the floor and fading,
@@ -11,7 +11,6 @@ import { worldMaterial, additiveMaterial } from "./materials.js";
 import { Color } from "../engine/math.js";
 import { TAU } from "../core/util.js";
 import { IMMERSION_OFF_AT } from "../data/atmosphere.js";
-import { particleCount } from "./particle-count.js";
 import { soundCue, setSoundLevel } from "../audio/cues.js";
 
 // A flat leaf / wing outline in the XZ plane, facing up, running along +x from its root at the origin.
@@ -42,7 +41,7 @@ function leafShape(root = 0) {
 // kind: how it moves. n: how many. size: body length in metres. Colours are natural and muted so nothing reads as
 // an enemy, a pickup or an attack.
 export const CREATURES = {
-  stormCourt: { kind: "glider", n: 6, size: 0.36, body: 0x2c3442, wing: 0x46505e, flap: 7 },
+  blossomMeadow: { kind: "glider", n: 6, size: 0.34, body: 0x2a3150, wing: 0x3e4a74, flap: 7 },
   snowRidge: { kind: "hopper", n: 11, size: 0.25, body: 0x7a5e4a, wing: 0xe6e0d4, flap: 16 },
   mossBog: { kind: "darter", n: 10, size: 0.28, body: 0x248c8a, wing: 0xb8dcf0, flap: 38 },
   starHall: { kind: "flutter", n: 11, size: 0.22, body: 0x4a3e72, wing: 0xd2bcff, flap: 11, trail: 0xc8a8ff },
@@ -52,17 +51,20 @@ export const CREATURES = {
 
 // fall: metres per second. wind: drift in metres per second. len/wid: leaf size. n: leaves in view at once.
 export const FALLING = {
-  stormCourt: { n: 19, fall: 0.75, wind: [1.5, 0.5], len: 0.22, wid: 0.08, cols: [0x7f9a8a, 0x9fb4a8, 0x6d8b84] },
+  // blossom petals off the orchard trees
+  blossomMeadow: { n: 24, fall: 0.5, wind: [1.0, 0.35], len: 0.12, wid: 0.11, cols: [0xffc8da, 0xfff2f4, 0xffaecb] },
   snowRidge: { n: 11, fall: 0.6, wind: [0.9, 0.3], len: 0.15, wid: 0.11, cols: [0xd9b45a, 0xc79b48, 0xe6cf8a] },
   mossBog: { n: 22, fall: 0.55, wind: [0.3, 0.2], len: 0.17, wid: 0.11, cols: [0x6f9a4a, 0xa8a040, 0xc08a3a] },
   starHall: { n: 16, fall: 0.35, wind: [0.15, -0.1], len: 0.13, wid: 0.12, cols: [0xd8b8ff, 0xffb8e0, 0xfff0c0] },
   emberHill: { n: 19, fall: 0.4, wind: [0.5, -0.3], len: 0.13, wid: 0.12, cols: [0x5a504c, 0x3e3836, 0xa0583a] },
-  sunDunes: { n: 16, fall: 0.5, wind: [1.2, 0.35], len: 0.12, wid: 0.11, cols: [0xffd0dc, 0xfff2f0, 0xffb8c8] },
+  // dry desert-grass seed husks (the pink petals now belong to Blossom Meadow)
+  sunDunes: { n: 16, fall: 0.5, wind: [1.2, 0.35], len: 0.14, wid: 0.07, cols: [0xe8d4a0, 0xd6b47a, 0xf2e4c4] },
 };
 
 const FLEE_RADIUS = 3.2;
 const tmpCol = new Color();
-const RAIN = new Color(0x6f8aa4);
+const BEE_BODY = new Color(0xf2b81e);
+const BEE_WING = new Color(0xf4f8ff);
 
 // Ease toward a target, but never faster than maxSpeed (metres per second), so a far new spot is flown to, not jumped.
 function approach(c, tx, ty, tz, k, maxSpeed, dt) {
@@ -170,75 +172,42 @@ export class AmbientLifeView {
       if (power < IMMERSION_OFF_AT.creatures) this.updateCritters(dt, W, H, px, pz);
       if (power < IMMERSION_OFF_AT.leaves) this.updateFalling(dt, world);
       if (power < IMMERSION_OFF_AT.glowPools) this.drawGlowPools();
-      this.updateDrizzle(dt, power < IMMERSION_OFF_AT.drizzle && biome.id === "stormCourt", world);
-      if (world && biome.id === "stormCourt" && power < IMMERSION_OFF_AT.arcs) this.updateArcs(dt, world);
+      this.updateBreeze(dt, power < IMMERSION_OFF_AT.breeze && biome.id === "blossomMeadow");
+      if (world && biome.id === "blossomMeadow" && power < IMMERSION_OFF_AT.bees) this.updateBees(world);
     }
     for (const pool of this.list) pool.end();
   }
 
-  /* Storm Court: now and then a small cyan arc crackles off the orb of a copper pylon or coil near the Lantern
-     Keeper, or jumps to a neighbouring one, with a snap you hear from that spot (audio/soundscape.js "arc").
-     Never toward the player and never across their path, so it cannot be read as an attack. */
-  updateArcs(dt, world) {
-    const r = this.r,
-      player = world.player;
-    this.arcT = (this.arcT ?? 1.5) - dt;
-    if (this.arcT > 0 || !player?.alive) return;
-    this.arcT = 1.4 + Math.random() * 2.6;
-    const copper = world.arena.obs.filter(
-      (ob) => (ob.variant === 0 || ob.variant === 2) && Math.hypot(ob.x - player.x, ob.y - player.y) < 10,
-    );
-    if (!copper.length) return;
-    const a = copper[Math.floor(Math.random() * copper.length)];
-    const top = a.variant === 0 ? (a.t === "c" ? 2.7 : 2.3) : 2.2;
-    const col = tmpCol.setHex(0x9ff6ff).clone();
-    // a neighbour within reach, with the Lantern Keeper well clear of the line between them
-    const b = copper.find((o) => {
-      if (o === a) return false;
-      const len = Math.hypot(o.x - a.x, o.y - a.y);
-      if (len > 4.6) return false;
-      const t = Math.max(
-        0,
-        Math.min(1, ((player.x - a.x) * (o.x - a.x) + (player.y - a.y) * (o.y - a.y)) / (len * len)),
-      );
-      return Math.hypot(a.x + (o.x - a.x) * t - player.x, a.y + (o.y - a.y) * t - player.y) > 2.2;
+  /* Blossom Meadow: a few bees potter round the blossom trees and the hives near the Lantern Keeper, each on its
+     own wandering loop (purely cosmetic: tiny, high up in the canopy, and never near the player). */
+  updateBees(world) {
+    const player = world.player;
+    if (!player?.alive) return;
+    const t = this.r.time,
+      body = this.bodies,
+      wings = this.wings;
+    let drawn = 0;
+    world.arena.obs.forEach((ob, i) => {
+      if (drawn >= 12 || (ob.variant !== 0 && ob.variant !== 1)) return;
+      if (Math.hypot(ob.x - player.x, ob.y - player.y) > 11) return;
+      const hive = ob.variant === 1;
+      const count = hive ? 4 : 2;
+      const top = hive ? 1.3 : ob.t === "c" ? 2.3 : 2.0;
+      for (let k = 0; k < count; k++) {
+        const ph = i * 2.1 + k * 1.7;
+        const rad = (hive ? 0.55 : 1.0) + 0.35 * Math.sin(t * 0.9 + ph);
+        const ang = t * (1.1 + (k % 2) * 0.6) * (k % 2 ? 1 : -1) + ph;
+        const x = ob.x + Math.cos(ang) * rad + Math.sin(t * 7.3 + ph) * 0.05,
+          z = ob.y + Math.sin(ang) * rad + Math.cos(t * 6.1 + ph) * 0.05,
+          y = top + 0.35 * Math.sin(t * 1.7 + ph * 1.3) + Math.sin(t * 9 + ph) * 0.04;
+        const heading = ang + (k % 2 ? Math.PI / 2 : -Math.PI / 2);
+        body.colC(body.y(x, y, z, heading, 0.1, 0.07, 0.07), BEE_BODY, 1);
+        const flap = Math.sin(t * 46 + ph) * 0.5;
+        for (const side of [1, -1])
+          wings.colC(wings.yr(x, y + 0.03, z, heading + (side * Math.PI) / 2, 0.09, 1, 0.06, flap, 0), BEE_WING, 1);
+        drawn++;
+      }
     });
-    let ex, ez;
-    if (b && Math.random() < 0.5) {
-      ex = b.x;
-      ez = b.y;
-    } else {
-      // a crackle off the orb, on the side away from the player
-      const away = Math.atan2(a.y - player.y, a.x - player.x) + (Math.random() - 0.5) * 1.6;
-      const len = 0.9 + Math.random() * 0.7;
-      ex = a.x + Math.cos(away) * len;
-      ez = a.y + Math.sin(away) * len;
-    }
-    // three jagged legs, a soft cyan glow around a bright core
-    const core = tmpCol.setHex(0xf2ffff).clone();
-    const dx = ex - a.x,
-      dz = ez - a.y,
-      len = Math.hypot(dx, dz) || 1,
-      nx = -dz / len,
-      nz = dx / len;
-    let px = a.x,
-      pz = a.y,
-      py = top;
-    for (let k = 1; k <= 3; k++) {
-      const f = k / 3,
-        jag = k < 3 ? (Math.random() - 0.5) * 0.5 * Math.min(1.5, len) : 0;
-      const qx = a.x + dx * f + nx * jag,
-        qz = a.y + dz * f + nz * jag,
-        qy = top - (b && ex === b.x ? 0 : f * 0.35);
-      r.line(px, pz, qx, qz, col, 0.22, 0.22, (py + qy) / 2, 0);
-      r.line(px, pz, qx, qz, core, 0.18, 0.08, (py + qy) / 2, 0);
-      px = qx;
-      pz = qz;
-      py = qy;
-    }
-    r.burst(ex, ez, py, 6, 2.6, col, 0.26, 0.09, { spark: true });
-    r.flash(ex, ez, 1.6, 0.4, col, 14, py);
-    soundCue("arc", (a.x + ex) / 2, (a.y + ez) / 2);
   }
 
   updateCritters(dt, W, H, px, pz) {
@@ -381,7 +350,7 @@ export class AmbientLifeView {
     const height = 6.5;
     const lifeAir = height / spec.fall;
     const rate = spec.n / (lifeAir + 4);
-    if (this.falling.length < 64 && Math.random() < rate * dt * 1.0) {
+    if (this.falling.length < 64 && Math.random() < rate * dt * (1 + (this.breeze || 0) * 1.5)) {
       this.falling.push({
         x: cx + (Math.random() - 0.5) * 28 - spec.wind[0] * lifeAir * 0.5,
         y: height + Math.random() * 1.5,
@@ -402,8 +371,9 @@ export class AmbientLifeView {
       if (f.y > 0.02) {
         // Tumbling flutter: a side-to-side swing, a slow spin and a slower fall while it lies flat
         const swing = Math.sin(t * 1.7 + f.ph);
-        f.x += (spec.wind[0] + swing * 0.55) * dt;
-        f.z += (spec.wind[1] + Math.cos(t * 1.3 + f.ph) * 0.35) * dt;
+        const gust = 1 + (this.breeze || 0) * 2.6;
+        f.x += (spec.wind[0] * gust + swing * 0.55) * dt;
+        f.z += (spec.wind[1] * gust + Math.cos(t * 1.3 + f.ph) * 0.35) * dt;
         f.y -= spec.fall * (0.65 + 0.35 * Math.abs(swing)) * dt;
         f.yaw += dt * (0.8 + Math.sin(f.ph) * 0.6);
         pitch = Math.sin(t * 2.4 + f.ph) * 0.8;
@@ -426,32 +396,16 @@ export class AmbientLifeView {
     this.falling.length = w;
   }
 
-  // Storm Court's light drizzle comes and goes on a slow cycle: thin falling streaks plus raindrop rings and a wet
-  // sheen on the floor (uDrizzle in render/shaders/floor.js).
-  updateDrizzle(dt, on, world) {
+  /* Blossom Meadow's light weather: now and then a warm breeze rolls across the orchard, the grass bows in waves
+     (uBreeze in render/shaders/floor.js), the falling petals blow sideways and the soundscape's breeze swells. */
+  updateBreeze(dt, on) {
     const r = this.r;
-    const want = on ? 0.6 + 0.4 * Math.sin(r.time * 0.045) : 0;
-    this.drizzle = (this.drizzle || 0) + (want - (this.drizzle || 0)) * Math.min(1, dt * 0.8);
-    r.arena.uniforms.uDrizzle.value = this.drizzle;
-    setSoundLevel("drizzle", this.drizzle);
-    if (this.drizzle < 0.05) return;
-    const cx = world ? r.camX : 0,
-      cz = world ? r.camZ : 0;
-    const n = particleCount(34 * this.drizzle, dt);
-    for (let i = 0; i < n; i++) {
-      r.emit(
-        cx + (Math.random() - 0.5) * 30 - 1.2,
-        6.5 + Math.random() * 1.5,
-        cz + (Math.random() - 0.5) * 22 - 0.4,
-        1.6,
-        -9.5,
-        0.5,
-        0.72,
-        0.05,
-        RAIN,
-        { ambient: true, spark: true, drag: 0 },
-      );
-    }
+    // a slow cycle of gusts: about one every 20 s, a few seconds long
+    const cyc = (r.time * 0.05) % 1;
+    const want = on ? Math.max(0, Math.sin(cyc * Math.PI * 2)) ** 3 : 0;
+    this.breeze = (this.breeze || 0) + (want - (this.breeze || 0)) * Math.min(1, dt * 1.2);
+    r.arena.uniforms.uBreeze.value = on ? 0.25 + this.breeze * 0.75 : 0;
+    setSoundLevel("breeze", this.breeze);
   }
 
   drawGlowPools() {

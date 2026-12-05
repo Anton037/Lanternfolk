@@ -39,7 +39,7 @@ A 44,100 Hz mono 96 kbps MP3 bank built with `python3 tools/build-ambience.py` (
 Sources (all CC0 1.0 Universal):
 
 - **Six seamless biome room-tone loops & spatial marsh water** (OpenGameArt.org):
-  - **Storm Court**: `park_ambience_wind.wav` (hushed twilight breeze)
+  - **Blossom Meadow**: `park_ambience_wind.wav` (open spring breeze)
   - **Snow Ridge**: `wind woosh loop.ogg` (alpine ridge wind, swelling near cliff edges & ice)
   - **Moss Bog**: `park_ambience_wind.wav` (damp twilight marsh air) + `VistulaShort.mp3` (soft marsh water near acid pools & banks)
   - **Ember Hill**: `fire.wav` (hearth & kiln crackling fire, surging near lava & molten perimeter)
@@ -61,7 +61,7 @@ A 44,100 Hz mono 48 kbps MP3 bank built with `python3 tools/build-soundscape.py`
 
 Sources (all CC0 1.0 Universal, OpenGameArt.org):
 
-- **Storm Court**: `park_ambience_wind.wav` + `park_ambience_birds.wav` (Park Ambiences), `storm_arwen_2022.mp3` (Storm Arwen 2022) gusts, `amb_rain_loop_1.wav` (Rain Loop 1) for the drizzle and the Guardian's rain
+- **Blossom Meadow**: `park_ambience_wind.wav`, `park_ambience_river.wav` (the brook) and `park_ambience_birds.wav` (Park Ambiences), `amb_rain_loop_1.wav` (Rain Loop 1) for the Guardian's spring shower
 - **Snow Ridge**: `wind3.wav` and `wind5.wav` (wind1 pack), `storm_arwen_2022.mp3` blizzard
 - **Moss Bog**: `swamp.ogg` (Swamp Environment Audio), `crickets-oneloop.mp3` (Crickets, loopable), `amb_morning.wav` (Morning Sounds), `water_boiling.ogg` (30 CC0 SFX Loops) for the spores
 - **Ember Hill**: `fire.wav` (Fireplace Sound Loop), slowed `water_boiling.ogg` for lava, a low-passed `storm_arwen_2022.mp3` roar
@@ -76,7 +76,7 @@ A 44,100 Hz mono 64 kbps MP3 bank built with `python3 tools/build-local.py` (whi
 Sources (all CC0 1.0 Universal, OpenGameArt.org):
 
 - **Bog pools, splashes and wading**: `splash_*`, `loop_water_02`, `loop_bubbles_*`, `bubble_02` from 40 CC0 water / splash / slime SFX (opengameart.org/content/40-cc0-water-splash-slime-sfx); `loop_bubbles_02` slowed down is Ember Hill's lava
-- **Storm Court copper**: `crackleelectricityloop.wav` (Electricity Game Sound Pack) under a synthesised 100 Hz coil hum; `spark.wav` and `continuousspark.wav` (Electricity Sound Effects) for the little arcs
+- **Blossom Meadow**: `loop_water_03` (40 CC0 water / splash / slime SFX) for the brook; the beehive hum is synthesised here (a soft hive drone under a handful of wandering bees)
 - **Braziers and lanterns**: `fire.wav` (Fireplace Sound Loop), brighter and closer than the biome bed
 - **Glass spires, arches and dust devils**: `wind4.wav` (wind1 pack) through a narrow band-pass, so it whistles
 - **Star Hall orrery**: `ticking_clock.wav` (Ticking clock, opengameart.org/content/ticking-clock)

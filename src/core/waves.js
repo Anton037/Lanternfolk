@@ -126,14 +126,14 @@ function rlEnemyFrom(type, biome, wave) {
   return start + Math.max(0, (def.localFrom || 1) - 1);
 }
 
-let RL_BIOME_CUR = "stormCourt";
+let RL_BIOME_CUR = "blossomMeadow";
 function set_RL_BIOME_CUR(biomeId) {
-  return (RL_BIOME_CUR = biomeId || "stormCourt");
+  return (RL_BIOME_CUR = biomeId || "blossomMeadow");
 }
 
 function planWave(rng, wave, tm, boss, biomeId = null) {
-  const activeBiome = biomeId || RL_BIOME_CUR || "stormCourt";
-  const info = RL_BIOME_INFO[activeBiome] || RL_BIOME_INFO.stormCourt;
+  const activeBiome = biomeId || RL_BIOME_CUR || "blossomMeadow";
+  const info = RL_BIOME_INFO[activeBiome] || RL_BIOME_INFO.blossomMeadow;
   const mix = info.mix || {};
   const localWave = wave > RUN_WAVES ? WAVES_PER_BIOME : rlBiomeLocalWave(wave);
   const bossTier = Math.max(0, Math.floor(wave / WAVES_PER_BIOME) - 1);
@@ -153,13 +153,13 @@ function planWave(rng, wave, tm, boss, biomeId = null) {
   const swarmerCap = Math.max(12, Math.round(maxSpawns * 0.5));
   const caps = {
       smallBug: swarmerCap,
-      sparkMoth: swarmerCap,
+      bumbleBee: swarmerCap,
       mushroomNest: 1 + Math.floor(wave / 9),
       ironGolem: 2 + Math.floor(wave / 6),
       longshot: 2 + Math.floor(wave / 5),
       sporePod: 4 + Math.floor(wave / 4),
       shieldGuard: 2 + Math.floor(wave / 7),
-      thunderMortar: 2 + Math.floor(wave / 7),
+      acornLobber: 2 + Math.floor(wave / 7),
       blinkBlade: 6 + Math.floor(wave / 3),
       mossHealer: 1 + Math.floor(wave / 10),
       bogHopper: 3 + Math.floor(wave / 5),
@@ -169,7 +169,7 @@ function planWave(rng, wave, tm, boss, biomeId = null) {
       bombMaker: 2 + Math.floor(wave / 8),
       starGhost: 3 + Math.floor(wave / 7),
       crystalTower: 1 + Math.floor(wave / 10),
-      stormCarrier: 1 + Math.floor(wave / 11),
+      hiveBalloon: 1 + Math.floor(wave / 11),
       dartSprite: 6 + Math.floor(wave / 3),
       burrowMole: 2 + Math.floor(wave / 9),
       healingStone: 1 + Math.floor(wave / 12),
@@ -192,14 +192,14 @@ function planWave(rng, wave, tm, boss, biomeId = null) {
     budget -= enemyDefs[type].cost;
     spawns.push({
       type,
-      elite: type !== "smallBug" && type !== "sparkMoth" && rng.chance(eliteChance),
+      elite: type !== "smallBug" && type !== "bumbleBee" && rng.chance(eliteChance),
     });
   }
   // Convert surplus late-wave budget into elite promotions rather than infinite fodder spawns.
   if (!boss && wave >= WAVES_PER_BIOME + 1 && budget >= 4 && spawns.length) {
     const maxElites = Math.max(2, Math.floor(spawns.length * 0.42));
     let eliteCount = spawns.reduce((n, s) => n + (s.elite ? 1 : 0), 0);
-    const candidates = spawns.filter((s) => !s.elite && s.type !== "smallBug" && s.type !== "sparkMoth");
+    const candidates = spawns.filter((s) => !s.elite && s.type !== "smallBug" && s.type !== "bumbleBee");
     for (let i = candidates.length - 1; i > 0; i--) {
       const j = Math.floor(rng.next() * (i + 1));
       [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
@@ -231,7 +231,7 @@ function planWave(rng, wave, tm, boss, biomeId = null) {
     for (; next < order.length && weight < size;) {
       const spawn = order[next++];
       members.push(spawn);
-      weight += spawn.type === "smallBug" || spawn.type === "sparkMoth" ? 0.5 : 1;
+      weight += spawn.type === "smallBug" || spawn.type === "bumbleBee" ? 0.5 : 1;
     }
     groups.push({ gap: gap * rng.range(0.85, 1.15), members });
   }

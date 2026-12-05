@@ -29,7 +29,7 @@ export class ArenaView {
       uPulse: { value: 0 },
       uStyle: { value: 5 },
       uDark: { value: 0 },
-      uDrizzle: { value: 0 },
+      uBreeze: { value: 0 },
     };
     this.floorMat = new Material({
       shader: "floor",
@@ -105,7 +105,7 @@ export class ArenaView {
     this.glowSpots = next.glowSpots || [];
     this.group.add(...next.group.children);
 
-    const look = GLAZES[biome.id] || GLAZES.stormCourt;
+    const look = GLAZES[biome.id] || GLAZES.blossomMeadow;
     this.uniforms.uGrid.value.setHex(look.trim);
     this.uniforms.uGlaze.value.setHex(look.base);
     this.uniforms.uAccent.value.setHex(look.accent);
@@ -234,7 +234,7 @@ export class ArenaView {
     this.uniforms.uTime.value += dt;
     this.uniforms.uPulse.value = wavePulse;
     const time = this.uniforms.uTime.value;
-    if (this.biomeId === "stormCourt" && this.lampLens) {
+    if (this.biomeId === "blossomMeadow" && this.lampLens) {
       const dark = this.uniforms.uDark.value || 0;
       this.lampLens.emissiveIntensity = (1.08 + 0.14 * Math.cos(time * 0.9)) * (1 + dark * 0.28);
     }

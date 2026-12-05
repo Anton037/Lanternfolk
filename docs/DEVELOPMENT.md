@@ -47,9 +47,9 @@ Poly Haven material maps stored in `tools/texture-sources/` for tactile stone, s
 marble, plaster, metal, bark, and wood grain. Arena biomes, bespoke perimeter architecture, corner landmarks,
 sculpted cover, exterior dioramas, articulated hero & weapon rigs, 31 GPU-animated enemies with 3D variant/elite
 attachments, 6 multi-phase bosses and combat VFX are assembled in `src/render/` on top of `src/engine/` and
-respect the existing simulation footprints. Storm Court's lightning terrace is built in
-`src/render/exteriors/stormCourt.js`. Its scenery and positional audio share the station coordinates in
-`src/data/storm-landmarks.js`.
+respect the existing simulation footprints. Blossom Meadow's orchard and its landmarks are built in
+`src/render/exteriors/blossomMeadow.js`. Its scenery and positional audio share the station coordinates in
+`src/data/meadow-landmarks.js`.
 
 The foley bank (`public/audio/physical-bank.wav`) combines 29 trimmed CC0 recordings from `tools/audio-sources/`
 (Kenney Impact/RPG Audio and VSCO-2-CE Percussion), rebuilt with `python3 tools/build-audio-bank.py`. The multi-sampled
@@ -63,8 +63,8 @@ VSCO-2-CE studio Cello+Viola string pad, rebuilt with `python3 tools/build-ambie
 played via `src/audio/instrument-sampler.js`. The physical voice and sound modules drive surface foley,
 enemy material sounds, acoustic chamber reverb, and scale-keyed UI and reward chimes.
 Each Guardian has its own 4/4 boss score (`BOSS_SCORES` in `src/audio/score.js`): progression, melody, bass line and
-ostinato. `src/audio/place.js` drives proximity-reactive biome soundscapes. In Storm Court, electric gantry arcs,
-storm chimes, dynamo hum, and distant thunder play from the shared landmark stations while highland wind swells near the cliffs.
+ostinato. `src/audio/place.js` drives proximity-reactive biome soundscapes. In Blossom Meadow, the windmill's creak,
+the apiary's bees, the brook and the grove's wooden chimes play from the shared landmark stations under a breezy, birdsong bed.
 Asset credits and third-party notices ship under `public/`.
 
 The final screen pass also applies the per-biome colour grade, the boss-phase shift, the low-HP colour drain and the

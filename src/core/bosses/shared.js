@@ -79,7 +79,7 @@ const MIN_TELEGRAPH = 0.45;
 export { endBossAttack, moveBoss, bossVolley, shootRing, findOpenSpot, MIN_TELEGRAPH };
 
 const bossPatterns = {
-  stormWarden: ["charge", "ring", "arcVolley", "stomp", "charge", "ring"],
+  blossomStag: ["charge", "ring", "petalVolley", "stomp", "charge", "ring"],
   mossQueen: ["summon", "spiral", "burst", "eggs", "spiral", "burst"],
   iceCrystal: ["frostbeam", "teleport", "frostnova", "icelances", "glacier", "teleport", "iceshards"],
   starHeart: ["spiral", "summon", "ring", "cross", "burst", "rain"],
@@ -88,7 +88,7 @@ const bossPatterns = {
 };
 
 const CRESCENDO = {
-    stormWarden: "arcCage",
+    blossomStag: "briarRows",
     iceCrystal: "whiteout",
     mossQueen: "plague",
     starHeart: "collapse",

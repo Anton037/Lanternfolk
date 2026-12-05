@@ -16,7 +16,7 @@ export function takeSoundCues() {
   return queue.splice(0, queue.length).filter((c) => c.t >= fresh);
 }
 
-/* Slow visual levels the soundscape follows (Storm Court's drizzle, 0..1); 0 when the renderer switched it off. */
+/* Slow visual levels the soundscape follows (Blossom Meadow's breeze, 0..1); 0 when the renderer switched it off. */
 const levels = Object.create(null);
 export function setSoundLevel(id, value) {
   levels[id] = value;

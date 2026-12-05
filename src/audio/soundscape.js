@@ -2,7 +2,7 @@
 // - long base/detail/morning/weather loops per biome that play together at different lengths, so the room only
 //   repeats after minutes, swell up in the lulls between waves and change across a biome's seven waves,
 // - the Guardian's phase 2/3 weather as a loop that builds with each phase, plus one-shots where the renderer
-//   shows a lightning bolt, a lava spit, a spore breath, a falling star or a sand gust (audio/cues.js),
+//   shows a lava spit, a spore breath, a falling star or a sand gust (audio/cues.js),
 // - soft creature voices for the little enemies (a chirp, a chitter or a squish, never a growl),
 // - a room (reverb) with its own character in each biome.
 import { SCAPE_LOOPS, SCAPE_VOICES } from "./soundscape-bank.js";
@@ -36,7 +36,7 @@ export class ScapeSampler {
    local sounds of objects near the Lantern Keeper (local.js) stand out from the air of the whole place. Between waves the bed swells by up to
    LULL_SWELL more (about +6 dB), so the quiet moments sound like a place. Measured with `node tools/verify.js mix`. */
 export const SCAPE_LEVEL = {
-  stormCourt: 0.046,
+  blossomMeadow: 0.046,
   snowRidge: 0.055,
   mossBog: 0.05,
   emberHill: 0.078,
@@ -47,7 +47,7 @@ export const LULL_SWELL = 1;
 /* Per biome: detail [first wave, Guardian wave] (the wind picks up toward the Guardian), early (the morning layer
    at the first wave; it fades out over the biome), weather (the boss weather loop at phase 3). */
 export const SCAPE_MIX = {
-  stormCourt: { detail: [0.2, 0.85], early: 0.75, weather: 1.5 },
+  blossomMeadow: { detail: [0.2, 0.85], early: 0.75, weather: 1.5 },
   snowRidge: { detail: [0.25, 0.95], weather: 1.6 },
   mossBog: { detail: [0.15, 0.85], early: 0.8, weather: 1.0 },
   emberHill: { detail: [0.3, 0.9], weather: 1.4 },
@@ -122,7 +122,9 @@ export function updateScape(engine, world) {
   // intensity follows the enemies on screen (main.js setIntensity) and falls to 0 once a wave is cleared
   const lull = 1 - Math.min(1, (engine.intensity || 0) * 1.8);
   const boss = !!world.boss;
-  const bed = tone.level * (1 + LULL_SWELL * lull);
+  // Blossom Meadow's warm breeze gusts (render/ambient-life-view.js updateBreeze) lift the orchard air with them
+  const gust = tone.name === "blossomMeadow" ? soundLevel("breeze") : 0;
+  const bed = tone.level * (1 + LULL_SWELL * lull) * (1 + gust * 0.7);
   setLevel(engine, tone.gain.gain, (tone.bedSlot ||= {}), bed, lull > 0.5 ? 2.2 : 1.2);
   const L = tone.layers;
   if (L.detail && mix.detail)
@@ -134,16 +136,7 @@ export function updateScape(engine, world) {
       3,
     );
   if (L.early) setLevel(engine, L.early.gain.gain, L.early, boss ? 0 : (mix.early || 0) * (1 - arc), 3);
-  // Storm Court's rain loop also carries the light drizzle the renderer shows in normal waves
-  const drizzle = tone.name === "stormCourt" ? soundLevel("drizzle") * 0.45 : 0;
-  if (L.weather)
-    setLevel(
-      engine,
-      L.weather.gain.gain,
-      L.weather,
-      Math.max((mix.weather || 0) * weather, drizzle),
-      weather ? 2.5 : 1.5,
-    );
+  if (L.weather) setLevel(engine, L.weather.gain.gain, L.weather, (mix.weather || 0) * weather, weather ? 2.5 : 1.5);
 }
 
 /* ---- creature voices ---- */
@@ -155,7 +148,8 @@ const GROUPS = {
 /* enemy type -> [voice group, pitch]: small things chirp high, round things squish low. Constructs, golems and
    machines keep their clockwork sounds and stay silent here. */
 export const CREATURE_VOICE = {
-  sparkMoth: ["cute", 1.18],
+  bumbleBee: ["bug", 1.28],
+  hedgehog: ["cute", 0.92],
   dartSprite: ["cute", 1.28],
   starGhost: ["cute", 0.86],
   astralOrb: ["cute", 1.05],
@@ -257,7 +251,7 @@ export function playFlutter(engine, a = {}, flap = 16, band = 1800) {
 
 // the wingbeat of each biome's edge critters (render/ambient-life-view.js CREATURES): [flap Hz, band Hz]
 const FLUTTER = {
-  stormCourt: [9, 1300],
+  blossomMeadow: [8, 1500],
   snowRidge: [18, 2200],
   mossBog: [38, 3200],
   starHall: [12, 2600],
@@ -297,11 +291,6 @@ export function playCues(engine, world, at, play) {
   for (const c of cues) {
     const a = at(c.x, c.z, c.g);
     switch (c.id) {
-      case "lightning": {
-        // a close strike: the thunder lands almost with the flash, wide and heavy
-        play(Math.random() < 0.6 ? "thunderRoll" : "farBoom", { g: 0.5 + 0.25 * c.g, pan: a.pan });
-        break;
-      }
       case "lavaSpit":
         play("emberPop", { g: Math.max(0.2, a.g), pan: a.pan });
         if (Math.random() < 0.5) play("fumarole", { g: Math.max(0.15, a.g * 0.8), pan: a.pan });
@@ -318,26 +307,13 @@ export function playCues(engine, world, at, play) {
         break;
       case "flee": {
         if (a.g < 0.05 || (engine.gate && !engine.gate("cue:flee", 0.35))) break;
-        const [flap, band] = FLUTTER[biome] || FLUTTER.stormCourt;
+        const [flap, band] = FLUTTER[biome] || FLUTTER.blossomMeadow;
         playFlutter(engine, a, flap, band);
         // the snow buntings and the swallows call as they go
-        if ((biome === "snowRidge" || biome === "stormCourt") && Math.random() < 0.6)
+        if ((biome === "snowRidge" || biome === "blossomMeadow") && Math.random() < 0.6)
           play("bird", { g: a.g * 0.5, pan: a.pan });
         break;
       }
-      case "arc":
-        // a little arc off a copper orb: a crisp snap from where it is, a touch of the coil's buzz under it
-        if (a.g > 0.04) {
-          playLocalShot(
-            engine,
-            Math.random() < 0.6 ? "spark1" : "spark2",
-            a.g * 0.9,
-            a.pan,
-            0.85 + Math.random() * 0.4,
-          );
-          if (Math.random() < 0.4) play("stormArc", { g: a.g * 0.35, pan: a.pan });
-        }
-        break;
       case "poolSplash":
         // a blast or a heavy landing in a bog pool throws water
         playLocalShot(
@@ -359,7 +335,8 @@ export function playCues(engine, world, at, play) {
    sec: tail length, warm/air: how fast the low-mids and the highs die away (higher = slower),
    early: early reflection level, echo: [delay s, level] of a distinct echo (a cliff, a ruin wall). */
 export const BIOME_ROOM = {
-  stormCourt: { sec: 1.5, warm: 0.8, air: 0.55, early: 1, echo: null, send: 0.3 },
+  // an open orchard: a short, soft, airy room (a little early reflection off the trees and the windmill)
+  blossomMeadow: { sec: 1.1, warm: 0.8, air: 0.6, early: 0.55, echo: null, send: 0.24 },
   snowRidge: { sec: 1.9, warm: 0.78, air: 0.8, early: 0.6, echo: [0.23, 0.22], send: 0.5 },
   mossBog: { sec: 0.95, warm: 0.84, air: 0.25, early: 0.7, echo: null, send: 0.22 },
   starHall: { sec: 3.4, warm: 0.86, air: 0.85, early: 1.2, echo: [0.09, 0.12], send: 0.62 },
@@ -377,7 +354,7 @@ export function biomeImpulse(ctx, biome) {
   let byBiome = roomCache.get(ctx);
   if (!byBiome) roomCache.set(ctx, (byBiome = {}));
   if (byBiome[biome]) return byBiome[biome];
-  const spec = BIOME_ROOM[biome] || BIOME_ROOM.stormCourt;
+  const spec = BIOME_ROOM[biome] || BIOME_ROOM.blossomMeadow;
   const sr = ctx.sampleRate,
     len = Math.round(sr * spec.sec),
     pre = Math.round(sr * (biome === "starHall" ? 0.018 : 0.006)),

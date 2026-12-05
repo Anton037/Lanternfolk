@@ -1,5 +1,5 @@
 // How the place answers the Lantern Keeper: screenshots of the touches the local-sound pass added on screen.
-//   storm-arcs   - small arcs crackling off Storm Court's copper pylons and coils near the player
+//   meadow-bees  - bees pottering round Blossom Meadow's blossom trees and hives near the player
 //   cover-hits   - shots hitting cover knock off bits of its material, per biome
 //   bog-splash   - stepping and blasting into a Moss Bog pool throws water
 // Usage: node tools/verify.js touch [out-dir]
@@ -68,19 +68,18 @@ async function scene(name, biome, setup) {
 }
 
 await scene(
-  "storm-arcs",
-  "stormCourt",
+  "meadow-bees",
+  "blossomMeadow",
   `
-  const copper = cover.filter((o) => o.variant === 0 || o.variant === 2);
-  if (!copper.length) throw new Error("no copper cover: " + JSON.stringify(cover.map((o) => o.variant)));
-  const a = near(copper);
+  const blooms = cover.filter((o) => o.variant === 0 || o.variant === 1);
+  if (!blooms.length) throw new Error("no tree or hive cover: " + JSON.stringify(cover.map((o) => o.variant)));
+  const a = near(blooms);
   P.x = a.x + 2.2; P.y = a.y + 1.4;
-  const life = r.ambientLife || r.life || null;
-  for (const k of Object.keys(r)) if (r[k] && typeof r[k].updateArcs === "function") { r[k].arcT = 0; r[k].updateArcs(0.016, w); r[k].arcT = 0; r[k].updateArcs(0.016, w); }
+  for (const k of Object.keys(r)) if (r[k] && typeof r[k].updateBees === "function") r[k].updateBees(w);
   return 1;
 `,
 );
-for (const biome of ["stormCourt", "snowRidge", "mossBog", "starHall", "emberHill", "sunDunes"])
+for (const biome of ["blossomMeadow", "snowRidge", "mossBog", "starHall", "emberHill", "sunDunes"])
   await scene(
     `cover-hits-${biome}`,
     biome,

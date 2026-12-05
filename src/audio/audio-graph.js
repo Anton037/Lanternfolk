@@ -108,7 +108,7 @@ export function buildGraph(engine, ctx, opts = {}) {
     let sfxVerb = ctx.createConvolver();
     sfxVerb.buffer = roomImpulse(ctx, 1.4);
     engine.sfxVerbOut = ctx.createGain();
-    engine.sfxVerbOut.gain.value = SFX_ROOM_BIOME.stormCourt;
+    engine.sfxVerbOut.gain.value = SFX_ROOM_BIOME.blossomMeadow;
     // audio/soundscape.js setBiomeRoom crossfades this to a room shaped for each biome
     const sfxVerbFade = ctx.createGain();
     engine.sfxVerbIn.connect(sfxVerb);
