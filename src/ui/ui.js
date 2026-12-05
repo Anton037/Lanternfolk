@@ -48,6 +48,7 @@ import {
 } from "./screens/run-overlays.js";
 import { showInterlude, hideInterlude, openStory, bindStorybook } from "./screens/storybook.js";
 import { showWayside, hideWayside, showWaysideHint, hideWaysideHint, bindWayside } from "./screens/wayside.js";
+import { showRoad, hideRoad, bindRoad } from "./screens/road.js";
 import { bindCamp, openBestiary, stepBestiary, renderBestiary } from "./camp-spots.js";
 
 function rlBiomeTitle(biome) {
@@ -182,6 +183,7 @@ const GameUI = class {
     }
     bindStorybook(this);
     bindWayside(this);
+    bindRoad(this);
     bindCamp(this);
     this.click(getById("claimAllBtn"), () => this.claimAll());
     const recordTabs = Array.from(getById("recTabs").querySelectorAll("[data-rec-tab]"));
@@ -801,6 +803,14 @@ const GameUI = class {
 
   showWayside(world) {
     return showWayside(this, world);
+  }
+
+  showRoad(world) {
+    return showRoad(this, world);
+  }
+
+  hideRoad() {
+    return hideRoad(this);
   }
 
   hideWayside() {

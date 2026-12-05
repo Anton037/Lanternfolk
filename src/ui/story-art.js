@@ -94,11 +94,19 @@ export function storyArt(key) {
     return wrap(waysideArt(kind, LAND_TINT[land] || WASH), "A visitor by the road");
   }
   if (key.startsWith("guardian:")) {
-    const id = key.slice(9),
-      land = GUARDIAN_LAND[id];
+    // guardian:<id> the land's lantern lit again; guardian:<id>:dim its flame taken, the lantern dark and the
+    // Keeper's own lantern burning in the land's colour
+    const [, id, mood] = key.split(":"),
+      land = GUARDIAN_LAND[id],
+      dim = mood === "dim";
+    const keeperLight = dim
+      ? `<circle cx="271" cy="128" r="26" fill="${LAND_TINT[land]}" fill-opacity="0.35" stroke="none"/>`
+      : "";
     return wrap(
-      `${hills}${landIcon(land, 84, 100, 2)}${lantern(176, 146, 1.9, true, LAND_TINT[land])}${keeper(250, 152, 1.35)}`,
-      `${biomesById[land]?.name || "A land"} and its lantern, lit again`,
+      `${hills}<g opacity="${dim ? 0.55 : 1}">${landIcon(land, 84, 100, 2)}</g>${lantern(176, 146, 1.9, !dim, LAND_TINT[land])}${keeperLight}${keeper(250, 152, 1.35)}`,
+      dim
+        ? `${biomesById[land]?.name || "A land"} left dark, its flame in the Keeper's lantern`
+        : `${biomesById[land]?.name || "A land"} and its lantern, lit again`,
     );
   }
   switch (key) {
@@ -149,7 +157,7 @@ const STOPS = [
 
 // The expedition map: the road through this run's route, lanterns lit for the lands already calmed,
 // and the Keeper's little lantern walking from the land just left (done - 1) to the next one (done).
-export function mapSvg(route, done) {
+export function mapSvg(route, done, boons = []) {
   const pts = STOPS.slice(0, route.length);
   let road = `M${pts[0][0]} ${pts[0][1]}`;
   for (let i = 1; i < pts.length; i++) {
@@ -164,8 +172,10 @@ export function mapSvg(route, done) {
   const stops = route
     .map((id, i) => {
       const [x, y] = pts[i];
-      const state = i < done ? "lit" : i === done ? "next" : "ahead";
-      return `<g class="map-stop ${state}">${landIcon(id, x, y - 30, 0.9)}${lantern(x, y + 4, 0.62, i < done, LAND_TINT[id])}<text x="${x}" y="${y + 18}" text-anchor="middle">${biomesById[id]?.name || id}</text></g>`;
+      const guardian = Object.keys(GUARDIAN_LAND).find((g) => GUARDIAN_LAND[g] === id);
+      const taken = boons.includes(`${guardian}:take`);
+      const state = i < done ? (taken ? "dark" : "lit") : i === done ? "next" : "ahead";
+      return `<g class="map-stop ${state}">${landIcon(id, x, y - 30, 0.9)}${lantern(x, y + 4, 0.62, i < done && !taken, LAND_TINT[id])}<text x="${x}" y="${y + 18}" text-anchor="middle">${biomesById[id]?.name || id}</text></g>`;
     })
     .join("");
   return `<svg class="expedition-map" viewBox="0 0 384 196" role="img" aria-label="Expedition map"><g fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="map-road" d="${road}" stroke-dasharray="3 6" opacity="0.75"/>${stops}<g class="map-walker"><circle r="10" fill="url(#rlGlow)" stroke="none"/><circle r="3.2" fill="${WASH}" stroke="${INK}" stroke-width="1.2"/><animateMotion dur="2.6s" fill="freeze" begin="0.4s" path="${legPath}" calcMode="spline" keyTimes="0;1" keySplines="0.45 0 0.3 1"/></g></g></svg>`;

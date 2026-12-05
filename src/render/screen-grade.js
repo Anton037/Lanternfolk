@@ -59,8 +59,25 @@ export function dangerTarget(world) {
   return clamp((0.35 - f) / 0.35, 0, 1);
 }
 
+// The rift over the land (data/road.js): every level past the start pulls the shadows toward rift violet and drains
+// a little warmth; a calm rift warms the land instead. A rift-touched fight leans further in for its length.
+const RIFT_TINT = [1.03, 0.92, 1.14];
+function riftGrade(base, world) {
+  const level = (world?.rift ?? 1) - 1 + (world?.stopKind === "rift" && world.state === "fight" ? 1.5 : 0);
+  if (!level) return base;
+  const k = Math.max(-0.5, Math.min(0.6, level * 0.1));
+  const towards = k > 0 ? RIFT_TINT : [1.04, 1.02, 0.95];
+  const a = Math.abs(k);
+  return {
+    shadow: base.shadow.map((v, i) => v * (1 - a) + v * towards[i] * a),
+    high: base.high.map((v, i) => v * (1 - a * 0.35) + v * towards[i] * a * 0.35),
+    sat: base.sat - (k > 0 ? k * 0.12 : k * 0.05),
+    con: base.con + Math.max(0, k) * 0.05,
+  };
+}
+
 export function gradeTarget(world, biomeId) {
-  const base = BIOME_GRADE[biomeId] || NEUTRAL;
+  const base = riftGrade(BIOME_GRADE[biomeId] || NEUTRAL, world);
   const boss = world?.boss;
   const phase = boss && !boss.dead ? boss.phaseN || 1 : 1;
   const tint = phase >= 2 ? BOSS_PHASE_TINT[boss.type] : null;

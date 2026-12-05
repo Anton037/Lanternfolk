@@ -58,7 +58,7 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
   windows and phase gates, Master Craft rolls, wave cleanup rewards, changing cover, lethal burn ticks,
   dash landings, and the Endless burst cap.
 - Biome uniqueness contracts verify pairwise-disjoint five-enemy rosters per biome, six-biome
-  42-wave routing (Blossom Meadow first, four wild areas randomized, Star Hall finale), strict hazard containment
+  42-step Lantern Road routing (Blossom Meadow first, four wild areas randomized, Star Hall finale), strict hazard containment
   across normal and Endless waves with mutators active, and finite AI stepping for all biome-native enemies.
 - The worker fixture uses the real worker source with small pages. It installs A, rejects incomplete and mixed
   releases, preserves unrelated URLs and caches, installs B with the same product version/build but different content identity, activates B

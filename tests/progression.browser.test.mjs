@@ -80,7 +80,10 @@ test("entering Endless writes the exact reward checkpoint before the next frame"
     world.shards = 40;
     world.offerBoss = true;
   });
-  // the last Guardian's fall opens the ending pages first
+  // the last Guardian's choice picks the ending, then the ending pages open
+  await page.locator("#interludeChoice").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#interludeAhead").isVisible(), false);
+  await press("#interludeChoice [data-way=kindle]");
   await page.locator("#story").waitFor();
   await press("#storySkipBtn");
   await page.locator("#endlessBtn").waitFor();
@@ -113,7 +116,7 @@ test("a wayside tinker can be walked to, sells a keepsake and survives a reload"
     world.startWave(3);
     world.shards = 100;
     world.devVisitor = "tinker";
-    world.advanceAfterChoice();
+    world.advance();
   });
   await page.locator("#waysideHint").waitFor();
   // the visitor waits where it stood after a reload
@@ -136,7 +139,7 @@ test("a wayside tinker can be walked to, sells a keepsake and survives a reload"
     const { world } = window.__riftTest.game;
     return { state: world.state, wave: world.wave, keep: world.keep.length, shards: world.shards };
   });
-  assert.equal(after.state, "fight");
+  assert.equal(after.state, "road");
   assert.equal(after.wave, 4);
   assert.equal(after.keep, 1);
   assert.ok(after.shards <= before - 23);
@@ -304,12 +307,13 @@ test("a phone can pick its first craft while a movement thumb is still down", { 
     assert.deepEqual(await page.evaluate(() => window.upgradeRelease), { primary: false, trusted: true, card: id });
     await page.waitForFunction(
       () =>
-        window.__riftTest.game.world.wave === 2 &&
-        window.__riftTest.game.world.state === "fight" &&
+        window.__riftTest.game.world.state === "road" &&
+        !document.getElementById("road").hidden &&
         document.getElementById("choose").hidden,
     );
     const run = await page.evaluate(() => JSON.parse(localStorage.getItem("riftline.save.v1")).run);
-    assert.equal(run.wave, 2);
+    assert.equal(run.wave, 1);
+    assert.equal(run.atRoad, true);
     assert.equal(run.up[id], 1);
   } finally {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
@@ -340,7 +344,7 @@ test("a short phone shows each first craft effect without scrolling", { timeout 
   });
   assert.deepEqual(clipped, []);
   await press("#cards [data-pick=shieldPulse]");
-  await page.waitForFunction(() => window.__riftTest.game.world.wave === 2);
+  await page.waitForFunction(() => window.__riftTest.game.world.state === "road");
   assert.deepEqual(errors, []);
 });
 
@@ -691,6 +695,13 @@ test("the focused menu keeps workshop upgrades and milestone rewards working", {
   assert.equal(await reward.isEnabled(), true);
   await press("#cards .r6");
   await page.locator("#interlude").waitFor({ state: "visible" });
+  // the calmed Guardian waits for the Keeper's choice first: rekindle its lantern or take its flame
+  await page.locator("#interludeChoice").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#interludeContinueBtn").isVisible(), false);
+  await page.keyboard.press("Digit1");
+  await page.locator("#interludeChoice").waitFor({ state: "hidden" });
+  assert.deepEqual(await page.evaluate(() => window.__riftTest.game.world.boons), ["blossomStag:kindle"]);
+  assert.deepEqual(await page.evaluate(() => window.__riftTest.store.data.road.memory), { blossomStag: "kindle" });
   // the fallen Guardian's page beside the expedition map, and the next land named
   assert.equal(await page.locator("#interludeMap svg.expedition-map").count(), 1);
   assert.ok((await page.locator("#interludeText").textContent()).length > 20);

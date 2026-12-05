@@ -3,29 +3,64 @@
 import { getById, escapeHtml } from "../dom.js";
 import { biomesById, WAVES_PER_BIOME } from "../../data/biomes.js";
 import { bossByBiome } from "../../data/enemies.js";
-import { ARRIVAL, GUARDIAN_FALLEN } from "../../data/story.js";
+import { ARRIVAL, GUARDIAN_FALLEN, GUARDIAN_CALMED } from "../../data/story.js";
+import { GUARDIAN_CHOICES, GUARDIAN_TAKEN, GUARDIAN_MEMORY, RIFT_ARRIVAL } from "../../data/road.js";
 import { storyArt, mapSvg, ensureStoryDefs } from "../story-art.js";
 
 export function showInterlude(ui, world) {
-  if (world.state !== "interlude") return;
+  const final = world.state === "victory";
+  if (world.state !== "interlude" && !final) return;
   ensureStoryDefs();
   const here = world.biomeFor(world.wave),
-    next = world.biomeFor(world.wave + 1),
-    guardian = bossByBiome[here.id];
-  getById("interludeArt").innerHTML = storyArt(`guardian:${guardian}`);
-  getById("interludeText").textContent = GUARDIAN_FALLEN[guardian] || "";
-  const route = world.route,
-    done = Math.floor(world.wave / WAVES_PER_BIOME) % route.length;
-  // Endless laps start the road again from Blossom Meadow with every lantern already lit
-  getById("interludeMap").innerHTML = mapSvg(route, done === 0 ? route.length : done);
-  getById("interludeEyebrow").textContent = world.endless ? "ENDLESS · THE ROAD GOES ON" : "THE ROAD AHEAD";
-  getById("interludeNext").textContent = next.name;
-  getById("interludeArrival").textContent = ARRIVAL[next.id] || "";
+    guardian = bossByBiome[here.id],
+    choosing = final ? world.finalChoice() === guardian : world.guardianChoice === guardian,
+    way = world.boons.find((key) => key.startsWith(guardian + ":"))?.split(":")[1];
+  getById("interludeArt").innerHTML = storyArt(`guardian:${guardian}${way === "take" ? ":dim" : ""}`);
+  // before the choice: the Guardian lies calmed and waits; after it, the page tells what the Keeper did
+  getById("interludeText").textContent = choosing
+    ? GUARDIAN_CALMED[guardian] || ""
+    : way === "take"
+      ? GUARDIAN_TAKEN[guardian] || ""
+      : GUARDIAN_FALLEN[guardian] || "";
+  const choice = getById("interludeChoice");
+  choice.hidden = !choosing;
+  if (choosing) {
+    const ways = GUARDIAN_CHOICES[guardian];
+    const card = (w, n, label) =>
+      `<button class="guardian-way way-${w}" data-way="${w}"><span class="road-tag">${label}</span><b>${escapeHtml(ways[w].name)}<span class="kbd-hint" aria-hidden="true">${n}</span></b><p>${escapeHtml(ways[w].desc)}</p><small>${w === "kindle" ? "The rift fades." : "The rift grows. The land stays dim."}</small></button>`;
+    choice.innerHTML =
+      card("kindle", 1, final ? "Give it back" : "Rekindle its lantern") +
+      card("take", 2, final ? "Keep it" : "Take its flame");
+    for (const btn of choice.querySelectorAll("[data-way]")) ui.click(btn, () => ui.g.chooseGuardian(btn.dataset.way));
+  }
+  const ahead = getById("interludeAhead");
+  ahead.hidden = final || choosing;
+  if (!final) {
+    const next = world.biomeFor(world.wave + 1);
+    const route = world.route,
+      done = Math.floor(world.wave / WAVES_PER_BIOME) % route.length;
+    // Endless laps start the road again from Blossom Meadow with every lantern already lit
+    getById("interludeMap").innerHTML = mapSvg(route, done === 0 ? route.length : done, world.boons);
+    getById("interludeEyebrow").textContent = world.endless ? "ENDLESS · THE ROAD GOES ON" : "THE ROAD AHEAD";
+    getById("interludeNext").textContent = next.name;
+    const nextGuardian = bossByBiome[next.id],
+      memory = world.memory[nextGuardian],
+      rift = RIFT_ARRIVAL[world.rift] || "";
+    getById("interludeArrival").textContent = [
+      ARRIVAL[next.id] || "",
+      rift,
+      memory ? GUARDIAN_MEMORY[nextGuardian][memory] : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
   const seen = ui.g.store?.data?.seen;
-  if (seen && guardian) seen[`story_fallen_${guardian}`] = true;
+  if (seen && guardian && !choosing) seen[`story_${way === "take" ? "taken" : "fallen"}_${guardian}`] = true;
   ui.coverHud(true);
   getById("interlude").hidden = false;
-  requestAnimationFrame(() => getById("interludeContinueBtn")?.focus({ preventScroll: true }));
+  requestAnimationFrame(() =>
+    (choosing ? choice.querySelector("button") : getById("interludeContinueBtn"))?.focus({ preventScroll: true }),
+  );
 }
 
 export function hideInterlude(ui) {

@@ -6,6 +6,7 @@
 // sky open; rift-light woke the Guardians wild. The Lantern Keeper carries the last steady flame along the tear
 // (the rift line), calms each Guardian and rekindles its lantern. At the Star Heart the tear closes into a line
 // of lanterns across the sky that joins the six lands again: the Riftline.
+import { ENDINGS, GUARDIAN_TAKEN } from "./road.js";
 
 export const PROLOGUE = [
   {
@@ -51,24 +52,20 @@ export const GUARDIAN_FALLEN = {
   starHeart: "The Star Heart's beat slows to the rhythm of your flame, and the torn sky begins to close.",
 };
 
-// After the final Guardian: the ending, then the credits.
-export const ENDING = [
-  {
-    id: "ending_1",
-    art: "close",
-    text: "Lantern by lantern the tear knits shut, until all that is left of it is a line of little lights across the sky.",
-  },
-  {
-    id: "ending_2",
-    art: "riftline",
-    text: "The six lands can see each other's lanterns now. People begin to call that line of light the Riftline.",
-  },
-  {
-    id: "ending_3",
-    art: "camp",
-    text: "And the Keeper walks home to the camp at the edge of the world, where a warm fire has been waiting all along.",
-  },
-];
+// The moment a Guardian is calmed, before the Keeper decides what to do with its flame (data/road.js)
+export const GUARDIAN_CALMED = {
+  blossomStag:
+    "The Blossom Stag sinks into the clover, calm at last. Its flame flickers in the cold lantern beside it, waiting for a hand.",
+  iceCrystal: "The Ice Crystal stops spinning and hangs still. Its cold blue flame trembles, there for the taking.",
+  mossQueen: "The Moss Queen curls into her roots and listens. Her green flame drifts toward you like a question.",
+  emberKing: "The Ember King lays down his hammer. His fire pulses in the cold forge lantern, wild and warm.",
+  sandDragon: "The Sand Dragon lowers its great head onto the dune. A spark of sunfire glows between its teeth.",
+  starHeart:
+    "The Star Heart beats slow and quiet in your hands. The last flame of the sky, and only you can choose where it goes.",
+};
+
+// After the final Guardian: one of three endings (data/road.js ENDINGS), then the credits.
+export { ENDINGS } from "./road.js";
 
 // One extra closing line for an expedition won on each Hard level, so climbing the ladder adds to the tale.
 export const HARD_EPILOGUE = [
@@ -95,7 +92,10 @@ export const CREDITS = [
 export function storyPages() {
   const pages = PROLOGUE.map((p) => ({ ...p, group: "Prologue" }));
   for (const [id, text] of Object.entries(GUARDIAN_FALLEN))
-    pages.push({ id: `fallen_${id}`, art: `guardian:${id}`, text, group: "The Guardians" });
-  for (const p of ENDING) pages.push({ ...p, group: "Ending" });
+    pages.push({ id: `fallen_${id}`, art: `guardian:${id}`, text, group: "Lanterns rekindled" });
+  for (const [id, text] of Object.entries(GUARDIAN_TAKEN))
+    if (id !== "starHeart") pages.push({ id: `taken_${id}`, art: `guardian:${id}:dim`, text, group: "Flames taken" });
+  for (const ending of Object.values(ENDINGS))
+    for (const p of ending.pages) pages.push({ ...p, group: `Ending: ${ending.name}` });
   return pages;
 }

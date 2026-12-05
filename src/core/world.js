@@ -7,7 +7,10 @@ import { BOSS_CARD_CHANCE, resetBossCards, bossCardOffer, updateBossCards } from
 import { planBiomeRoute, RL_BIOME_INFO, biomesById, biomeList, WAVES_PER_BIOME, RUN_WAVES } from "../data/biomes.js";
 import { computeStats } from "./stats.js";
 import { applyKeepsakes, KEEPSAKES } from "../data/keepsakes.js";
-import { waysideAfter, waysideOffer, waysideSpot, answerWayside, TALK_RADIUS } from "./wayside.js";
+import { waysideOffer, waysideSpot, answerWayside, TALK_RADIUS } from "./wayside.js";
+import { buildLandMap, nextChoices, revealMystery, rowOf, cycleOf, ROWS } from "./road.js";
+import { startGoal, updateGoal } from "./goals.js";
+import { STOP_KINDS, applyBoons, RIFT_START, RIFT_MAX, riftHpMul, GUARDIAN_CHOICES, GRUDGE_HP } from "../data/road.js";
 import { set_RL_BIOME_CUR, planWave, rlEnemyFrom, rlBiomeLocalWave, rollUpgradeOffer } from "./waves.js";
 import { buildLayout, Arena, SpatialHash } from "./arena.js";
 import { rlMutatorsFor } from "./mutators.js";
@@ -199,12 +202,39 @@ const World = class {
         }
       }
     this.route = planBiomeRoute(makeRng(hashString(this.seed + ":route")));
-    // Wayside keepsakes, the areas whose visitor was already met, and a shrine's burden still owed (core/wayside.js)
+    // Wayside keepsakes and a shrine's burden still owed (core/wayside.js)
     this.keep = Array.isArray(snap?.keep) ? snap.keep.filter((id) => own(KEEPSAKES, id)) : [];
-    this.waysideMet = Array.isArray(snap?.waysideMet) ? snap.waysideMet.filter(Number.isInteger) : [];
     this.burden =
       snap?.burden && snap.burden.waves > 0 ? { kind: snap.burden.kind, waves: snap.burden.waves | 0 } : null;
     this.wayside = null;
+    // The Lantern Road (core/road.js): discoveries and Guardian memories carried in from earlier journeys, this
+    // journey's rift and Guardian boons, the map of the current land and the stops chosen on it
+    const strings = (list) => (Array.isArray(list) ? list.filter((v) => typeof v === "string").slice(0, 32) : []);
+    this.found = strings(snap ? snap.found : opts.found);
+    const memory = (snap ? snap.memory : opts.memory) || {};
+    this.memory = {};
+    for (const g of Object.keys(GUARDIAN_CHOICES))
+      if (memory[g] === "kindle" || memory[g] === "take") this.memory[g] = memory[g];
+    this.rift = clamp(snap && Number.isFinite(snap.rift) ? snap.rift | 0 : RIFT_START, 0, RIFT_MAX);
+    this.boons = strings(snap?.boons).filter((key) => {
+      const [g, way] = key.split(":");
+      return !!GUARDIAN_CHOICES[g]?.[way];
+    });
+    this.tinkerFriend = !!snap?.tinkerFriend;
+    const road = snap?.road;
+    this.road =
+      road && Number.isInteger(road.cycle) && Array.isArray(road.path)
+        ? {
+            cycle: road.cycle,
+            rift: clamp(road.rift | 0, 0, RIFT_MAX),
+            path: road.path.filter(Number.isInteger).slice(0, ROWS),
+            kinds: Array.isArray(road.kinds) ? road.kinds.filter((k) => !!STOP_KINDS[k]).slice(0, ROWS) : [],
+          }
+        : null;
+    this.roadMap = null;
+    this.stopKind = snap && STOP_KINDS[snap.stopKind] ? snap.stopKind : "fight";
+    this.goal = null;
+    this.guardianChoice = null;
     this.combo = 0;
     this.comboT = 0;
     this.trails = [];
@@ -275,15 +305,23 @@ const World = class {
     const atInterlude = !!(snap?.interlude || Array.isArray(snap?.anvil)) && this.hasInterludeAhead();
     const atOffer = Array.isArray(snap?.offer);
     const atWayside = !atInterlude && !atOffer && !!snap?.wayside;
-    const between = atInterlude || atOffer || atWayside;
+    const atRoad = !atInterlude && !atOffer && !atWayside && !!snap?.atRoad;
+    const between = atInterlude || atOffer || atWayside || atRoad || (!!snap && !STOP_KINDS[this.stopKind].fight);
     this.startWave(this.wave, snap?.fireBurst, !!snap && !between, between);
     if (atInterlude) {
       this.openInterlude();
+    } else if (atRoad) {
+      this.openRoad();
+    } else if (snap && !between) {
+      // resumed at the start of a fight: nothing more to do
+    } else if (snap && this.stopKind === "treasure" && !atOffer) {
+      this.openTreasure(true);
     } else if (atWayside) {
       this.openWayside(snap.wayside.cycle, snap.wayside.kind, snap.wayside);
     } else if (atOffer) {
       const offer = snap.offer.filter((id) => own(upgradesById, id));
       this.offerBoss = !!snap.offerBoss;
+      this.offerKind = typeof snap.offerKind === "string" ? snap.offerKind : null;
       this.state = "choose";
       if (Number.isInteger(snap.offerRng)) this.rng = makeRng(snap.offerRng);
       this.offer = offer.length ? offer : this.makeOffer();
@@ -323,9 +361,11 @@ const World = class {
     this.barrierOwnShield = false;
     this.barrierShieldT = 0;
     const biome = this.biomeFor(wave);
+    this.trackRoad(wave);
     set_RL_BIOME_CUR(biome.id);
     try {
       this.wave = wave;
+      this.goal = null;
       this.rng = makeRng(hashString(this.seed + ":" + wave));
       let ahead = this.nextLayout && this.nextLayout.wave === wave ? this.nextLayout : null,
         layout = ahead ? ahead.layout : buildLayout(biome, this.seed, wave, wave === 1 || !!this.bossFor(wave));
@@ -383,7 +423,12 @@ const World = class {
       const mutators = rlMutatorsFor(this.seed, wave, this.threat);
       this.mods = mutators.mods;
       const scaled = (Math.max(1, wave) - 1) * 0.56;
-      this.hpMul = (1 + 0.085 * scaled + 0.0058 * scaled * scaled) * this.tm.hp * endlessHpBoost(wave);
+      this.hpMul =
+        (1 + 0.085 * scaled + 0.0058 * scaled * scaled) *
+        this.tm.hp *
+        endlessHpBoost(wave) *
+        riftHpMul(this.rift - RIFT_START) *
+        (this.stopKind === "rift" ? 1.2 : 1);
       this.dmgMul = (1 + 0.022 * (wave - 1)) * this.tm.dmg;
       // A wishing shrine's burden (core/wayside.js) lasts through the next two cleared waves
       if (this.burden?.kind === "tougher") this.hpMul *= 1.25;
@@ -391,6 +436,8 @@ const World = class {
       this.shotMul = 1 + 0.14 * (this.mods.barrage || 0);
       this.stragglerT = 0;
       let boss = this.bossFor(wave);
+      // A Guardian met again remembers the last journey: one whose flame was taken comes back tougher
+      this.bossHpMul = riftHpMul(this.rift - RIFT_START) * (boss && this.memory[boss] === "take" ? GRUDGE_HP : 1);
       const director = this.arena?.director,
         mode = director?.mode || "standard";
       this.waveMode = mode;
@@ -407,7 +454,13 @@ const World = class {
         !boss && wave >= 4 && rlBiomeLocalWave(wave) >= 4 && champRng.chance(0.4)
           ? this.championType(biome.id, wave, champRng)
           : null;
-      this.plan = boss === "sandDragon" ? [] : planWave(this.rng, wave, this.tm, !!boss, biome.id);
+      // A rift-touched fight brings more enemies and more elites
+      const planTm =
+        this.stopKind === "rift"
+          ? { ...this.tm, budget: this.tm.budget * 1.3, elite: this.tm.elite + 0.2 + 0.03 * this.rift }
+          : this.tm;
+      this.planTm = planTm;
+      this.plan = boss === "sandDragon" ? [] : planWave(this.rng, wave, planTm, !!boss, biome.id);
       if (wave > 1 && wave <= RUN_WAVES && rlBiomeLocalWave(wave) === 1) {
         const local = RL_BIOME_INFO[biome.id]?.introEnemies;
         const opener = this.plan[0]?.members;
@@ -427,7 +480,12 @@ const World = class {
       this.bossPending = boss;
       this.state = "fight";
       this.stateT = 0;
-      this.emit("wave", { n: wave, boss: boss, biome: biome.id });
+      if (STOP_KINDS[this.stopKind].goal) startGoal(this, this.stopKind);
+      this.emit("wave", { n: wave, boss: boss, biome: biome.id, stop: this.stopKind });
+      if (boss && this.memory[boss] && !resumed) {
+        if (this.memory[boss] === "kindle") player.fireBurst = 100;
+        this.emit("memory", { guardian: boss, way: this.memory[boss] });
+      }
       if (mutators.gained && !resumed)
         this.emit("mutator", { id: mutators.gained, level: this.mods[mutators.gained], x: player.x, y: player.y });
       const fresh = fireBurst == null || resumed;
@@ -578,10 +636,24 @@ const World = class {
       snap.offerRng = this.rng.state;
     }
     if (this.state === "interlude") snap.interlude = true;
+    if (this.state === "road") snap.atRoad = true;
+    if (this.offerKind && this.state === "choose") snap.offerKind = this.offerKind;
+    snap.found = [...this.found];
+    snap.memory = { ...this.memory };
+    snap.rift = this.rift;
+    snap.boons = [...this.boons];
+    snap.tinkerFriend = this.tinkerFriend;
+    snap.stopKind = this.stopKind;
+    if (this.road)
+      snap.road = {
+        cycle: this.road.cycle,
+        rift: this.road.rift,
+        path: [...this.road.path],
+        kinds: [...this.road.kinds],
+      };
     if (this.state === "wayside" && this.wayside)
       snap.wayside = { cycle: this.wayside.cycle, kind: this.wayside.kind, x: this.wayside.x, y: this.wayside.y };
     snap.keep = [...this.keep];
-    snap.waysideMet = [...this.waysideMet];
     if (this.burden) snap.burden = { ...this.burden };
     return snap;
   }
@@ -614,32 +686,118 @@ const World = class {
     }
     player.hp = Math.min(player.hp, this.stats.maxHp);
     this.offer = null;
+    this.offerKind = null;
     this.offerExclusive = null;
     this.emit("pick", { id: id, evo: upgrade.rarity === 5, boss: !!upgrade.boss });
-    this.advanceAfterChoice();
+    this.advance();
     return true;
   }
   // Between two areas the run pauses for the storybook interlude: the fallen Guardian's page and the expedition map
   hasInterludeAhead() {
     return !this.isFinalWave() && this.biomeFor(this.wave).id !== this.biomeFor(this.wave + 1).id;
   }
-  advanceAfterChoice() {
+  // After a stop is done (a craft picked, a visitor left): the storybook between two lands, the Guardian at the end
+  // of a land, or the map to choose the next stop
+  advance() {
     if (this.hasInterludeAhead()) {
       this.openInterlude();
       return;
     }
+    const next = this.wave + 1;
+    if (rowOf(next) === ROWS) {
+      this.stopKind = "guardian";
+      this.startWave(next);
+      return;
+    }
     // (the developer panel can ask for a visitor after any wave)
-    const visitor = this.devVisitor
-      ? { cycle: 1000 + this.wave, kind: this.devVisitor }
-      : waysideAfter(this, this.wave);
-    this.devVisitor = null;
-    if (visitor) this.openWayside(visitor.cycle, visitor.kind);
-    else this.startWave(this.wave + 1);
+    if (this.devVisitor) {
+      const kind = this.devVisitor;
+      this.devVisitor = null;
+      this.stopKind = kind;
+      this.startWave(next, null, false, true);
+      this.openWayside(1000 + next, kind);
+      return;
+    }
+    this.openRoad();
+  }
+  // The map of the land the Keeper is in (core/road.js), built once per land
+  landMap() {
+    const road = this.road;
+    if (!road) return null;
+    if (!this.roadMap || this.roadMap.cycle !== road.cycle)
+      this.roadMap = {
+        cycle: road.cycle,
+        ...buildLandMap(this.seed, road.cycle, road.rift, this.found, this.kindled()),
+      };
+    return this.roadMap;
+  }
+  kindled() {
+    return this.boons.filter((key) => key.endsWith(":kindle")).map((key) => key.split(":")[0]);
+  }
+  // Keeps the road in step with the wave: a new land starts a new map, the arrival fight and the Guardian are the
+  // only stops on their rows
+  trackRoad(wave) {
+    const cycle = cycleOf(wave),
+      row = rowOf(wave);
+    if (!this.road || this.road.cycle !== cycle) {
+      this.road = { cycle, rift: this.rift, path: [], kinds: [] };
+      this.roadMap = null;
+    }
+    const road = this.road;
+    if (road.path.length >= row) return;
+    if (row === 1 || row === ROWS) {
+      while (road.path.length < row) {
+        road.path.push(0);
+        road.kinds.push(road.path.length === ROWS ? "guardian" : "fight");
+      }
+      this.stopKind = row === ROWS ? "guardian" : "fight";
+    }
+  }
+  // The stops the Keeper can walk to next (indices in the next row of the land map)
+  roadChoices() {
+    const map = this.landMap();
+    return map ? nextChoices(map, this.road.path) : [];
+  }
+  openRoad() {
+    this.state = "road";
+    this.stateT = 0;
+    this.emit("road");
+  }
+  // The Keeper picks the next stop on the map. Fights start at once; peaceful stops open in a quiet arena.
+  chooseStop(index) {
+    if (this.state !== "road" || !this.roadChoices().includes(index)) return false;
+    const map = this.landMap(),
+      row = this.road.path.length,
+      next = this.wave + 1;
+    let kind = map.rows[row][index].kind;
+    if (kind === "mystery") kind = revealMystery(this.seed, this.road.cycle, row + 1, this.found);
+    this.road.path.push(index);
+    this.road.kinds.push(kind);
+    this.stopKind = kind;
+    this.emit("stop", { kind, mystery: map.rows[row][index].kind === "mystery" });
+    if (STOP_KINDS[kind].fight) {
+      this.startWave(next);
+      return true;
+    }
+    this.startWave(next, null, false, true);
+    if (kind === "treasure") this.openTreasure();
+    else this.openWayside(next, kind);
+    return true;
+  }
+  // A forgotten cache: shards on the spot and a choice of four crafts, Rare or better
+  openTreasure(resumed = false) {
+    if (!resumed) {
+      const found = 12 + Math.round(this.wave * 1.2);
+      this.shards += found;
+      this.emit("treasure", { shards: found, x: this.player.x, y: this.player.y });
+    }
+    this.offerBoss = false;
+    this.offerKind = "treasure";
+    this.beginChoice();
   }
   // A visitor waits by the road (core/wayside.js): the Keeper can walk over (the offer opens) or walk on
   openWayside(cycle, kind, at = null) {
     const spot = at && Number.isFinite(at.x) && Number.isFinite(at.y) ? { x: at.x, y: at.y } : waysideSpot(this);
-    if (!this.waysideMet.includes(cycle)) this.waysideMet.push(cycle);
     this.state = "wayside";
     this.stateT = 0;
     this.wayside = { cycle, kind, x: spot.x, y: spot.y, open: false, offer: waysideOffer(this, cycle, kind) };
@@ -657,7 +815,7 @@ const World = class {
   leaveWayside() {
     if (this.state !== "wayside") return false;
     this.wayside = null;
-    this.startWave(this.wave + 1);
+    this.advance();
     return true;
   }
   // Talking can also be put off: the offer closes and the visitor keeps waiting
@@ -668,7 +826,7 @@ const World = class {
     }
   }
   recomputeStats() {
-    this.stats = applyKeepsakes(computeStats(this.weapon, this.up, this.ws), this.keep);
+    this.stats = applyBoons(applyKeepsakes(computeStats(this.weapon, this.up, this.ws), this.keep), this.boons);
     return this.stats;
   }
   addKeepsake(id) {
@@ -683,10 +841,38 @@ const World = class {
   openInterlude() {
     this.state = "interlude";
     this.stateT = 0;
+    // The calmed Guardian waits for the Keeper's choice (once per journey, not in Endless)
+    const guardian = this.bossFor(this.wave);
+    this.guardianChoice =
+      guardian && !this.endless && !this.boons.some((key) => key.startsWith(guardian + ":")) ? guardian : null;
     this.emit("interlude");
   }
+  // Rekindle the Guardian's lantern ("kindle") or take its flame ("take"): a boon for the rest of the journey, and
+  // the rift fades or grows. The Star Heart's choice is made at the very end (victory) and picks the ending.
+  chooseGuardian(way) {
+    const guardian = this.state === "victory" ? this.finalChoice() : this.guardianChoice;
+    if (!guardian || (way !== "kindle" && way !== "take")) return false;
+    if (this.boons.some((key) => key.startsWith(guardian + ":"))) return false;
+    this.boons.push(`${guardian}:${way}`);
+    this.rift = clamp(this.rift + (way === "take" ? 1 : -1), 0, RIFT_MAX);
+    const before = this.stats.maxHp;
+    this.recomputeStats();
+    if (this.stats.maxHp > before) this.player.hp += this.stats.maxHp - before;
+    if (guardian === "blossomStag" && way === "kindle") this.player.hp = this.stats.maxHp;
+    this.player.hp = Math.min(this.player.hp, this.stats.maxHp);
+    this.guardianChoice = null;
+    this.emit("boon", { guardian, way });
+    return true;
+  }
+  // The last Guardian's choice, still open after the final victory
+  finalChoice() {
+    if (this.endless || this.state !== "victory") return null;
+    const guardian = this.bossFor(this.wave);
+    return guardian && !this.boons.some((key) => key.startsWith(guardian + ":")) ? guardian : null;
+  }
   leaveInterlude() {
-    if (this.state !== "interlude") return false;
+    if (this.state !== "interlude" || this.guardianChoice) return false;
+    this.stopKind = "fight";
     this.startWave(this.wave + 1);
     return true;
   }
@@ -716,6 +902,10 @@ const World = class {
   }
   makeOffer(exclude = []) {
     let count = 3 + ((this.ws.extraChoice || 0) > 0 ? 1 : 0);
+    // Rift-touched fights, land goals and caches pay out a wider choice; rift fights and caches skip Commons
+    const kind = this.offerKind;
+    if (kind === "rift" || kind === "treasure" || kind === "lamps" || kind === "hold") count++;
+    const better = kind === "rift" || kind === "treasure";
     // Boss Waves grant a guaranteed Boss Relic as a dedicated bonus slot (4th, or 5th with Insight)
     // so the Relic never crowds out normal upgrade progression!
     const exclusive = this.offerBoss ? this.offerExclusive : null;
@@ -725,7 +915,7 @@ const World = class {
       this.wave,
       this.player.hp / this.stats.maxHp,
       count,
-      this.offerBoss,
+      this.offerBoss || better,
       exclude,
       this.weapon,
       this.banished,
@@ -753,11 +943,7 @@ const World = class {
        on phones. Both only read the layout (props are seeded from the arena key), so they are built here alongside it. */
   prefetchLayout() {
     const wave = this.wave + 1;
-    if (
-      (this.state !== "choose" && this.state !== "interlude" && this.state !== "wayside") ||
-      this.nextLayout?.wave === wave
-    )
-      return;
+    if (!["choose", "interlude", "wayside", "road"].includes(this.state) || this.nextLayout?.wave === wave) return;
     const biome = this.biomeFor(wave),
       layout = buildLayout(biome, this.seed, wave, !!this.bossFor(wave));
     this.nextLayout = {
@@ -777,7 +963,7 @@ const World = class {
     this.shards += shards;
     this.offer = null;
     this.emit("maxed", { heal, shards });
-    this.advanceAfterChoice();
+    this.advance();
   }
   continueEndless() {
     if (this.state === "victory") {
@@ -848,6 +1034,7 @@ const World = class {
       if (
         this.state === "choose" ||
         this.state === "interlude" ||
+        this.state === "road" ||
         this.state === "victory" ||
         (this.state === "wayside" && this.wayside?.open)
       )
@@ -904,6 +1091,7 @@ const World = class {
         this.hash.build(this.enemies);
         if (this.state === "fight") {
           this.updateSpawns(dt);
+          if (this.goal) updateGoal(this, dt);
         }
         this.arena.flow.update(this.player.x, this.player.y);
         let slowDt = dt * slow;
@@ -1272,6 +1460,7 @@ const World = class {
         !this.championPending &&
         this.enemies.length === 0 &&
         this.markers.length === 0 &&
+        (!this.goal || this.goal.done) &&
         this.waveT > 1.8
       ) {
         this.state = "cleared";
@@ -1285,6 +1474,12 @@ const World = class {
           player.hp = Math.min(this.stats.maxHp, player.hp + this.stats.maxHp * 0.3);
         }
         this.offerBoss = boss;
+        this.offerKind = boss ? null : this.stopKind;
+        if (this.stopKind === "rift") {
+          const bonus = 8 + Math.round(this.wave * 0.8);
+          this.shards += bonus;
+          this.emit("riftReward", { shards: bonus, x: this.player.x, y: this.player.y });
+        }
         if (this.burden && --this.burden.waves <= 0) this.burden = null;
         this.emit("cleared", { n: this.wave, boss: boss, flawless: this.waveDmg === 0 });
       }

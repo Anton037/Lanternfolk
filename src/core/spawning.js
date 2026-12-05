@@ -132,7 +132,11 @@ export function spawnBoss(world, id) {
         0.9 *
         (hpCurve(world.wave) / hpCurve(RUN_WAVES)) *
         (1 + 0.1 * Math.max(0, Math.floor((world.wave - RUN_WAVES) / WAVES_PER_BIOME)))
-      : def.hp * world.tm.boss * 0.9 * (1 + (world.wave > RUN_WAVES ? (world.wave - RUN_WAVES) * 0.08 : 0)),
+      : def.hp *
+        world.tm.boss *
+        0.9 *
+        (1 + (world.wave > RUN_WAVES ? (world.wave - RUN_WAVES) * 0.08 : 0)) *
+        (world.bossHpMul || 1),
     boss = {
       id: world.nextId++,
       type: id,

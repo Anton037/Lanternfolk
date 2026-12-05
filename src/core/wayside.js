@@ -1,35 +1,17 @@
-// Wayside encounters (data/keepsakes.js): once in every area, after the craft choice of one middle wave, someone
-// waits by the road inside the arena before the next wave. The Keeper walks over to talk (an offer opens) or walks on.
-// Everything here is seeded, so a resumed run meets the same visitor with the same offer.
+// Wayside visitors (data/keepsakes.js): the peaceful stops of the Lantern Road map (core/road.js). Someone waits
+// in a quiet arena: the Keeper walks over to talk (an offer opens) or walks on. Everything here is seeded, so a
+// resumed run meets the same visitor with the same offer.
 import { makeRng, hashString } from "./util.js";
-import { WAVES_PER_BIOME } from "../data/biomes.js";
+import { RIFT_MAX } from "../data/road.js";
 import { KEEPSAKES, KEEPSAKE_IDS, MAX_KEEPSAKES, SHRINE_BURDENS } from "../data/keepsakes.js";
 
-const KINDS = ["tinker", "shrine", "sprite"];
 export const TALK_RADIUS = 1.8;
-
-// The local wave (3, 4 or 5 of the area) after whose craft choice this area's visitor waits, and who it is
-export function waysidePlan(seed, cycle) {
-  const rng = makeRng(hashString(`${seed}:wayside:${cycle}`));
-  return { local: 3 + Math.floor(rng.next() * 3), kind: KINDS[Math.floor(rng.next() * KINDS.length)] };
-}
-
-// Is a visitor waiting after the craft choice of `wave`? Only in the middle of an area (never before a Guardian),
-// and only once per area.
-export function waysideAfter(world, wave) {
-  if (wave % WAVES_PER_BIOME === 0) return null;
-  const cycle = Math.floor((wave - 1) / WAVES_PER_BIOME),
-    local = wave - cycle * WAVES_PER_BIOME,
-    plan = waysidePlan(world.seed, cycle);
-  if (local !== plan.local || world.waysideMet.includes(cycle)) return null;
-  return { cycle, kind: plan.kind };
-}
 
 // What the visitor offers. Tinker: two keepsakes for run shards; shrine: one keepsake for a burden;
 // sprite: rest (heal) or a spark (Fire Burst and a reroll).
 export function waysideOffer(world, cycle, kind) {
   const rng = makeRng(hashString(`${world.seed}:wayside-offer:${cycle}`)),
-    land = world.biomeFor(cycle * WAVES_PER_BIOME + 1).id,
+    land = world.biomeFor(world.wave).id,
     owned = new Set(world.keep),
     free = KEEPSAKE_IDS.filter((id) => !owned.has(id)),
     local = free.filter((id) => KEEPSAKES[id].land === land),
@@ -38,7 +20,13 @@ export function waysideOffer(world, cycle, kind) {
   const full = world.keep.length >= MAX_KEEPSAKES;
   if (kind === "tinker") {
     const goods = full ? [] : [pick(local) || pick(other), pick(local) || pick(other)].filter(Boolean);
-    return { kind, goods, cost: 20 + world.wave };
+    // a tinker the Keeper has bought from before on this journey greets an old friend with a better price
+    return {
+      kind,
+      goods,
+      cost: Math.round((20 + world.wave) * (world.tinkerFriend ? 0.7 : 1)),
+      friend: world.tinkerFriend,
+    };
   }
   if (kind === "shrine") {
     const burdens = Object.keys(SHRINE_BURDENS);
@@ -78,6 +66,7 @@ export function answerWayside(world, choice) {
     if (!id || world.shards < offer.cost) return null;
     world.shards -= offer.cost;
     world.addKeepsake(id);
+    world.tinkerFriend = true;
     return { took: id };
   }
   if (offer.kind === "shrine") {
@@ -86,7 +75,9 @@ export function answerWayside(world, choice) {
     world.addKeepsake(id);
     if (offer.burden === "wound") world.player.hp = Math.max(1, world.player.hp * 0.7);
     else world.burden = { kind: offer.burden, waves: 2 };
-    return { took: id, burden: offer.burden };
+    // every wish feeds the rift a little
+    world.rift = Math.min(RIFT_MAX, world.rift + 1);
+    return { took: id, burden: offer.burden, rift: true };
   }
   if (choice === "b") {
     world.player.fireBurst = 100;

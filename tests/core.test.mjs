@@ -123,6 +123,9 @@ test("reroll keeps the last craft and its charge if there is nothing new to offe
   assert.equal(resumed.rerolls, 1);
   assert.deepEqual(resumed.offer, ["heal"]);
   assert.equal(resumed.choose("heal"), true);
+  // the Lantern Road map opens; walking to a stop starts the next step
+  assert.equal(resumed.state, "road");
+  assert.ok(resumed.chooseStop(resumed.roadChoices()[0]));
   assert.equal(resumed.wave, 44);
 });
 
@@ -136,6 +139,8 @@ test("an empty craft offer pays shards and reports only the HP it actually resto
     world.fx.length = 0;
     const wave = world.wave;
     world.beginChoice();
+    assert.equal(world.state, "road");
+    assert.ok(world.chooseStop(world.roadChoices()[0]));
     assert.equal(world.wave, wave + 1);
     const reward = world.fx.find((event) => event.k === "maxed");
     assert.equal(reward.heal, missing);
@@ -554,6 +559,11 @@ test("the storybook interlude between areas persists through a sanitized checkpo
   const restored = new World({ snap, threat: 0 });
   assert.equal(restored.state, "interlude");
   assert.equal(restored.shards, 52);
+  // the calmed Guardian waits for the Keeper's choice before the road goes on
+  assert.equal(restored.guardianChoice, "blossomStag");
+  assert.equal(restored.leaveInterlude(), false);
+  assert.ok(restored.chooseGuardian("kindle"));
+  assert.deepEqual(restored.boons, ["blossomStag:kindle"]);
   assert.ok(restored.leaveInterlude());
   assert.equal(restored.wave, 8);
   assert.equal(restored.state, "fight");

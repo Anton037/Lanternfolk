@@ -404,6 +404,9 @@ for (const tablet of [true, false])
       });
       assert.equal(sleeping, true, "the game loop sleeps on a settled card offer");
       await press("#cards [data-pick]");
+      // the Lantern Road map: walk on to a fight
+      await page.locator("#road").waitFor({ state: "visible" });
+      await press("#roadChoices .road-card.kind-fight, #roadChoices .road-card.kind-rift");
       await page.waitForFunction(() => {
         const { game, renderer } = window.__riftTest;
         return game.world.wave === 2 && renderer.arena.layKey === game.world.arena.key;
@@ -812,9 +815,17 @@ test(
         !document.getElementById("cards").classList.contains("banishing"),
     );
     await page.keyboard.press("Digit2");
-    await page.waitForFunction(
-      () => window.__riftTest.game.world.wave === 2 && document.getElementById("choose").hidden,
+    // the map opens; the number keys pick a stop too
+    await page.locator("#road").waitFor({ state: "visible" });
+    const fightKey = await page.evaluate(
+      () =>
+        1 +
+        [...document.querySelectorAll("#roadChoices [data-stop]")].findIndex((b) =>
+          /kind-(fight|rift)/.test(b.className),
+        ),
     );
+    await page.keyboard.press(`Digit${fightKey}`);
+    await page.waitForFunction(() => window.__riftTest.game.world.wave === 2 && document.getElementById("road").hidden);
 
     // The keyboard shortcut remains available on the clean end screen.
     await page.evaluate(() => {

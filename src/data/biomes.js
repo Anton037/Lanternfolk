@@ -136,10 +136,10 @@ const WAVES_PER_BIOME = 7;
 const RUN_BIOMES = 6;
 const RUN_WAVES = WAVES_PER_BIOME * RUN_BIOMES;
 
-// All 6 biomes appear in the normal 42-wave run (7 waves each):
-// 1. Blossom Meadow (waves 1–7, Blossom Stag)
-// 2–5. Snow Ridge, Moss Bog, Ember Hill, and Sun Dunes in random order (waves 8–35)
-// 6. Star Hall (waves 36–42, Star Heart final boss). Endless begins at wave 43.
+// All 6 lands appear on the Lantern Road, 7 road steps each (step = internal wave index, see core/road.js):
+// 1. Blossom Meadow (steps 1–7, Blossom Stag)
+// 2–5. Snow Ridge, Moss Bog, Ember Hill, and Sun Dunes in random order (steps 8–35)
+// 6. Star Hall (steps 36–42, Star Heart final Guardian). Endless begins at step 43.
 function planBiomeRoute(rng) {
   let ids = biomeList
     .slice(1)
@@ -214,4 +214,13 @@ for (const [id, info] of Object.entries(RL_BIOME_INFO)) {
   }
 }
 
-export { WAVES_PER_BIOME, RUN_WAVES, RL_BIOME_HAZARD, RL_BIOME_INFO, biomesById, planBiomeRoute, biomeList };
+// Where a step of the Lantern Road is, for players: "Land 2 · Step 3" (Endless counts its laps past the last land)
+function stepLabel(wave, endless = false) {
+  const land = Math.floor((Math.max(1, wave) - 1) / WAVES_PER_BIOME) + 1,
+    step = ((Math.max(1, wave) - 1) % WAVES_PER_BIOME) + 1;
+  return endless && wave > RUN_WAVES
+    ? `Endless ${Math.ceil((wave - RUN_WAVES) / WAVES_PER_BIOME)} \u00b7 Step ${step}`
+    : `Land ${land} \u00b7 Step ${step}`;
+}
+
+export { stepLabel, WAVES_PER_BIOME, RUN_WAVES, RL_BIOME_HAZARD, RL_BIOME_INFO, biomesById, planBiomeRoute, biomeList };

@@ -8,6 +8,7 @@ import { weaponDefs } from "../data/weapons.js";
 import { milestones, workshopModules } from "../data/progression.js";
 import { KEEPSAKES, MAX_KEEPSAKES, SHRINE_BURDENS, WAYSIDE_KINDS } from "../data/keepsakes.js";
 import { RUN_WAVES } from "../data/biomes.js";
+import { STOP_KINDS, DISCOVERIES, GUARDIAN_CHOICES, ENDINGS, RIFT_START, RIFT_MAX } from "../data/road.js";
 import { upgradeList, upgradesById } from "../data/upgrades.js";
 import { BOSS_CARD_CHANCE } from "./boss-cards.js";
 import { HUD_CONTROL_IDS, HUD_LIMITS } from "../data/hud.js";
@@ -201,6 +202,7 @@ function newSave() {
     run: null,
     history: [],
     seen: {},
+    road: cleanRoad(null),
   };
 }
 const cleanNumber = (value, fallback, min = -1 / 0, max = 1 / 0) =>
@@ -310,16 +312,11 @@ function cleanRun(raw) {
         par: Math.round(cleanNumber(m.par, 0, 0, 1e6)),
       });
     }
-  // wayside keepsakes, the areas whose visitor was met, a shrine burden still owed, and a visitor waiting now
+  // wayside keepsakes, a shrine burden still owed, and a visitor waiting now
   if (Array.isArray(raw.keep))
     run.keep = [...new Set(raw.keep.filter((id) => typeof id === "string" && own(KEEPSAKES, id)))].slice(
       0,
       MAX_KEEPSAKES,
-    );
-  if (Array.isArray(raw.waysideMet))
-    run.waysideMet = [...new Set(raw.waysideMet.filter((n) => Number.isInteger(n) && n >= 0 && n < 1000))].slice(
-      0,
-      200,
     );
   const burden = asObject(raw.burden);
   if (own(SHRINE_BURDENS, burden.kind) && burden.kind !== "wound")
@@ -341,11 +338,59 @@ function cleanRun(raw) {
     if (offer.length) {
       run.offer = offer;
       run.offerBoss = !!raw.offerBoss;
+      if (["rift", "treasure", "lamps", "hold", "fight"].includes(raw.offerKind)) run.offerKind = raw.offerKind;
       if (Number.isInteger(raw.offerRng) && raw.offerRng >= 0 && raw.offerRng <= 0xffffffff)
         run.offerRng = raw.offerRng;
     }
   }
+  // The Lantern Road (core/road.js): the map of this land, the stop the Keeper stands at, the rift, the Guardian
+  // boons of this journey, and what was carried in from earlier journeys
+  if (raw.atRoad === true) run.atRoad = true;
+  if (own(STOP_KINDS, raw.stopKind)) run.stopKind = raw.stopKind;
+  run.rift = Math.floor(cleanNumber(raw.rift, RIFT_START, 0, RIFT_MAX));
+  run.tinkerFriend = !!raw.tinkerFriend;
+  run.found = cleanFound(raw.found);
+  run.memory = cleanMemory(raw.memory);
+  if (Array.isArray(raw.boons))
+    run.boons = [
+      ...new Set(
+        raw.boons.filter((key) => {
+          if (typeof key !== "string") return false;
+          const [g, way] = key.split(":");
+          return own(GUARDIAN_CHOICES, g) && (way === "kindle" || way === "take");
+        }),
+      ),
+    ].slice(0, 12);
+  const road = asObject(raw.road);
+  if (Number.isInteger(road.cycle) && road.cycle >= 0 && road.cycle < 200 && Array.isArray(road.path))
+    run.road = {
+      cycle: road.cycle,
+      rift: Math.floor(cleanNumber(road.rift, RIFT_START, 0, RIFT_MAX)),
+      path: road.path.filter((i) => Number.isInteger(i) && i >= 0 && i < 3).slice(0, 7),
+      kinds: Array.isArray(road.kinds) ? road.kinds.filter((k) => own(STOP_KINDS, k)).slice(0, 7) : [],
+    };
   return run;
+}
+const cleanFound = (raw) =>
+  Array.isArray(raw) ? [...new Set(raw.filter((id) => DISCOVERIES.some((d) => d.id === id)))] : [];
+function cleanMemory(raw) {
+  const out = {};
+  raw = asObject(raw);
+  for (const g of Object.keys(GUARDIAN_CHOICES)) if (raw[g] === "kindle" || raw[g] === "take") out[g] = raw[g];
+  return out;
+}
+// What the Lantern Road remembers between journeys: discovered stops, each Guardian's last choice, the endings
+// reached, the Guardians calmed in all, and the journeys walked
+function cleanRoad(raw) {
+  raw = asObject(raw);
+  return {
+    found: cleanFound(raw.found),
+    memory: cleanMemory(raw.memory),
+    endings: Array.isArray(raw.endings) ? [...new Set(raw.endings.filter((id) => own(ENDINGS, id)))] : [],
+    calmed: Math.floor(cleanNumber(raw.calmed, 0, 0, 1e6)),
+    journeys: Math.floor(cleanNumber(raw.journeys, 0, 0, 1e6)),
+    best: Math.floor(cleanNumber(raw.best, 0, 0, 6)),
+  };
 }
 /* 5.18.0: Storm Court became Blossom Meadow. Saves from before keep every record by renaming the old ids
    (as keys and as values, also inside "tip_" style keys) before the save is cleaned. */
@@ -461,6 +506,7 @@ function cleanSave(input) {
   }
   save.run = cleanRun(raw.run);
   save.history = rlSanitizeHistory(raw.history);
+  save.road = cleanRoad(raw.road);
   // 5.15.0: saves from before weapon mastery have no hardBy; the run history still remembers recent clears
   for (const entry of save.history)
     if (entry.outcome === "win" && !entry.endless)

@@ -170,7 +170,13 @@ const milestones = [
     reward: 50,
     test: (save) => save.stats.kills >= 100,
   },
-  { id: "wave5", name: "Wave 5", desc: "Reach wave 5", reward: 40, test: (save) => save.stats.bestWave >= 5 },
+  {
+    id: "wave5",
+    name: "Step 5",
+    desc: "Reach step 5 of the Lantern Road",
+    reward: 40,
+    test: (save) => save.stats.bestWave >= 5,
+  },
   {
     id: "blossomStag",
     name: "Blossom Stag Down",
@@ -257,8 +263,8 @@ const milestones = [
   },
   {
     id: "wave30",
-    name: "Wave 30",
-    desc: "Reach wave 30",
+    name: "Step 30",
+    desc: "Reach step 30 of the Lantern Road",
     reward: 500,
     test: (save) => save.stats.bestWave >= 30,
   },
@@ -306,8 +312,8 @@ const milestones = [
   },
   {
     id: "wave50",
-    name: "Wave 50",
-    desc: "Reach wave 50",
+    name: "Step 50",
+    desc: "Reach step 50 of the Lantern Road",
     reward: 700,
     test: (save) => save.stats.bestWave >= 50,
   },
@@ -348,8 +354,8 @@ const milestones = [
   },
   {
     id: "wave75",
-    name: "Wave 75",
-    desc: "Reach wave 75",
+    name: "Step 75",
+    desc: "Reach step 75 of the Lantern Road",
     reward: 1000,
     test: (save) => save.stats.bestWave >= 75,
   },
@@ -369,8 +375,8 @@ const milestones = [
   },
   {
     id: "wave100",
-    name: "Wave 100",
-    desc: "Reach wave 100",
+    name: "Step 100",
+    desc: "Reach step 100 of the Lantern Road",
     reward: 1600,
     test: (save) => save.stats.bestWave >= 100,
   },

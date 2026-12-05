@@ -6,7 +6,7 @@ import { weaponDefs, weaponOrder } from "../../data/weapons.js";
 import { iconSvg, RL_BIOME_CARD } from "../presentation.js";
 import { escapeHtml, getById } from "../dom.js";
 import { logError } from "../../core/error-log.js";
-import { biomeList } from "../../data/biomes.js";
+import { biomeList, stepLabel } from "../../data/biomes.js";
 import { MEDAL_NAMES } from "../../core/medals.js";
 import { WHATS_NEW } from "../../data/whatsnew.js";
 import { storyPages } from "../../data/story.js";
@@ -58,7 +58,7 @@ function rlRenderHistory(history) {
         .filter(Boolean)
         .join(" · ");
       const weaponName = weaponDefs[run.weapon]?.name || String(run.weapon || "Lantern Gun");
-      return `<div class="row panel hist ${run.outcome}"><div class="rico">${iconSvg(icon)}</div><div><b>${run.outcome === "win" ? "Victory" : "Wave " + run.wave}${run.endless ? " · Endless" : ""} · ${escapeHtml(weaponName)}</b><small>${escapeHtml(meta)}</small>${build ? `<small class="hist-build">${escapeHtml(build)}</small>` : ""}</div><span class="chip">${rlAgo(run.t)}</span></div>`;
+      return `<div class="row panel hist ${run.outcome}"><div class="rico">${iconSvg(icon)}</div><div><b>${run.outcome === "win" ? "Victory" : stepLabel(run.wave, run.endless)}${run.endless ? " · Endless" : ""} · ${escapeHtml(weaponName)}</b><small>${escapeHtml(meta)}</small>${build ? `<small class="hist-build">${escapeHtml(build)}</small>` : ""}</div><span class="chip">${rlAgo(run.t)}</span></div>`;
     })
     .join("");
 }

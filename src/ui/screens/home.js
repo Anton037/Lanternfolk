@@ -4,7 +4,8 @@ import { weaponOrder, weaponDefs } from "../../data/weapons.js";
 import { iconSvg } from "../presentation.js";
 import { weaponRange } from "../../core/stats.js";
 import { threatLevels, workshopModules } from "../../data/progression.js";
-import { RUN_WAVES } from "../../data/biomes.js";
+import { RUN_WAVES, WAVES_PER_BIOME } from "../../data/biomes.js";
+import { ENDINGS, DISCOVERIES } from "../../data/road.js";
 
 export function renderHome(ui) {
   let save = ui.save;
@@ -32,13 +33,19 @@ export function renderHome(ui) {
     btn = getById("continueBtn");
   if (run) {
     btn.hidden = false;
+    const land = Math.floor((run.wave - 1) / WAVES_PER_BIOME) + 1,
+      step = ((run.wave - 1) % WAVES_PER_BIOME) + 1;
     const stage = run.interlude
       ? "The road ahead"
       : run.offer
         ? run.offerBoss
           ? "Boss reward"
           : "Craft choice"
-        : `Wave ${run.wave}`;
+        : run.atRoad
+          ? `Land ${land} map`
+          : run.wayside
+            ? "A visitor waits"
+            : `Land ${land} \u00b7 step ${step}`;
     // two clean lines (a single "CONTINUE · CRAFT CHOICE · BRASS SHOTGUN" broke into 3-5 lines on phones)
     btn.innerHTML = `${iconSvg("play")}<span class="cont-txt"><span class="cont-main">CONTINUE</span><span class="cont-sub">${escapeHtml(stage)} \xB7 ${escapeHtml(weaponDefs[run.weapon].name)}</span></span>`;
     getById("playBtn").classList.remove("primary");
@@ -47,7 +54,7 @@ export function renderHome(ui) {
     getById("playBtn").classList.add("primary");
   }
   const checkpoint = getById("continueNote");
-  checkpoint.hidden = !run || !!(run.offer || run.interlude);
+  checkpoint.hidden = !run || !!(run.offer || run.interlude || run.atRoad || run.wayside);
   ui.updatePlayState();
   getById("recBadge").hidden = !ui.g.claimable().length;
   // A brand-new player has nothing to catch up on: the notes of the version they start with count as read
@@ -57,8 +64,12 @@ export function renderHome(ui) {
   let stats = save.stats;
   getById("bestLine").hidden = !stats.runs;
   if (stats.runs) {
+    // how far the Lantern Road has been walked: the furthest land, the endings found and the stops discovered
+    const road = save.road,
+      land = Math.min(6, Math.floor(Math.max(0, stats.bestWave - 1) / WAVES_PER_BIOME) + 1);
     getById("bestLine").textContent =
-      `Best wave ${stats.bestWave}` + (stats.clears ? ` \xB7 ${stats.clears} clear${stats.clears > 1 ? "s" : ""}` : "");
+      `Furthest land ${land}/6 \xB7 Endings ${road.endings.length}/${Object.keys(ENDINGS).length}` +
+      (road.found.length < DISCOVERIES.length ? ` \xB7 Discoveries ${road.found.length}/${DISCOVERIES.length}` : "");
   }
   ui.g.renderer?.markHomeViewDirty();
 }
