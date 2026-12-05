@@ -1,13 +1,15 @@
 // Build: turns the readable sources into the deployable game in dist/.
-//   src/main.js + the modules it imports (src/engine, core, data, render, audio, ui)
+//   src/main.js + the modules it imports (src/rules, content, journey, table, art, engine, sound, ui, platform)
 //                   -> dist/game-v<version>-<content hash>.js  (one file, bundled and minified by esbuild)
 //   src/styles/main.css -> dist/styles-v<version>-<content hash>.css
 //   src/index.html, src/sw.js, src/build-info.json -> dist/ (placeholders filled in)
 //   public/*          -> dist/ (icons, fonts, textures, audio, manifest; copied as they are)
-// Version and build id live only in package.json ("version", "riftline.build"). The sources use
-// the placeholders __RL_VERSION__, __RL_BUILD__, __RL_VERSION_DASHED__, __RL_ASSETS__ and
-// __RL_GAME_FILE__ and __RL_STYLE_FILE__.
-// Usage: node build.js [--watch] [--test]   (watch also serves the output on http://localhost:8124)
+// Every URL is relative, so dist/ works under any path (anton037.github.io/Lanternfolk/, a local server, ...).
+// Version and build id live only in package.json ("version", "lanternfolk.build"). The sources use
+// the placeholders __LF_VERSION__, __LF_BUILD__, __LF_VERSION_DASHED__, __LF_ASSETS__ and
+// __LF_GAME_FILE__ and __LF_STYLE_FILE__.
+// Usage: node build.js [--watch] [--test]   (watch also serves the output on http://localhost:8124;
+//        --test writes to work/test-dist for the browser tests)
 
 import { createHash } from "node:crypto";
 import * as esbuild from "esbuild";
@@ -25,24 +27,24 @@ const watch = process.argv.includes("--watch");
 function meta() {
   const pkg = JSON.parse(fs.readFileSync(r("package.json"), "utf8"));
   const version = pkg.version,
-    build = pkg.riftline && pkg.riftline.build;
+    build = pkg.lanternfolk && pkg.lanternfolk.build;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`package.json version "${version}" is not x.y.z`);
-  // 3.10.0: the version digits may be four (r3100 for 3.10.0)
+  // the version digits run together: r7000 for 7.0.0, r7100 for 7.10.0
   if (!/^r\d{3,4}a\d{4}[a-z]-r\d+$/.test(build || ""))
-    throw new Error(`package.json riftline.build "${build}" does not look like r233a0926g-r1`);
+    throw new Error(`package.json lanternfolk.build "${build}" does not look like r7000a1205a-r1`);
   return { version, build, dashed: version.replace(/\./g, "-") };
 }
 
 // Replaces every placeholder; fails if one is left (typo) so a broken contract never ships.
 function fill(text, m, name) {
   const out = text
-    .replaceAll("__RL_VERSION_DASHED__", m.dashed)
-    .replaceAll("__RL_VERSION__", m.version)
-    .replaceAll("__RL_BUILD__", m.build)
-    .replaceAll("__RL_GAME_FILE__", m.gameFile)
-    .replaceAll("__RL_STYLE_FILE__", m.styleFile)
-    .replaceAll("__RL_ASSETS__", m.assets);
-  const left = out.match(/__RL_[A-Z_]+__/);
+    .replaceAll("__LF_VERSION_DASHED__", m.dashed)
+    .replaceAll("__LF_VERSION__", m.version)
+    .replaceAll("__LF_BUILD__", m.build)
+    .replaceAll("__LF_GAME_FILE__", m.gameFile)
+    .replaceAll("__LF_STYLE_FILE__", m.styleFile)
+    .replaceAll("__LF_ASSETS__", m.assets);
+  const left = out.match(/__LF_[A-Z_]+__/);
   if (left) throw new Error(`${name}: unknown placeholder ${left[0]}`);
   return out;
 }
@@ -85,7 +87,7 @@ async function build() {
   // public/THIRD-PARTY-NOTICES.txt, so the bundle carries no license comments.
   const { outputFiles } = await esbuild.build({
     entryPoints: {
-      game: test ? r("tests/support/browser-entry.mjs") : r("src/main.js"),
+      game: r("src/main.js"),
       styles: r("src/styles/main.css"),
     },
     outdir: DIST,
@@ -93,12 +95,12 @@ async function build() {
     external: ["./fonts/*"],
     bundle: true,
     format: "iife",
-    minify: !watch && !process.env.RL_NO_MINIFY,
+    minify: !watch && !process.env.LF_NO_MINIFY,
     target: "es2020",
     legalComments: "none",
     charset: "utf8",
     logLevel: "warning",
-    define: { __RL_VERSION__: JSON.stringify(m.version), __RL_BUILD__: JSON.stringify(m.build) },
+    define: { __LF_VERSION__: JSON.stringify(m.version), __LF_BUILD__: JSON.stringify(m.build) },
   });
 
   // Both entry points get their own content-hashed URL and are included in the offline snapshot.
@@ -144,7 +146,7 @@ async function build() {
 
   const kb = (f) => `${(fs.statSync(path.join(DIST, f)).size / 1024).toFixed(0)} KB`;
   console.log(
-    `built Riftline ${m.version} (${m.build}) in ${Date.now() - t0}ms  ${m.gameFile} ${kb(m.gameFile)}, ${m.styleFile} ${kb(m.styleFile)}, index.html ${kb("index.html")}`,
+    `built Lanternfolk ${m.version} (${m.build}) in ${Date.now() - t0}ms  ${m.gameFile} ${kb(m.gameFile)}, ${m.styleFile} ${kb(m.styleFile)}, index.html ${kb("index.html")}`,
   );
 }
 
@@ -175,8 +177,7 @@ if (watch) {
     clearTimeout(timer);
     timer = setTimeout(rebuild, 80);
   };
-  for (const dir of test ? ["src", "public", "tests/support"] : ["src", "public"])
-    fs.watch(r(dir), { recursive: true }, changed);
+  for (const dir of ["src", "public"]) fs.watch(r(dir), { recursive: true }, changed);
   fs.watch(ROOT, (_event, file) => {
     if (file === "package.json") changed();
   });

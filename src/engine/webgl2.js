@@ -1,6 +1,6 @@
-// WebGL2 context, shared render state and draw orchestration.
+// The table renderer: one WebGL2 context drawing the tent scene with a sun shadow pass, the painterly cel
+// surface, glowing pieces and a bloom + tone-map post chain. Frame pacing steps the resolution down on slow devices.
 import { Color, Vec3, Mat4 } from "./math.js";
-import { _initWakeTargets, stampWake, clearWake, _updateWakeField } from "./wake-field.js";
 import { _makeShadowFallbackTex, _initShadowTarget, _computeLightSpace } from "./shadow-pass.js";
 import {
   _createMsaaTarget,
@@ -13,52 +13,27 @@ import {
 import {
   shadowProgram,
   stylizedProgram,
-  floorProgram,
   emissiveProgram,
-  auroraProgram,
-  lightShaftProgram,
-  aegisProgram,
-  flameProgram,
-  abilityWaveProgram,
-  abilityFieldProgram,
-  abilityCoreProgram,
-  zoneTelegraphProgram,
-  floorMarkProgram,
-  smokeProgram,
-  gpuParticleProgram,
-  gpuDebrisProgram,
-  wakeDecayProgram,
-  wakeStampProgram,
   bloomPrefilterProgram,
   bloomKawaseProgram,
   postCompositeProgram,
-  hazardSurfaceProgram,
   directOutputShader,
 } from "./shaders.js";
-import {
-  _syncTexture,
-  _bindBaseAttribs,
-  _ensureGeometry,
-  _ensureInstanced,
-  _ensureCompactInstanced,
-  _ensureGpuRing,
-} from "./gpu-meshes.js";
-import { Node } from "./scene.js";
+import { FRAME_FLOATS } from "./shader-parts.js";
+import { _syncTexture, _ensureGeometry } from "./gpu-meshes.js";
+import { Node } from "./scene-nodes.js";
 
+// Painted finishes: [surface atlas column, row (tools/build-art.py), rim, specular power, ink, detail kind
+// (0 none, 1 wood grain, 2 stone/snow, 3 brushed metal, 5 woven cloth)]
 const SURFACE_SPEC = {
-  // [atlas column, atlas row, rim, specular power, ink, detail kind (0 none, 1 wood, 2 stone, 3 metal, 4 sandstone, 5 cloth)]
   metal: [0, 0, 0.36, 56, 0.56, 3],
-  armor: [1, 0, 0.38, 44, 0.62, 0],
+  cloth: [1, 0, 0.16, 12, 0.5, 5],
   organic: [2, 0, 0.24, 24, 0.58, 0],
-  cloth: [2, 0, 0.16, 12, 0.5, 5],
-  rubber: [0, 1, 0.14, 14, 0.48, 0],
-  basalt: [0, 1, 0.18, 22, 0.44, 2],
+  paper: [0, 1, 0.1, 14, 0.3, 0],
   wood: [1, 1, 0.18, 20, 0.5, 1],
   stone: [1, 1, 0.2, 26, 0.46, 2],
-  sandstone: [1, 1, 0.18, 24, 0.46, 4],
   ice: [2, 1, 0.44, 72, 0.32, 0],
   crystal: [2, 1, 0.48, 84, 0.34, 0],
-  dust: [0, 1, 0.08, 12, 0.0, 0],
 };
 
 function _sortOpaque(a, b) {
@@ -185,11 +160,8 @@ function createProgram(gl, vsSrc, fsSrc, label, cache = null) {
   // Bind static sampler texture units once at program link time
   gl.useProgram(prog);
   if (uniforms.uShadowMap) gl.uniform1i(uniforms.uShadowMap, 0);
-  if (uniforms.uTerrainAtlas) gl.uniform1i(uniforms.uTerrainAtlas, 1);
   if (uniforms.uSurfaceAtlas) gl.uniform1i(uniforms.uSurfaceAtlas, 2);
-  if (uniforms.uVfxAtlas) gl.uniform1i(uniforms.uVfxAtlas, 3);
-  if (uniforms.uOcclusion) gl.uniform1i(uniforms.uOcclusion, 4);
-  if (uniforms.uWakeMap) gl.uniform1i(uniforms.uWakeMap, 5);
+  if (uniforms.uMap) gl.uniform1i(uniforms.uMap, 6);
   if (uniforms.uSrc) gl.uniform1i(uniforms.uSrc, 0);
   if (uniforms.uScene) gl.uniform1i(uniforms.uScene, 0);
   if (uniforms.uBloom) gl.uniform1i(uniforms.uBloom, 1);
@@ -216,14 +188,19 @@ function _defaultShadowSize(requested, isMobile) {
   return isMobile ? 1024 : 2048;
 }
 
-const ONE3 = new Float32Array([1, 1, 1]);
-const ZERO3 = new Float32Array(3);
+const PROGRAMS = {
+  shadow: shadowProgram,
+  stylized: stylizedProgram,
+  emissive: emissiveProgram,
+  bloomPrefilter: bloomPrefilterProgram,
+  bloomKawase: bloomKawaseProgram,
+  postComposite: postCompositeProgram,
+};
 
 const WebGL2Engine = class {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.isMobile = opts.isMobile ?? _isMobileDevice();
-    this.wakeSize = this.isMobile ? 128 : 256;
     this.dpr = 1;
     this.width = 1;
     this.height = 1;
@@ -252,7 +229,6 @@ const WebGL2Engine = class {
         frame: 0,
         calls: 0,
         triangles: 0,
-        instances: 0,
         culled: 0,
         programSwitches: 0,
         uboUploads: 0,
@@ -261,13 +237,16 @@ const WebGL2Engine = class {
         powerLevel: 0,
       },
     };
-    this.flash = 0;
     this.postEnabled = opts.post !== false;
-    this.textures = { terrain: null, surface: null, vfx: null, occlusion: null };
+    // surface: the painterly brush/roughness atlas every cel surface samples (triplanar)
+    this.textures = { surface: null };
+    // colour grade applied after tone mapping; the room sets one per land
+    this.grade = { shadow: [1, 1, 1], high: [1, 1, 1], sat: 1, con: 1, vignette: 1 };
 
     const gl = canvas.getContext("webgl2", {
       antialias: false,
-      alpha: false,
+      // alpha: an offscreen engine (card portraits) clears to transparent
+      alpha: !!opts.alpha,
       depth: true,
       stencil: false,
       powerPreference: "high-performance",
@@ -284,9 +263,7 @@ const WebGL2Engine = class {
     this._shaderCache = new Map();
     this._geometryUploads = new Set();
     this._textureUploads = new Set();
-    this._instanceUploads = new Set();
     this._ctxGen = 1;
-    this._wakeHoldT = 0;
     this.dummyVao = gl.createVertexArray();
     this.whiteTex = this._makeSolidTex(255, 255, 255, 255);
     this.zeroTex = this._makeSolidTex(0, 0, 0, 0);
@@ -298,28 +275,12 @@ const WebGL2Engine = class {
     this.bloomB = null;
     this.bloomC = null;
 
-    // Shared std140 FrameUniforms UBO (216 floats = 864 bytes): 16 point lights since 5.18.0
-    this._uboData = new Float32Array(216);
+    // shared std140 FrameUniforms block (layout in shader-parts.js), uploaded once a frame
+    this._uboData = new Float32Array(FRAME_FLOATS);
     this.frameUbo = null;
 
-    // 256x256 GPU Arena Wake Field ping-pong FBOs + instanced stamp buffer
-    this.wakeA = null;
-    this.wakeB = null;
-    this.wakeFlip = 0;
-    this.wakeReset = true;
-    this._lastWakeTime = 0;
-    this._wakeStamps = new Float32Array(128 * 8);
-    this._wakeCount = 0;
-    this._wakeVao = null;
-    this._wakePosBuf = null;
-    this._wakeIdxBuf = null;
-    this._wakeStampBuf = null;
-
     // Preallocated scratch buffers (zero per-frame allocations)
-    this._shadowsStatic = [];
-    this._shadowsInst = [];
-    this._shadowsCompact = [];
-    this._shadowsDebris = [];
+    this._shadowCasters = [];
     this._opaque = [];
     this._trans = [];
     this._camPlanes = new Float32Array(24);
@@ -330,8 +291,6 @@ const WebGL2Engine = class {
     this._lightCam = new Mat4();
     this._lightView = new Mat4();
     this._lightProj = new Mat4();
-    this._shadowRayOrigin = new Vec3();
-    this._shadowRayDirection = new Vec3();
     this._lightSpace = new Mat4();
     this._identity = new Mat4();
     this._nextProgId = 1;
@@ -348,7 +307,6 @@ const WebGL2Engine = class {
     this._colorAttach = [gl.COLOR_ATTACHMENT0];
 
     this._initUbo();
-    this._initWakeTargets();
     this._initShadowTarget();
     this._initContextHandlers();
   }
@@ -361,18 +319,6 @@ const WebGL2Engine = class {
     gl.bufferData(gl.UNIFORM_BUFFER, this._uboData.byteLength, gl.DYNAMIC_DRAW);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.frameUbo);
   }
-  _initWakeTargets() {
-    return _initWakeTargets(this);
-  }
-
-  stampWake(x, z, radius = 0.8, strength = 1, track = 0.5, ripple = 0.6, impulse = 0.6, glow = 0.25) {
-    return stampWake(this, x, z, radius, strength, track, ripple, impulse, glow);
-  }
-
-  clearWake() {
-    return clearWake(this);
-  }
-
   _initContextHandlers() {
     this._onContextLost = (e) => {
       e.preventDefault();
@@ -391,12 +337,6 @@ const WebGL2Engine = class {
       this.bloomA = null;
       this.bloomB = null;
       this.bloomC = null;
-      this.wakeA = null;
-      this.wakeB = null;
-      this._wakeVao = null;
-      this._wakePosBuf = null;
-      this._wakeIdxBuf = null;
-      this._wakeStampBuf = null;
       this.dummyVao = null;
       this.frameUbo = null;
       this.whiteTex = null;
@@ -416,20 +356,15 @@ const WebGL2Engine = class {
       this.zeroTex = this._makeSolidTex(0, 0, 0, 0);
       this.shadowFallbackTex = this._makeShadowFallbackTex();
       this._initUbo();
-      this._initWakeTargets();
       this._initShadowTarget();
       this._initPostTargets();
-      if (this._warmupKeys?.length) this.warmupPrograms(this._warmupKeys);
+      this.warmupPrograms();
     };
     this.canvas.addEventListener("webglcontextlost", this._onContextLost);
     this.canvas.addEventListener("webglcontextrestored", this._onContextRestored);
   }
 
   _releaseUploads() {
-    for (const node of this._instanceUploads) {
-      if (node.isGpuRingMesh) node.ring.dispose();
-      else node.dispose();
-    }
     for (const geo of this._geometryUploads) geo.releaseGpu();
     for (const texture of this._textureUploads) texture.dispose();
   }
@@ -443,8 +378,6 @@ const WebGL2Engine = class {
     const gl = this.gl;
     if (!gl.isContextLost()) {
       for (const target of [
-        this.wakeA,
-        this.wakeB,
         this.shadowTarget,
         this.msaaTarget,
         this.hdrTarget,
@@ -455,9 +388,8 @@ const WebGL2Engine = class {
         this._deleteTarget(target);
       }
       for (const tex of [this.whiteTex, this.zeroTex, this.shadowFallbackTex]) if (tex) gl.deleteTexture(tex);
-      for (const vao of [this.dummyVao, this._wakeVao]) if (vao) gl.deleteVertexArray(vao);
-      for (const buffer of [this.frameUbo, this._wakePosBuf, this._wakeIdxBuf, this._wakeStampBuf])
-        if (buffer) gl.deleteBuffer(buffer);
+      if (this.dummyVao) gl.deleteVertexArray(this.dummyVao);
+      if (this.frameUbo) gl.deleteBuffer(this.frameUbo);
       for (const program of this.programs.values()) gl.deleteProgram(program.program);
       for (const shader of this._shaderCache.values()) gl.deleteShader(shader);
     }
@@ -548,102 +480,10 @@ const WebGL2Engine = class {
   _getProgram(key) {
     let p = this.programs.get(key);
     if (p) return p;
-    let src;
-    switch (key) {
-      case "shadow":
-        src = shadowProgram(false);
-        break;
-      case "shadow_inst":
-        src = shadowProgram("mat4");
-        break;
-      case "shadow_compact":
-        src = shadowProgram("compact");
-        break;
-      case "shadow_debris":
-        src = shadowProgram("debris");
-        break;
-      case "stylized":
-        src = stylizedProgram(false);
-        break;
-      case "stylized_inst":
-        src = stylizedProgram("mat4");
-        break;
-      case "stylized_compact":
-        src = stylizedProgram("compact");
-        break;
-      case "floor":
-        src = floorProgram();
-        break;
-      case "emissive":
-        src = emissiveProgram(false);
-        break;
-      case "emissive_inst":
-        src = emissiveProgram("mat4");
-        break;
-      case "emissive_compact":
-        src = emissiveProgram("compact");
-        break;
-      case "aurora":
-        src = auroraProgram();
-        break;
-      case "lightShaft":
-        src = lightShaftProgram();
-        break;
-      case "aegis":
-        src = aegisProgram();
-        break;
-      case "flame_inst":
-        src = flameProgram();
-        break;
-      case "abilityWave_inst":
-        src = abilityWaveProgram();
-        break;
-      case "abilityField_inst":
-        src = abilityFieldProgram();
-        break;
-      case "abilityCore_inst":
-        src = abilityCoreProgram();
-        break;
-      case "zoneTelegraph_inst":
-        src = zoneTelegraphProgram();
-        break;
-      case "floorMark_inst":
-        src = floorMarkProgram();
-        break;
-      case "smoke_inst":
-        src = smokeProgram();
-        break;
-      case "gpuParticle":
-        src = gpuParticleProgram();
-        break;
-      case "gpuDebris":
-        src = gpuDebrisProgram();
-        break;
-      case "wakeDecay":
-        src = wakeDecayProgram();
-        break;
-      case "wakeStamp":
-        src = wakeStampProgram();
-        break;
-      case "bloomPrefilter":
-        src = bloomPrefilterProgram();
-        break;
-      case "bloomKawase":
-        src = bloomKawaseProgram();
-        break;
-      case "postComposite":
-        src = postCompositeProgram();
-        break;
-      default:
-        if (key.startsWith("floor_")) {
-          src = floorProgram(Number(key.slice(6)));
-        } else if (key.startsWith("hazard_")) {
-          src = hazardSurfaceProgram(key.slice(7).replace("_inst", ""));
-        } else {
-          src = stylizedProgram(key.endsWith("_compact") ? "compact" : key.endsWith("_inst") ? "mat4" : false);
-        }
-    }
-    const sceneShader = !/^(shadow|wake|bloom|postComposite)/.test(key);
+    const build = PROGRAMS[key];
+    if (!build) throw new Error(`Unknown program "${key}"`);
+    const src = build();
+    const sceneShader = key === "stylized" || key === "emissive";
     p = createProgram(this.gl, src.vs, sceneShader ? directOutputShader(src.fs) : src.fs, key, this._shaderCache);
     this._curProg = null;
     p.id = this._nextProgId++;
@@ -651,15 +491,10 @@ const WebGL2Engine = class {
     return p;
   }
 
-  // Compile every program up front, while the loading screen is up. iOS Safari links GL
-  // programs synchronously on first use - tens to hundreds of ms of main-thread stall per new
-  // program - so the first wave that showed a new biome floor or hazard surface froze right in
-  // the wave transition. Desktop drivers hide this cost; phones cannot. The renderer passes every
-  // key _getProgram can build (the fixed cases here plus floor styles and hazard surfaces), so no
-  // in-run frame ever waits for a link.
-  warmupPrograms(keys) {
-    this._warmupKeys = Array.isArray(keys) ? [...keys] : [];
-    for (let i = 0; i < this._warmupKeys.length; i++) this._getProgram(this._warmupKeys[i]);
+  // Compile every program while the boot screen is up: iOS Safari links GL programs synchronously on
+  // first use, which would stall the first frame that shows the table.
+  warmupPrograms() {
+    for (const key of Object.keys(PROGRAMS)) this._getProgram(key);
   }
 
   _useProgram(p) {
@@ -680,24 +515,8 @@ const WebGL2Engine = class {
     return _syncTexture(this, texObj);
   }
 
-  _bindBaseAttribs(gl, base) {
-    return _bindBaseAttribs(this, gl, base);
-  }
-
   _ensureGeometry(geo) {
     return _ensureGeometry(this, geo);
-  }
-
-  _ensureInstanced(node) {
-    return _ensureInstanced(this, node);
-  }
-
-  _ensureCompactInstanced(node) {
-    return _ensureCompactInstanced(this, node);
-  }
-
-  _ensureGpuRing(node) {
-    return _ensureGpuRing(this, node);
   }
 
   _setState(mat) {
@@ -758,89 +577,40 @@ const WebGL2Engine = class {
     const u = this._uboData;
     u.set(camera.viewProjMatrix.elements, 0);
     u.set(this._lightSpace.elements, 16);
-
+    const put3 = (o, col, w) => {
+      _cacheLinearColor(col);
+      u[o] = col._lr;
+      u[o + 1] = col._lg;
+      u[o + 2] = col._lb;
+      u[o + 3] = w;
+    };
     u[32] = camera.position.x;
     u[33] = camera.position.y;
     u[34] = camera.position.z;
     u[35] = scene.time;
-
-    const cw = camera.matrixWorld.elements;
-    u[36] = cw[0];
-    u[37] = cw[1];
-    u[38] = cw[2];
-    u[39] = scene.darkness;
-
-    u[40] = cw[4];
-    u[41] = cw[5];
-    u[42] = cw[6];
-    u[43] = scene.biomeIndex;
-
-    u[44] = scene.sunDir.x;
-    u[45] = scene.sunDir.y;
-    u[46] = scene.sunDir.z;
-    u[47] = scene.sunIntensity;
-
-    _cacheLinearColor(scene.sunColor);
-    u[48] = scene.sunColor._lr;
-    u[49] = scene.sunColor._lg;
-    u[50] = scene.sunColor._lb;
-    u[51] = this.shadowMap.enabled && this.shadowTarget ? 1 : 0;
-
-    _cacheLinearColor(scene.hemiSky);
-    u[52] = scene.hemiSky._lr;
-    u[53] = scene.hemiSky._lg;
-    u[54] = scene.hemiSky._lb;
-    u[55] = scene.hemiIntensity;
-
-    _cacheLinearColor(scene.hemiGround);
-    const texMask =
-      (this.textures.terrain?.ready ? 1 : 0) |
-      (this.textures.surface?.ready ? 2 : 0) |
-      (this.textures.vfx?.ready ? 4 : 0);
-    u[56] = scene.hemiGround._lr;
-    u[57] = scene.hemiGround._lg;
-    u[58] = scene.hemiGround._lb;
-    u[59] = texMask;
-
-    u[60] = scene.fillDir.x;
-    u[61] = scene.fillDir.y;
-    u[62] = scene.fillDir.z;
-    u[63] = scene.fillIntensity;
-
-    _cacheLinearColor(scene.fillColor);
-    u[64] = scene.fillColor._lr;
-    u[65] = scene.fillColor._lg;
-    u[66] = scene.fillColor._lb;
-    u[67] = scene.wakeStrength ?? 1;
-
-    _cacheLinearColor(scene.shadowTint);
-    u[68] = scene.shadowTint._lr;
-    u[69] = scene.shadowTint._lg;
-    u[70] = scene.shadowTint._lb;
-    u[71] = scene.particleClearTime ?? -1;
-
-    _cacheLinearColor(scene.rimColor);
-    u[72] = scene.rimColor._lr;
-    u[73] = scene.rimColor._lg;
-    u[74] = scene.rimColor._lb;
-    u[75] = 0;
-
-    _cacheLinearColor(scene.fogColor);
-    u[76] = scene.fogColor._lr;
-    u[77] = scene.fogColor._lg;
-    u[78] = scene.fogColor._lb;
-    u[79] = scene.fogNear;
-
-    u[80] = scene.wakeHalf?.x || 22;
-    u[81] = scene.wakeHalf?.y || 18;
-    u[82] = scene.fogFar;
-    u[83] = this.wakeA && this.wakeB ? (scene.wakeEnabled ?? 1) : 0;
+    u[36] = scene.sunDir.x;
+    u[37] = scene.sunDir.y;
+    u[38] = scene.sunDir.z;
+    u[39] = scene.sunIntensity;
+    put3(40, scene.sunColor, this.shadowMap.enabled && this.shadowTarget ? 1 : 0);
+    put3(44, scene.hemiSky, scene.hemiIntensity);
+    put3(48, scene.hemiGround, this.textures.surface?.ready ? 1 : 0);
+    u[52] = scene.fillDir.x;
+    u[53] = scene.fillDir.y;
+    u[54] = scene.fillDir.z;
+    u[55] = scene.fillIntensity;
+    put3(56, scene.fillColor, 0);
+    put3(60, scene.shadowTint, 0);
+    put3(64, scene.rimColor, 0);
+    put3(68, scene.fogColor, scene.fogNear);
+    u[72] = scene.fogFar;
+    u[73] = u[74] = u[75] = 0;
 
     let maxActive = 0;
     for (let i = 0; i < 16; i++) {
       const l = scene.pointLights[i];
-      const po = 84 + i * 4;
-      const co = 148 + i * 4;
+      const po = 76 + i * 4;
+      const co = 140 + i * 4;
       u[po] = l.x;
       u[po + 1] = l.y;
       u[po + 2] = l.z;
@@ -860,27 +630,15 @@ const WebGL2Engine = class {
         u[co + 3] = l.intensity;
         maxActive = i + 1;
       } else {
-        u[co] = 0;
-        u[co + 1] = 0;
-        u[co + 2] = 0;
-        u[co + 3] = 0;
+        u[co] = u[co + 1] = u[co + 2] = u[co + 3] = 0;
       }
     }
-    u[75] = maxActive;
-
-    const cloud = scene.cloud;
-    u[212] = cloud ? cloud[0] : 0;
-    u[213] = cloud ? cloud[1] : 0.05;
-    u[214] = cloud ? cloud[2] : 0;
-    u[215] = cloud ? cloud[3] : 0;
+    u[67] = maxActive;
 
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.frameUbo);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, u);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.frameUbo);
     this.info.render.uboUploads = 1;
-  }
-  _updateWakeField(scene) {
-    return _updateWakeField(this, scene);
   }
 
   _u1f(prog, name, val) {
@@ -888,23 +646,6 @@ const WebGL2Engine = class {
     if (loc && prog.cache[name] !== val) {
       prog.cache[name] = val;
       this.gl.uniform1f(loc, val);
-    }
-  }
-
-  _u1i(prog, name, val) {
-    const loc = prog.uniforms[name];
-    if (loc && prog.cache[name] !== val) {
-      prog.cache[name] = val;
-      this.gl.uniform1i(loc, val);
-    }
-  }
-
-  _occlusionFade(prog, mat) {
-    this._u1f(prog, "uOcclusionFade", mat.occlusionFade ? 1 : 0);
-    const loc = prog.uniforms.uFadeTargets;
-    if (mat.occlusionFade && loc && this._fadeTargets && prog.cache.fadeFrame !== this.info.render.frame) {
-      prog.cache.fadeFrame = this.info.render.frame;
-      this.gl.uniform4fv(loc, this._fadeTargets);
     }
   }
 
@@ -925,13 +666,17 @@ const WebGL2Engine = class {
   _drawNode(node) {
     const gl = this.gl;
     const mat = node.material;
-    const inst = !!node.isInstancedMesh;
     const prog = node._cachedProg;
     this._useProgram(prog);
     this._setState(mat);
     this._u1f(prog, "uDirectOutput", this._directOutput ? 1 : 0);
     const u = prog.uniforms;
     this._uModel(prog, node);
+    this._u1f(prog, "uUseVertexColors", mat.vertexColors ? 1 : 0);
+    this._u1f(prog, "uOpacity", mat.opacity);
+    this._u1f(prog, "uFogEnabled", mat.fog ? 1 : 0);
+    this._uniformLinear3(u.uBaseColor, mat.color, prog, "uBaseColor");
+    this._u1f(prog, "uEmissiveIntensity", mat.emissiveIntensity);
 
     if (mat.shader === "stylized") {
       const spec = SURFACE_SPEC[mat.surface] || SURFACE_SPEC.stone;
@@ -940,94 +685,44 @@ const WebGL2Engine = class {
         prog.cache.st1 = spec[1];
         gl.uniform2f(u.uSurfaceTile, spec[0], spec[1]);
       }
-      this._uniformLinear3(u.uBaseColor, mat.color, prog, "uBaseColor");
       this._uniformLinear3(u.uEmissive, mat.emissive, prog, "uEmissive");
-      this._u1f(prog, "uEmissiveIntensity", mat.emissiveIntensity);
-      this._u1f(prog, "uOpacity", mat.opacity);
       this._u1f(prog, "uRimStrength", mat.rimStrength ?? spec[2]);
       this._u1f(prog, "uSpecPower", spec[3]);
       this._u1f(prog, "uInkStrength", mat.inkStrength ?? spec[4]);
       this._u1f(prog, "uSurfaceKind", spec[5]);
-      this._u1f(prog, "uBiomeSkin", mat.biomeSkin ? 1 : 0);
-      this._u1f(prog, "uFogEnabled", mat.fog ? 1 : 0);
-      this._u1f(prog, "uDustFade", mat.surface === "dust" ? 1 : 0);
-      this._u1f(prog, "uUseVertexColors", mat.vertexColors ? 1 : 0);
-      this._u1f(prog, "uReedWind", +mat.reedWind || 0);
-      this._u1f(prog, "uWakeReact", mat.wakeReact || 0);
-      this._occlusionFade(prog, mat);
-    } else if (mat.shader === "emissive") {
-      this._occlusionFade(prog, mat);
-      this._uniformLinear3(u.uBaseColor, mat.color, prog, "uBaseColor");
-      this._u1f(prog, "uEmissiveIntensity", mat.emissiveIntensity);
-      this._u1f(prog, "uOpacity", mat.opacity);
-      this._u1f(prog, "uFogEnabled", mat.fog ? 1 : 0);
-      this._u1f(prog, "uAdditive", mat.additive ? 1 : 0);
-      this._u1i(prog, "uSpriteTile", mat.spriteTile);
-      this._u1f(prog, "uUseVertexColors", mat.vertexColors ? 1 : 0);
-    } else if (mat.shader === "floor") {
-      const mu = mat.uniforms;
-      if (u.uHalf && mu.uHalf) {
-        const hx = mu.uHalf.value.x,
-          hy = mu.uHalf.value.y;
-        if (prog.cache.hx !== hx || prog.cache.hy !== hy) {
-          prog.cache.hx = hx;
-          prog.cache.hy = hy;
-          gl.uniform2f(u.uHalf, hx, hy);
-        }
+      // a painted picture on the surface (card faces): texture unit 6, mixed over the base colour by its alpha
+      const useMap = mat.map && mat.map.ready ? 1 : 0;
+      this._u1f(prog, "uUseMap", useMap);
+      if (useMap) {
+        gl.activeTexture(gl.TEXTURE6);
+        gl.bindTexture(gl.TEXTURE_2D, this._syncTexture(mat.map));
       }
-      if (mu.uGlaze) this._uniformLinear3(u.uFloorBase, mu.uGlaze.value, prog, "uFloorBase");
-      if (mu.uGrid) this._uniformLinear3(u.uFloorTrim, mu.uGrid.value, prog, "uFloorTrim");
-      if (mu.uAccent) this._uniformLinear3(u.uFloorAccent, mu.uAccent.value, prog, "uFloorAccent");
-      if (mu.uPulse) this._u1f(prog, "uPulse", mu.uPulse.value);
-      if (mu.uStyle) this._u1f(prog, "uStyle", mu.uStyle.value);
-      if (mu.uDark) this._u1f(prog, "uFloorDark", mu.uDark.value);
-      if (mu.uBreeze) this._u1f(prog, "uBreeze", mu.uBreeze.value);
-    } else if (mat.shader === "aegis") {
-      const mu = mat.uniforms;
-      if (mu.uColor) this._uniformLinear3(u.uColor, mu.uColor.value, prog, "uColor");
-      if (mu.uHit) this._u1f(prog, "uHit", mu.uHit.value);
-      if (mu.uFade) this._u1f(prog, "uFade", mu.uFade.value);
-    } else if (mat.shader === "lightShaft") {
-      const mu = mat.uniforms;
-      if (mu.uColor) this._uniformLinear3(u.uColor, mu.uColor.value, prog, "uColor");
-      if (mu.uOpacity) this._u1f(prog, "uOpacity", mu.uOpacity.value);
-    } else if (mat.shader === "zoneTelegraph") {
-      const mu = mat.uniforms;
-      if (mu.uWarn) this._uniformLinear3(u.uWarn, mu.uWarn.value, prog, "uWarn");
-      this._u1i(prog, "uLane", mu.uLane?.value ?? 0);
+    } else {
+      this._u1f(prog, "uAdditive", mat.additive ? 1 : 0);
     }
 
-    if (inst) {
-      const { base, vao } = this._ensureInstanced(node);
-      this._bindVao(vao);
-      if (base.ibo) gl.drawElementsInstanced(gl.TRIANGLES, base.count, base.indexType, 0, node.count);
-      else gl.drawArraysInstanced(gl.TRIANGLES, 0, base.count, node.count);
-      this.info.render.calls++;
-      this.info.render.triangles += (base.count / 3) * node.count;
-      this.info.render.instances += node.count;
-    } else {
-      const base = this._ensureGeometry(node.geometry);
-      this._bindVao(base.vao);
-      if (base.ibo) gl.drawElements(gl.TRIANGLES, base.count, base.indexType, 0);
-      else gl.drawArrays(gl.TRIANGLES, 0, base.count);
-      this.info.render.calls++;
-      this.info.render.triangles += base.count / 3;
-      this.info.render.instances++;
-    }
+    const base = this._ensureGeometry(node.geometry);
+    this._bindVao(base.vao);
+    if (base.ibo) gl.drawElements(gl.TRIANGLES, base.count, base.indexType, 0);
+    else gl.drawArrays(gl.TRIANGLES, 0, base.count);
+    this.info.render.calls++;
+    this.info.render.triangles += base.count / 3;
   }
 
   _collect(node, checkShadow) {
     if (!node.visible) return;
     if (node.isMesh && node.geometry && node.material) {
-      if (node.isInstancedMesh && node.count <= 0) return;
       const mat = node.material;
-      const inst = !!node.isInstancedMesh;
-      const solid = mat.shader === "stylized" || (mat.shader === "emissive" && mat.spriteTile < 0);
-      const casts = checkShadow && (node.castShadow ?? solid) && mat.depthWrite && !mat.transparent && !mat.additive;
+      const casts =
+        checkShadow &&
+        (node.castShadow ?? mat.shader === "stylized") &&
+        mat.depthWrite &&
+        !mat.transparent &&
+        !mat.additive;
 
       let camVis = true;
       let shadVis = casts;
-      if (!inst && node.frustumCulled && mat.shader !== "floor") {
+      if (node.frustumCulled) {
         const ws = node.getWorldSphere();
         if (ws && ws.r > 0) {
           camVis = _sphereInFrustum(this._camPlanes, ws);
@@ -1035,34 +730,12 @@ const WebGL2Engine = class {
           if (casts) shadVis = _sphereInFrustum(this._shadowPlanes, ws);
         }
       }
-
-      if (shadVis) {
-        if (!inst) this._shadowsStatic.push(node);
-        else if (node.isCompactInstanced) this._shadowsCompact.push(node);
-        else if (node.isGpuDebrisMesh) {
-          if (!this.isMobile) this._shadowsDebris.push(node);
-        } else this._shadowsInst.push(node);
-      }
-
+      if (shadVis) this._shadowCasters.push(node);
       if (camVis) {
-        if (mat.shader === "floor") {
-          const st = Math.round(mat.uniforms?.uStyle?.value ?? 5);
-          if (node._progCtxGen !== this._ctxGen || node._progFloorStyle !== st) {
-            node._progFloorStyle = st;
-            node._progCtxGen = this._ctxGen;
-            node._cachedProg = this._getProgram(`floor_${st}`);
-          }
-        } else if (node._progCtxGen !== this._ctxGen || node._progShader !== mat.shader) {
-          const key = node.isGpuRingMesh
-            ? mat.shader
-            : node.isCompactInstanced
-              ? `${mat.shader}_compact`
-              : inst
-                ? `${mat.shader}_inst`
-                : mat.shader;
+        if (node._progCtxGen !== this._ctxGen || node._progShader !== mat.shader) {
           node._progShader = mat.shader;
           node._progCtxGen = this._ctxGen;
-          node._cachedProg = this._getProgram(key);
+          node._cachedProg = this._getProgram(mat.shader);
         }
         if (mat.transparent || mat.additive) this._trans.push(node);
         else this._opaque.push(node);
@@ -1071,6 +744,7 @@ const WebGL2Engine = class {
     const ch = node.children;
     for (let i = 0; i < ch.length; i++) this._collect(ch[i], checkShadow);
   }
+
   _computeLightSpace(scene, camera) {
     return _computeLightSpace(this, scene, camera);
   }
@@ -1082,14 +756,12 @@ const WebGL2Engine = class {
     stats.frame++;
     stats.calls = 0;
     stats.triangles = 0;
-    stats.instances = 0;
     stats.culled = 0;
     stats.programSwitches = 0;
     stats.uboUploads = 0;
     stats.renderScale = this.renderScale;
     stats.powerLevel = this.powerLevel;
 
-    this._fadeTargets = scene.fadeTargets;
     Node._matrixUpdates = 0;
     scene.updateWorldMatrix(true);
     stats.matrixUpdates = Node._matrixUpdates;
@@ -1116,10 +788,7 @@ const WebGL2Engine = class {
     // Upload shared FrameUniforms UBO once per frame for all shadow & scene shaders
     this._uploadFrameUbo(scene, camera);
 
-    this._shadowsStatic.length = 0;
-    this._shadowsInst.length = 0;
-    this._shadowsCompact.length = 0;
-    this._shadowsDebris.length = 0;
+    this._shadowCasters.length = 0;
     this._opaque.length = 0;
     this._trans.length = 0;
     this._collect(scene, renderShadows);
@@ -1134,12 +803,7 @@ const WebGL2Engine = class {
     this._curDepthTest = null;
     this._curCull = null;
 
-    // 1. GPU Arena Wake Field Pass (256x256 ping-pong decay + instanced footprint/dash/blast stamps)
-    const wakeTex = this._updateWakeField(scene);
-    gl.activeTexture(gl.TEXTURE5);
-    gl.bindTexture(gl.TEXTURE_2D, wakeTex);
-
-    // 2. Directional Shadow Pass (texel-snapped ortho cascade, 60 Hz cadence on 120 Hz mobile)
+    // 1. Sun shadow pass (an ortho map fitted to the table; every other frame on 120 Hz phones and at power level 3)
     if (renderShadows) {
       const sz = this.shadowTarget.size;
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowTarget.fbo);
@@ -1153,15 +817,13 @@ const WebGL2Engine = class {
       gl.polygonOffset(1.5, 1.9);
       gl.clear(gl.DEPTH_BUFFER_BIT);
 
-      if (this._shadowsStatic.length) {
-        const spStatic = this._getProgram("shadow");
-        this._useProgram(spStatic);
-        for (let i = 0; i < this._shadowsStatic.length; i++) {
-          const node = this._shadowsStatic[i];
+      if (this._shadowCasters.length) {
+        const sp = this._getProgram("shadow");
+        this._useProgram(sp);
+        for (let i = 0; i < this._shadowCasters.length; i++) {
+          const node = this._shadowCasters[i];
           this._setCull(!node.material.doubleSide);
-          this._uModel(spStatic, node);
-          this._u1f(spStatic, "uReedWind", +node.material.reedWind || 0);
-          this._u1f(spStatic, "uWakeReact", node.material.wakeReact || 0);
+          this._uModel(sp, node);
           const base = this._ensureGeometry(node.geometry);
           this._bindVao(base.vao);
           if (base.ibo) gl.drawElements(gl.TRIANGLES, base.count, base.indexType, 0);
@@ -1170,67 +832,16 @@ const WebGL2Engine = class {
           stats.triangles += base.count / 3;
         }
       }
-      if (this._shadowsCompact.length) {
-        const spComp = this._getProgram("shadow_compact");
-        this._useProgram(spComp);
-        for (let i = 0; i < this._shadowsCompact.length; i++) {
-          const node = this._shadowsCompact[i];
-          this._setCull(!node.material.doubleSide);
-          const { base, vao } = this._ensureCompactInstanced(node);
-          this._bindVao(vao);
-          if (base.ibo) gl.drawElementsInstanced(gl.TRIANGLES, base.count, base.indexType, 0, node.count);
-          else gl.drawArraysInstanced(gl.TRIANGLES, 0, base.count, node.count);
-          stats.calls++;
-          stats.triangles += (base.count / 3) * node.count;
-        }
-      }
-      if (this._shadowsInst.length) {
-        const spInst = this._getProgram("shadow_inst");
-        this._useProgram(spInst);
-        for (let i = 0; i < this._shadowsInst.length; i++) {
-          const node = this._shadowsInst[i];
-          this._setCull(!node.material.doubleSide);
-          this._uModel(spInst, node);
-          this._u1f(spInst, "uReedWind", +node.material.reedWind || 0);
-          this._u1f(spInst, "uWakeReact", node.material.wakeReact || 0);
-          const { base, vao } = this._ensureInstanced(node);
-          this._bindVao(vao);
-          if (base.ibo) gl.drawElementsInstanced(gl.TRIANGLES, base.count, base.indexType, 0, node.count);
-          else gl.drawArraysInstanced(gl.TRIANGLES, 0, base.count, node.count);
-          stats.calls++;
-          stats.triangles += (base.count / 3) * node.count;
-        }
-      }
-      if (this._shadowsDebris.length) {
-        const spDeb = this._getProgram("shadow_debris");
-        this._useProgram(spDeb);
-        for (let i = 0; i < this._shadowsDebris.length; i++) {
-          const node = this._shadowsDebris[i];
-          this._setCull(!node.material.doubleSide);
-          const { base, vao } = this._ensureGpuRing(node);
-          this._bindVao(vao);
-          if (base.ibo) gl.drawElementsInstanced(gl.TRIANGLES, base.count, base.indexType, 0, node.count);
-          else gl.drawArraysInstanced(gl.TRIANGLES, 0, base.count, node.count);
-          stats.calls++;
-          stats.triangles += (base.count / 3) * node.count;
-        }
-      }
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
 
-    // Bind global texture units: 0=shadow, 1=terrain, 2=surface, 3=vfx, 4=occlusion, 5=wakeMap
+    // texture units: 0 = shadow map, 2 = surface atlas, 6 = a material's own picture (bound per draw)
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, doShadows ? this.shadowTarget.depthTex : this.shadowFallbackTex);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this._syncTexture(this.textures.terrain));
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this._syncTexture(this.textures.surface));
-    gl.activeTexture(gl.TEXTURE3);
-    gl.bindTexture(gl.TEXTURE_2D, this._syncTexture(this.textures.vfx));
-    gl.activeTexture(gl.TEXTURE4);
-    gl.bindTexture(gl.TEXTURE_2D, this._syncTexture(this.textures.occlusion));
 
-    // 3. Main Scene Pass (into 4x MSAA HDR renderbuffer when available, else single-sample HDR FBO)
+    // 2. Main scene pass (into 4x MSAA HDR renderbuffer when available, else single-sample HDR FBO)
     const usePost = this.postEnabled && this.hdrTarget;
     const useBloom = usePost && scene.bloomStrength > 0 && this.bloomA && this.bloomB;
     this._directOutput = !usePost;
@@ -1244,7 +855,7 @@ const WebGL2Engine = class {
     _cacheLinearColor(this.clearColor);
     const { _lr: red, _lg: green, _lb: blue } = this.clearColor;
     if (usePost) gl.clearColor(red, green, blue, 1);
-    else gl.clearColor(displayChannel(red), displayChannel(green), displayChannel(blue), 1);
+    else gl.clearColor(displayChannel(red), displayChannel(green), displayChannel(blue), this.clearAlpha);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     this._curBlend = "";
     this._curDepthWrite = true;
@@ -1254,7 +865,7 @@ const WebGL2Engine = class {
     for (let i = 0; i < this._opaque.length; i++) this._drawNode(this._opaque[i]);
     for (let i = 0; i < this._trans.length; i++) this._drawNode(this._trans[i]);
 
-    // 4. MSAA Resolve -> Selective Dual-Kawase Bloom -> Stylized ACES Tone-Map (+ Edge Smoothing Fallback)
+    // 3. MSAA resolve -> selective dual-Kawase bloom -> ACES tone map and grade (+ edge smoothing fallback)
     if (usePost) {
       if (this.msaaTarget) {
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.msaaTarget.fbo);
@@ -1348,21 +959,11 @@ const WebGL2Engine = class {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, useBloom ? this.bloomA.tex : this.zeroTex);
       gl.uniform1f(comp.uniforms.uBloomStrength, useBloom ? scene.bloomStrength * bloomRange : 0);
-      gl.uniform1f(comp.uniforms.uFlash, this.flash);
       const grade = this.grade;
-      if (comp.uniforms.uGradeShadow) {
-        gl.uniform3fv(comp.uniforms.uGradeShadow, grade ? grade.shadow : ONE3);
-        gl.uniform3fv(comp.uniforms.uGradeHigh, grade ? grade.high : ONE3);
-        gl.uniform2f(comp.uniforms.uGradeSatCon, grade ? grade.sat : 1, grade ? grade.con : 1);
-        gl.uniform1f(comp.uniforms.uDanger, grade ? grade.danger : 0);
-        if (comp.uniforms.uHeat) gl.uniform3fv(comp.uniforms.uHeat, grade?.heat || ZERO3);
-      }
-      if (comp.uniforms.uWaveCount) {
-        const waves = grade ? grade.waveCount : 0;
-        gl.uniform1i(comp.uniforms.uWaveCount, waves);
-        gl.uniform1f(comp.uniforms.uAspect, this.pixelWidth / Math.max(1, this.pixelHeight));
-        if (waves && comp.uniforms.uWaves) gl.uniform4fv(comp.uniforms.uWaves, grade.waveData);
-      }
+      gl.uniform3fv(comp.uniforms.uGradeShadow, grade.shadow);
+      gl.uniform3fv(comp.uniforms.uGradeHigh, grade.high);
+      gl.uniform2f(comp.uniforms.uGradeSatCon, grade.sat, grade.con);
+      gl.uniform1f(comp.uniforms.uVignette, grade.vignette ?? 1);
       const sceneDpr = this.dpr * this.renderScale;
       const aaStrength = sceneDpr >= 1.6 ? 0.68 : 1;
       gl.uniform1f(comp.uniforms.uAaFallback, this.msaaTarget ? 0 : aaStrength);

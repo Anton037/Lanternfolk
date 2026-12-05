@@ -1,31 +1,43 @@
-# Riftline
+# Lanternfolk
 
-A **Tactile Cozy Diorama** 3D arena roguelite for desktop (mouse and keyboard) and phones/tablets in landscape.
+A cozy card journey by lamplight. Sit down at a lantern-lit table in a travelling tent, deal the folk of the land
+against the cloaked **Wayfarer**, and walk the road from land to land to calm its Guardian. Plays in the browser on
+desktop (mouse and keyboard), tablets and phones (portrait or landscape), and works offline after the first load.
 
-[Play Riftline](https://anton037.github.io/Riftline/)
+[Play Lanternfolk](https://anton037.github.io/Lanternfolk/)
 
-Journey across six miniature areas as a cloaked **Lantern Keeper** with seven weapons, Master Crafts, Home progression, and Journal bounties. Each area has its own landmarks, exclusive enemies, boss, and music. Walk the **Lantern Road**: each land is a branching storybook map of fights, lantern-lighting and hold-the-line goals, rift-touched battles, visitors and hidden stops, ending at its Guardian. Calm or take each Guardian's flame, push the rift up or down, and reach one of three endings over many journeys, or venture into Endless Mode. Saves and installed game assets work offline after the first load.
+## The game
 
-Arena props and moving models cast real-time sun shadows, and drifting dust catches in light shafts as the camera follows the Keeper.
-
-The expedition starts in **Blossom Meadow**, a sunny spring orchard of blossom trees, beehives, hay bales and a stone well,
-ringed by a windmill, an apiary, a babbling brook and a grove with a swing. Approach the landmarks to hear the creaking
-mill, humming bees, the brook and wooden wind chimes over a breeze full of songbirds.
+- **The table.** Four lanes. A lamp burns behind each of your lanes: lit lamps give **Glow** at dawn, and an unblocked
+  hit snuffs the lamp in its lane before it can reach your **Hearth**. Your folk strike the lane straight ahead; a hit
+  on an empty lane burns down the Wayfarer's **Wick**. The Wayfarer works paper shadow puppets above its row, so you
+  can see what it will play next turn.
+- **Day and night.** A brass dial turns every three turns. Moonlit folk grow bold at night, and some lights grow shy.
+- **Costs.** Cards cost Glow, snuff your own lamps, or ask you to give up pages from your hand.
+- **Charms.** 20 charms (Old Moth sews them onto your cards) change how a card fights.
+- **The journey.** Each land is a branching map in the storybook: duels, Hushed duels, visitors, hearths, Old Moth's
+  sewing stool, a reflecting pond and short tales with choices, ending at the land's Guardian. A Guardian sits down at
+  the table itself and changes the rules of its duel. Calm it, then kindle its land's lantern or take its flame for
+  your deck. Your choices lead to one of three endings.
+- **Two lands so far:** Blossom Meadow (the Blossom Stag) and Snow Ridge (the Ice Crystal), each with its own folk,
+  tent dressing, view through the tent flap, music and sounds. Hushed duels dim the tent and let a violet haze in at
+  the flap. The Wayfarer never speaks: now and then it pushes a paper slip across the table.
 
 ## Controls
 
-| Action                   | Mobile touch         | Desktop keyboard and mouse                                                                                                                             |
-| ------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Move                     | Drag left side       | `WASD` / Arrow keys                                                                                                                                    |
-| Aim and fire             | Drag right side      | Hold left mouse button                                                                                                                                 |
-| Dash                     | Tap `DASH`           | `Space` / `Shift` / Right-click                                                                                                                        |
-| Fire Burst               | Tap `BURST`          | `E` / `Q` / `F`                                                                                                                                        |
-| Gravity Bell             | Tap `BELL`           | `G`                                                                                                                                                    |
-| Pause                    | Tap Pause            | `Esc` / `P`                                                                                                                                            |
-| Menus, crafts & visitors | Tap a card or button | Click a card or button, `1`–`5` to pick (`1`–`2` with a wayside visitor, `Enter` to turn a story page or walk on), `B` to seal, `R` to reroll or retry |
+| Action                   | Touch                          | Mouse and keyboard                    |
+| ------------------------ | ------------------------------ | ------------------------------------- |
+| Play a card              | Drag it onto one of your lanes | Drag it onto one of your lanes        |
+| Read a card              | Tap it                         | Point at it                           |
+| Relight a dark lamp      | Tap the lamp (2 Glow)          | Click the lamp (2 Glow)               |
+| End the turn             | Tap your lantern               | Click your lantern, `Enter` / `Space` |
+| Cancel a choice          | Tap Cancel                     | Cancel, `Esc`                         |
+| Turn a page of the book  | Tap the page                   | Click, `Enter` / `Space`              |
+| Look at a map stop       | Tap it once (tap again to go)  | Point at it, click to go              |
+| Settings or leave a duel | The ☰ button at the top       | The ☰ button at the top              |
 
-Mobile runs play in landscape. Move or resize the touch controls in Settings. The FPS limit defaults to 60, with
-30 and 120 also available. Press `M` to mute on desktop.
+Settings has volume sliders (music, sounds, the room and the land outside), mute, fast animations and the
+performance overlay.
 
 ## Development
 
@@ -37,52 +49,47 @@ npm run build
 npm run serve
 ```
 
-The server prints its address. `npm run dev` watches source, assets and package metadata and serves `dist/`
-on `http://localhost:8124`.
-Serve the game over HTTP or HTTPS so assets, saves and the service worker behave correctly.
+The server prints its address. `npm run dev` watches the sources, assets and package metadata and serves `dist/` on
+`http://localhost:8124`. Serve the game over HTTP(S) so the service worker, saves and assets behave correctly.
 
-| Command                    | Purpose                                                          |
-| -------------------------- | ---------------------------------------------------------------- |
-| `npm run check`            | Formatting, lint, build and the standard tests                   |
-| `npm run test:unit`        | Simulation, saves, data and geometry contracts                   |
-| `npm run e2e`              | Desktop, touch, onboarding, progression and offline update flows |
-| `npm run test:render`      | Browser flows with actual WebGL drawing                          |
-| `npm run audit:visual`     | All six biomes and bosses on phone and tablet                    |
-| `npm run verify:abilities` | Power phases and scenery on phone and tablet                     |
-| `npm run verify:combat`    | Boss attacks, weapons and biome effects                          |
-| `npm run verify:audio`     | Optional audio rendering and voice-budget checks                 |
+| Command             | Purpose                                                               |
+| ------------------- | --------------------------------------------------------------------- |
+| `npm run check`     | Formatting, lint, build and every test                                |
+| `npm test`          | The unit tests and the browser test                                   |
+| `npm run test:unit` | Duel rules, Guardian rules, journey, rewards and saves                |
+| `npm run e2e`       | Plays the built game in Chromium: journey, a duel and offline install |
+| `npm run sim`       | Plays hundreds of duels with the autoplayer and prints win rates      |
 
-[Development](docs/DEVELOPMENT.md) covers the code and release process.
-[Testing](docs/TESTING.md) lists targeted commands, deadlines and coverage.
-[Asset pipeline](docs/ASSET_PIPELINE.md) explains how to prepare and rebuild textures and audio.
-Generated verification output belongs in the ignored `verification-output/` directory or CI artifacts.
+[Development](docs/DEVELOPMENT.md) covers the code and the release process.
+[Testing](docs/TESTING.md) lists the tests and what they cover.
+[Asset pipeline](docs/ASSET_PIPELINE.md) explains how textures, icons and the sound banks are rebuilt.
 
 ## Project structure
 
-| Path          | Contents                                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `src/core/`   | Deterministic simulation, combat, hazards, waves, maps and saves                                                               |
-| `src/data/`   | Weapons, actors, biomes, crafts and progression                                                                                |
-| `src/engine/` | Custom WebGL2 engine: instanced meshes, GPU particles, sun shadows, adaptive resolution, anti-aliasing, bloom and tone mapping |
-| `src/render/` | Biome dioramas and landmarks, the Lantern Keeper, enemies, bosses, attack warnings and the 2D HUD overlay                      |
-| `src/audio/`  | Per-biome music and boss themes, sound effects, footsteps and spatial ambience                                                 |
-| `src/ui/`     | HUD, Home, Journal and Settings screens, craft cards, touch and keyboard/mouse input                                           |
-| `public/`     | Fonts, painterly texture atlases, CC0 audio banks, app icons and asset notices                                                 |
-| `tests/`      | Simulation, geometry, shader, browser and worker tests                                                                         |
-| `tools/`      | Build support, verification and asset generation                                                                               |
+| Path           | Contents                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `src/rules/`   | The duel as pure, deterministic rules, the Guardians' table rules and the Wayfarer's play   |
+| `src/content/` | Cards, charms, encounters, starting satchels, every story line and the music scores         |
+| `src/journey/` | The journey: land maps, stops, rewards and the save                                         |
+| `src/table/`   | The 3D tent and table: cards, board, lamps, dial, the Wayfarer, the Keeper's hands, the map |
+| `src/art/`     | The Guardians who sit down at the table, and material helpers                               |
+| `src/engine/`  | Custom WebGL2 renderer: painterly cel shading, sun shadows, glow, bloom and tone mapping    |
+| `src/sound/`   | Live chamber-instrument music, table foley and the room and land soundscape                 |
+| `src/ui/`      | Story pages, choices, settings, the duel HUD and the performance overlay                    |
+| `public/`      | Fonts, the surface texture atlas, the three CC0 sound banks, app icons and notices          |
+| `tests/`       | Node unit tests and the browser test                                                        |
+| `tools/`       | Build support, the duel simulator and asset scripts                                         |
 
-`src/main.js` connects the game systems. `build.js` bundles the game into `dist/`, and `src/sw.js`
-provides offline installation and updates. GitHub Actions validates pull requests and publishes
-updates to `main` on GitHub Pages.
+`src/main.js` walks the Keeper from the title through the story, maps, stops and duels. `build.js` bundles the game
+into `dist/`, and `src/sw.js` installs it for offline play and updates. GitHub Actions tests pull requests and
+publishes `main` on GitHub Pages.
 
-## Saves and troubleshooting
+## Saves
 
-A fighting checkpoint resumes at the beginning of its wave. A craft-choice checkpoint preserves its
-offer and subsequent choice randomness. Settings includes `.json` file and text save import/export,
-raw corrupt-save backup inspection/download, and a one-click diagnostic log copy button.
-A crash report records the release, device and relevant errors; include it when reporting a problem.
+The journey saves after every step, including a duel in progress, and picks up where it stopped. Saves stay in the
+browser (`localStorage`). Players coming from Riftline (this game before 7.0) keep their sound settings.
 
 ## Asset credits
 
-[Third-party notices](public/THIRD-PARTY-NOTICES.txt) contain the bundled font, CC0 audio, and CC0 texture notices.
-[Audio sources](public/audio/SOURCES.md) document the three CC0 acoustic audio banks (foley, multi-sampled instruments & groove percussion, and biome ambiences) and how to rebuild them.
+[Third-party notices](public/THIRD-PARTY-NOTICES.txt) cover the bundled fonts, CC0 recordings and CC0 textures.
+[Audio sources](public/audio/SOURCES.md) list where every sound came from and how the banks are rebuilt.

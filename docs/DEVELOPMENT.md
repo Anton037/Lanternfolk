@@ -1,114 +1,92 @@
 # Development
 
-## Code and assets
+## How the game is put together
 
-The game uses ES modules, a custom zero-dependency WebGL2 (`#version 300 es`) engine (`src/engine/`) and WebAudio.
-`src/main.js` owns the application lifecycle and connects the simulation, rendering, audio, input and UI systems.
-`build.js` bundles the application and copies the public assets into `dist/`. `npm run dev` watches source, public
-assets and package metadata; rebuilds are serialized to avoid overlapping writes.
+Lanternfolk is plain ES modules with no runtime dependencies: a custom WebGL2 (`#version 300 es`) renderer, WebAudio,
+and a little DOM for pages and the duel HUD. `build.js` bundles everything from `src/main.js` into one file with
+esbuild and copies `public/` into `dist/`. `npm run dev` rebuilds on every change and serves `dist/`.
 
-`src/engine/` provides allocation-free math & Gribb-Hartmann frustum culling (`math.js`), outward-wound procedural and
-sculpted mesh builders with per-vertex `aPartMeta` sub-part animation channels (`geometry.js`), frozen static subtrees,
-48-byte `CompactInstancePool`s, stateless `GpuParticleRing` / `GpuDebrisRing` buffers and static mesh batching
-(`scene.js`), linear-HDR GLSL 300 es diorama shaders (`shaders.js`), and the GPU-First WebGL2 Engine v2 (`webgl2.js`)
-with a shared `std140` `FrameUniforms` UBO, GPU arena wake maps (128×128 on mobile and 256×256 on desktop),
-texel-snapped rotated-Poisson PCF shadows (1024×1024 on mobile and 2048×2048 on desktop when supported),
-eight dynamic combat lights, Kawase selective bloom, ACES tone mapping and context-loss recovery.
+The code is layered so the game can be tested without a browser:
 
-The 3D canvas uses device density up to 2.5× on mobile and 2.75× on desktop, with a 1.15× desktop target
-on standard-density displays. Above one render pixel per CSS pixel, the target backing buffer is limited
-to about 2.9 million pixels on mobile and 5.2 million on desktop. Sustained missed frame deadlines can
-lower the internal scene resolution. The HDR pass requests an MSAA sample count supported by both
-attachments or uses shader edge smoothing. The final pass applies contrast-adaptive sharpening.
+- **`src/rules/`**: the duel as pure, deterministic rules (`duel.js`). The state is plain JSON, so a duel in progress
+  saves as it is. Every change is pushed onto `state.events`, which the table drains and plays back as animation and
+  sound. `guardian-rules.js` holds each Guardian's table rule, `ai.js` the Wayfarer's puppet planning, `rng.js` the
+  seeded random numbers and `autoplay.js` a greedy Keeper for the simulator and tests.
+- **`src/content/`**: data only. Cards (`cards.js`), charms, encounters, the starting satchels, every story line with
+  a stable id (`story.js`, ready for a recorded narrator) and the music scores (`music.js`).
+- **`src/journey/`**: the journey (`run.js`: seeded land maps, stops, rewards, flames and endings) and the save
+  (`save.js`).
+- **`src/table/`**: the 3D room. `table-scene.js` owns the engine, scene, seated camera and lights and answers "what is
+  under the pointer?". `room.js` builds the tent for each land (static parts are merged into a few meshes),
+  `board-view.js` the lanes, lamps, dial, Wick and Hearth, `card-view.js` + `card-face.js` the cards (faces painted
+  on a canvas), `figures.js` the little folk standing on the cards, `figure-portraits.js` a small offscreen studio
+  that renders each figure once into the art window of painted card faces (reader, shops, rewards), `opponent-view.js`
+  the Wayfarer (who works the puppet rods, lays cards and pushes paper slips across) and where the Guardians sit,
+  `hands-view.js` the Keeper's hands, `map-view.js` the storybook map with its stop tags and `duel-controller.js` the
+  input, the duel menu, the once-only table lines and the playback of duel events. A Hushed duel dims the tent, lets
+  a violet haze in at the flap and darkens the puppet screen (`TableScene.setHushed`); `endingMoment` plays an ending
+  on the table before the storybook closes.
+- **`src/art/`**: the Guardians who sit down at the table (`guardians.js`: the Blossom Stag and the Ice Crystal, each
+  with its idle life and a second-phase change) and the material helpers.
+- **`src/engine/`**: the renderer. One `std140` frame UBO, painterly cel shading that samples the surface atlas per
+  finish (`SURFACE_SPEC` in `webgl2.js`), rotated-Poisson PCF sun shadows fitted to the table (`scene.shadowBox`; the
+  engine picks 1024² on phones and 2048² on desktop), up to 16 point lights from the light rig, MSAA where both attachments
+  support it, Kawase bloom for glowing pieces, ACES tone mapping with a grade, contrast-adaptive sharpening, and
+  context-loss recovery. `post-pipeline.js` also holds the adaptive pacing: when frames run late for a while the
+  resolution steps down (and on weak devices shadow size and MSAA after it), and back up when frames are on time.
+- **`src/sound/`**: `audio.js` (buses and the mix: music about 5 dB over the room, make-up gain and a limiter for
+  about -20 LUFS; the three banks, table sound effects, the room fire, the land outside the flap and its weather,
+  which only blows during a Guardian duel and swells in its second phase; a Hushed duel pulls the music back) and
+  `music.js` (a look-ahead scheduler that plays the scores live on the sampled instruments in the form A B A' C, with
+  night arrangements, a Guardian's second-phase layers and crossfades; each land has its own road and campfire
+  tunes). The `*-bank.js` modules are generated region tables for the banks.
+- **`src/ui/`**: storybook pages and choices (`screens.js`), the duel HUD, card reader, Old Moth's tips and the
+  Wayfarer's paper slips (`hud.js`) and the performance overlay.
 
-Biome light shafts are sun-aligned volumes built from the anchors in `src/render/arena-atmosphere.js`.
-The shaft shader in `src/render/shaders/effects.js` computes haze along each viewing ray and depth-tests two
-samples against opaque scenery. All shafts in an arena share one draw call. Lit dust uses the existing
-particle pool, and the Home plinth and Guardian glows sit on their respective surfaces.
+Keep gameplay randomness in the seeded rules and journey. Cosmetic randomness (sway, flicker, drift) belongs in the
+table and sound code.
 
-The sun shadow map fits the camera's visible ground and models, with room in the light direction
-for offscreen casters. Opaque solid meshes and instances cast by default, using the same wind
-deformation in the color and depth passes. Ice and bog surfaces receive the same directional
-shadows as the floor. Projected combat markers remain separate from this
-lighting. High-refresh mobile mode updates the map every other frame.
+## Testing a duel directly
 
-Permanent acid and ice use the radial shoreline profiles in `src/core/shoreline.js` for contact,
-shader edges, and dressing. Temporary acid keeps a circular gameplay radius and a visible edge
-until expiry.
-
-Keep gameplay randomness in the seeded simulation. Geometry and placement checks live in
-`src/core/layout-gen.js`, with enemy placement in `src/core/spawning.js`.
-Cosmetic randomness belongs in rendering and audio.
-Deterministic seeded layouts and save validation/recovery are covered directly in `tests/`.
-
-The painterly terrain, surface and VFX atlases (`terrain-atlas.webp`, `surface-atlas.webp`, `vfx-atlas.webp`) and
-install icons are generated with `python tools/build-art.py` using Python 3, Pillow, NumPy, and 10 seamless CC0
-Poly Haven material maps stored in `tools/texture-sources/` for tactile stone, snow, forest, volcanic, sand,
-marble, plaster, metal, bark, and wood grain. Arena biomes, bespoke perimeter architecture, corner landmarks,
-sculpted cover, exterior dioramas, articulated hero & weapon rigs, 31 GPU-animated enemies with 3D variant/elite
-attachments, 6 multi-phase bosses and combat VFX are assembled in `src/render/` on top of `src/engine/` and
-respect the existing simulation footprints. Blossom Meadow's orchard and its landmarks are built in
-`src/render/exteriors/blossomMeadow.js`. Its scenery and positional audio share the station coordinates in
-`src/data/meadow-landmarks.js`.
-
-The foley bank (`public/audio/physical-bank.wav`) combines 29 trimmed CC0 recordings from `tools/audio-sources/`
-(Kenney Impact/RPG Audio and VSCO-2-CE Percussion), rebuilt with `python3 tools/build-audio-bank.py`. The multi-sampled
-acoustic orchestra & groove percussion bank (`public/audio/instruments.mp3`) packs 68 pitch-verified CC0 recordings
-from VSCO-2-CE (50 melodic zones across 16 instruments including flute, oboe, bassoon, trumpet, tuba, violin and pizzicato, plus 18 acoustic percussion hits such as taiko, gong and triangle),
-rebuilt with `python3 tools/build-instruments.py`. The six-biome ambient soundscape bank (`public/audio/ambience.mp3`)
-packs six whisper-soft CC0 field recordings, a spatial water loop for Moss Bog, and seven nature accents from OpenGameArt.org plus a
-VSCO-2-CE studio Cello+Viola string pad, rebuilt with `python3 tools/build-ambience.py` and played via
-`src/audio/ambience-sampler.js`, `src/audio/beds.js`, and `src/audio/physical-voices.js`.
-`src/audio/score.js` defines the Title, Victory, Defeat, and six distinct diatonic groove-driven biome fight/boss arrangements
-played via `src/audio/instrument-sampler.js`. The physical voice and sound modules drive surface foley,
-enemy material sounds, acoustic chamber reverb, and scale-keyed UI and reward chimes.
-Each Guardian has its own 4/4 boss score (`BOSS_SCORES` in `src/audio/score.js`): progression, melody, bass line and
-ostinato. `src/audio/place.js` drives proximity-reactive biome soundscapes. In Blossom Meadow, the windmill's creak,
-the apiary's bees, the brook and the grove's wooden chimes play from the shared landmark stations under a breezy, birdsong bed.
-Asset credits and third-party notices ship under `public/`.
-
-The final screen pass also applies the per-biome colour grade, the boss-phase shift, the low-HP colour drain and the
-shockwave ripples set up in `src/render/screen-grade.js`. Screen shake sources are capped by size in
-`src/render/transient-view.js`, and Android phone vibration lives in `src/platform/haptics.js`.
-
-## Developer panel
-
-Add `?dev` to the address (for example `http://localhost:8124/?dev` or the live site) to open the developer panel
-in `src/ui/dev-panel.js`. It jumps to any biome, wave or Guardian, clears waves, toggles god mode, spawns enemies,
-grants upgrades, changes the game speed and hides the HUD for screenshots. "Tune the look" changes the current
-biome's light, fog, colours and grade live; "Copy changes" lists the tuned values for `src/render/palette.js` and
-`src/render/screen-grade.js`. Players never see the panel.
+Add `?duel=<encounter id>` to the address (for example `http://localhost:8124/?duel=blossomStag`) to sit straight
+down at that duel with the starting deck. It plays on a scratch save in memory (your settings are borrowed, nothing is
+written back), so testing never touches a real journey. Encounter ids are in `src/content/encounters.js`. In the
+browser console,
+`window.__lanternfolk` exposes the save, the table, the map, the duel in progress and the audio for inspection.
+`npm run sim` plays hundreds of duels with the autoplayer and prints win rates per encounter and deck.
 
 ## Verification
 
-Run `npm run check` and specialist checks appropriate to the changed system. [Testing](TESTING.md)
-describes the available checks and their limits. Browser tests and probes use `window.__riftTest` to
-exercise the real game systems. Verification media, measurements and temporary experiments belong
-in `verification-output/`, `work/` or CI artifacts; they are excluded from source control.
-
-`RIFT_RENDERER=auto` prefers the available GPU and permits software fallback. Set it to `gpu` to
-require hardware rendering, or `swiftshader` to reproduce software rendering. Software timings are
-not measurements of a phone's GPU.
+Run `npm run check` before every pull request. [Testing](TESTING.md) lists what each test covers. Screenshots and
+experiments belong in the ignored `work/` folder. `LF_RENDERER=auto` (the default) prefers the GPU and allows
+software fallback for the browser test; `gpu` requires hardware drawing and `swiftshader` forces software drawing.
+`LF_NO_MINIFY=1 npm run build` builds an unminified bundle for debugging.
 
 ## Release identity and offline updates
 
-`package.json` owns the product version and `riftline.build`. `build.js` substitutes these values into
-the application, HTML, bundle URL, build metadata and worker. The bundle URL includes its content
-hash; the worker snapshot identity also incorporates HTML, assets and release metadata. Identical
-inputs produce stable identities, and changed content creates a new snapshot.
+`package.json` owns the version and `lanternfolk.build`. `build.js` puts both into the bundle, the HTML, the build
+metadata (`src/build-info.json` is its template) and the service worker. Bundle and stylesheet names carry a content
+hash, and the worker's snapshot identity also covers the HTML, every public asset and the release metadata, so
+changed content always installs a new snapshot.
 
-The worker retains the current and one previous complete snapshot for its scope. Incomplete installs
-are rejected, active runs retain their installed assets, and updates apply while the player is idle.
-`src/build-info.json` is a template for the generated release metadata.
+Every URL the game uses is relative, so the same `dist/` works at any address. The worker's scope is the folder it is
+served from and its cache names include that scope, so two deployments on one origin never touch each other's
+caches. It keeps the current and the previous complete snapshot, rejects incomplete or mixed installs, and tells the
+page when a new version is ready (it opens next time). Old Riftline caches are removed when it activates.
 
-For a product release, update the version/build in `package.json`, synchronize `package-lock.json`,
-and add the newest player-facing entry in `src/data/whatsnew.js`. The notes are capped at five entries.
-Run the standard gate and the relevant visual/audio checks before merging.
+For a release, update `version` and `lanternfolk.build` in `package.json`, run `npm install` to sync
+`package-lock.json`, and run `npm run check`.
 
 ## Deployment
 
-`.github/workflows/test.yml` validates pull requests. `.github/workflows/pages.yml` builds and deploys
-`dist/` when `main` changes. GitHub Pages must use GitHub Actions as its source. The optional verification
-workflow runs manually and retains its output as a temporary artifact. Push the completed release to GitHub
-and wait for the Pages deployment on `main` to succeed. Check the published `build-info.json` against the
-release version, build ID and asset identity produced locally.
+`.github/workflows/test.yml` runs `npm run check` on pull requests. `.github/workflows/pages.yml` runs the unit tests,
+builds and deploys `dist/` to GitHub Pages when `main` changes; Pages must use GitHub Actions as its source. After a
+deployment, compare the published `build-info.json` with the version, build id and asset identity of the local
+build.
+
+### Moving the game to a new address
+
+Saves live in `localStorage`, which belongs to the origin (`https://anton037.github.io`), not to the path, so
+renaming the repository (and with it the Pages path) keeps every save. Players who open the old address need a page
+there that sends them on and retires the old service worker: `tools/old-address/` holds that page and worker and
+explains how to publish them.

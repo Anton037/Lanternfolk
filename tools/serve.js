@@ -1,6 +1,6 @@
 // Minimal static file server for dist/ (tests, `npm run dev`, `npm run serve`).
 // The game needs http(s) rather than file:// (service worker, build-info fetch, fonts).
-// `base` mounts the folder under a sub-path, e.g. '/Riftline/' like GitHub Pages.
+// `base` mounts the folder under a sub-path, e.g. '/Lanternfolk/' like GitHub Pages.
 // CLI: node tools/serve.js [port] [base]
 
 import http from "node:http";
@@ -31,7 +31,7 @@ export function serve(dir, port = 8124, { base = "/", quiet = true, intercept = 
     try {
       p = decodeURIComponent(new URL(req.url, "http://x").pathname);
     } catch {
-      // 2.9.1: a malformed escape such as "%" used to throw out of the request handler
+      // a malformed escape such as "%" must not throw out of the request handler
       res.writeHead(400);
       res.end("bad request");
       return;

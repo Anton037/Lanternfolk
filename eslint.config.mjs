@@ -1,23 +1,21 @@
-// Catch undefined names and unused declarations in game code. The 3.45.0 buff-row crash shipped because buffs() read
-// hud()'s local `cache` alias as a bare identifier: perfectly legal at parse time and to esbuild,
-// then "Can't find variable: cache" on a real player's iPhone the first time a timed buff chip
-// ticked, three frames in a row, run dead. No test saw it because no test had a buff on screen.
-// A static undefined-name check catches this whole class before anything ships.
+// Static checks for the game, the service worker, the tests and the tools. An undefined name is legal to the
+// parser and to esbuild and only fails on a player's device, so no-undef is an error everywhere.
 import globals from "globals";
 
 // the placeholders build.js and esbuild define replace (build.js text-replace + esbuild "define")
 const buildTokens = {
-  __RL_VERSION__: "readonly",
-  __RL_BUILD__: "readonly",
-  __RL_VERSION_DASHED__: "readonly",
-  __RL_GAME_FILE__: "readonly",
-  __RL_ASSETS__: "readonly",
+  __LF_VERSION__: "readonly",
+  __LF_BUILD__: "readonly",
+  __LF_VERSION_DASHED__: "readonly",
+  __LF_GAME_FILE__: "readonly",
+  __LF_STYLE_FILE__: "readonly",
+  __LF_ASSETS__: "readonly",
 };
 
 export default [
   { ignores: ["dist/**", "node_modules/**"] },
   {
-    // the game: a browser module. util.js, diagnostics.js and build-info.json carry the define tokens.
+    // the game: browser modules bundled by esbuild (main.js and screens.js read the version tokens)
     files: ["src/**/*.js"],
     languageOptions: {
       sourceType: "module",

@@ -1,10 +1,10 @@
-// Shared Chromium backend selection for browser checks and optional analysis tools.
+// Shared Chromium backend selection for the browser test.
 export function launchArgs() {
-  const mode = process.env.RIFT_RENDERER || "auto";
+  const mode = process.env.LF_RENDERER || "auto";
   if (mode === "swiftshader")
     return ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
   if (mode === "gpu") return ["--ignore-gpu-blocklist", "--enable-gpu"];
-  if (mode !== "auto") throw new Error(`Unknown RIFT_RENDERER: ${mode}`);
+  if (mode !== "auto") throw new Error(`Unknown LF_RENDERER: ${mode}`);
   return ["--ignore-gpu-blocklist", "--enable-gpu", "--enable-unsafe-swiftshader"];
 }
 export function launchOptions(extraArgs = []) {

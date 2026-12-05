@@ -1,16 +1,19 @@
-Riftline includes third-party fonts, CC0 sound recordings, and CC0 surface
+Lanternfolk includes third-party fonts, CC0 sound recordings, and CC0 surface
 material maps.
 
 ===============================================================================
+fonts/im-fell-english-latin-400-*.woff2, from Fontsource (@fontsource/im-fell-english).
+License and copyright are in fonts/IM-Fell-English-OFL.txt.
+
 fonts/baskervville-latin-400-normal.woff2, from @fontsource/baskervville 5.3.0.
 License and copyright are in fonts/Baskervville-OFL.txt.
 
-fonts/instrument-sans-latin-*.woff2, from @fontsource/instrument-sans 5.3.0.
-License and copyright are in fonts/Instrument-Sans-OFL.txt.
+fonts/fredoka-latin-*.woff2, from Fontsource (@fontsource/fredoka).
+License and copyright are in fonts/Fredoka-OFL.txt.
 
 ===============================================================================
-Selected impact, footstep, and foley recordings by Kenney, edited and included
-in audio/physical-bank.wav.
+Selected impact and foley recordings by Kenney, edited and included in
+audio/foley.wav.
 Source packs:
   https://kenney.nl/assets/impact-sounds
   https://kenney.nl/assets/rpg-audio
@@ -19,40 +22,22 @@ License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 ===============================================================================
 Selected chamber orchestra and percussion recordings from Versilian Studios
 Chamber Orchestra 2: Community Edition (VSCO-2-CE), recorded by Sam Gossner &
-Simon Dalzell, edited and included in audio/instruments.mp3,
-audio/ambience.mp3, and audio/physical-bank.wav.
+Simon Dalzell, edited and included in audio/instruments.mp3, audio/room.mp3
+and audio/foley.wav.
 Source: https://github.com/sgossner/VSCO-2-CE
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 
 ===============================================================================
-Selected ambient field recordings and nature accents (twilight breeze, marsh
-stream, alpine wind, fire, desert wind, resonant chamber air, woodland
-birdsong, evening crickets, frog croaks, and water drops) sourced from
-OpenGameArt.org, edited and included in audio/ambience.mp3.
+Ambient field recordings (Fireplace Sound Loop, Park Ambiences wind, river and
+birds, Rain Loop 1, wind1 pack, Storm Arwen 2022 wind, songbird, wind woosh
+loop and crickets) sourced from OpenGameArt.org, edited and included in
+audio/room.mp3.
 Source: https://opengameart.org/
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 
 ===============================================================================
-Layered biome soundscape loops and creature voices (park wind and birdsong,
-Storm Arwen 2022 wind, swamp, morning birds, rain, fireplace, wind1-5,
-dungeon ambience, dripping water, crickets, water boiling, and the 80 CC0
-Creature SFX packs) sourced from OpenGameArt.org, edited and included in
-audio/soundscape.mp3.
-Source: https://opengameart.org/
-License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
-
-===============================================================================
-Local object and footstep sounds (40 CC0 water / splash / slime SFX, the
-Electricity Game Sound Pack crackle loop, Electricity Sound Effects sparks,
-Fireplace Sound Loop, wind1 pack, Ticking clock) sourced from OpenGameArt.org,
-edited and included in audio/local.mp3.
-Source: https://opengameart.org/
-License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
-
-===============================================================================
-Selected seamless PBR material maps (leafy_grass, snow_02,
-forest_floor, marble_01, volcanic_rock_tiles, coast_sand_02, blue_metal_plate,
-clay_plaster, bark_bluegum, ash_veneer) from Poly Haven, downsampled and
-blended into textures/terrain-atlas.webp and textures/surface-atlas.webp.
+Selected seamless PBR material maps (ash_veneer, bark_bluegum, blue_metal_plate,
+clay_plaster, marble_01) from Poly Haven, downsampled and blended into
+textures/surface-atlas.webp.
 Source: https://polyhaven.com/textures
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).

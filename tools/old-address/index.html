@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lanternfolk has moved</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="https://anton037.github.io/Lanternfolk/" />
+    <meta http-equiv="refresh" content="2; url=https://anton037.github.io/Lanternfolk/" />
+    <style>
+      html {
+        background: #1a1016;
+        color: #f6ead0;
+        font:
+          18px/1.5 Georgia,
+          serif;
+      }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      a {
+        color: #ffd98a;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Riftline is now Lanternfolk</h1>
+      <p>The game has a new name and a new address. Your save comes along.</p>
+      <p><a href="https://anton037.github.io/Lanternfolk/">Open Lanternfolk</a></p>
+    </main>
+    <script>
+      // Retire the old game's service worker and its offline copy, then go to the new address.
+      (async () => {
+        try {
+          // only the old address's worker: registrations are listed for the whole origin, and /Lanternfolk/ must keep its own
+          const old = location.origin + location.pathname.replace(/[^/]*$/, "");
+          for (const reg of (await navigator.serviceWorker?.getRegistrations()) || [])
+            if (reg.scope.startsWith(old)) await reg.unregister();
+          for (const key of await caches.keys())
+            if (key.startsWith("riftline") || key.includes(encodeURIComponent(location.pathname)))
+              await caches.delete(key);
+        } catch {
+          /* nothing to clean up */
+        }
+        location.replace("https://anton037.github.io/Lanternfolk/");
+      })();
+    </script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-// Scene state and static mesh batching.
+// The scene root (lighting, fog, bloom and the shadow box) and static mesh batching.
 import { Node, Material, MeshNode } from "./scene-nodes.js";
 import { Color, Vec3, Mat4 } from "./math.js";
 import { Geometry } from "./geometry.js";
@@ -21,17 +21,11 @@ export class Scene extends Node {
     this.fillIntensity = 0.52;
     this.shadowTint = new Color(0x1f2342);
     this.rimColor = new Color(0x9be2e8);
-    this.biomeIndex = 0;
-    this.darkness = 0;
     this.time = 0;
-    this.particleClearTime = -1;
-    this.wakeHalf = { x: 22, y: 18 };
-    this.wakeStrength = 1;
-    this.wakeEnabled = 1;
     this.bloomStrength = 0.26;
     this.bloomThreshold = 1.28;
-    // Up to four occlusion-fade targets (x, y, z, radius) for cover flagged with occlusionFade; radius 0 is unused.
-    this.fadeTargets = new Float32Array(16);
+    // the world-space box the sun's shadow map covers (the table, the folk on it and the opponent's seat)
+    this.shadowBox = { min: [-10, -0.5, -12], max: [10, 9, 8] };
     this.pointLights = Array.from({ length: 16 }, () => ({
       x: 0,
       y: 1.5,
@@ -45,7 +39,8 @@ export class Scene extends Node {
   }
 }
 
-/** Merge static opaque meshes inside `root` by shader/surface/material signature (+ exterior quadrant for frustum culling). */
+/** Merge static opaque meshes inside `root` that share a material look into one mesh per look (fewer draw calls).
+ * Meshes far from the table are bucketed by quadrant so frustum culling still works on them. */
 export function mergeStaticNodes(root, keep = new Set()) {
   root.updateWorldMatrix(true);
   const rootInv = root.worldMatrix.clone().invert();
@@ -57,15 +52,11 @@ export function mergeStaticNodes(root, keep = new Set()) {
       node !== root &&
       !node.children.length &&
       node.isMesh &&
-      !node.isInstancedMesh &&
       node.geometry &&
       node.material &&
       !node.material.transparent &&
       !node.material.additive &&
-      !node.geometry.partMeta &&
-      !Object.keys(node.material.uniforms).length &&
-      (node.material.shader === "stylized" || node.material.shader === "emissive") &&
-      !node.material.reedWind
+      !node.material.map
     ) {
       const mat = node.material;
       const we = node.worldMatrix.elements;
@@ -76,15 +67,12 @@ export function mergeStaticNodes(root, keep = new Set()) {
         mat.shader,
         mat.surface,
         mat.doubleSide ? 1 : 0,
-        mat.biomeSkin ? 1 : 0,
-        mat.wakeReact || 0,
         mat.emissiveIntensity,
         mat.emissive.getHex(),
         mat.opacity,
         mat.fog,
         mat.rimStrength,
         mat.inkStrength,
-        mat.occlusionFade ? 1 : 0,
         mat.depthWrite,
         mat.depthTest,
         node.castShadow ?? "auto",
@@ -220,8 +208,6 @@ export function mergeStaticNodes(root, keep = new Set()) {
       emissiveIntensity: bucket.sample.emissiveIntensity,
       doubleSide: bucket.sample.doubleSide,
       surface: bucket.sample.surface,
-      biomeSkin: bucket.sample.biomeSkin,
-      wakeReact: bucket.sample.wakeReact,
       vertexColors: true,
       rimStrength: bucket.sample.rimStrength,
       inkStrength: bucket.sample.inkStrength,
@@ -229,7 +215,6 @@ export function mergeStaticNodes(root, keep = new Set()) {
       opacity: bucket.sample.opacity,
       depthWrite: bucket.sample.depthWrite,
       depthTest: bucket.sample.depthTest,
-      occlusionFade: bucket.sample.occlusionFade,
     });
     const mesh = new MeshNode(mergedGeo, mergedMat);
     mesh.castShadow = bucket.castShadow;
@@ -248,11 +233,3 @@ export function mergeStaticNodes(root, keep = new Set()) {
 }
 
 export { Texture2D, Material, Node, MeshNode } from "./scene-nodes.js";
-export {
-  InstancedNode,
-  InstancePool,
-  CompactInstancedNode,
-  CompactInstancePool,
-  GpuParticleRing,
-  GpuDebrisRing,
-} from "./instancing.js";

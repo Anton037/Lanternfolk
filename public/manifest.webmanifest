@@ -1,15 +1,18 @@
 {
-  "name": "Riftline",
-  "short_name": "Riftline",
-  "description": "Tactile cozy diorama arena roguelite",
+  "name": "Lanternfolk",
+  "short_name": "Lanternfolk",
+  "description": "A cozy card journey by lamplight",
   "start_url": "./",
   "scope": "./",
   "id": "./",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "any",
-  "background_color": "#130f0c",
-  "theme_color": "#130f0c",
+  "background_color": "#1a1016",
+  "theme_color": "#1a1016",
   "icons": [
     {
       "src": "icon-192.png",

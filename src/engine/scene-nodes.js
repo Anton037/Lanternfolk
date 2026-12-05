@@ -60,15 +60,10 @@ export class Material {
     this.vertexColors = !!opts.vertexColors;
     this.fog = opts.fog ?? true;
     this.surface = opts.surface || "stone";
-    this.biomeSkin = !!opts.biomeSkin;
-    this.reedWind = !!opts.reedWind;
-    this.occlusionFade = !!opts.occlusionFade;
     this.rimStrength = opts.rimStrength ?? null;
     this.inkStrength = opts.inkStrength ?? null;
-    this.spriteTile = opts.spriteTile ?? -1; // -1 none, 0 glow, 1 spark, 2 smoke, 3 shadow
-    this.uniforms = opts.uniforms || {};
+    this.map = opts.map || null; // Texture2D painted over the base colour (stylized shader only)
     this.userData = opts.userData || {};
-    this.wakeReact = opts.wakeReact ?? (this.reedWind ? 1 : 0);
     this._blendRank = this.additive ? 1 : 0;
   }
   dispose() {
@@ -88,27 +83,16 @@ export class Node {
     this.children = [];
     this.localMatrix = new Mat4();
     this.worldMatrix = new Mat4();
-    this.matrixAutoUpdate = true;
-    this._matrixDirty = true;
-    this._subtreeStatic = false;
     this._worldVersion = 0;
     this.userData = {};
-  }
-  _unfreezeAncestors() {
-    for (let cur = this; cur; cur = cur.parent) {
-      if (!cur._subtreeStatic) break;
-      cur._subtreeStatic = false;
-    }
   }
   add(...nodes) {
     for (const n of nodes) {
       if (!n || n === this) continue;
       if (n.parent) n.parent.remove(n);
       n.parent = this;
-      n._matrixDirty = true;
       this.children.push(n);
     }
-    this._unfreezeAncestors();
     return this;
   }
   remove(node) {
@@ -122,30 +106,11 @@ export class Node {
   clear() {
     for (const c of this.children) c.parent = null;
     this.children.length = 0;
-    this._subtreeStatic = false;
     return this;
   }
   traverse(fn) {
     fn(this);
     for (let i = 0; i < this.children.length; i++) this.children[i].traverse(fn);
-  }
-  markMatrixDirty() {
-    this._matrixDirty = true;
-    this._unfreezeAncestors();
-  }
-  freezeStatic() {
-    this.updateWorldMatrix(true);
-    this.traverse((n) => {
-      n.matrixAutoUpdate = false;
-      n._matrixDirty = false;
-      n._subtreeStatic = true;
-      if (n.isMesh && !n.isInstancedMesh && n.geometry) {
-        n.getWorldSphere(true);
-      }
-    });
-    this._unfreezeAncestors();
-    this._subtreeStatic = true;
-    return this;
   }
   updateLocalMatrix() {
     Node._matrixUpdates++;
@@ -177,27 +142,22 @@ export class Node {
     _q.setFromEuler(r);
     this.localMatrix.compose(p, _q, s);
   }
-  updateWorldMatrix(updateChildren = true, parentUpdated = false) {
-    const needSelf = this.matrixAutoUpdate || this._matrixDirty || parentUpdated;
-    if (needSelf) {
-      if (this.matrixAutoUpdate || this._matrixDirty) {
-        this.updateLocalMatrix();
-        this._matrixDirty = false;
-      }
-      if (this.parent) {
-        if (this._isIdentity) this.worldMatrix.copy(this.parent.worldMatrix);
-        else if (this.parent._worldIdentity) this.worldMatrix.copy(this.localMatrix);
-        else this.worldMatrix.multiplyMatrices(this.parent.worldMatrix, this.localMatrix);
-        this._worldIdentity = this._isIdentity && !!this.parent._worldIdentity;
-      } else {
-        this.worldMatrix.copy(this.localMatrix);
-        this._worldIdentity = this._isIdentity;
-      }
-      this._worldVersion++;
+  /** Local and world matrices are rebuilt every frame (the table's scene is small), then the children's. */
+  updateWorldMatrix(updateChildren = true) {
+    this.updateLocalMatrix();
+    if (this.parent) {
+      if (this._isIdentity) this.worldMatrix.copy(this.parent.worldMatrix);
+      else if (this.parent._worldIdentity) this.worldMatrix.copy(this.localMatrix);
+      else this.worldMatrix.multiplyMatrices(this.parent.worldMatrix, this.localMatrix);
+      this._worldIdentity = this._isIdentity && !!this.parent._worldIdentity;
+    } else {
+      this.worldMatrix.copy(this.localMatrix);
+      this._worldIdentity = this._isIdentity;
     }
-    if (updateChildren && (!this._subtreeStatic || needSelf)) {
+    this._worldVersion++;
+    if (updateChildren) {
       const ch = this.children;
-      for (let i = 0; i < ch.length; i++) ch[i].updateWorldMatrix(true, needSelf);
+      for (let i = 0; i < ch.length; i++) ch[i].updateWorldMatrix(true);
     }
   }
   getWorldPosition(out = new Vec3()) {
@@ -205,7 +165,7 @@ export class Node {
     const chain = _worldPosChain;
     chain.length = 0;
     for (let cur = this; cur; cur = cur.parent) chain.push(cur);
-    for (let i = chain.length - 1; i >= 0; i--) chain[i].updateWorldMatrix(false, i < chain.length - 1);
+    for (let i = chain.length - 1; i >= 0; i--) chain[i].updateWorldMatrix(false);
     chain.length = 0;
     const e = this.worldMatrix.elements;
     return out.set(e[12], e[13], e[14]);
@@ -246,9 +206,6 @@ export class MeshNode extends Node {
       const sy2 = e[4] * e[4] + e[5] * e[5] + e[6] * e[6];
       const sz2 = e[8] * e[8] + e[9] * e[9] + e[10] * e[10];
       s.r = ls.r * Math.sqrt(Math.max(sx2, sy2, sz2));
-    }
-    if (this.material && (this.material.reedWind || this.material.wakeReact > 0)) {
-      s.r += 0.45;
     }
     s.wv = this._worldVersion;
     s.gv = geo.version;

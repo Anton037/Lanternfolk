@@ -1,4 +1,4 @@
-# Tests and builds Riftline and publishes it on GitHub Pages: https://anton037.github.io/Riftline/
+# Tests and builds Lanternfolk and publishes it on GitHub Pages: https://anton037.github.io/Lanternfolk/
 name: Deploy to GitHub Pages
 
 on:
@@ -6,12 +6,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# 3.32.0: each job gets only what it needs: the build reads the code; only the deploy
+# each job gets only what it needs: the build reads the code; only the deploy
 # job may write to Pages and ask for the OIDC token
 permissions:
   contents: read
 
-# 3.32.0: a deploy that has started finishes and the next one waits; with cancel-in-progress a second merge cancelled
+# a deploy that has started finishes and the next one waits; with cancel-in-progress a second merge cancelled
 # a deploy that was already under way (GitHub's own Pages example keeps it false)
 concurrency:
   group: pages
@@ -30,7 +30,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Check simulation and saves
+      - name: Check the rules and saves
         run: npm run test:unit
       - name: Build the deployment
         run: npm run build

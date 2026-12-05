@@ -1,12 +1,12 @@
-// One small test entry point: unit contracts plus bounded touch and worker checks; no historical chains.
+// One test entry point: the rules and journey unit tests, plus the browser test that plays the built game.
 import fs from "node:fs";
 import path from "node:path";
 import { runNode } from "./process.js";
 import { missingChromiumHint } from "./browser.js";
 const args = process.argv.slice(2);
-const allowed = new Set(["--unit", "--browser", "--no-build", "--draw"]);
+const allowed = new Set(["--unit", "--browser", "--no-build"]);
 if (args.some((a) => !allowed.has(a)) || (args.includes("--unit") && args.includes("--browser"))) {
-  console.error("Use --unit, --browser, --no-build or --draw.");
+  console.error("Use --unit, --browser or --no-build.");
   process.exit(2);
 }
 const isBrowser = (f) => f === "browser.test.mjs" || f.endsWith(".browser.test.mjs");
@@ -20,11 +20,7 @@ const files = fs
   )
   .map((f) => path.join("tests", f));
 if (!files.length) throw new Error("No tests selected");
-const run = (argv, timeout) =>
-  runNode(argv, {
-    timeout,
-    env: { ...process.env, TEST_DRAW: args.includes("--draw") ? "1" : "0" },
-  });
+const run = (argv, timeout) => runNode(argv, { timeout });
 const start = performance.now();
 if (files.some((f) => isBrowser(path.basename(f)))) {
   const hint = await missingChromiumHint();
@@ -37,12 +33,6 @@ if (files.some((f) => isBrowser(path.basename(f))) && !args.includes("--no-build
   const code = await run(["build.js", "--test"], 30000);
   if (code) process.exit(code);
 }
-const timeoutMs = args.includes("--draw")
-  ? 600000
-  : args.includes("--unit")
-    ? 60000
-    : args.includes("--browser")
-      ? 180000
-      : 240000;
+const timeoutMs = args.includes("--unit") ? 60000 : 360000;
 process.exitCode = await run(["--test", "--test-concurrency=1", ...files], timeoutMs);
 console.log(`Test run: ${((performance.now() - start) / 1000).toFixed(1)} s`);

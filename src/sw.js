@@ -1,15 +1,15 @@
-// Riftline service worker – build __RL_VERSION__ (__RL_BUILD__)
+// Lanternfolk service worker – build __LF_VERSION__ (__LF_BUILD__)
 // Scope isolates separate deployments on the same GitHub Pages origin.
 const SCOPE = self.registration.scope;
 const HOME = new URL('index.html', SCOPE).href;
-const PREFIX = `riftline:${encodeURIComponent(SCOPE)}:`;
-const CACHE = PREFIX + 'v__RL_VERSION_DASHED__-__RL_BUILD__-__RL_ASSETS__';
-const FILES = ["index.html","__RL_GAME_FILE__","__RL_STYLE_FILE__","manifest.webmanifest","audio/physical-bank.wav","audio/instruments.mp3","audio/ambience.mp3","audio/soundscape.mp3","audio/local.mp3","textures/terrain-atlas.webp","textures/surface-atlas.webp","textures/vfx-atlas.webp","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/instrument-sans-latin-500-normal.woff2","fonts/instrument-sans-latin-600-normal.woff2","fonts/instrument-sans-latin-700-normal.woff2"];
+const PREFIX = `lanternfolk:${encodeURIComponent(SCOPE)}:`;
+const CACHE = PREFIX + 'v__LF_VERSION_DASHED__-__LF_BUILD__-__LF_ASSETS__';
+const FILES = ["index.html","__LF_GAME_FILE__","__LF_STYLE_FILE__","manifest.webmanifest","audio/foley.wav","audio/instruments.mp3","audio/room.mp3","textures/surface-atlas.webp","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/im-fell-english-latin-400-normal.woff2","fonts/im-fell-english-latin-400-italic.woff2","fonts/fredoka-latin-500-normal.woff2","fonts/fredoka-latin-600-normal.woff2"];
 const INFO = new URL('build-info.json', SCOPE).href;
-const INSTALLED = new URL('.riftline-installed', SCOPE).href;
+const INSTALLED = new URL('.lanternfolk-installed', SCOPE).href;
 const pageUrl = (url) => url.split(/[?#]/, 1)[0];
 const isGamePage = (url) => pageUrl(url) === SCOPE || pageUrl(url) === HOME;
-const unavailable = () => new Response('Riftline is unavailable offline.', { status: 503 });
+const unavailable = () => new Response('Lanternfolk is unavailable offline.', { status: 503 });
 const asNavigationResponse = (res) => res.redirected
   ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers })
   : res;
@@ -29,8 +29,8 @@ self.addEventListener('install', (e) => {
       if (failure) throw failure.reason;
       const info = await (await c.match(INFO)).json();
       const html = await (await c.match(HOME)).text();
-      if (info.version !== '__RL_VERSION__' || info.build !== '__RL_BUILD__' || info.assets !== '__RL_ASSETS__' ||
-          !html.includes('src="__RL_GAME_FILE__"') || !html.includes('href="__RL_STYLE_FILE__"')) {
+      if (info.version !== '__LF_VERSION__' || info.build !== '__LF_BUILD__' || info.assets !== '__LF_ASSETS__' ||
+          !html.includes('src="__LF_GAME_FILE__"') || !html.includes('href="__LF_STYLE_FILE__"')) {
         throw new Error('The deployment returned a mix of releases');
       }
       await c.put(INSTALLED, new Response('complete'));
@@ -47,7 +47,12 @@ self.addEventListener('activate', (e) => {
     const older = [];
     for (const key of await caches.keys()) {
       if (key === CACHE) continue;
-      // Old origin-wide cache names cannot identify which deployment owns them.
+      // Riftline (this game before 7.0) kept its snapshots under 'riftline' names; nothing in them is used any more.
+      if (key.startsWith('riftline')) {
+        await caches.delete(key);
+        continue;
+      }
+      // Other names cannot identify which deployment owns them.
       if (!key.startsWith(PREFIX)) continue;
       if (await (await caches.open(key)).match(INSTALLED)) older.push(key);
       else await caches.delete(key);
@@ -60,7 +65,7 @@ async function previousAsset(req) {
   const keys = await caches.keys();
   for (const key of keys.reverse()) {
     // Match the complete request URL across prior release prefixes, never just a filename.
-    if (key !== CACHE && (key.startsWith(PREFIX) || key.startsWith('riftline-v'))) {
+    if (key !== CACHE && key.startsWith(PREFIX)) {
       const hit = await (await caches.open(key)).match(req, { ignoreSearch: true });
       if (hit) return hit;
     }
