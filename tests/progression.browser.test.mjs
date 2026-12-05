@@ -143,6 +143,33 @@ test("a wayside tinker can be walked to, sells a keepsake and survives a reload"
   assert.deepEqual(errors, []);
 });
 
+test("Lantern Camp labels open their pages and the Bestiary steps through creatures", { timeout }, async (t) => {
+  const { page, press, errors } = await openGame(t, "desktop");
+  await page.locator("#campSpots").waitFor();
+  // at least one camp label is on screen and opens what it stands for
+  await page.waitForFunction(() => [...document.querySelectorAll("#campSpots .camp-spot")].some((b) => !b.hidden));
+  await page.evaluate(() => window.__riftTest.game.ui.openBestiary("sparkMoth"));
+  await page.locator("#bestiary").waitFor();
+  assert.equal(await page.locator("#bestName").textContent(), "Not met yet");
+  await page.evaluate(() => (window.__riftTest.store.data.seen.tip_enemy_smallBug = true));
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.locator("#bestName").textContent(), "Small Bug");
+  assert.ok(await page.evaluate(() => window.__riftTest.renderer.campView.specimen?.type === "smallBug"));
+  await press("#bestiary [data-back]");
+  await page.locator("#home").waitFor();
+  assert.equal(await page.locator("#campSpots").isHidden(), false);
+  const spot = page.locator('#campSpots [data-spot="news"]');
+  await page.evaluate(() => {
+    const b = document.querySelector('#campSpots [data-spot="news"]');
+    b.hidden = false;
+    b.style.transform = "translate(200px, 300px)";
+  });
+  await spot.click({ force: true });
+  await page.locator("#news").waitFor();
+  assert.equal(await page.locator("#campSpots").isHidden(), true);
+  assert.deepEqual(errors, []);
+});
+
 test("a tablet can swipe through the build list during a reward choice", { timeout }, async (t) => {
   const { page, press, errors } = await openGame(t, true);
   await press("#playBtn");

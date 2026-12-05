@@ -68,8 +68,9 @@ export function updateCamera(renderer, dt, world, menu, home) {
   const dist = renderer.camDistance();
   if (menu) {
     renderer.menuA += dt * 0.14 * motion;
-    const radius = 16.5 * renderer.zoom;
-    const height = 11.2 * renderer.zoom;
+    // close enough to sit in Lantern Camp (render/camp-view.js) with the Keeper
+    const radius = 12.6 * renderer.zoom;
+    const height = 8.4 * renderer.zoom;
     cam.position.set(Math.sin(renderer.menuA) * radius, height, Math.cos(renderer.menuA) * radius);
     cam.lookAt(0, 0.75, 0);
   } else {
@@ -138,6 +139,9 @@ export function updateCamera(renderer, dt, world, menu, home) {
       renderer.homeViewDirty = false;
     }
     want = renderer.homeViewSpot;
+  } else if (menu && renderer.viewSpot) {
+    // another menu page that shows the camp (the Bestiary) says where its subject should sit on screen
+    want = renderer.viewSpot;
   }
   const key = want ? `${Math.round(want.x)},${Math.round(want.y)},${renderer.w},${renderer.h}` : "";
   if (key === (renderer._rlViewKey || "")) return;

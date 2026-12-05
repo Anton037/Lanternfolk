@@ -258,6 +258,7 @@
       </section>
 
       <!-- ====================================================== HOME -->
+      <div id="campSpots" class="camp-spots" hidden></div>
       <section id="home" class="screen">
         <header class="topbar">
           <div class="shard-chip big"><span class="shard-ico"></span><span id="bank" class="num">0</span></div>
@@ -460,6 +461,38 @@
       </section>
 
       <!-- ====================================================== NEWS -->
+      <section id="bestiary" class="screen bestiary" hidden>
+        <header class="topbar">
+          <button class="icon-btn" data-back aria-label="Back" data-icon="back"></button>
+          <h2>Bestiary</h2>
+        </header>
+        <div class="bestiary-card panel" aria-live="polite">
+          <div class="bestiary-nav">
+            <button
+              id="bestPrev"
+              class="arrow"
+              aria-label="Previous creature"
+              title="Previous creature (←)"
+              data-icon="back"
+            ></button>
+            <div>
+              <div id="bestIndex" class="eyebrow"></div>
+              <div id="bestName" class="wc-name"></div>
+            </div>
+            <button
+              id="bestNext"
+              class="arrow flip"
+              aria-label="Next creature"
+              title="Next creature (→)"
+              data-icon="back"
+            ></button>
+          </div>
+          <p id="bestArea" class="bestiary-area"></p>
+          <p id="bestTip" class="bestiary-tip"></p>
+          <div id="bestStats" class="bestiary-stats"></div>
+        </div>
+      </section>
+
       <section id="news" class="screen page" hidden>
         <header class="topbar">
           <button class="icon-btn" data-back aria-label="Back" data-icon="back"></button>

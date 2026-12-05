@@ -48,12 +48,13 @@ import {
 } from "./screens/run-overlays.js";
 import { showInterlude, hideInterlude, openStory, bindStorybook } from "./screens/storybook.js";
 import { showWayside, hideWayside, showWaysideHint, hideWaysideHint, bindWayside } from "./screens/wayside.js";
+import { bindCamp, openBestiary, stepBestiary, renderBestiary } from "./camp-spots.js";
 
 function rlBiomeTitle(biome) {
   return biome.tag ? `${biome.name} \xB7 ${biome.tag}` : biome.name;
 }
 
-const menuScreens = ["home", "workshop", "records", "news", "settings"];
+const menuScreens = ["home", "workshop", "records", "news", "settings", "bestiary"];
 
 const GameUI = class {
   constructor(game) {
@@ -181,6 +182,7 @@ const GameUI = class {
     }
     bindStorybook(this);
     bindWayside(this);
+    bindCamp(this);
     this.click(getById("claimAllBtn"), () => this.claimAll());
     const recordTabs = Array.from(getById("recTabs").querySelectorAll("[data-rec-tab]"));
     for (const [index, tabBtn] of recordTabs.entries()) {
@@ -438,6 +440,7 @@ const GameUI = class {
     // The renderer re-measures the free space of the home screen for the hero preview
     this.g.renderer?.markHomeViewDirty();
     for (let id of menuScreens) getById(id).hidden = id !== screen;
+    getById("campSpots").hidden = screen !== "home";
     this.screen = screen;
     window.__riftUpdateDeviceProfile?.();
     if (menuScreens.includes(screen) && !this.rlFromPause) {
@@ -455,6 +458,9 @@ const GameUI = class {
     }
     if (screen === "news") {
       this.renderNews();
+    }
+    if (screen === "bestiary") {
+      renderBestiary(this);
     }
     if (screen === "settings") {
       this.renderSettings();
@@ -478,6 +484,7 @@ const GameUI = class {
   }
   hideMenus() {
     for (let id of menuScreens) getById(id).hidden = true;
+    getById("campSpots").hidden = true;
     this.screen = "game";
   }
   renderHome() {
@@ -509,6 +516,13 @@ const GameUI = class {
 
   stepWeapon(dir) {
     return stepWeapon(this, dir);
+  }
+
+  stepBestiary(dir) {
+    return stepBestiary(this, dir);
+  }
+  openBestiary(id) {
+    return openBestiary(this, id);
   }
 
   stepThreat(dir) {

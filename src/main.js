@@ -32,6 +32,7 @@ import { upgradesById } from "./data/upgrades.js";
 import { Renderer } from "./render/renderer.js";
 import { Overlay } from "./render/overlay.js";
 import { DevPanel } from "./ui/dev-panel.js";
+import { placeCampSpots, bestiarySpecimen, bestiaryViewSpot } from "./ui/camp-spots.js";
 import { PROLOGUE, ENDING, HARD_EPILOGUE, ENDLESS_LINE, CREDITS } from "./data/story.js";
 import { KEEPSAKES, SHRINE_BURDENS } from "./data/keepsakes.js";
 import { devPanelWanted } from "./ui/dev-flag.js";
@@ -957,7 +958,7 @@ function syncWayside(world) {
 }
 function needsFrame() {
   if (document.hidden || game.crashed || !game.graphicsReady || needsRotate()) return false;
-  if (game.mode === "menu") return ui.screen === "home";
+  if (game.mode === "menu") return ui.screen === "home" || ui.screen === "bestiary";
   if (game.paused) return game.redrawPaused || !!game.resumeAt;
   return !hasStaticOverlay() || game._settledOverlayFrames < 2;
 }
@@ -1150,13 +1151,17 @@ function runFrame(dt) {
       else if (!ui.story) game.endRun(true);
     }
   } else {
-    if (renderer && ui.screen === "home") {
+    if (renderer && (ui.screen === "home" || ui.screen === "bestiary")) {
+      const now = performance.now();
       renderer.frame(dt, null, {
         menu: true,
         home: ui.screen === "home",
         weapon: game.previewW,
         biome: biomeList[menuBiomeIndex()],
+        specimen: bestiarySpecimen(ui),
+        viewSpot: ui.screen === "bestiary" ? bestiaryViewSpot(now) : null,
       });
+      if (ui.screen === "home") placeCampSpots(ui, renderer, now);
     }
     overlay.clear();
   }

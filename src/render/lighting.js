@@ -82,6 +82,8 @@ export function updateLights(renderer, dt, world) {
   // A waiting wayside visitor's warm lantern (render/wayside-view.js)
   const waysideLight = renderer.waysideView?.lightFor(world);
   if (waysideLight) sorted.push(waysideLight);
+  // Lantern Camp's campfire on the home screen (render/camp-view.js)
+  if (!world) renderer.campView?.lights(sorted);
 
   sorted.sort(flashOrder);
 

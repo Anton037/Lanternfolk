@@ -283,6 +283,12 @@ const Input = class {
           ev.preventDefault();
           return;
         }
+        const bestiaryEl = typeof document !== "undefined" && document.getElementById("bestiary");
+        if (bestiaryEl && !bestiaryEl.hidden && (name === "arrowleft" || name === "arrowright")) {
+          game.ui?.stepBestiary(name === "arrowleft" ? -1 : 1);
+          ev.preventDefault();
+          return;
+        }
         const pageScroll =
           typeof document !== "undefined" && document.querySelector(".screen.page:not([hidden]) > .scroll");
         if (pageScroll && (name === "arrowup" || name === "arrowdown")) {

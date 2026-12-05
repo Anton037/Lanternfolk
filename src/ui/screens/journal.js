@@ -304,10 +304,12 @@ export function renderCodex(ui) {
         const seen = !!save.seen["tip_enemy_" + id];
         const tip = RL_ENEMY_TIPS[id] || "Hostile construct roaming the areas.";
         const area = e.biome && biomeList.find((b) => b.id === e.biome)?.name;
-        return `<div class="codex-card${seen ? "" : " undiscovered"}"><div class="codex-head"><b>${escapeHtml(e.name)}</b><span class="codex-tag">${escapeHtml(area || "Enemy")}</span></div><p>${escapeHtml(tip)}</p></div>`;
+        return `<div class="codex-card${seen ? "" : " undiscovered"}"><div class="codex-head"><b>${escapeHtml(e.name)}</b><span class="codex-tag">${escapeHtml(area || "Enemy")}</span></div><p>${escapeHtml(tip)}</p><button class="btn small ghost codex-3d" data-bestiary="${id}">${seen ? "See it in camp" : "See its shape"}</button></div>`;
       })
       .join("");
     box.innerHTML = bossCards + foeCards;
+    for (const btn of box.querySelectorAll("[data-bestiary]"))
+      ui.click(btn, () => ui.openBestiary(btn.dataset.bestiary));
   } else {
     const evos = upgradeList.filter((u) => u.evo);
     box.innerHTML = evos
