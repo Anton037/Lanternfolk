@@ -109,8 +109,7 @@ export const WAYSIDE_KINDS = {
 };
 // A biome-flavoured name for the shrine
 export const SHRINE_NAME = {
-  stormCourt: "Bell Shrine",
-  blossomMeadow: "Wishing Well",
+  blossomMeadow: "Blossom Shrine",
   snowRidge: "Frost Shrine",
   mossBog: "Mushroom Ring",
   emberHill: "Forge Altar",

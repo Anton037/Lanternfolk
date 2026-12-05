@@ -4,6 +4,17 @@
 export const NEWS_KEEP = 5;
 export const WHATS_NEW = [
   {
+    version: "5.19.0",
+    title: "The Keeper's tale",
+    items: [
+      "Riftline now tells its story: a storybook prologue, a page for each fallen Guardian with a map of the road ahead, and a real ending with credits.",
+      "The Roadside Forge is gone. Instead, once per area a tinker's cart, a wishing shrine or a lantern sprite may wait by the road with keepsakes, rest or a spark.",
+      "Twelve keepsakes, two from each land, give lasting bonuses for the run; shrine wishes always come at a price.",
+      "The home screen is now Lantern Camp: a campfire, tent, weapon rack and bench, with glowing labels that open the Workshop, Journal, News and the new 3D Bestiary.",
+      "Glowing lanterns, braziers and crystals in the arenas now truly light the Keeper and enemies passing by, and ease off on devices that need the speed.",
+    ],
+  },
+  {
     version: "5.18.0",
     title: "Welcome to Blossom Meadow",
     items: [
@@ -44,16 +55,6 @@ export const WHATS_NEW = [
       "On phones, tips and enemy introductions now appear at the bottom centre instead of over your character.",
       "On your first runs, the Bell and Burst buttons appear once the game introduces them.",
       "Pause stats use plain words with a short hint under each, and the results screen no longer has an empty gap.",
-    ],
-  },
-  {
-    version: "5.14.0",
-    title: "Living arenas",
-    items: [
-      "Cloud shadows drift over the arenas, leaf light dapples Moss Bog and pools of starlight wheel through Star Hall.",
-      "Sunbeams slowly brighten and dim with dust drifting through them, and lanterns, crystals and braziers glow on the floor.",
-      "Swallows, snow buntings, dragonflies, moths and butterflies live at the edges and scatter when you come close.",
-      "Leaves, petals and ash drift down, grass sways, ice glints, lily pads bob, meadow breezes gust and hot air shimmers over lava and dunes.",
     ],
   },
 ];

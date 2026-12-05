@@ -2,22 +2,22 @@
 
 The routine gate runs focused Node contracts and sequential browser checks.
 
-| Command | Coverage | Deadline |
-|---|---|---|
-| `npm run check` | Formatting, lint, build and standard tests | Test subprocess 240 s |
-| `npm test` | Node contracts, desktop & tablet/phone flows, onboarding, progression and worker update | Build 30 s; tests 240 s |
-| `npm run test:unit` | Saves, deterministic simulation, data and render geometry | 60 s |
-| `npm run e2e` | Desktop KB/mouse, touch, onboarding/audio, progression and worker update | Game flows 25–35 s; worker 20 s; process 180 s |
-| `npm run test:render` | Same browser checks with actual drawing | Game flows 180 s each; process 600 s |
-| `npm run audit:visual` | Six biomes and bosses on tablet and landscape phone | 240 s per layout |
-| `node tools/verify.js lighting` | Rendered directional shadows and light-shaft occlusion | 60 s |
-| `node tools/verify.js equipment <tag>` | Seven weapons, all 31 enemies, smoke/rockets and FPS controls | 240 s |
-| `npm run verify:combat` | Every current boss pattern/Overdrive, seven weapons and biome beam skins | 300 s |
-| `npm run verify:abilities` | Power phases across all biomes, shield, portals and nine Snow Ridge views on tablet/phone | 300 s per layout |
-| `npm run verify:audio` | Optional acoustic sound, mix and voice checks | 420 s |
-| `npm run verify:audio-budget` | Optional audio scheduler/real-node parity | 180 s |
-| `npm run probe:audio` | Audio fault recovery | 120 s |
-| `npm run probe:mix` / `probe:music` | Optional sound measurements | 300 / 420 s |
+| Command                                | Coverage                                                                                  | Deadline                                       |
+| -------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `npm run check`                        | Formatting, lint, build and standard tests                                                | Test subprocess 240 s                          |
+| `npm test`                             | Node contracts, desktop & tablet/phone flows, onboarding, progression and worker update   | Build 30 s; tests 240 s                        |
+| `npm run test:unit`                    | Saves, deterministic simulation, data and render geometry                                 | 60 s                                           |
+| `npm run e2e`                          | Desktop KB/mouse, touch, onboarding/audio, progression and worker update                  | Game flows 25–35 s; worker 20 s; process 180 s |
+| `npm run test:render`                  | Same browser checks with actual drawing                                                   | Game flows 180 s each; process 600 s           |
+| `npm run audit:visual`                 | Six biomes and bosses on tablet and landscape phone                                       | 240 s per layout                               |
+| `node tools/verify.js lighting`        | Rendered directional shadows and light-shaft occlusion                                    | 60 s                                           |
+| `node tools/verify.js equipment <tag>` | Seven weapons, all 31 enemies, smoke/rockets and FPS controls                             | 240 s                                          |
+| `npm run verify:combat`                | Every current boss pattern/Overdrive, seven weapons and biome beam skins                  | 300 s                                          |
+| `npm run verify:abilities`             | Power phases across all biomes, shield, portals and nine Snow Ridge views on tablet/phone | 300 s per layout                               |
+| `npm run verify:audio`                 | Optional acoustic sound, mix and voice checks                                             | 420 s                                          |
+| `npm run verify:audio-budget`          | Optional audio scheduler/real-node parity                                                 | 180 s                                          |
+| `npm run probe:audio`                  | Audio fault recovery                                                                      | 120 s                                          |
+| `npm run probe:mix` / `probe:music`    | Optional sound measurements                                                               | 300 / 420 s                                    |
 
 The map geometry suite is part of the normal gate. `node --test tests/map-geometry.test.mjs` runs its
 252-layout scene audit on its own. It checks transformed triangle faces, collision footprints, exterior
@@ -52,8 +52,8 @@ For centre/edge/corner screenshots use `node tools/verify.js visual <tag> tablet
 - The tablet and phone flows cover landscape multitouch, device-specific input, landscape-only rotate lock (zero rendering in portrait),
   settings, resizing and offline run continuation.
 - Empty profiles exercise touch and desktop onboarding, desktop prompts on touch-capable PCs, real WebAudio pause and backgrounding,
-  and safe resume. The menu flow verifies workshop upgrades and milestone rewards, then purchases a repair
-  at Roadside Forge and resumes that checkpoint before entering the next area at a narrow viewport.
+  and safe resume. The menu flow verifies workshop upgrades and milestone rewards, then opens the storybook
+  interlude between areas and resumes that checkpoint before entering the next area at a narrow viewport.
 - Combat regressions cover native arm traits, Heat Shatter, Perfect Dash, micro-hitstop, Boss recovery
   windows and phase gates, Master Craft rolls, wave cleanup rewards, changing cover, lethal burn ticks,
   dash landings, and the Endless burst cap.

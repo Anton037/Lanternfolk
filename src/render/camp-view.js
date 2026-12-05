@@ -52,6 +52,9 @@ export const CAMP_SPOTS = [
   { id: "rack", go: "weapon", label: "Weapons", at: [...CAMP.rack, 1.9] },
 ];
 
+// daylight areas get softer camp glow, where strong lamp light looks unnatural
+const DAY_GLOW = { sunDunes: 0.5, snowRidge: 0.55, blossomMeadow: 0.6 };
+
 const at = (pos, p) => ({ ...p, x: pos[0] + (p.x || 0), z: pos[1] + (p.z || 0) });
 // faces a prop toward the Keeper in the middle
 const facing = (pos) => Math.atan2(pos[0], pos[1]) + Math.PI;
@@ -306,7 +309,8 @@ export class CampView {
         },
       );
     if (power < 2 && Math.random() < dt * 2.2) r.smokeView?.emit(fx, 1.4, fz, 0.6, 0x9a8a7a, 0.32);
-    const fk = 1.1 + 0.12 * Math.sin(t * 9.1) + 0.06 * Math.sin(t * 15.7);
+    const day = DAY_GLOW[r.biome?.id] ?? 1;
+    const fk = (1.1 + 0.12 * Math.sin(t * 9.1) + 0.06 * Math.sin(t * 15.7)) * day;
     this.glow.colHex(this.glow.y(fx, 0.04, fz, 0, 7, 1, 7), 0xff9a3a, fk);
     this.halo.colHex(this.halo.bb(fx, 0.75, fz, 2.2, r.B), 0xffa64a, 0.5 * fk);
     // lanterns on the posts, swaying a little, each over its own glow pool
@@ -316,7 +320,7 @@ export class CampView {
         lx = P[0] + Math.sin(a) * 0.4,
         lz = P[1] + Math.cos(a) * 0.4;
       this.lamp.col(this.lamp.yr(lx, 1.78, lz, a, 1, 1, 1, Math.sin(t * 1.3 + i) * 0.08, 0), 1, 1, 1);
-      const lk = 0.85 + 0.05 * Math.sin(t * 5.3 + i * 1.7);
+      const lk = (0.85 + 0.05 * Math.sin(t * 5.3 + i * 1.7)) * day;
       this.glow.colHex(this.glow.y(lx, 0.04, lz, 0, 4.2, 1, 4.2), 0xffd08a, lk);
       this.halo.colHex(this.halo.bb(lx, 1.8, lz, 1.1, r.B), 0xffd08a, 0.42 * lk);
     }

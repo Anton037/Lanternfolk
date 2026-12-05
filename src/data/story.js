@@ -27,8 +27,6 @@ export const PROLOGUE = [
 
 // One page for each land when the Keeper arrives there, shown on the expedition map.
 export const ARRIVAL = {
-  stormCourt:
-    "Thunder rolls over the old court. Its bells ring by themselves, and on the high throne the Warden is waiting for the storm to answer.",
   blossomMeadow:
     "The orchard is in full spring bloom, yet the bees hum uneasily, and somewhere among the blossom trees the great Stag is stamping.",
   snowRidge: "The ridge lies hushed under new snow. Something cold and crystal-bright is listening from the glacier.",
@@ -40,8 +38,6 @@ export const ARRIVAL = {
 
 // After each Guardian falls: what the Keeper sees as the land's lantern is rekindled.
 export const GUARDIAN_FALLEN = {
-  stormWarden:
-    "The Storm Warden lowers its staff. The clouds over the court break open, the bells fall quiet, and the court's lantern takes your flame.",
   blossomStag:
     "The Blossom Stag bows its flowering crown. The bees settle, the windmill turns easy, and the meadow's lantern takes your flame.",
   iceCrystal:

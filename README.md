@@ -14,15 +14,15 @@ mill, humming bees, the brook and wooden wind chimes over a breeze full of songb
 
 ## Controls
 
-| Action | Mobile touch | Desktop keyboard and mouse |
-|---|---|---|
-| Move | Drag left side | `WASD` / Arrow keys |
-| Aim and fire | Drag right side | Hold left mouse button |
-| Dash | Tap `DASH` | `Space` / `Shift` / Right-click |
-| Fire Burst | Tap `BURST` | `E` / `Q` / `F` |
-| Gravity Bell | Tap `BELL` | `G` |
-| Pause | Tap Pause | `Esc` / `P` |
-| Menus, crafts & Forge | Tap a card or button | Click a card or button, `1`–`5` to pick (`1`–`3` / `Enter` at Forge), `B` to seal, `R` to reroll or retry |
+| Action                   | Mobile touch         | Desktop keyboard and mouse                                                                                                                             |
+| ------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Move                     | Drag left side       | `WASD` / Arrow keys                                                                                                                                    |
+| Aim and fire             | Drag right side      | Hold left mouse button                                                                                                                                 |
+| Dash                     | Tap `DASH`           | `Space` / `Shift` / Right-click                                                                                                                        |
+| Fire Burst               | Tap `BURST`          | `E` / `Q` / `F`                                                                                                                                        |
+| Gravity Bell             | Tap `BELL`           | `G`                                                                                                                                                    |
+| Pause                    | Tap Pause            | `Esc` / `P`                                                                                                                                            |
+| Menus, crafts & visitors | Tap a card or button | Click a card or button, `1`–`5` to pick (`1`–`2` with a wayside visitor, `Enter` to turn a story page or walk on), `B` to seal, `R` to reroll or retry |
 
 Mobile runs play in landscape. Move or resize the touch controls in Settings. The FPS limit defaults to 60, with
 30 and 120 also available. Press `M` to mute on desktop.
@@ -41,16 +41,16 @@ The server prints its address. `npm run dev` watches source, assets and package 
 on `http://localhost:8124`.
 Serve the game over HTTP or HTTPS so assets, saves and the service worker behave correctly.
 
-| Command | Purpose |
-|---|---|
-| `npm run check` | Formatting, lint, build and the standard tests |
-| `npm run test:unit` | Simulation, saves, data and geometry contracts |
-| `npm run e2e` | Desktop, touch, onboarding, progression and offline update flows |
-| `npm run test:render` | Browser flows with actual WebGL drawing |
-| `npm run audit:visual` | All six biomes and bosses on phone and tablet |
-| `npm run verify:abilities` | Power phases and scenery on phone and tablet |
-| `npm run verify:combat` | Boss attacks, weapons and biome effects |
-| `npm run verify:audio` | Optional audio rendering and voice-budget checks |
+| Command                    | Purpose                                                          |
+| -------------------------- | ---------------------------------------------------------------- |
+| `npm run check`            | Formatting, lint, build and the standard tests                   |
+| `npm run test:unit`        | Simulation, saves, data and geometry contracts                   |
+| `npm run e2e`              | Desktop, touch, onboarding, progression and offline update flows |
+| `npm run test:render`      | Browser flows with actual WebGL drawing                          |
+| `npm run audit:visual`     | All six biomes and bosses on phone and tablet                    |
+| `npm run verify:abilities` | Power phases and scenery on phone and tablet                     |
+| `npm run verify:combat`    | Boss attacks, weapons and biome effects                          |
+| `npm run verify:audio`     | Optional audio rendering and voice-budget checks                 |
 
 [Development](docs/DEVELOPMENT.md) covers the code and release process.
 [Testing](docs/TESTING.md) lists targeted commands, deadlines and coverage.
@@ -59,17 +59,17 @@ Generated verification output belongs in the ignored `verification-output/` dire
 
 ## Project structure
 
-| Path | Contents |
-|---|---|
-| `src/core/` | Deterministic simulation, combat, hazards, waves, maps and saves |
-| `src/data/` | Weapons, actors, biomes, crafts and progression |
+| Path          | Contents                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `src/core/`   | Deterministic simulation, combat, hazards, waves, maps and saves                                                               |
+| `src/data/`   | Weapons, actors, biomes, crafts and progression                                                                                |
 | `src/engine/` | Custom WebGL2 engine: instanced meshes, GPU particles, sun shadows, adaptive resolution, anti-aliasing, bloom and tone mapping |
-| `src/render/` | Biome dioramas and landmarks, the Lantern Keeper, enemies, bosses, attack warnings and the 2D HUD overlay |
-| `src/audio/` | Per-biome music and boss themes, sound effects, footsteps and spatial ambience |
-| `src/ui/` | HUD, Home, Journal and Settings screens, craft cards, touch and keyboard/mouse input |
-| `public/` | Fonts, painterly texture atlases, CC0 audio banks, app icons and asset notices |
-| `tests/` | Simulation, geometry, shader, browser and worker tests |
-| `tools/` | Build support, verification and asset generation |
+| `src/render/` | Biome dioramas and landmarks, the Lantern Keeper, enemies, bosses, attack warnings and the 2D HUD overlay                      |
+| `src/audio/`  | Per-biome music and boss themes, sound effects, footsteps and spatial ambience                                                 |
+| `src/ui/`     | HUD, Home, Journal and Settings screens, craft cards, touch and keyboard/mouse input                                           |
+| `public/`     | Fonts, painterly texture atlases, CC0 audio banks, app icons and asset notices                                                 |
+| `tests/`      | Simulation, geometry, shader, browser and worker tests                                                                         |
+| `tools/`      | Build support, verification and asset generation                                                                               |
 
 `src/main.js` connects the game systems. `build.js` bundles the game into `dist/`, and `src/sw.js`
 provides offline installation and updates. GitHub Actions validates pull requests and publishes

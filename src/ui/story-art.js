@@ -20,7 +20,6 @@ export function ensureStoryDefs() {
 
 // The colour each land is painted in on the map and on its Guardian's page
 export const LAND_TINT = {
-  stormCourt: "#7fb8e0",
   blossomMeadow: "#e58fb0",
   snowRidge: "#8cc6e2",
   mossBog: "#6fae6a",
@@ -29,7 +28,6 @@ export const LAND_TINT = {
   starHall: "#a98ae0",
 };
 export const GUARDIAN_LAND = {
-  stormWarden: "stormCourt",
   blossomStag: "blossomMeadow",
   iceCrystal: "snowRidge",
   mossQueen: "mossBog",
@@ -53,9 +51,6 @@ export function landIcon(id, x, y, s = 1) {
   const t = LAND_TINT[id] || WASH;
   const S = (n) => n * s;
   switch (id) {
-    case "stormCourt":
-      // a little bell tower under a storm cloud with a zigzag of lightning
-      return `<path d="M${x - S(6)} ${y + S(10)} v${S(-14)} l${S(6)} ${S(-6)} l${S(6)} ${S(6)} v${S(14)} z" fill="#e7dcc4"/><circle cx="${x}" cy="${y - S(4)}" r="${S(2)}" fill="${t}"/><path d="M${x - S(14)} ${y - S(18)} q${S(4)} ${S(-8)} ${S(12)} ${S(-4)} q${S(8)} ${S(-6)} ${S(14)} ${S(2)} q${S(6)} ${S(2)} ${S(2)} ${S(6)} h${S(-26)} q${S(-6)} ${S(-2)} ${S(-2)} ${S(-4)} z" fill="${t}" fill-opacity="0.5"/><path d="M${x + S(8)} ${y - S(14)} l${S(-4)} ${S(7)} h${S(4)} l${S(-4)} ${S(7)}" stroke="#d9a23a" stroke-width="1.6" fill="none"/>`;
     case "blossomMeadow":
       // a blossom tree beside a little windmill
       return `<path d="M${x - S(8)} ${y + S(10)} v${S(-12)}"/><circle cx="${x - S(8)}" cy="${y - S(8)}" r="${S(9)}" fill="${t}" fill-opacity="0.45"/><circle cx="${x - S(13)}" cy="${y - S(11)}" r="${S(1.6)}" fill="#fff" stroke="none"/><circle cx="${x - S(4)}" cy="${y - S(5)}" r="${S(1.4)}" fill="#fff" stroke="none"/><path d="M${x + S(9)} ${y + S(10)} l${S(2)} ${S(-16)} h${S(4)} l${S(2)} ${S(16)} z" fill="#f3e1b8"/><path d="M${x + S(13)} ${y - S(8)} l${S(-8)} ${S(-6)} M${x + S(13)} ${y - S(8)} l${S(8)} ${S(-6)} M${x + S(13)} ${y - S(8)} l${S(-6)} ${S(8)} M${x + S(13)} ${y - S(8)} l${S(6)} ${S(8)}" stroke-width="1.6"/>`;
