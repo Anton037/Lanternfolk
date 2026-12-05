@@ -496,29 +496,31 @@ function wrapText(g, text, x, y, maxW, lineH, maxLines) {
   if (line) g.fillText(line, x, y + n * lineH);
 }
 
-function statBadge(g, x, y, value, kind, changed) {
+// The strike star and the heart, big enough to read from the seat. A number above the printed one turns
+// green, one below it (a wounded heart, a chilled strike) turns red, so a changed card reads at a glance.
+function statBadge(g, x, y, value, kind, printed) {
   if (kind === "heart") {
     g.fillStyle = "#c8404f";
-    heartPath(g, x, y + 4, 36);
+    heartPath(g, x, y + 6, 47);
     g.fill();
     g.strokeStyle = INK;
-    g.lineWidth = 3;
+    g.lineWidth = 4;
     g.stroke();
   } else {
     g.fillStyle = "#e8a93a";
-    star(g, x, y, 42, 26, 7);
+    star(g, x, y, 60, 38, 7);
     g.strokeStyle = INK;
-    g.lineWidth = 3;
+    g.lineWidth = 4;
     g.stroke();
   }
-  g.fillStyle = changed ? "#fff6d0" : "#fffaf0";
-  g.font = `600 46px ${FONT_NUM}`;
+  g.fillStyle = value > printed ? "#c4ff94" : value < printed ? "#ffb2a2" : "#fffaf0";
+  g.font = `600 64px ${FONT_NUM}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.lineWidth = 6;
+  g.lineWidth = 8;
   g.strokeStyle = INK;
-  g.strokeText(String(value), x, y + 4);
-  g.fillText(String(value), x, y + 4);
+  g.strokeText(String(value), x, y + 5);
+  g.fillText(String(value), x, y + 5);
 }
 
 /**
@@ -569,7 +571,7 @@ export function paintCardFace(canvas, card, opts = {}) {
   g.textBaseline = "top";
   const rule = def.special ? def.text : charms.length === 1 ? CHARMS[charms[0]].text : def.text;
   g.font = def.special || charms.length === 1 ? `27px ${FONT_TEXT}` : `italic 27px ${FONT_NAME}`;
-  wrapText(g, rule || "", FACE_W / 2, textY, FACE_W - 150, 31, 3);
+  wrapText(g, rule || "", FACE_W / 2, textY, FACE_W - 180, 31, 3);
   // land seal between the stats
   g.fillStyle = look.seal;
   g.beginPath();
@@ -584,8 +586,8 @@ export function paintCardFace(canvas, card, opts = {}) {
   // stats
   const strike = opts.strike ?? card.strike ?? def.strike;
   const heart = opts.heart ?? card.heart ?? def.heart;
-  statBadge(g, 84, FACE_H - 84, strike, "strike", strike !== def.strike);
-  statBadge(g, FACE_W - 84, FACE_H - 88, heart, "heart", heart !== def.heart);
+  statBadge(g, 84, FACE_H - 80, strike, "strike", def.strike);
+  statBadge(g, FACE_W - 84, FACE_H - 86, heart, "heart", def.heart);
   return canvas;
 }
 

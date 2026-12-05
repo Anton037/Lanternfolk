@@ -14,7 +14,19 @@ import {
   RELIGHT_COST,
 } from "../rules/duel.js";
 import { CardView, CARD_W, CARD_D } from "./card-view.js";
-import { LANE_X, FOE_Z, YOU_Z, LAMP_Z, PUPPET_Z, DECK_POS, LANTERN_POS, WICK_POS } from "./board-view.js";
+import {
+  LANE_X,
+  FOE_Z,
+  YOU_Z,
+  LAMP_Z,
+  PUPPET_Z,
+  DECK_POS,
+  LANTERN_POS,
+  WICK_POS,
+  DISH_POS,
+  HEARTH_POS,
+} from "./board-view.js";
+import { CARDS } from "../content/cards.js";
 import { anim, wait } from "./tween.js";
 import { ease, lerp } from "./kit.js";
 import { REASONS } from "../ui/hud.js";
@@ -29,6 +41,12 @@ const slotPos = (side, lane) => ({
   s: 1,
 });
 const panOf = (lane) => (LANE_X[lane] ?? 0) / 6;
+/** Where a node sits in the room (for effects that start at a moving piece: a flame, a lamp). */
+const worldOf = (node, dy = 0) => {
+  const p = node.getWorldPosition();
+  return { x: p.x, y: p.y + dy, z: p.z };
+};
+const landOf = (inst) => CARDS[inst?.id]?.land || "neutral";
 
 export class DuelController {
   constructor({ table, hud, audio, music, opts }) {
@@ -46,6 +64,8 @@ export class DuelController {
     this.selected = -1;
     this.drag = null;
     this.choosing = null;
+    // every card that showed itself at this table, for the Almanac
+    this.seen = new Set();
     this.done = new Promise((res) => (this._resolve = res));
   }
 
@@ -66,6 +86,9 @@ export class DuelController {
     ts.setLand(opts.foe.land);
     ts.board.sync(st, true);
     ts.board.wickNow = 1;
+    // the Wayfarer unfolds its puppet screen
+    ts.board.screenUp = 1;
+    this.audio?.play("puppet", { pan: 0 });
     ts.nightTarget = isNight(st) ? 1 : 0;
     this.music?.play(opts.foe.guardian ? "guardian_" + opts.foe.guardian : "battle_" + opts.foe.land);
     this.music?.setNight(isNight(st));
@@ -81,6 +104,8 @@ export class DuelController {
     this.hud.show();
     this.hud.update(st);
     this.bindInput();
+    this._tags = () => this.placeTags();
+    ts.updaters.add(this._tags);
     if (opts.foe.guardian) {
       this.hud.say(opts.foe.name, opts.foe.kind === "guardian" ? "A Guardian takes the seat across from you" : "");
       await ts.opponent.setGuardian(opts.foe.guardian);
@@ -176,6 +201,7 @@ export class DuelController {
     const { ts, audio: A } = this;
     const B = ts.board;
     const st = this.state;
+    if (ev.card?.id) this.seen.add(ev.card.id);
     switch (ev.t) {
       case "draw":
       case "gift": {
@@ -231,10 +257,18 @@ export class DuelController {
       }
       case "dawn": {
         B.setGlow(0);
+        // each Glow is a mote of light that leaves a lit lamp (or a glowing creature) and drops into the dish
+        const lit = B.lamps.filter((L) => L.lit);
+        const dish = { x: DISH_POS.x, y: 0.45, z: DISH_POS.z };
+        for (let i = 0; i < ev.glow; i++) {
+          const src = lit.length ? worldOf(lit[i % lit.length].node, 0.5) : { x: 0, y: 1, z: YOU_Z };
+          ts.fx.glowTo(src, dish, i * 0.09);
+        }
+        if (ev.glow) await wait(0.6);
         for (let i = 0; i < ev.glow; i++) {
           B.setGlow(i + 1);
           A?.play("glow", { pitch: i * 2 });
-          await wait(0.08);
+          await wait(0.09);
         }
         this.hud.update(st);
         break;
@@ -273,8 +307,6 @@ export class DuelController {
           }
           this.hand = this.hand.filter((h) => h !== cv);
           this.board.you[ev.lane] = cv;
-          cv.figBob.scale.set(1, 1, 1);
-          cv.figBob.scale.multiplyScalar(1);
           this.resetFigure(cv);
           cv.side = "you";
           cv.faceDir();
@@ -304,6 +336,8 @@ export class DuelController {
             ease.inOut,
           );
           A?.play("place", { pan: panOf(ev.lane) });
+          ts.fx.place(to.x, to.z, landOf(ev.card));
+          this.voice(ev.card, ev.lane, "play");
           this.layoutHand();
           ts.hands.rest();
         } else {
@@ -328,6 +362,8 @@ export class DuelController {
             ease.out,
           );
           A?.play("place", { pan: panOf(ev.lane) });
+          ts.fx.place(to.x, to.z, landOf(ev.card));
+          this.voice(ev.card, ev.lane, "play");
         }
         cv.target = to;
         cv.anim = false;
@@ -345,6 +381,11 @@ export class DuelController {
         if (ev.why === "tend") await ts.hands.tap(LANE_X[ev.lane], LAMP_Z, 1.3);
         B.setLamp(ev.lane, ev.lit);
         A?.play(ev.lit ? "light" : "snuff", { pan: panOf(ev.lane), pitch: ev.lane * 2 });
+        {
+          const at = worldOf(B.lamps[ev.lane].node, 0.45);
+          if (ev.lit) ts.fx.lampLit(at.x, at.y, at.z);
+          else ts.fx.lampOut(at.x, at.y, at.z);
+        }
         if (!ev.lit && ev.why === "strike") {
           this.hud.float("lamp out", ts.toScreen(LANE_X[ev.lane], 1.6, LAMP_Z), "bad");
           this.line("moth_lamp_out");
@@ -369,12 +410,14 @@ export class DuelController {
         const cv = this.board[ev.side][ev.lane];
         if (cv) cv.repaint({ heart: ev.heart });
         A?.play("heal", { pan: panOf(ev.lane) });
+        ts.fx.heal(LANE_X[ev.lane], slotPos(ev.side, ev.lane).z);
         this.hud.float("+" + ev.amount, this.screenOf(ev.side, ev.lane), "heal");
         await wait(0.2);
         break;
       }
       case "coat":
         A?.play("freeze", { pan: panOf(ev.lane) });
+        ts.fx.coat(LANE_X[ev.lane], 0.8, slotPos(ev.side, ev.lane).z);
         this.hud.float("snowcoat", this.screenOf(ev.side, ev.lane), "info");
         await wait(0.2);
         break;
@@ -393,6 +436,7 @@ export class DuelController {
       case "phase": {
         A?.play("phase");
         ts.opponent.setPhase(ev.index + 1);
+        ts.fx.rise(0, 2.6, -5.6, this.opts.foe.land);
         this.music?.setPhase(ev.index + 1);
         this.audio?.setStorm(true);
         B.wickNow = 0;
@@ -446,6 +490,7 @@ export class DuelController {
         break;
       }
       case "chill":
+        ts.fx.frost(LANE_X[ev.lane], 0.7, slotPos(ev.side, ev.lane).z);
         this.hud.float("chilled", this.screenOf(ev.side, ev.lane), "info");
         A?.play("freeze", { pan: panOf(ev.lane) });
         await wait(0.2);
@@ -463,6 +508,7 @@ export class DuelController {
         break;
       case "freeze":
         B.laneSign("frost", ev.lane, true);
+        ts.fx.frost(LANE_X[ev.lane], 0.5, YOU_Z);
         A?.play("freeze", { pan: panOf(ev.lane) });
         this.hud.float("frozen lane", this.screenOf("you", ev.lane), "info");
         await wait(0.4);
@@ -479,6 +525,7 @@ export class DuelController {
       case "charge":
         B.laneSign("mark", ev.lane, false);
         A?.play("charge", { pan: panOf(ev.lane) });
+        ts.fx.hit(LANE_X[ev.lane], 0.8, YOU_Z, { land: this.opts.foe.land, power: 4, dirZ: 1 });
         ts.shake = 0.8;
         ts.opponent.hurt();
         await wait(0.5);
@@ -507,8 +554,9 @@ export class DuelController {
     }
   }
 
+  /** Back to its board size (a little smaller than the Wayfarer's folk, so they never hide the far row). */
   resetFigure(cv) {
-    if (cv.figBob) cv.figBob.scale.set(0.82, 0.82, 0.82);
+    if (cv.figBob) cv.figBob.scale.setScalar(cv.figScale * 0.82);
   }
 
   async hop(cv) {
@@ -530,24 +578,44 @@ export class DuelController {
     const dir = ev.side === "you" ? -1 : 1;
     cv.anim = true;
     const home = slotPos(ev.side, ev.lane);
-    // the figure turns to face across the lane and lunges
+    // the figure turns to face across the lane, crouches and lunges
     if (cv.figSpin) cv.faceDir(ev.side === "you" ? Math.PI / 2 : -Math.PI / 2);
     const reach = ev.at === "card" ? 1.2 : 2.2;
     A?.play(ev.miss ? "miss" : "strike", { pan: panOf(ev.lane), big: ev.amount >= 3 });
-    await anim(0.16, (t) => cv.root.position.set(home.x, home.y + t * 0.5, home.z + dir * reach * t), ease.in);
+    this.voice(cv.inst, ev.lane, "strike");
+    await anim(0.1, (t) => cv.root.position.set(home.x, home.y - t * 0.05, home.z - dir * 0.18 * t), ease.out);
+    await anim(
+      0.14,
+      (t) => cv.root.position.set(home.x, home.y + t * 0.5, home.z + dir * (reach * t - 0.18 * (1 - t))),
+      ease.in,
+    );
     if (!ev.miss) {
+      const land = landOf(cv.inst);
+      const power = ev.amount || 1;
       if (ev.at === "wick") {
         A?.play("wick");
         ts.board.drip();
         ts.opponent.hurt();
+        const at = worldOf(ts.board.wickFlame);
+        ts.fx.wickHit(at.x, at.y, at.z, power);
         this.hud.float("−" + ev.amount + " Wick", ts.toScreen(WICK_POS.x, 3.4, WICK_POS.z), "dmg");
       } else if (ev.at === "hearth") {
         A?.play("hearth");
         ts.shake = 1;
+        ts.fx.hearthHit(HEARTH_POS.x, 0.6, HEARTH_POS.z);
         this.hud.float("−" + ev.amount + " Hearth", ts.toScreen(-6.6, 1.4, 0.7), "bad");
       } else if (ev.at === "lamp") {
         A?.play("block", { pan: panOf(ev.lane) });
-      } else A?.play("block", { pan: panOf(ev.lane) });
+        ts.fx.hit(home.x, 0.9, LAMP_Z - 0.3, { land, power });
+      } else {
+        A?.play("block", { pan: panOf(ev.lane) });
+        const other = ev.side === "you" ? "foe" : "you";
+        const target = this.board[other][ev.lane];
+        ts.fx.hit(home.x, 0.75, slotPos(other, ev.lane).z - dir * 0.2, { land, power, dirZ: -dir });
+        if (target) this.squash(target, power);
+      }
+      // a heartbeat of stillness on contact makes the blow land
+      await wait(power >= 3 ? 0.09 : 0.05);
     }
     await anim(
       0.22,
@@ -559,11 +627,29 @@ export class DuelController {
     await wait(0.08);
   }
 
+  /** The struck figure flattens and springs back. */
+  squash(cv, power = 1) {
+    const f = cv.figNode;
+    if (!f) return;
+    const k = Math.min(0.4, 0.14 + power * 0.06);
+    anim(0.32, (t) => {
+      const w = Math.sin(t * Math.PI * 2.5) * (1 - t);
+      f.scale.set(1 + w * k * 0.6, 1 - w * k, 1 + w * k * 0.6);
+    }).then(() => f.scale.set(1, 1, 1));
+  }
+
+  /** The little voice of a creature: a squeak, a hum, a growl, by kind (src/sound/audio.js voices). */
+  voice(inst, lane, why) {
+    const def = CARDS[inst?.id];
+    if (def) this.audio?.voice(def.model, { pan: panOf(lane), why });
+  }
+
   async fall(ev) {
     const cv = this.views.get(ev.card.uid) || this.board[ev.side][ev.lane];
     if (!cv) return;
     this.board[ev.side] = this.board[ev.side].map((b) => (b === cv ? null : b));
     this.audio?.play("fall", { pan: panOf(ev.lane) });
+    this.ts.fx.fall(cv.root.position.x, cv.root.position.z, landOf(cv.inst));
     cv.anim = true;
     const p0 = { x: cv.root.position.x, y: cv.root.position.y, z: cv.root.position.z };
     // the figure tips over, then the card folds up and drifts off the table edge
@@ -579,6 +665,34 @@ export class DuelController {
       cv.root.scale.set(s, s, s);
     });
     this.dropView(cv);
+  }
+
+  /** Keep the strike and heart tags beside every card on the board, wherever the card is right now. */
+  placeTags() {
+    const ts = this.ts;
+    if (ts.viewBlend > 0.3) return this.hud.clearTags();
+    for (const side of ["you", "foe"])
+      this.board[side].forEach((cv) => {
+        if (!cv || !cv.root.visible) return;
+        const p = cv.root.position,
+          k = cv.root.scale.x;
+        if (k < 0.5) return;
+        const dz = (CARD_D / 2 - 0.3) * k,
+          dx = (CARD_W / 2 - 0.22) * k;
+        const l = ts.toScreen(p.x - dx, p.y + 0.06, p.z + dz),
+          r = ts.toScreen(p.x + dx, p.y + 0.06, p.z + dz);
+        const def = CARDS[cv.inst.id];
+        const told = cv.inst.told ? 1 : 0;
+        this.hud.tag(
+          cv.inst.uid,
+          { l, r },
+          Math.hypot(r.x - l.x, r.y - l.y) / 0.73,
+          cv.liveStrike ?? cv.inst.strike,
+          cv.liveHeart ?? cv.inst.heart,
+          { strike: def.strike + told, heart: def.heart + told },
+        );
+      });
+    this.hud.sweepTags();
   }
 
   /** Bring every view in line with the state: numbers on faces, hand order, highlights, HUD. */
@@ -676,7 +790,7 @@ export class DuelController {
     this.unbind();
     this.hud.read(null);
     this.clear();
-    this._resolve({ left: true, state: this.state });
+    this._resolve({ left: true, state: this.state, seen: [...this.seen] });
     return true;
   }
 
@@ -959,6 +1073,7 @@ export class DuelController {
     this.audio?.play(won ? "win" : "lose");
     if (won) {
       this.ts.board.wickTarget = 0;
+      this.ts.fx.win(this.opts.foe.land, !!this.opts.foe.guardian);
       this.hud.say(
         this.opts.foe.guardian ? "The Guardian is calmed" : "The Wick is out",
         this.opts.foe.guardian ? "Its light no longer burns wild." : "The Wayfarer bows and gathers the cards.",
@@ -968,12 +1083,15 @@ export class DuelController {
     } else this.hud.say("The lantern gutters", "The tale pauses here.", 3000);
     await wait(2.4);
     this.clear();
-    this._resolve({ won, hearth: Math.max(0, st.you.hearth), turns: st.turn, state: st });
+    this._resolve({ won, hearth: Math.max(0, st.you.hearth), turns: st.turn, state: st, seen: [...this.seen] });
   }
 
   clear() {
+    this.ts.updaters.delete(this._tags);
+    this.hud.clearTags();
     for (const cv of [...this.views.values()]) this.dropView(cv);
     this.ts.board.setPuppets([], false);
+    this.ts.board.screenUp = 0;
     this.ts.setHushed(false);
     this.audio?.setHushed(false);
     this.hud.hide();

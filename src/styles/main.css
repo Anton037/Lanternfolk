@@ -425,6 +425,74 @@ body {
 .hud-note.note-wayfarer.on {
   transform: translate(-50%, 0) rotate(-2deg);
 }
+/* strike and heart beside each card on the board: a brass star seal and a red wax heart, big enough to read
+   from the seat; above the printed number they turn green, below it red; a blow makes them jump */
+.hud-stats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.hud.calm .hud-stats {
+  display: none;
+}
+.stat-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 1.5em;
+  height: 1.5em;
+  display: grid;
+  place-items: center;
+  font-family: var(--round);
+  font-weight: 600;
+  font-size: 1em;
+  line-height: 1;
+  color: #fffaf0;
+  border: 0.12em solid #3b2a20;
+  text-shadow: 0 0.08em 0 #3b2a20;
+  box-shadow: 0 0.12em 0.3em rgba(0, 0, 0, 0.45);
+}
+.stat-strike {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffd27a, #d8902a 70%);
+}
+.stat-heart {
+  border-radius: 0.45em 0.45em 50% 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8a8a, #b8323f 70%);
+}
+.stat-tag.up {
+  color: #d6ffb0;
+}
+.stat-tag.down {
+  color: #ffd0c4;
+}
+.stat-heart.down {
+  background: radial-gradient(circle at 35% 30%, #e06a6a, #7a1e2a 70%);
+}
+.stat-tag.bump {
+  animation: statBump 0.45s ease-out;
+}
+.stat-tag.hurt {
+  animation: statHurt 0.5s ease-out;
+}
+@keyframes statBump {
+  40% {
+    scale: 1.45;
+  }
+}
+@keyframes statHurt {
+  20% {
+    scale: 1.5;
+    filter: brightness(1.8);
+  }
+  45% {
+    rotate: -12deg;
+  }
+  70% {
+    rotate: 8deg;
+  }
+}
 .hud-floats {
   position: absolute;
   inset: 0;
@@ -748,6 +816,106 @@ body {
   opacity: 0.8;
   text-shadow: 0 1px 4px #000;
   margin: 0;
+}
+
+/* satchel choice: each satchel a stitched pouch tag; one not yet open is pencilled in with how to open it */
+.satchel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+.btn-choice.satchel {
+  max-width: 250px;
+  min-height: 150px;
+  border: 2px dashed rgba(122, 82, 40, 0.55);
+}
+.btn-choice.satchel em {
+  font-family: Baskervville, serif;
+  font-size: 13px;
+  font-style: italic;
+  opacity: 0.75;
+  line-height: 1.3;
+}
+.btn-choice.satchel.locked {
+  filter: grayscale(0.8);
+  opacity: 0.6;
+  cursor: default;
+}
+.satchel-cards {
+  max-height: none;
+}
+
+/* the Almanac: endings, Guardians and every folk met, land by land */
+.page-almanac .page-inner {
+  width: min(94vw, 960px);
+}
+.almanac-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.almanac-ending {
+  width: 160px;
+  padding: 10px 8px;
+  border: 2px dashed rgba(122, 82, 40, 0.4);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0.6;
+}
+.almanac-ending.found {
+  opacity: 1;
+  border-style: solid;
+  border-color: var(--brass);
+  background: rgba(255, 220, 150, 0.35);
+}
+.almanac-ending i {
+  font-style: normal;
+  font-size: 26px;
+  color: #b8862a;
+}
+.almanac-ending b {
+  font-weight: 400;
+  font-size: 17px;
+}
+.almanac-ending span {
+  font-family: Baskervville, serif;
+  font-size: 13px;
+  font-style: italic;
+}
+.almanac-land {
+  margin: 8px 0 0;
+  font-weight: 400;
+  font-size: 22px;
+}
+.almanac-land span {
+  font-family: var(--round);
+  font-size: 15px;
+  opacity: 0.7;
+}
+.almanac-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.almanac-card canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+}
+.almanac-unknown {
+  aspect-ratio: 128 / 178;
+  border-radius: 6px;
+  border: 2px dashed rgba(122, 82, 40, 0.45);
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  color: rgba(122, 82, 40, 0.5);
 }
 
 /* deck grid and shop */

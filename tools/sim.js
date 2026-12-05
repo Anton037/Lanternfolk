@@ -8,6 +8,8 @@ import { SATCHELS } from "../src/content/satchels.js";
 const games = Number(process.argv[2]) || 400;
 const decks = {
   starter: SATCHELS.lamplighter.cards,
+  nightOwl: SATCHELS.nightOwl.cards,
+  beekeeper: SATCHELS.beekeeper.cards,
   // a deck after a few picks in the Meadow: what a player brings to the Stag
   meadowBuilt: [
     ...SATCHELS.lamplighter.cards,
@@ -35,6 +37,12 @@ const plan = [
   ["starter", "meadowHedge"],
   ["starter", "meadowOrchard"],
   ["starter", "meadowStump"],
+  // the other satchels against the Meadow's hardest fights: none should simply be stronger than the Lamplighter's
+  ["starter", "meadowElite"],
+  ["nightOwl", "meadowStump"],
+  ["nightOwl", "meadowElite"],
+  ["beekeeper", "meadowStump"],
+  ["beekeeper", "meadowElite"],
   ["meadowBuilt", "meadowElite"],
   ["meadowBuilt", "blossomStag"],
   ["meadowBuilt", "ridgeHares"],

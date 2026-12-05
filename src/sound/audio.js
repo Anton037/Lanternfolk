@@ -12,6 +12,62 @@ const BANKS = {
   room: "audio/room.mp3",
 };
 // what drifts in through the tent flap now and then, per land
+// which little voice each figure has (Audio.voice); anything unlisted squeaks like a small critter
+const VOICE_OF = {
+  bumbleBee: "bee",
+  queenBee: "bee",
+  hiveMother: "bee",
+  hiveBalloon: "bee",
+  mouse: "critter",
+  rabbit: "critter",
+  hare: "critter",
+  ermine: "critter",
+  mole: "critter",
+  snowMole: "critter",
+  ladybird: "critter",
+  glowWorm: "critter",
+  snail: "critter",
+  crane: "bird",
+  heron: "bird",
+  penguin: "bird",
+  bat: "bird",
+  butterfly: "spirit",
+  moth: "spirit",
+  owl: "owl",
+  owlet: "owl",
+  fox: "yip",
+  frostFox: "yip",
+  cat: "yip",
+  doe: "deer",
+  fawn: "deer",
+  hart: "deer",
+  reindeer: "deer",
+  goat: "deer",
+  bear: "big",
+  yeti: "big",
+  wildBoar: "big",
+  badger: "big",
+  tortoise: "big",
+  snapdragon: "plant",
+  dandelion: "plant",
+  sunflower: "plant",
+  sprout: "plant",
+  acornLobber: "plant",
+  root: "plant",
+  iceWisp: "spirit",
+  inkSprite: "spirit",
+  echo: "spirit",
+  snowLantern: "spirit",
+  pebbleGolem: "stone",
+  crystalTower: "stone",
+  watchTower: "stone",
+  shieldGuard: "knight",
+  thistleKnight: "knight",
+  frostSkater: "critter",
+  spider: "skitter",
+  hedgehog: "snuffle",
+  hedgehogElder: "snuffle",
+};
 const OUTSIDE_ACCENTS = { blossomMeadow: "bird", snowRidge: "gust" };
 // music sits about 5 dB above the room's ambience (the room bus is trimmed down a little)
 const MUSIC_TRIM = 1.8;
@@ -259,6 +315,239 @@ export class Audio {
     o.connect(g).connect(this.sfx);
     o.start(t0);
     o.stop(t0 + dur + 0.05);
+  }
+
+  /**
+   * A little synthesised voice: an oscillator through a filter with a pitch contour and a wobble.
+   * steps: [[time, Hz], ...] from the start; the voice fades out over dur.
+   */
+  chirp({
+    when,
+    steps,
+    dur = 0.2,
+    gain = 0.08,
+    type = "sine",
+    filter = 3000,
+    q = 0.7,
+    wobble = 0,
+    wobbleHz = 18,
+    pan = 0,
+  }) {
+    if (!this.ctx) return;
+    const c = this.ctx;
+    const t0 = Math.max(c.currentTime, when || c.currentTime);
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(steps[0][1], t0);
+    for (const [t, hz] of steps.slice(1)) o.frequency.exponentialRampToValueAtTime(hz, t0 + t);
+    if (wobble) {
+      const l = c.createOscillator(),
+        lg = c.createGain();
+      l.frequency.value = wobbleHz;
+      lg.gain.value = steps[0][1] * wobble;
+      l.connect(lg).connect(o.frequency);
+      l.start(t0);
+      l.stop(t0 + dur + 0.05);
+    }
+    const f = c.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.value = filter;
+    f.Q.value = q;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + Math.min(0.03, dur * 0.2));
+    g.gain.setValueAtTime(gain, t0 + dur * 0.55);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    let out = g;
+    if (pan && c.createStereoPanner) {
+      const p = c.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p);
+      out = p;
+    }
+    o.connect(f).connect(g);
+    out.connect(this.sfx);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }
+
+  /**
+   * The folk's own little voices, by the kind of figure on the card: bees buzz, mice squeak, owls hoot,
+   * bears and yetis grumble, flowers pop, wisps shimmer, stone folk knock. A strike is a touch bolder.
+   */
+  voice(model, { pan = 0, why = "play" } = {}) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    if (now - (this._lastVoice || 0) < 0.08) return;
+    this._lastVoice = now;
+    const kind = VOICE_OF[model] || "critter";
+    const b = why === "strike" ? 1.12 : 1;
+    const r = (0.93 + Math.random() * 0.14) * b;
+    const g = why === "strike" ? 1.15 : 1;
+    switch (kind) {
+      case "bee":
+        this.chirp({
+          steps: [
+            [0, 190 * r],
+            [0.25, 220 * r],
+          ],
+          dur: 0.32,
+          gain: 0.05 * g,
+          type: "sawtooth",
+          filter: 900,
+          wobble: 0.05,
+          wobbleHz: 32,
+          pan,
+        });
+        break;
+      case "critter":
+        this.chirp({
+          steps: [
+            [0, 1500 * r],
+            [0.06, 2100 * r],
+          ],
+          dur: 0.09,
+          gain: 0.045 * g,
+          type: "triangle",
+          filter: 5000,
+          pan,
+        });
+        this.chirp({
+          when: now + 0.1,
+          steps: [
+            [0, 1700 * r],
+            [0.05, 2300 * r],
+          ],
+          dur: 0.08,
+          gain: 0.035 * g,
+          type: "triangle",
+          filter: 5000,
+          pan,
+        });
+        break;
+      case "bird":
+        this.chirp({
+          steps: [
+            [0, 2400 * r],
+            [0.05, 3200 * r],
+            [0.12, 2600 * r],
+          ],
+          dur: 0.14,
+          gain: 0.04 * g,
+          type: "sine",
+          filter: 7000,
+          pan,
+        });
+        this.chirp({
+          when: now + 0.16,
+          steps: [
+            [0, 2800 * r],
+            [0.06, 3400 * r],
+          ],
+          dur: 0.1,
+          gain: 0.03 * g,
+          pan,
+        });
+        break;
+      case "owl":
+        this.chirp({
+          steps: [
+            [0, 440 * r],
+            [0.25, 400 * r],
+          ],
+          dur: 0.32,
+          gain: 0.07 * g,
+          type: "sine",
+          filter: 1500,
+          pan,
+        });
+        this.chirp({
+          when: now + 0.36,
+          steps: [
+            [0, 420 * r],
+            [0.35, 370 * r],
+          ],
+          dur: 0.42,
+          gain: 0.06 * g,
+          filter: 1500,
+          pan,
+        });
+        break;
+      case "yip":
+        this.chirp({
+          steps: [
+            [0, 650 * r],
+            [0.07, 1150 * r],
+            [0.18, 700 * r],
+          ],
+          dur: 0.2,
+          gain: 0.05 * g,
+          type: "triangle",
+          filter: 3000,
+          pan,
+        });
+        break;
+      case "deer":
+        this.chirp({
+          steps: [
+            [0, 520 * r],
+            [0.18, 470 * r],
+          ],
+          dur: 0.32,
+          gain: 0.05 * g,
+          type: "triangle",
+          filter: 2200,
+          wobble: 0.04,
+          wobbleHz: 11,
+          pan,
+        });
+        break;
+      case "big":
+        this.chirp({
+          steps: [
+            [0, 120 * r],
+            [0.12, 150 * r],
+            [0.4, 90 * r],
+          ],
+          dur: 0.45,
+          gain: 0.09 * g,
+          type: "sawtooth",
+          filter: 520,
+          q: 1.4,
+          wobble: 0.03,
+          wobbleHz: 26,
+          pan,
+        });
+        this.noise({ dur: 0.35, freq: 700, q: 0.6, gain: 0.05 * g, type: "lowpass", pan });
+        break;
+      case "plant":
+        this.note("kalimba", 72 + Math.round(Math.random() * 5), { gain: 0.12 * g, dur: 0.3, pan });
+        this.noise({ dur: 0.08, freq: 3000, q: 1, gain: 0.06 * g, pan });
+        break;
+      case "spirit":
+        [0, 5, 9].forEach((st, i) =>
+          this.note("celesta", 86 + st, { gain: 0.06 * g, dur: 0.5, pan, when: now + i * 0.05 }),
+        );
+        break;
+      case "stone":
+        this.note("marimba", 50 + Math.round(Math.random() * 3), { gain: 0.2 * g, dur: 0.3, pan });
+        this.foley("ceramic_knock_000", { gain: 0.15 * g, rate: 0.7, pan, when: now + 0.03 });
+        break;
+      case "knight":
+        this.note("brass", 67, { gain: 0.07 * g, dur: 0.18, pan });
+        this.note("brass", 72, { gain: 0.07 * g, dur: 0.3, pan, when: now + 0.12 });
+        break;
+      case "skitter":
+        for (let i = 0; i < 4; i++)
+          this.note("pizz", 84 + ((i * 3) % 5), { gain: 0.06 * g, dur: 0.08, pan, when: now + i * 0.045 });
+        break;
+      case "snuffle":
+        for (let i = 0; i < 3; i++)
+          this.noise({ when: now + i * 0.08, dur: 0.06, freq: 1800 * r, q: 2, gain: 0.07 * g, pan });
+        break;
+      default:
+        break;
+    }
   }
 
   // ---------- looping room sound ----------

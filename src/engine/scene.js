@@ -201,6 +201,8 @@ export function mergeStaticNodes(root, keep = new Set()) {
       toRemove.push(node);
     }
     const mergedGeo = new Geometry(outP, outN, outU, outI, outC);
+    // owned by this merge alone: whoever rebuilds the root releases its GPU buffers (Room.build)
+    mergedGeo.merged = true;
     const mergedMat = new Material({
       shader: bucket.sample.shader,
       color: 0xffffff,

@@ -14,6 +14,7 @@ import {
   shadowProgram,
   stylizedProgram,
   emissiveProgram,
+  particleProgram,
   bloomPrefilterProgram,
   bloomKawaseProgram,
   postCompositeProgram,
@@ -192,6 +193,7 @@ const PROGRAMS = {
   shadow: shadowProgram,
   stylized: stylizedProgram,
   emissive: emissiveProgram,
+  particle: particleProgram,
   bloomPrefilter: bloomPrefilterProgram,
   bloomKawase: bloomKawaseProgram,
   postComposite: postCompositeProgram,
@@ -483,7 +485,7 @@ const WebGL2Engine = class {
     const build = PROGRAMS[key];
     if (!build) throw new Error(`Unknown program "${key}"`);
     const src = build();
-    const sceneShader = key === "stylized" || key === "emissive";
+    const sceneShader = key === "stylized" || key === "emissive" || key === "particle";
     p = createProgram(this.gl, src.vs, sceneShader ? directOutputShader(src.fs) : src.fs, key, this._shaderCache);
     this._curProg = null;
     p.id = this._nextProgId++;
@@ -702,11 +704,14 @@ const WebGL2Engine = class {
     }
 
     const base = this._ensureGeometry(node.geometry);
+    // a dynamic mesh (particles) draws only the part of its buffers that is in use this frame
+    const count = node.geometry.drawCount ?? base.count;
+    if (count <= 0) return;
     this._bindVao(base.vao);
-    if (base.ibo) gl.drawElements(gl.TRIANGLES, base.count, base.indexType, 0);
-    else gl.drawArrays(gl.TRIANGLES, 0, base.count);
+    if (base.ibo) gl.drawElements(gl.TRIANGLES, count, base.indexType, 0);
+    else gl.drawArrays(gl.TRIANGLES, 0, count);
     this.info.render.calls++;
-    this.info.render.triangles += base.count / 3;
+    this.info.render.triangles += count / 3;
   }
 
   _collect(node, checkShadow) {
