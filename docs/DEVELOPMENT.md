@@ -38,8 +38,8 @@ The code is layered so the game can be tested without a browser:
   about -20 LUFS; the three banks, table sound effects, the room fire, the land outside the flap and its weather,
   which only blows during a Guardian duel and swells in its second phase; a Hushed duel pulls the music back) and
   `music.js` (a look-ahead scheduler that plays the scores live on the sampled instruments in the form A B A' C, with
-  night arrangements, a Guardian's second-phase layers and crossfades; the road and campfire tunes have one
-  arrangement per land). The `*-bank.js` modules are generated region tables for the banks.
+  night arrangements, a Guardian's second-phase layers and crossfades; each land has its own road and campfire
+  tunes). The `*-bank.js` modules are generated region tables for the banks.
 - **`src/ui/`**: storybook pages and choices (`screens.js`), the duel HUD, card reader, Old Moth's tips and the
   Wayfarer's paper slips (`hud.js`) and the performance overlay.
 

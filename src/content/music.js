@@ -689,13 +689,82 @@ export const SONGS = {
   },
 };
 
-// Snow Ridge plays the road and campfire tunes in its own colours: slower, modal, bells and breath over bowed
-// strings instead of kalimba and hand drums.
+// Snow Ridge's own road and campfire tunes: slower and modal, bells and breath over bowed strings instead of kalimba
+// and hand drums.
+// The map in Snow Ridge: "Lanterns on the Pass", B dorian, a slow climb with the bright raised sixth of the mode.
 SONGS.map_snowRidge = {
-  ...SONGS.map_blossomMeadow,
   bpm: 66,
+  beats: 4,
   tonic: 59,
   scale: DORIAN,
+  chords: [0, 3, 6, 0, 2, 3, 4, [4, "sus"]],
+  melodyA: [
+    [
+      [0, 4, 2],
+      [2, 2, 1],
+      [3, 0, 1],
+    ],
+    [
+      [0, 3, 1.5],
+      [1.5, 5, 0.5],
+      [2, 7, 2],
+    ],
+    [
+      [0, 6, 3],
+      [3, 8, 1],
+    ],
+    [[0, 7, 4]],
+    [
+      [0, 9, 1],
+      [1, 8, 1],
+      [2, 6, 1],
+      [3, 4, 1],
+    ],
+    [
+      [0, 5, 2],
+      [2, 3, 2],
+    ],
+    [
+      [0, 4, 1.5],
+      [1.5, 6, 0.5],
+      [2, 8, 2],
+    ],
+    [[0, 7, 4]],
+  ],
+  melodyB: [
+    [
+      [0, 7, 1],
+      [1, 9, 1],
+      [2, 11, 2],
+    ],
+    [
+      [0, 10, 3],
+      [3, 8, 1],
+    ],
+    [
+      [0, 8, 2],
+      [2, 6, 2],
+    ],
+    [
+      [0, 4, 1],
+      [1, 2, 1],
+      [2, 0, 2],
+    ],
+    [
+      [0, 6, 2],
+      [2, 4, 2],
+    ],
+    [
+      [0, 5, 1.5],
+      [1.5, 7, 0.5],
+      [2, 10, 2],
+    ],
+    [
+      [0, 8, 3],
+      [3, 6, 1],
+    ],
+    [[0, 4, 4]],
+  ],
   layers: [
     { kind: "pad", inst: "bow", oct: -1, gain: 0.07 },
     { kind: "arp", inst: "celesta", pattern: [0, 2, 3, 2], step: 1, oct: 1, gain: 0.07 },
@@ -705,10 +774,87 @@ SONGS.map_snowRidge = {
     { kind: "perc", drum: "triangle", steps: "x...............", gain: 0.04, from: 8, night: 0.5 },
   ],
 };
+// Camp in Snow Ridge: "Frost on the Kettle", F# minor in 6/8, a lullaby rocking by a fire in the snow.
 SONGS.camp_snowRidge = {
-  ...SONGS.camp_blossomMeadow,
   bpm: 150,
+  beats: 6,
   tonic: 54,
+  scale: MINOR,
+  chords: [0, 3, 6, 2, 0, 5, 4, [4, "sus"]],
+  melodyA: [
+    [
+      [0, 0, 1],
+      [1, 2, 1],
+      [2, 4, 1],
+      [3, 7, 3],
+    ],
+    [
+      [0, 5, 2],
+      [2, 3, 1],
+      [3, 7, 3],
+    ],
+    [
+      [0, 6, 3],
+      [3, 8, 2],
+      [5, 10, 1],
+    ],
+    [
+      [0, 9, 3],
+      [3, 6, 3],
+    ],
+    [
+      [0, 7, 2],
+      [2, 4, 1],
+      [3, 2, 2],
+      [5, 4, 1],
+    ],
+    [
+      [0, 5, 3],
+      [3, 7, 3],
+    ],
+    [
+      [0, 8, 2],
+      [2, 6, 1],
+      [3, 4, 3],
+    ],
+    [[0, 4, 6]],
+  ],
+  melodyB: [
+    [
+      [0, 7, 3],
+      [3, 9, 2],
+      [5, 11, 1],
+    ],
+    [
+      [0, 10, 3],
+      [3, 7, 3],
+    ],
+    [
+      [0, 8, 1],
+      [1, 10, 1],
+      [2, 13, 4],
+    ],
+    [
+      [0, 11, 2],
+      [2, 9, 1],
+      [3, 6, 3],
+    ],
+    [
+      [0, 4, 3],
+      [3, 2, 3],
+    ],
+    [
+      [0, 5, 2],
+      [2, 7, 1],
+      [3, 9, 3],
+    ],
+    [
+      [0, 8, 3],
+      [3, 6, 2],
+      [5, 4, 1],
+    ],
+    [[0, 7, 6]],
+  ],
   layers: [
     { kind: "strum", inst: "harp", at: [0], oct: 0, gain: 0.1 },
     { kind: "arp", inst: "celesta", pattern: [0, 1, 2, 1, 2, 1], step: 1, oct: 1, gain: 0.05 },

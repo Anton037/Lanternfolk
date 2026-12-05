@@ -84,8 +84,8 @@ export class Hud {
     this.hint.textContent =
       state.phase === "you" && state.turn <= 2
         ? state.tendUsed
-          ? "Drag a card to a lane. Tap your lantern to end the turn."
-          : "Drag a card onto a lane · drag one of yours onto a neighbour to swap · tap a dark lamp to relight it (2 Glow) · drag a card onto the deck box to tuck it"
+          ? "Drag a card to a lane.\nTap your lantern to end the turn."
+          : "Drag a card onto a lane.\nDrag one of yours onto a neighbour to swap.\nTap a dark lamp to relight it (2 Glow).\nDrag a card onto the deck box to tuck it."
         : "";
     this.root.classList.toggle("is-night", !!isN);
     this.endBtn.disabled = state.phase !== "you" || !!state.result;

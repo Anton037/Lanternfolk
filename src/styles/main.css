@@ -257,13 +257,14 @@ body {
 .hud-wick b {
   color: #8a4a20;
 }
+/* the how-to line sits in the top-left corner under the Keeper's numbers, clear of the opponent's seat */
 .hud-hint {
   position: absolute;
-  top: calc(58px + var(--safe-t));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(56vw, 640px);
-  text-align: center;
+  top: calc(70px + var(--safe-t));
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  width: min(30vw, 300px);
+  text-align: left;
+  white-space: pre-line;
   font-size: 14px;
   line-height: 1.35;
   color: rgba(255, 240, 210, 0.85);
@@ -360,7 +361,7 @@ body {
 .hud-note {
   position: absolute;
   left: calc(14px + env(safe-area-inset-left, 0px));
-  top: 24%;
+  top: 36%;
   width: min(300px, 70vw);
   padding: 10px 14px 12px;
   color: var(--ink);

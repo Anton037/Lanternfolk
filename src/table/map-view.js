@@ -13,7 +13,8 @@ function seeded(seed) {
   let s = seed % 2147483647 || 7;
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 }
-const toPx = (n) => ({ x: 110 + n.x * (W - 220), y: 70 + n.y * (H - 140) });
+// the page's full height is used so each step's labels clear the stops of the step above
+const toPx = (n) => ({ x: 110 + n.x * (W - 220), y: 50 + n.y * (H - 100) });
 
 const ICON = {
   duel(g) {
@@ -309,13 +310,13 @@ export class MapView {
         if (can) {
           g.fillStyle = "rgba(255,200,90,0.35)";
           g.beginPath();
-          g.arc(0, 0, 62, 0, Math.PI * 2);
+          g.arc(0, 0, 52, 0, Math.PI * 2);
           g.fill();
           g.strokeStyle = "#c8782a";
           g.lineWidth = 3;
           g.setLineDash([8, 6]);
           g.beginPath();
-          g.arc(0, 0, 62, 0, Math.PI * 2);
+          g.arc(0, 0, 52, 0, Math.PI * 2);
           g.stroke();
           g.setLineDash([]);
         }
@@ -323,20 +324,20 @@ export class MapView {
         g.strokeStyle = "#3a2a22";
         g.lineWidth = 3;
         g.beginPath();
-        g.arc(0, 0, n.kind === "guardian" ? 56 : 44, 0, Math.PI * 2);
+        g.arc(0, 0, n.kind === "guardian" ? 46 : 36, 0, Math.PI * 2);
         g.fill();
         g.stroke();
         g.globalAlpha = seen ? 0.45 : 1;
         g.lineWidth = 2.5;
-        g.scale(1.3, 1.3);
+        g.scale(1.1, 1.1);
         (ICON[n.kind] || ICON.duel)(g, map.land);
         g.globalAlpha = 1;
         g.restore();
         g.fillStyle = "#3a2a22";
-        g.font = "40px 'IM Fell English', serif";
+        g.font = "38px 'IM Fell English', serif";
         g.textAlign = "center";
         g.textBaseline = "top";
-        g.fillText(STOP_INFO[n.kind].name, p.x, p.y + (n.kind === "guardian" ? 62 : 50));
+        g.fillText(STOP_INFO[n.kind].name, p.x, p.y + (n.kind === "guardian" ? 50 : 40));
       }
     this.tex.setImage(this.canvas);
   }
