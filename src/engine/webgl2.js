@@ -298,8 +298,8 @@ const WebGL2Engine = class {
     this.bloomB = null;
     this.bloomC = null;
 
-    // Shared std140 FrameUniforms UBO (152 floats = 608 bytes)
-    this._uboData = new Float32Array(152);
+    // Shared std140 FrameUniforms UBO (216 floats = 864 bytes): 16 point lights since 5.18.0
+    this._uboData = new Float32Array(216);
     this.frameUbo = null;
 
     // 256x256 GPU Arena Wake Field ping-pong FBOs + instanced stamp buffer
@@ -837,10 +837,10 @@ const WebGL2Engine = class {
     u[83] = this.wakeA && this.wakeB ? (scene.wakeEnabled ?? 1) : 0;
 
     let maxActive = 0;
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 16; i++) {
       const l = scene.pointLights[i];
       const po = 84 + i * 4;
-      const co = 116 + i * 4;
+      const co = 148 + i * 4;
       u[po] = l.x;
       u[po + 1] = l.y;
       u[po + 2] = l.z;
@@ -869,10 +869,10 @@ const WebGL2Engine = class {
     u[75] = maxActive;
 
     const cloud = scene.cloud;
-    u[148] = cloud ? cloud[0] : 0;
-    u[149] = cloud ? cloud[1] : 0.05;
-    u[150] = cloud ? cloud[2] : 0;
-    u[151] = cloud ? cloud[3] : 0;
+    u[212] = cloud ? cloud[0] : 0;
+    u[213] = cloud ? cloud[1] : 0.05;
+    u[214] = cloud ? cloud[2] : 0;
+    u[215] = cloud ? cloud[3] : 0;
 
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.frameUbo);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, u);

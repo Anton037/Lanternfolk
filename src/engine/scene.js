@@ -32,7 +32,7 @@ export class Scene extends Node {
     this.bloomThreshold = 1.28;
     // Up to four occlusion-fade targets (x, y, z, radius) for cover flagged with occlusionFade; radius 0 is unused.
     this.fadeTargets = new Float32Array(16);
-    this.pointLights = Array.from({ length: 8 }, () => ({
+    this.pointLights = Array.from({ length: 16 }, () => ({
       x: 0,
       y: 1.5,
       z: 0,
