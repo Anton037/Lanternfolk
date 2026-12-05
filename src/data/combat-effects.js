@@ -1,13 +1,13 @@
 // Presentation identities: shared by the simulation, rendering and audio. No random draws or balance values.
 export const BOSS_EFFECTS = {
   blossomStag: {
-    projectile: "volt-ring",
-    shot: "eshotWarden",
+    projectile: "petal-ring",
+    shot: "eshotStag",
     height: 2.15,
     reach: 1.8,
-    color: 0x56dcff,
-    accent: 0xe6f8ff,
-    surface: "armor",
+    color: 0xff7aa8,
+    accent: 0xfff0f6,
+    surface: "organic",
     summon: "blossomMeadow",
   },
   mossQueen: {
@@ -122,7 +122,7 @@ export function enemyShotHeight(shot) {
 }
 export const BEAM_EFFECTS = {
   magma: { warning: "bwFlame" },
-  laser: { warning: "bwLaser" },
+  bramble: { warning: "bwBramble" },
   iceShot: { warning: "bwCryo" },
   acid: { warning: "bwAcid" },
   fireBellows: { warning: "bwFlame" },
@@ -130,7 +130,7 @@ export const BEAM_EFFECTS = {
   sun: { warning: "bwFlare" },
 };
 export const SENTINEL_BEAMS = {
-  blossomMeadow: "laser",
+  blossomMeadow: "bramble",
   snowRidge: "iceShot",
   mossBog: "acid",
   starHall: "rift",

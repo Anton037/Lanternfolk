@@ -12,7 +12,7 @@ const BEAM_CORE = hexColor(FINISH.ivory);
 const BEAM_SIDES = [-1, 1];
 const BEAM_LOOK = {
   acid: { main: hexColor(FINISH.jade), alt: hexColor(0xd6f5e2) },
-  laser: { main: hexColor(0x46dcff), alt: hexColor(0xe0faff) },
+  bramble: { main: hexColor(0x5aa83a), alt: hexColor(0xffb4d0) },
   magma: { main: hexColor(0xff7a1f), alt: hexColor(0xffd27a) },
   rift: { main: hexColor(0xae7cff), alt: hexColor(0xf4d29a) },
   iceShot: { main: hexColor(FINISH.glacier), alt: hexColor(0xe8fbff) },
@@ -168,9 +168,10 @@ const MODELS = {
       fac(0xffffff, 0.49, { x: -0.4, sx: 1.25, sy: 0.17, sz: 0.98 }),
     ],
   }),
-  voltRing: () => ({
-    body: [ringM(COPPER, 0.88, 0.14, { rx: Math.PI / 2 }, 12), fac(0x22344a, 0.64, { sy: 0.38 })],
-    glow: [ringM(0xffffff, 0.68, 0.08, { rx: Math.PI / 2 }, 12), fac(0xffffff, 0.38, { sy: 0.65 })],
+  // Blossom Stag shot: a wreath of petals around a glowing pollen heart.
+  petalRing: () => ({
+    body: [ringM(0x5aa83a, 0.82, 0.1, { rx: Math.PI / 2 }, 12), fac(0xffc2d8, 0.6, { sy: 0.32 })],
+    glow: [ringM(0xffffff, 0.66, 0.1, { rx: Math.PI / 2 }, 10), fac(0xffffff, 0.36, { sy: 0.6 })],
   }),
   spore: () => ({
     // Warm pollen shell with a lit crown: the old sage body read as leaf debris on the bog floor.
@@ -191,7 +192,7 @@ const SHOT_MODELS = new Set([
   "weavershot",
   "pod",
   "dart",
-  "voltRing",
+  "petalRing",
   "spore",
   "ringshot",
 ]);
@@ -428,37 +429,54 @@ export class AttackView {
       b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * 0.32, beam.w * 0.32), look.alt, 0.72);
       b.colC(b.seg(beam.x, beam.y, ex, ez, 1, beam.w * 0.14, beam.w * 0.14), BEAM_CORE, 0.82);
     } else {
-      // Storm Court high-voltage lightning corridor with crackling arc forks
-      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.85, beam.w * 0.92 * sheen, beam.w * 0.42), look.main, 0.54);
-      let px = beam.x,
-        pz = beam.y;
-      const segs = 6;
-      for (let i = 1; i <= segs; i++) {
-        const along = (len * i) / segs;
-        const jit = i < segs ? Math.sin(time * 34 + i * 2.9 + beam.a * 5) * beam.w * 0.34 : 0;
-        const qx = beam.x + ca * along - sa * jit;
-        const qz = beam.y + sa * along + ca * jit;
-        b.colC(b.seg(px, pz, qx, qz, 0.9, beam.w * 0.36, beam.w * 0.24), look.alt, 0.78);
-        b.colC(b.seg(px, pz, qx, qz, 0.92, beam.w * 0.14, beam.w * 0.14), BEAM_CORE, 0.9);
-        px = qx;
-        pz = qz;
+      // Blossom Meadow bramble lash: two twisting thorny vines braided along the lane, budding pink blossoms
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.85, beam.w * 0.92 * sheen, beam.w * 0.42), look.main, 0.5);
+      const segs = Math.max(6, Math.round(len / 1.1));
+      const thorn = Math.max(0.05, beam.w * 0.1);
+      for (const side of BEAM_SIDES) {
+        let px = beam.x,
+          pz = beam.y;
+        for (let i = 1; i <= segs; i++) {
+          const along = (len * i) / segs;
+          const off = side * Math.sin(i * 1.3 + time * 3.2) * beam.w * 0.3;
+          const qx = beam.x + ca * along - sa * off;
+          const qz = beam.y + sa * along + ca * off;
+          b.colC(b.seg(px, pz, qx, qz, 0.9, beam.w * 0.22, beam.w * 0.18), look.main, 0.86);
+          // Thorns hook outward from each vine segment.
+          const tip = off + side * beam.w * 0.34;
+          b.colC(
+            b.seg(
+              qx,
+              qz,
+              beam.x + ca * (along - 0.2) - sa * tip,
+              beam.y + sa * (along - 0.2) + ca * tip,
+              0.92,
+              thorn,
+              thorn * 0.4,
+            ),
+            look.main,
+            0.9,
+          );
+          if (i % 2 === (side > 0 ? 0 : 1))
+            r.sprites.colC(r.sprites.bb(qx, 0.95, qz, beam.w * 0.42, r.B), look.alt, 0.62);
+          px = qx;
+          pz = qz;
+        }
       }
-      if (Math.random() < particleDt * 18) {
+      b.colC(b.seg(beam.x, beam.y, ex, ez, 0.92, beam.w * 0.12, beam.w * 0.12), look.alt, 0.7);
+      if (Math.random() < particleDt * 14) {
         const d = Math.random() * len;
         r.emit(
           beam.x + ca * d,
-          0.78,
+          0.9,
           beam.y + sa * d,
-          (Math.random() - 0.5) * 2.4,
-          1.4,
-          (Math.random() - 0.5) * 2.4,
-          0.38,
-          0.14,
+          (Math.random() - 0.5) * 1.6,
+          0.9,
+          (Math.random() - 0.5) * 1.6,
+          0.7,
+          0.12,
           look.alt,
-          {
-            spark: true,
-            drag: 2.0,
-          },
+          { drag: 2.4, grav: 1.2 },
         );
       }
     }
@@ -474,7 +492,7 @@ export class AttackView {
         0.35,
         0.2,
         look.alt,
-        { spark: true, drag: 2, grav: 8 },
+        beam.skin === "bramble" ? { drag: 2.4, grav: 2.5 } : { spark: true, drag: 2, grav: 8 },
       );
     }
     return true;
@@ -676,10 +694,21 @@ export class AttackView {
         if (k > 0.5 && Math.random() < dt * q * (20 * k)) {
           const a = Math.random() * TAU,
             d = Math.random() * rr * k;
-          r.emit(x + Math.cos(a) * d, 0.1, z + Math.sin(a) * d, 0, 0.8, 0, 0.5, 0.25, DUST[biome] || DUST.blossomMeadow, {
-            drag: 2,
-            grow: 1,
-          });
+          r.emit(
+            x + Math.cos(a) * d,
+            0.1,
+            z + Math.sin(a) * d,
+            0,
+            0.8,
+            0,
+            0.5,
+            0.25,
+            DUST[biome] || DUST.blossomMeadow,
+            {
+              drag: 2,
+              grow: 1,
+            },
+          );
         }
         break;
       case Z.frost:
@@ -1083,8 +1112,8 @@ export class AttackView {
             });
           break;
         }
-        case "volt-ring": {
-          const P = this.get("voltRing"),
+        case "petal-ring": {
+          const P = this.get("petalRing"),
             size = shot.r * 1.05,
             roll = time * 2.2;
           P.body.col(P.body.yr(shot.x, h, shot.y, angle, size, size, size, 0, roll), 1, 1, 1);

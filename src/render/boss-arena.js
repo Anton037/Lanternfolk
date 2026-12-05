@@ -82,8 +82,7 @@ export function updateBossArena(renderer, dt, world, menu) {
         );
       if (Math.random() < 0.08) {
         const at = spot(4);
-        if (at)
-          renderer.emit(at[0], 3.5, at[1], 1.2, -0.9, 0.4, 2.6, 0.1, C.petal, { ambient: true, drag: 0.4 });
+        if (at) renderer.emit(at[0], 3.5, at[1], 1.2, -0.9, 0.4, 2.6, 0.1, C.petal, { ambient: true, drag: 0.4 });
       }
       break;
     }

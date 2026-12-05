@@ -3,7 +3,7 @@
 //
 // Two fights per build, both with the player invulnerable and auto-aiming:
 //  - "single": one pinned target 5 m away (boss-like single-target damage), 8 s.
-//  - "horde": Coil Walkers (one in ten elite) keep pouring in from a ring 7-11 m out and march at the player,
+//  - "horde": Hedgehogs (one in ten elite) keep pouring in from a ring 7-11 m out and march at the player,
 //    16 s; the player rings the Gravity Bell and Fire Burst whenever ready and dashes sideways every 2.5 s.
 //    Score = HP removed from enemies (overkill does not count).
 // Power = score with the upgrade / score of the base build. The base build is a typical wave-12 kit:

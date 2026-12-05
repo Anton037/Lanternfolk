@@ -1,5 +1,5 @@
 // Headless damage-per-second measurement for the weapon cards: the real simulation fires its auto-aim at
-// pinned coil walkers 5 m away (one target, or a pack of five) with no crafts, for ten seconds.
+// pinned hedgehogs 5 m away (one target, or a pack of five) with no crafts, for ten seconds.
 import fs from "node:fs";
 const pkg = JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url)));
 globalThis.__RL_VERSION__ ??= pkg.version;

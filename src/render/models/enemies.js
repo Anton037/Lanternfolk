@@ -14,12 +14,13 @@ import {
   G_BELL,
   COPPER,
   VERMILION,
+  G_SPH,
 } from "./kit.js";
 import { TAU } from "../../core/util.js";
 import { sculptedCap, mergeGeometries } from "../../engine/geometry.js";
 import { enemyDefs } from "../../data/enemies.js";
 import { MOSSBOG_ENEMIES } from "./enemies/mossBog.js";
-import { STORMCOURT_ENEMIES } from "./enemies/blossomMeadow.js";
+import { MEADOW_ENEMIES } from "./enemies/blossomMeadow.js";
 import { EMBERHILL_ENEMIES } from "./enemies/emberHill.js";
 import { SNOWRIDGE_ENEMIES } from "./enemies/snowRidge.js";
 import { SUNDUNES_ENEMIES } from "./enemies/sunDunes.js";
@@ -62,7 +63,7 @@ export const RL_MESH_TYPES = [
 const enemyGeoCache = new Map(),
   ENEMY_BUILDERS = {
     ...MOSSBOG_ENEMIES,
-    ...STORMCOURT_ENEMIES,
+    ...MEADOW_ENEMIES,
     ...EMBERHILL_ENEMIES,
     ...SNOWRIDGE_ENEMIES,
     ...SUNDUNES_ENEMIES,
@@ -104,14 +105,26 @@ export function variantAttachmentGeometry(id) {
   const body = [];
   const glow = [];
   if (id === "pollen") {
-    // Storm Court Sparked: compact copper-and-slate Tesla arc spire crowned by a spinning cyan plasma core
+    // Meadow Pollen-dusted: a sunflower crown of golden petals around a glowing, spinning pollen heart
     body.push(
-      part(G_CYL6, 0x24364a, { x: -0.14, y: 1.18, sx: 0.2, sy: 0.22, sz: 0.2 }),
-      part(G_TOR_SM, COPPER, { x: -0.14, y: 1.24, rx: Math.PI / 2, sx: 0.42, sy: 0.42, sz: 0.42 }),
-      part(G_TOR_SM, COPPER, { x: -0.14, y: 1.38, rx: Math.PI / 2, sx: 0.34, sy: 0.34, sz: 0.34 }),
-      part(G_CONE6, COPPER, { x: -0.14, y: 1.56, sx: 0.14, sy: 0.24, sz: 0.14 }),
+      part(G_CYL6, 0x4f8a3a, { x: -0.14, y: 1.16, sx: 0.08, sy: 0.24, sz: 0.08 }),
+      ...Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        return part(G_OCT, i % 2 ? 0xffc83a : 0xffe07a, {
+          x: -0.14 + Math.cos(a) * 0.22,
+          y: 1.36,
+          z: Math.sin(a) * 0.22,
+          ry: -a,
+          rz: 0.25,
+          sx: 0.24,
+          sy: 0.05,
+          sz: 0.12,
+          anim: [3, 1.36, -0.14, 1.4],
+        });
+      }),
+      part(G_SPH, 0x7a4a22, { x: -0.14, y: 1.34, sx: 0.22, sy: 0.1, sz: 0.22 }),
     );
-    glow.push(part(G_OCT, 0x66ecff, { x: -0.14, y: 1.48, sx: 0.22, sy: 0.32, sz: 0.22, anim: [3, 1.48, -0.14, 3.2] }));
+    glow.push(part(G_OCT, 0xffe27a, { x: -0.14, y: 1.42, sx: 0.18, sy: 0.16, sz: 0.18, anim: [3, 1.42, -0.14, 3.2] }));
   } else if (id === "frost") {
     // Shelf Frost: crystalline sapphire ice-horn crown & rime shoulder shards
     body.push(

@@ -442,7 +442,7 @@ test("enemies and Champions carry matching spawnDur and emit facing/knockback on
   assert.equal(killEv.ky, -2.25);
 });
 
-test("Dart Sprites, Storm Carriers, Frost Skaters and Sand Scarabs give a short aim beat at the old attack rhythm", () => {
+test("Dart Sprites, Hive Balloons, Frost Skaters and Sand Scarabs give a short aim beat at the old attack rhythm", () => {
   // old: cooldown base + random range, then the attack (a lunge lasts `lunge` s)
   const cases = [
     { type: "dartSprite", event: "charge", base: 2.2, range: 0.8, lunge: 0 },

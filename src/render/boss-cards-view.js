@@ -26,9 +26,10 @@ const fac = (color, r, p) => meshPart(octahedron(r), color, p);
 const MODELS = {
   pylon: () => ({
     body: [
-      meshPart(cylinder(0.18, 0.25, 0.12, 6), 0x1d2b3b, { y: 0.06 }),
-      fac(0x3a526c, 0.5, { y: 0.54, sy: 1.02, sx: 0.36, sz: 0.36 }),
-      fac(0xc48a54, 0.24, { y: 1.05, sy: 1.28, sx: 0.72, sz: 0.72 }),
+      meshPart(cylinder(0.18, 0.25, 0.12, 6), 0x4a3424, { y: 0.06 }),
+      fac(0x5a3e28, 0.5, { y: 0.54, sy: 1.02, sx: 0.36, sz: 0.36 }),
+      fac(0x4f8a36, 0.24, { y: 1.05, sy: 1.28, sx: 0.72, sz: 0.72 }),
+      fac(0x6a4a30, 0.1, { y: 0.7, x: 0.14, sy: 1.6, sx: 0.4, sz: 0.4 }),
     ],
     glow: [fac(0xffffff, 0.1, { y: 1.32, sy: 1.25 }), fac(0xffffff, 0.08, { y: 0.52, z: 0.14, sz: 0.5 })],
   }),
@@ -65,7 +66,7 @@ export class BossCardView {
     if (set) return set;
     const m = MODELS[name]();
     const surface =
-      name === "larva" ? "organic" : name === "pylon" ? "metal" : name === "starLance" ? "crystal" : "ice";
+      name === "larva" ? "organic" : name === "pylon" ? "organic" : name === "starLance" ? "crystal" : "ice";
     const emissive = name === "splinter" ? 0x264860 : name === "starLance" ? 0x483214 : 0;
     const mk = (parts, glow, lit) => {
       const pool = new this.Pool(
@@ -141,20 +142,9 @@ export class BossCardView {
       r.ringPool.colC(r.ringPool.y(cage.x, 0.05, cage.y, 0, cage.r), VINE, 0.65 * k);
       for (const enemy of cage.held) {
         if (!enemy.dead && Math.random() < dt * 8 * quality) {
-          r.emit(
-            enemy.x,
-            0.7,
-            enemy.y,
-            (Math.random() - 0.5) * 3,
-            2,
-            (Math.random() - 0.5) * 3,
-            0.3,
-            0.13,
-            BLOOM,
-            {
-              drag: 3,
-            },
-          );
+          r.emit(enemy.x, 0.7, enemy.y, (Math.random() - 0.5) * 3, 2, (Math.random() - 0.5) * 3, 0.3, 0.13, BLOOM, {
+            drag: 3,
+          });
         }
       }
     }

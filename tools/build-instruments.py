@@ -71,7 +71,7 @@ INSTRUMENTS = [
     ("bassoon", "PSBassoon_C2_v2_1.wav", 130.81, 1.40, 0.23, "highpass=f=55,lowpass=f=3800"),
     ("bassoon", "PSBassoon_C3_v2_1.wav", 261.63, 1.40, 0.22, "highpass=f=80,lowpass=f=4400"),
     ("bassoon", "PSBassoon_C4_v2_1.wav", 523.25, 1.30, 0.21, "highpass=f=120,lowpass=f=5200"),
-    # Trumpet: the Storm Warden's call
+    # Trumpet: brass calls (the Blossom Stag's hunting horn)
     ("trumpet", "Sum_SHTrumpet_sus_C3_v3_rr1.wav", 261.63, 1.40, 0.22, "highpass=f=90,lowpass=f=6000"),
     ("trumpet", "Sum_SHTrumpet_sus_G3_v3_rr1.wav", 392.00, 1.40, 0.22, "highpass=f=110,lowpass=f=6400"),
     ("trumpet", "Sum_SHTrumpet_sus_D4_v3_rr1.wav", 587.33, 1.35, 0.21, "highpass=f=150,lowpass=f=6800"),

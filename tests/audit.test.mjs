@@ -306,7 +306,7 @@ test("the dash landing uses the ground under the Keeper and does not count as a 
   assert.equal(w.player.stride, 0.9);
   assert.deepEqual(
     w.fx.map(({ k, ground }) => [k, ground]),
-    [["land", "flagstone"]],
+    [["land", "grass"]],
   );
 });
 
@@ -468,7 +468,7 @@ test("projectiles in flight cannot add damage or defeat a Guardian after hull fa
 
 test("boss medals of the run survive Save & Continue", () => {
   const a = world();
-  a.runMedals.push({ id: "blossomStag", name: "Storm Warden", medal: 3, secs: 41, par: 65 });
+  a.runMedals.push({ id: "blossomStag", name: "Blossom Stag", medal: 3, secs: 41, par: 65 });
   const b = new World({ snap: cleanRun(JSON.parse(JSON.stringify(a.snapshot()))), ws: {} });
   assert.deepEqual(b.runMedals, a.runMedals);
   const junk = cleanRun({ ...JSON.parse(JSON.stringify(a.snapshot())), runMedals: [{ id: "nope", name: 1 }, null] });

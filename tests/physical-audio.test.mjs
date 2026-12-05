@@ -35,7 +35,7 @@ test("spatial river clip, victory/defeat music tracks, and wave-clear profile ar
   assert.equal(cleared.modal, "brass");
 });
 
-test("home menu theme is musically distinct from Storm Court and quiet intermission preserves combat position", async () => {
+test("home menu theme is musically distinct from Blossom Meadow and quiet intermission preserves combat position", async () => {
   const { musicTrack, scoreOrigin } = await import("../src/audio/score.js");
   const { setVolumes } = await import("../src/audio/audio-graph.js");
   const { AMB_REF } = await import("../src/audio/sound-data.js");
@@ -44,9 +44,9 @@ test("home menu theme is musically distinct from Storm Court and quiet intermiss
   assert.notEqual(
     Math.round(scoreOrigin("menu")),
     Math.round(scoreOrigin("blossomMeadow")),
-    "Menu (G Major) and Storm Court (D Dorian) must use different keys",
+    "Menu (G Major) and Blossom Meadow (D Major) must use different keys",
   );
-  assert.notEqual(menu.bpm, yard.bpm, "Menu and Storm Court must use different tempos");
+  assert.notEqual(menu.bpm, yard.bpm, "Menu and Blossom Meadow must use different tempos");
 
   const fakeEngine = { sfxVol: 0, musVol: 0, ambVol: 0, ctx: null };
   setVolumes(fakeEngine, 0.8, 0);
@@ -163,13 +163,13 @@ test("ambient weather, wildlife and machinery stay independent of weapon and imp
 
 test("hits and critical hits use the target material; only crystal targets use glass", () => {
   const families = {
-    hedgehog: "hitArmor",
+    hedgehog: "hitOrganic",
     longshot: "hitArmor",
     healingStone: "hitStone",
     crystalTower: "hitCrystal",
     smallBug: "hitOrganic",
     mossHealer: "hitOrganic",
-    hiveBalloon: "hitArmor",
+    hiveBalloon: "hitOrganic",
     starHeart: "hitStone",
     emberKing: "hitStone",
     iceCrystal: "hitCrystal",
@@ -215,7 +215,7 @@ test("prefix and place rules map movement, desert/volcanic cues and place accent
   }
 });
 
-test("Storm Court casts elemental storm sounds at its four visible landmarks", () => {
+test("Blossom Meadow plays its windmill, hives, brook and chimes at its four visible landmarks", () => {
   const arena = {
     biome: { id: "blossomMeadow" },
     W: 18,

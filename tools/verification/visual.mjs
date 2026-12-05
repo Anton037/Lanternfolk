@@ -167,7 +167,7 @@ try {
               warn: 2,
               src: source,
               skin: {
-                blossomMeadow: "laser",
+                blossomMeadow: "bramble",
                 snowRidge: "iceShot",
                 mossBog: "acid",
                 starHall: "rift",

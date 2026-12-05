@@ -20,8 +20,8 @@ function rlRenderHistory(history) {
   const killerName = (id) =>
     id === "lava"
       ? "a lava vent"
-      : id === "shock"
-        ? "a shock pad"
+      : id === "pollen"
+        ? "a pollen puff"
         : id === "acid"
           ? "an acid pool"
           : id === "devil"

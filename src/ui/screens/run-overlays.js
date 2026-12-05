@@ -66,7 +66,7 @@ const hitSourceName = (src) =>
   bossDefs[src]?.name ||
   {
     lava: "Lava vent",
-    shock: "Shock pad",
+    pollen: "Pollen puff",
     acid: "Acid pool",
     trap: "Arena trap",
     devil: "Dust devil",
@@ -87,7 +87,7 @@ const damageSources = {
   pop: ["Fire Pop", "#e9bf89"],
   shatter: ["Heat Shatter", "#bfe9ff"],
   lava: ["Lava", "#ff6a2a"],
-  shock: ["Shock pads", "#e5b878"],
+  pollen: ["Pollen puffs", "#ffd85a"],
   wildfire: ["Wildfire", "#ff5a3a"],
   fireWave: ["Fire Wave", "#ffd27a"],
   shieldPulse: ["Shield Pulse", "#b8dace"],
@@ -97,7 +97,7 @@ const damageSources = {
   prop: ["Interactive objects", "#f2c879"],
   starfall: ["Starfall", "#ffd872"],
   crucible: ["Forge blast", "#ff8438"],
-  brambleSnare: ["Arc Cage", "#64dcff"],
+  brambleSnare: ["Bramble Snare", "#8cd468"],
   shard: ["Ice Shards", "#bacfd9"],
   fang: ["Dragon Fang", "#ffd98a"],
   mossHelpers: ["Moss Helpers", "#c1d291"],

@@ -850,8 +850,8 @@ function updateSentinel(game, enemy, dt, ctx) {
   return true;
 }
 
-// Storm Carrier ('carrier'): launches up to 2 miniature Paper-Skiff Escorts (mite-sized flyers that orbit and swoop)
-// while firing a heavy brass broadside cannonball.
+// Hive Balloon ('carrier'): releases up to 2 little Hive Bees (mite-sized flyers that orbit and swoop)
+// while lobbing a heavy glob of honey.
 function updateCarrier(game, enemy, dt, ctx) {
   const { dx, dy, dist, ang, cdx, cdy, speed, alive } = ctx;
   if (dist < 8.5) {
@@ -887,7 +887,7 @@ function updateCarrier(game, enemy, dt, ctx) {
       life: 3.4,
       homing: 0.7,
     });
-    // Launch up to 2 miniature Paper-Skiff Escorts
+    // Launch up to 2 little Hive Bees
     enemy.escorts = (enemy.escorts || []).filter((e) => e && !e.dead);
     if (enemy.escorts.length < 2 && game.enemies.length < 75) {
       const launchAng = ang + (enemy.escorts.length === 0 ? -0.65 : 0.65);

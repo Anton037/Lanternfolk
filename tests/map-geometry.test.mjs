@@ -41,7 +41,7 @@ test("prepared arena artwork stays offstage until the matching layout loads", ()
   }
 });
 
-test("Storm Court keeps swinging storm-chime pivots animated outside the arena", () => {
+test("Blossom Meadow keeps its swinging grove pivots animated outside the arena", () => {
   const biome = biomeList.find(({ id }) => id === "blossomMeadow");
   const view = new ArenaView(new Node());
   view.build(biome);

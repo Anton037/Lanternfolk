@@ -122,7 +122,7 @@ export const BOSS_WARNING_VOICES = new Set(Object.values(RL_BOSS_ATK).filter(Boo
    choice as the look in render/attacks-view.js); null: the generic explosion ("boom"). 3.32.0: a blast that chills (a
    Frost mortar's shell) cracks like ice whatever its kind */
 export function attackVoice(kind, src, biome, chill) {
-  if (kind === "pollen" && !chill) return "aShort";
+  if (kind === "pollen" && !chill) return "aPollen";
   if (kind === "volatile" && !chill) return null;
   return (
     {
@@ -209,7 +209,7 @@ export const SFX_ROOM = {
   aRift: 0.35,
   aGlass: 0.28,
   aFire: 0.15,
-  aShort: 0.2,
+  aPollen: 0.2,
 };
 
 /* How much room each biome gives the sounds: Snow Ridge and Star Hall are vast, Moss Bog damp, Ember Hill a crater bowl. */
@@ -232,8 +232,8 @@ export const ROOM_TONE_LEVEL = {
 };
 
 // [Hz, gain]: the sampled room tone of a biome whose recording is mostly inaudible low rumble is high-passed and
-// made up in level. Storm Court's wind loop carries ~80% of its energy below 120 Hz, so on speakers its audible wind
-// sat ~10 dB under the other biomes and the arena centre was near silent between accents.
+// made up in level. Blossom Meadow's open-field wind bed carries most of its energy in low rumble, so it is
+// high-passed and lifted to sit level with the other biomes between accents.
 export const ROOM_TONE_HIGHPASS = { blossomMeadow: [110, 2.2] };
 
 export const ROOM_TONE_RECIPES = {

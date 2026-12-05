@@ -4,7 +4,7 @@ import { BOSS_CHARGES } from "../../data/boss-charges.js";
 
 export function updateBlossomStag(game, boss, dt, aim, dist, shotDmg, rage) {
   if (boss.st === "charge") {
-    // Storm Charge: telegraphed rush leaving 2 delayed lightning discharge pads in its wake
+    // Antler Charge: telegraphed rush that leaves delayed hoof-stamp blooms in its wake
     const charges = 2 + rage;
     const charge = BOSS_CHARGES.blossomStag;
     if (boss.t2 === 0) {
@@ -70,7 +70,7 @@ export function updateBlossomStag(game, boss, dt, aim, dist, shotDmg, rage) {
     return;
   }
   if (boss.st === "ring") {
-    // Volt Ring: rhythmic alternating fast outer lightning waves & slower counter-offset inner arcs
+    // Petal Ring: rhythmic alternating fast outer petal waves & slower counter-offset inner rings
     dampVelocity(boss, 0.85, dt);
     const volleys = 3 + rage,
       gap = 0.54;
@@ -116,7 +116,7 @@ export function updateBlossomStag(game, boss, dt, aim, dist, shotDmg, rage) {
     return;
   }
   if (boss.st === "stomp") {
-    // Thunder Slam: 3-beat concentric ripple — inner slam, 4 cardinal storm pads, then outer lightning volley
+    // Hoof Stamp: 3-beat concentric ripple — inner stamp, 4 cardinal bloom pads, then an outer petal volley
     boss.vx = 0;
     boss.vy = 0;
     if (boss.n === 0) {
@@ -152,7 +152,7 @@ export function briarRows(game, boss, dt, aim, dist, shotDmg) {
   const arena = game.arena;
   const { W, H } = arena;
 
-  // Arc Cage: paired storm-lightning corridors clamped to the arena boundary intersection
+  // Briar Rows: paired bramble-lash corridors clamped to the arena boundary intersection
   // so every corridor beam spans the arena with cur > 0 and deals real damage!
   boss.vx = 0;
   boss.vy = 0;
@@ -197,7 +197,7 @@ export function briarRows(game, boss, dt, aim, dist, shotDmg) {
         dur: 1.15,
         w: 0.78,
         dmg: boss.dmg,
-        skin: "laser",
+        skin: "bramble",
       });
     }
   };
@@ -205,14 +205,14 @@ export function briarRows(game, boss, dt, aim, dist, shotDmg) {
     boss.n = 1;
     corridorPair(0, 1.25);
     corridorPair(Math.PI / 2, 1.25);
-    game.emit("beamWarn", { boss: true, x: boss.x, y: boss.y, skin: "laser", src: "blossomStag" });
+    game.emit("beamWarn", { boss: true, x: boss.x, y: boss.y, skin: "bramble", src: "blossomStag" });
     game.emit("charge", { x: boss.x, y: boss.y, type: "blossomStag", src: "blossomStag" });
   }
   if (boss.n === 1 && boss.t > 2.35) {
     boss.n = 2;
     corridorPair(Math.PI / 4, 1.1);
     corridorPair((3 * Math.PI) / 4, 1.1);
-    game.emit("beamWarn", { boss: true, x: boss.x, y: boss.y, skin: "laser", src: "blossomStag" });
+    game.emit("beamWarn", { boss: true, x: boss.x, y: boss.y, skin: "bramble", src: "blossomStag" });
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * TAU + Math.PI / 4,
         cx = clamp(boss.x + Math.cos(a) * 6.8, -W + 1.8, W - 1.8),

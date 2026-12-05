@@ -8,8 +8,9 @@ Journey across six miniature areas as a cloaked **Lantern Keeper** with seven we
 
 Arena props and moving models cast real-time sun shadows, and drifting dust catches in light shafts as the camera follows the Keeper.
 
-The expedition starts in **Storm Court**, a high-altitude storm-slate lightning terrace with a lightning gantry,
-copper wind-chime rack, storm dynamo, and weather-vane terrace. Approach the landmarks to hear electric arcs, storm chimes, dynamo hum, and distant thunder over the highland wind.
+The expedition starts in **Blossom Meadow**, a sunny spring orchard of blossom trees, beehives, hay bales and a stone well,
+ringed by a windmill, an apiary, a babbling brook and a grove with a swing. Approach the landmarks to hear the creaking
+mill, humming bees, the brook and wooden wind chimes over a breeze full of songbirds.
 
 ## Controls
 

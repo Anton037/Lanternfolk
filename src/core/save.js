@@ -325,9 +325,38 @@ function cleanRun(raw) {
   }
   return run;
 }
+/* 5.18.0: Storm Court became Blossom Meadow. Saves from before keep every record by renaming the old ids
+   (as keys and as values, also inside "tip_" style keys) before the save is cleaned. */
+const LEGACY_IDS = {
+  stormCourt: "blossomMeadow",
+  stormWarden: "blossomStag",
+  sparkMoth: "bumbleBee",
+  coilWalker: "hedgehog",
+  voltGunner: "snapdragon",
+  thunderMortar: "acornLobber",
+  stormCarrier: "hiveBalloon",
+  arcCage: "brambleSnare",
+  shorted: "pollen",
+  shock: "pollen",
+};
+const LEGACY_ID_RE = new RegExp(`(^|_)(${Object.keys(LEGACY_IDS).join("|")})$`);
+const renameLegacy = (text) => text.replace(LEGACY_ID_RE, (_, lead, id) => lead + LEGACY_IDS[id]);
+function migrateLegacyIds(value, depth = 0) {
+  if (typeof value === "string") return renameLegacy(value);
+  if (!value || typeof value !== "object" || depth > 6) return value;
+  if (Array.isArray(value)) return value.map((item) => migrateLegacyIds(item, depth + 1));
+  const out = {};
+  for (const key of Object.keys(value)) {
+    const id = renameLegacy(key);
+    // A record already stored under the new id wins over its legacy twin.
+    if (id !== key && own(value, id)) continue;
+    out[id] = migrateLegacyIds(value[key], depth + 1);
+  }
+  return out;
+}
 function cleanSave(input) {
   let fresh = newSave(),
-    raw = asObject(input),
+    raw = migrateLegacyIds(asObject(input)),
     save = fresh;
   save.created = cleanNumber(raw.created, fresh.created);
   save.savedAt = cleanNumber(raw.savedAt, 0);

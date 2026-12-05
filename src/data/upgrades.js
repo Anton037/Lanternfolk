@@ -506,13 +506,13 @@ const upgradeList = [
   // Boss Rewards (Rarity 6)
   {
     id: "brambleSnare",
-    name: "Arc Cage",
+    name: "Bramble Snare",
     rarity: 6,
     max: 1,
     boss: "blossomStag",
     icon: "brambleSnare",
     desc: () =>
-      "Every 7 s a 3.4 m lightning cage drops on the largest pack (50 DPS for 3 s), binding enemies and slowing bosses by 30%",
+      "Every 7 s a 3.4 m ring of brambles springs up around the largest pack (50 DPS for 3 s), binding enemies and slowing bosses by 30%",
   },
   {
     id: "iceShards",

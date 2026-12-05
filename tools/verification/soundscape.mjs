@@ -76,7 +76,6 @@ for (const biome of BIOMES) {
                 if (boss && T.soundCue && t >= cueT) {
                   cueT = t + 1.6;
                   const cue = {
-                    blossomMeadow: "lightning",
                     emberHill: "lavaSpit",
                     mossBog: "sporeBreath",
                     starHall: "fallingStar",

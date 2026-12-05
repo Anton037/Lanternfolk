@@ -229,13 +229,13 @@ test("a new checkpoint survives synchronization with a different tab's purchase"
   shop.save("workshop");
 
   run.data.run = { v: 1, seed: 731, weapon: "lanternGun", wave: 3, hp: 100 };
-  run.data.seen.tip_enemy_coilWalker = true;
+  run.data.seen.tip_enemy_hedgehog = true;
   run.save("wave");
   const saved = new SaveStore().data;
   assert.equal(saved.shards, 30);
   assert.equal(saved.workshop.healthCoat, 1);
   assert.equal(saved.run.wave, 3);
-  assert.equal(saved.seen.tip_enemy_coilWalker, true);
+  assert.equal(saved.seen.tip_enemy_hedgehog, true);
 });
 
 test("unusable save identities are backed up before autosave replaces them", () => {
@@ -339,4 +339,22 @@ test("weapon mastery: three goals per weapon, Hard clears kept per weapon and re
   const ready = (id) => milestones.find((m) => m.id === id).test(save);
   assert.ok(ready("mastery_sparkWand_2") && ready("mastery_sparkWand_3"));
   assert.ok(!ready("mastery_lanternGun_1"));
+});
+
+test("saves from before Blossom Meadow keep their Storm Court records under the new ids", () => {
+  const old = newSave();
+  old.stats.bosses = { stormWarden: 3, mossQueen: 1 };
+  old.stats.medals = { stormWarden: { medal: 2, secs: 40, damage: 10 } };
+  old.milestones = { stormWarden: true };
+  old.seen = { tip_enemy_sparkMoth: true, tip_loss_thunderMortar: true, tip_enemy_hedgehog: true };
+  old.history = [];
+  reset(JSON.stringify(old));
+  const data = new SaveStore().data;
+  assert.deepEqual(data.stats.bosses, { blossomStag: 3, mossQueen: 1 });
+  assert.equal(data.stats.medals.blossomStag.medal, 2);
+  assert.equal(data.milestones.blossomStag, true);
+  assert.equal(data.seen.tip_enemy_bumbleBee, true);
+  assert.equal(data.seen.tip_loss_acornLobber, true);
+  assert.equal(data.seen.tip_enemy_hedgehog, true);
+  assert.equal(JSON.stringify(data).includes("storm"), false);
 });

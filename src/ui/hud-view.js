@@ -280,6 +280,8 @@ export function buffs(ui, world) {
   }
   if (player.slowT > 0) {
     if (player.slowKind === "shock") chips.push(["shock", "SHOCKED", "#ffe98a", player.slowT / 0.9]);
+    else if (player.slowKind === "pollen") chips.push(["pollen", "SNEEZY", "#ffe27a", player.slowT / 0.9]);
+    else if (player.slowKind === "tangle") chips.push(["tangle", "TANGLED", "#9fe07a", player.slowT / 0.75]);
     else if (player.slowKind === "acid") chips.push(["acidSlow", "SLOWED", "#86f8ba", player.slowT / 1.4]);
     else if (player.slowKind === "burn") chips.push(["burnSlow", "BURNED", "#ff9d5c", player.slowT / 1.2]);
     else if (player.slowKind === "glass") chips.push(["glassSlow", "GLARED", "#ffe59e", player.slowT / 1.3]);

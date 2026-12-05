@@ -67,14 +67,14 @@ export function rlSoundCatalog() {
     "eshotDrone",
     "eshotTurret",
     "eshotBoss",
-    "eshotWarden",
+    "eshotStag",
     "eshotQueen",
     "eshotStar",
     "eshotCrystal",
     "eshotEmberKing",
     "eshotDragon",
     "eshotGunner",
-    "bwLaser",
+    "bwBramble",
     "bwRift",
     "aGlass",
     "leap",
@@ -159,7 +159,7 @@ export function rlSoundCatalog() {
   ids(["mutator"], "volatile");
   ids(["aQuake", "aLava", "aIce", "aAcid", "aRift"], 2);
   ids(["aFire"], 1);
-  ids(["aShort"], 1.6);
+  ids(["aPollen"], 1.6);
   ids(["shortFizz", "graze", "heatShatter", "corrode", "singe", "glare"]);
   for (const boss of Object.keys(BOSS_EFFECTS)) {
     ids(["bossIntro"], boss);

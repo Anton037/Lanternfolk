@@ -1,5 +1,19 @@
 // Physical actor surfaces shared by rendering and impacts; color does not determine the material.
-const ORGANIC = new Set(["smallBug", "littlePod", "sporePod", "mushroomNest", "bogHopper", "mossHealer", "mossQueen"]);
+const ORGANIC = new Set([
+  "bumbleBee",
+  "hedgehog",
+  "snapdragon",
+  "acornLobber",
+  "hiveBalloon",
+  "blossomStag",
+  "smallBug",
+  "littlePod",
+  "sporePod",
+  "mushroomNest",
+  "bogHopper",
+  "mossHealer",
+  "mossQueen",
+]);
 export function actorMaterial(type) {
   if (ORGANIC.has(type)) return "organic";
   if (

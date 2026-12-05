@@ -95,7 +95,7 @@ function buildCover(view, biomeId, obstacles, rng) {
           const cy = trunkH + 0.75;
           place(
             props,
-            sculptedRock(rad * 1.9, 1.15, rad * 1.9, seed + 3, true),
+            sculptedRock(rad * 1.7, 1.15, rad * 1.7, seed + 3, true),
             baseMat("organic", blossom(0)),
             obs.x,
             cy - 0.35,
@@ -105,16 +105,16 @@ function buildCover(view, biomeId, obstacles, rng) {
             const a = (k / 4) * TAU + (seed % 7);
             place(
               props,
-              sculptedRock(rad * 0.95, 0.7, rad * 0.95, seed + 7 + k, true),
+              sculptedRock(rad * 0.8, 0.7, rad * 0.8, seed + 7 + k, true),
               baseMat("organic", blossom(k + 1)),
-              obs.x + Math.cos(a) * rad * 0.62,
+              obs.x + Math.cos(a) * rad * 0.42,
               cy - 0.2 + (k % 2) * 0.22,
-              obs.y + Math.sin(a) * rad * 0.62,
+              obs.y + Math.sin(a) * rad * 0.42,
             );
           }
           const la = (seed % 628) * 0.01;
-          const lx = obs.x + Math.cos(la) * rad * 0.72,
-            lz = obs.y + Math.sin(la) * rad * 0.72;
+          const lx = obs.x + Math.cos(la) * rad * 0.66,
+            lz = obs.y + Math.sin(la) * rad * 0.66;
           place(props, cylinder(0.012, 0.012, 0.32, 4), baseMat("metal", FINISH.brass), lx, cy - 0.5, lz);
           place(props, octahedron(0.13), glowMat(0xffd890, 1.3), lx, cy - 0.74, lz, 0, 1, 1.3, 1);
         } else {
@@ -130,11 +130,12 @@ function buildCover(view, biomeId, obstacles, rng) {
           const along = w >= d;
           const len = (along ? w : d) * 0.9;
           const n = Math.max(2, Math.round(len / 0.9));
+          const puff = Math.min(0.95, Math.min(w, d) * 0.8);
           for (let k = 0; k < n; k++) {
             const f = (k + 0.5) / n - 0.5;
             place(
               props,
-              sculptedRock(0.95, 0.5, 0.95, seed + k, true),
+              sculptedRock(puff, 0.5, puff, seed + k, true),
               baseMat("organic", blossom(k)),
               obs.x + (along ? f * len : 0),
               1.22,
@@ -174,7 +175,7 @@ function buildCover(view, biomeId, obstacles, rng) {
           const f = hives === 1 ? 0 : ((k + 0.5) / hives - 0.5) * (along ? benchW : benchD) * 0.95;
           const hx = obs.x + (along ? f : 0),
             hz = obs.y + (along ? 0 : f);
-          const sc = isCircle ? Math.min(1.3, rad * 1.05) : 0.95;
+          const sc = isCircle ? Math.min(1.3, rad * 1.05) : Math.min(0.95, (Math.min(w, d) * 0.4) / 0.52);
           place(props, skep, baseMat("organic", 0xd8a44a), hx, 0.76, hz, 0, sc, sc, sc);
           for (const ry of [0.2, 0.42, 0.62])
             place(
@@ -211,17 +212,17 @@ function buildCover(view, biomeId, obstacles, rng) {
           props,
           cylinder(0.02, 0.02, 0.9, 4),
           baseMat("wood", 0x6a4a30),
-          obs.x + benchW * 0.48,
+          obs.x + benchW * (isCircle ? 0.4 : 0.48),
           1.15,
-          obs.y - benchD * 0.4,
+          obs.y - benchD * (isCircle ? 0.3 : 0.4),
         );
         place(
           props,
           octahedron(0.12),
           glowMat(0xffd890, 1.3),
-          obs.x + benchW * 0.48,
+          obs.x + benchW * (isCircle ? 0.4 : 0.48),
           1.68,
-          obs.y - benchD * 0.4,
+          obs.y - benchD * (isCircle ? 0.3 : 0.4),
           0,
           1,
           1.3,
@@ -265,11 +266,11 @@ function buildCover(view, biomeId, obstacles, rng) {
           for (const sz of [-1, 1])
             place(
               props,
-              beveledBox(wr * 2.3, 0.08, wr * 0.86, 0.02),
+              beveledBox(wr * 1.7, 0.08, wr * 0.7, 0.02),
               baseMat("wood", 0xa0583a),
               obs.x,
               2.42,
-              obs.y + sz * wr * 0.36,
+              obs.y + sz * wr * 0.3,
               0,
               1,
               1,
@@ -317,7 +318,7 @@ function buildCover(view, biomeId, obstacles, rng) {
           const f = ((k + 0.5) / bales - 0.5) * span;
           const bx = obs.x + (along ? f : 0),
             bz = obs.y + (along ? 0 : f);
-          const br = isCircle ? Math.min(0.62, rad * 0.52) : 0.55;
+          const br = isCircle ? Math.min(0.62, rad * 0.52) : Math.min(0.55, Math.min(w, d) * 0.36);
           place(
             props,
             cylinder(br, br, br * 1.4, 12),
@@ -347,13 +348,15 @@ function buildCover(view, biomeId, obstacles, rng) {
             Math.PI / 2,
           );
         }
-        if (isCircle)
+        if (isCircle) {
+          const top = Math.min(0.5, rad * 0.5);
+          const low = Math.min(0.62, rad * 0.52);
           place(
             props,
-            cylinder(0.5, 0.5, 0.7, 12),
+            cylinder(top, top, top * 1.4, 12),
             baseMat("cloth", 0xd8b458),
             obs.x,
-            0.2 + 1.2 + 0.1,
+            0.2 + low * 2 + top * 0.75,
             obs.y,
             0,
             1,
@@ -362,11 +365,14 @@ function buildCover(view, biomeId, obstacles, rng) {
             0,
             Math.PI / 2,
           );
+        }
         const potA = (seed % 360) * 0.0175;
         for (let k = 0; k < 2; k++) {
           const a = potA + k * 1.1;
-          const px = obs.x + Math.cos(a) * (isCircle ? rad * 0.95 : 0.4),
-            pz = obs.y + Math.sin(a) * (isCircle ? rad * 0.95 : d * 0.55 + 0.2);
+          // Pots sit on the mound inside the cover footprint: around a round stack, or at the ends of a long row.
+          const end = (k ? 1 : -1) * ((w >= d ? w : d) * 0.5 - 0.3);
+          const px = obs.x + (isCircle ? Math.cos(a) * rad * 0.62 : w >= d ? end : 0),
+            pz = obs.y + (isCircle ? Math.sin(a) * rad * 0.62 : w >= d ? 0 : end);
           place(props, cylinder(0.18, 0.13, 0.3, 8), baseMat("stone", 0xc06a42), px, 0.35, pz);
           for (let t = 0; t < 3; t++)
             place(

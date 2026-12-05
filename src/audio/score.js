@@ -1472,8 +1472,22 @@ export const scoreBiomes = Object.keys(THEMES);
 export const scoreOrigin = (biome) => freq(themeFor(biome).tonic);
 
 // Balanced output trim per biome (calibrated via probe:music so every fight sits ~0.0088 RMS and every boss +2.2 dB above).
-const fightGain = { blossomMeadow: 1.8, snowRidge: 1.93, mossBog: 1.48, starHall: 2.29, emberHill: 1.24, sunDunes: 1.21 };
-const bossGain = { blossomMeadow: 0.74, snowRidge: 0.89, mossBog: 0.77, starHall: 0.7, emberHill: 0.66, sunDunes: 0.59 };
+const fightGain = {
+  blossomMeadow: 1.8,
+  snowRidge: 1.93,
+  mossBog: 1.48,
+  starHall: 2.29,
+  emberHill: 1.24,
+  sunDunes: 1.21,
+};
+const bossGain = {
+  blossomMeadow: 0.74,
+  snowRidge: 0.89,
+  mossBog: 0.77,
+  starHall: 0.7,
+  emberHill: 0.66,
+  sunDunes: 0.59,
+};
 
 /** Returns a MIDI note quantized to the active biome's key & diatonic scale for musical reward & prop chimes. */
 export function scoreScaleMidi(biome, degree = 0, octaveLift = 24) {

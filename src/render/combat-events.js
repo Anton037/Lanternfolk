@@ -1099,6 +1099,14 @@ export function consume(renderer, events, world, opts) {
         renderer.burst(ev.x, ev.y, 0.6, 12, 3, hexColor(0x9eeeff), 0.5, 0.3, { spark: true });
         break;
       case "stun": {
+        if (ev.skin === "pollen" || ev.skin === "bramble") {
+          // Meadow snags: a soft puff of pollen or a burst of leaves and petals, no electric sparks.
+          const tint = hexColor(ev.skin === "pollen" ? 0xffe27a : 0x7cc84e);
+          renderer.burst(ev.x, ev.y, 0.6, 14, 3, tint, 0.45, 0.24, { up: 1.6, drag: 2.4 });
+          renderer.burst(ev.x, ev.y, 0.6, 6, 2.4, hexColor(0xffb4d0), 0.5, 0.2, { up: 1.2, drag: 2 });
+          renderer.flash(ev.x, ev.y, 2.0, 0.6, tint, 6);
+          break;
+        }
         const arc = hexColor(ev.skin === "riftburst" ? 0xc49bff : 0x8fd0ff);
         renderer.burst(ev.x, ev.y, 0.6, 14, 6, whiteColor, 0.25, 0.22, { spark: true, drag: 2 });
         renderer.burst(ev.x, ev.y, 0.6, 8, 3, arc, 0.4, 0.3, { spark: true, up: 2 });

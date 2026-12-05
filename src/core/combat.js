@@ -715,7 +715,7 @@ export function pollenBurst(world, hazard) {
     const burn = enemy.burnT > 0 ? enemy.burnDps : 0;
     enemy.burnT = Math.max(enemy.burnT, 1.5);
     enemy.burnDps = Math.max(burn, enemy.maxHp * 0.1);
-    enemy.burnSrc = "shock";
+    enemy.burnSrc = "pollen";
     enemy.slowT = Math.max(enemy.slowT, 1.2);
   });
   const player = world.player;
@@ -727,7 +727,7 @@ export function pollenBurst(world, hazard) {
     Math.hypot(player.x - hazard.x, player.y - hazard.y) < hazard.r + player.r
   ) {
     player.slowT = Math.max(player.slowT, 0.9);
-    player.slowKind = "shock";
-    world.emit("stun", { x: player.x, y: player.y, skin: "plate" });
+    player.slowKind = "pollen";
+    world.emit("stun", { x: player.x, y: player.y, skin: "pollen" });
   }
 }

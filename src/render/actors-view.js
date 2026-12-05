@@ -14,7 +14,7 @@ import { CARRIER_WINDUP, DART_WINDUP, SKATER_WINDUP } from "../core/enemy-ai.js"
 
 // How enemies enter each biome (cosmetic; the simulation spawn is unchanged).
 const SPAWN_ENTRY = {
-  blossomMeadow: "drop",
+  blossomMeadow: "bloom",
   snowRidge: "freeze",
   mossBog: "rise",
   starHall: "warp",
@@ -397,7 +397,7 @@ export function drawWorld(renderer, dt, world) {
           { spark: true, drag: 1.8 },
         );
       }
-      // Playful Storm Court static arc snap off nearby copper cover props when dashing past
+      // Dashing past meadow cover shakes loose a few blossom petals from the trees, hedges and hay
       if (biomeId === "blossomMeadow" && Math.random() < dt * 26) {
         for (const ob of world.arena.obs) {
           const d = Math.hypot(ob.x - player.x, ob.y - player.y);
@@ -409,10 +409,10 @@ export function drawWorld(renderer, dt, world) {
               (player.x - ob.x) * 1.1,
               0.7,
               (player.y - ob.y) * 1.1,
-              0.26,
-              0.13,
-              hexColor(0x7aeaff),
-              { spark: true, drag: 3 },
+              0.7,
+              0.12,
+              hexColor(Math.random() < 0.6 ? 0xffb8d2 : 0xfff2f6),
+              { drag: 2.6, grav: 1.1 },
             );
             break;
           }
@@ -438,20 +438,20 @@ export function drawWorld(renderer, dt, world) {
           { spark: true, grav: 5.5, drag: 2.2 },
         );
       } else if (biomeId === "blossomMeadow" && speed > 3.8) {
-        // Subtle cyan static sparks kicking off the inlaid copper floor conduit rings (r≈5.2m / 10.4m)
-        const rDist = Math.hypot(player.x, player.y);
-        if ((Math.abs(rDist - 5.2) < 0.72 || Math.abs(rDist - 10.4) < 0.72) && Math.random() < dt * 16) {
+        // Running through the meadow grass flicks up clover bits and the odd dandelion seed
+        if (Math.random() < dt * 12) {
+          const seed = Math.random() < 0.3;
           renderer.emit(
-            player.x + (Math.random() - 0.5) * 0.35,
+            player.x + (Math.random() - 0.5) * 0.4,
             0.14,
-            player.y + (Math.random() - 0.5) * 0.35,
-            (Math.random() - 0.5) * 2.2,
-            1.4 + Math.random() * 0.9,
-            (Math.random() - 0.5) * 2.2,
-            0.28,
-            0.12,
-            hexColor(0x7aeaff),
-            { spark: true, drag: 2.6 },
+            player.y + (Math.random() - 0.5) * 0.4,
+            (Math.random() - 0.5) * 1.6,
+            seed ? 1.1 + Math.random() * 0.6 : 0.8 + Math.random() * 0.5,
+            (Math.random() - 0.5) * 1.6,
+            seed ? 1.2 : 0.4,
+            seed ? 0.08 : 0.1,
+            hexColor(seed ? 0xfffbea : 0x7cc04e),
+            seed ? { drag: 3, grav: -0.15 } : { drag: 2.4, grav: 4 },
           );
         }
       } else if (biomeId === "mossBog" && player.dashT <= 0 && Math.random() < dt * 4.5) {
@@ -668,8 +668,13 @@ export function drawWorld(renderer, dt, world) {
       if (entry === "rise") {
         // Climbs out of the ground (bog, sand, lava crust): starts below the floor and surfaces with a small hop.
         lift += -(1 - g) * (1 - g) * 1.6 * scale + Math.sin(g * Math.PI) * 0.12 * scale;
+      } else if (entry === "bloom") {
+        // Pops up out of the grass like a flower opening: springs from nothing with a bouncy overshoot.
+        const pop = 1 + 2.2 * (g - 1) ** 3 + 1.2 * (g - 1) ** 2;
+        scale *= Math.max(0.05, pop);
+        lift += Math.sin(g * Math.PI) * 0.28 * scale;
       } else if (entry === "drop") {
-        // Drops in from the storm above and lands with a squash.
+        // Drops in from above and lands with a squash.
         lift += (1 - g) * (1 - g) * 3.4;
         if (g > 0.75) scaleY *= 1 - (1 - (g - 0.75) / 0.25) * 0.18;
       } else if (entry === "freeze") {

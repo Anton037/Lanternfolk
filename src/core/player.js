@@ -7,7 +7,7 @@ import { bossCardNova, novaBlast } from "./boss-cards.js";
 // share of the dash burst kept when a dash ends on an ice sheet (Snow Ridge)
 const ICE_DASH_EXIT = 0.6;
 
-const RL_HAZARD_SRC = new Set(["lava", "shock", "acid", "trap", "devil"]);
+const RL_HAZARD_SRC = new Set(["lava", "pollen", "acid", "trap", "devil"]);
 
 function rlChipDamage(player, dmg) {
   const sum = (player.chipAcc || 0) + Math.max(0, dmg),

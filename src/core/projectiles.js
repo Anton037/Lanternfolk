@@ -596,7 +596,7 @@ export function updateEBullets(world, dt) {
 /* the debuff a beam lays on the Keeper by its look, when the caster names none (rift beams only hurt) */
 const BEAM_SKIN_SPECIAL = {
   iceShot: "chill",
-  laser: "shock",
+  bramble: "tangle",
   acid: "acid",
   fireBellows: "burn",
   magma: "burn",
@@ -769,10 +769,10 @@ export function updateBeams(world, dt) {
               player.slowKind = "acid";
               player.corrodeT = Math.max(player.corrodeT || 0, 2.0);
               world.emit("corrode", { x: player.x, y: player.y });
-            } else if (sp === "shock") {
+            } else if (sp === "tangle") {
               player.slowT = Math.max(player.slowT, 0.75);
-              player.slowKind = "shock";
-              world.emit("stun", { x: player.x, y: player.y });
+              player.slowKind = "tangle";
+              world.emit("stun", { x: player.x, y: player.y, skin: "bramble" });
             } else if (sp === "burn") {
               player.singeT = Math.max(player.singeT || 0, 1.5);
               player.singeSrc = beam.src || "lava";

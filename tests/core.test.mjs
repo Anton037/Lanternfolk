@@ -272,7 +272,7 @@ test("Masterwork evolutions validate prerequisites and Bomb Maker lobs kegs onto
   assert.ok(Math.hypot(sapperH.x - bombMaker.x, sapperH.y - bombMaker.y) > 3, "sapper lobs onto the player's flank");
 });
 
-test("regression: Storm Warden arc-cage corridor beams span the arena and damage the player", async () => {
+test("regression: Blossom Stag briar-row corridor beams span the arena and damage the player", async () => {
   const { updateBoss } = await import("../src/core/boss-ai.js");
   const w = new World({ seed: 701, weapon: "lanternGun", threat: 0, ws: {} });
   w.route = ["blossomMeadow"];
@@ -291,7 +291,7 @@ test("regression: Storm Warden arc-cage corridor beams span the arena and damage
   w.player.dashT = 0;
   w.player.shield = false;
   updateBoss(w, boss, 0.1);
-  assert.ok(w.beams.length >= 4, "Storm Warden arc-cage must spawn corridor beams");
+  assert.ok(w.beams.length >= 4, "Blossom Stag briar rows must spawn corridor beams");
   // Advance past warn into live beam phase
   const firstWarn = w.beams[0].warn;
   w.updateBeams(firstWarn + 0.05);
@@ -702,7 +702,7 @@ test("player shots still detonate Ember-Pots and Crucible Bombs", () => {
   }
 });
 
-test("Storm Warden's petalVolley warns at four positions and still fires its ring", async () => {
+test("Blossom Stag's petalVolley warns at four positions and still fires its ring", async () => {
   const { updateBoss } = await import("../src/core/boss-ai.js");
   const w = new World({ seed: 731, weapon: "lanternGun", threat: 0 });
   const boss = w.spawnBoss("blossomStag");
