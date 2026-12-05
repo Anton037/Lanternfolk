@@ -3,6 +3,7 @@
 import { CHARMS } from "../content/charms.js";
 import { CARDS } from "../content/cards.js";
 import { paintCardFace, FACE_W, FACE_H } from "../table/card-face.js";
+import { figurePortrait } from "../table/figure-portraits.js";
 
 const el = (tag, cls, parent, html) => {
   const e = document.createElement(tag);
@@ -37,6 +38,9 @@ export class Hud {
     this.wick = el("div", "hud-stat hud-wick", this.foeBar);
     this.dial = el("div", "hud-stat hud-dial", this.foeBar);
     this.hint = el("div", "hud-hint", root);
+    this.menuBtn = el("button", "btn btn-small hud-menu", root, "☰");
+    this.menuBtn.type = "button";
+    this.menuBtn.setAttribute("aria-label", "Menu");
     this.actions = el("div", "hud-actions", root);
     this.endBtn = el("button", "btn btn-lantern", this.actions, "End turn");
     this.endBtn.type = "button";
@@ -44,6 +48,8 @@ export class Hud {
     this.prompt.hidden = true;
     this.caption = el("div", "hud-caption", root);
     this.toastEl = el("div", "hud-toast", root);
+    this.noteEl = el("div", "hud-note", root);
+    this.notes = [];
     this.floats = el("div", "hud-floats", root);
     this.reader = el("div", "card-reader", root);
     this.reader.hidden = true;
@@ -53,11 +59,15 @@ export class Hud {
     this.readerText = el("div", "card-reader-text", this.reader);
     this.hide();
   }
+  /** At the table: the duel's numbers, hint, menu and lantern button are shown. */
   show() {
     this.root.hidden = false;
+    this.root.classList.remove("calm");
   }
+  /** Away from a duel only captions, toasts, prompts and the card reader stay (rewards, the map). */
   hide() {
-    this.root.hidden = true;
+    this.root.hidden = false;
+    this.root.classList.add("calm");
   }
 
   update(state, { night } = {}) {
@@ -70,11 +80,12 @@ export class Hud {
     this.wick.innerHTML = `<b>${Math.max(0, f.wick)}</b><span>Wick</span>`;
     const isN = night ?? state.dial >= 3;
     this.dial.innerHTML = `<b>${isN ? "☾" : "☀"}</b><span>${isN ? "Night" : "Day"} ${(state.dial % 3) + 1}/3</span>`;
+    // the how-to line only for the first two turns of a duel, so it never sits over the guest's face for long
     this.hint.textContent =
-      state.phase === "you"
+      state.phase === "you" && state.turn <= 2
         ? state.tendUsed
           ? "Drag a card to a lane. Tap your lantern to end the turn."
-          : "Drag a card to a lane · tap a dark lamp to relight (2 Glow) · drag a card onto the deck box to tuck it"
+          : "Drag a card onto a lane · drag one of yours onto a neighbour to swap · tap a dark lamp to relight it (2 Glow) · drag a card onto the deck box to tuck it"
         : "";
     this.root.classList.toggle("is-night", !!isN);
     this.endBtn.disabled = state.phase !== "you" || !!state.result;
@@ -85,6 +96,32 @@ export class Hud {
     this.toastEl.classList.add("on");
     clearTimeout(this._tt);
     this._tt = setTimeout(() => this.toastEl.classList.remove("on"), ms);
+  }
+  /**
+   * A line said once at the table: Old Moth's tips appear as a little bookmark at the side, the Wayfarer's
+   * as a paper slip pushed across the cloth (it never speaks aloud). Several in a row wait their turn.
+   */
+  note(speaker, text, ms = 6500) {
+    this.notes.push({ speaker, text, ms });
+    if (this.notes.length === 1) this._nextNote();
+  }
+  _nextNote() {
+    const n = this.notes[0];
+    if (!n) return;
+    const e = this.noteEl;
+    e.className = "hud-note note-" + n.speaker;
+    e.innerHTML = "";
+    el("b", "", e, n.speaker === "moth" ? "Old Moth" : "A slip from the Wayfarer");
+    el("span", "", e, n.text);
+    requestAnimationFrame(() => e.classList.add("on"));
+    clearTimeout(this._nt);
+    this._nt = setTimeout(() => {
+      e.classList.remove("on");
+      this._nt = setTimeout(() => {
+        this.notes.shift();
+        this._nextNote();
+      }, 450);
+    }, n.ms);
   }
   say(title, sub = "", ms = 2400) {
     this.caption.innerHTML = `<b>${title}</b>${sub ? `<span>${sub}</span>` : ""}`;
@@ -120,14 +157,15 @@ export class Hud {
       this._reading = null;
       return;
     }
-    const key = inst.uid + ":" + live.strike + ":" + (live.heart ?? inst.heart);
+    const key =
+      inst.uid + ":" + live.strike + ":" + (live.heart ?? inst.heart) + ":" + !!figurePortrait(CARDS[inst.id].model);
     this.reader.classList.toggle("left", side === "left");
     if (this._reading === key) {
       this.reader.hidden = false;
       return;
     }
     this._reading = key;
-    paintCardFace(this.readerCanvas, inst, live);
+    paintCardFace(this.readerCanvas, inst, { ...live, portrait: true });
     const def = CARDS[inst.id];
     const charms = (inst.charms || def.charms)
       .map((c) => `<p><b>${CHARMS[c].name}.</b> ${CHARMS[c].text}</p>`)

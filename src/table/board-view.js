@@ -36,13 +36,13 @@ export const FOE_Z = -1.6,
   LAMP_Z = 3.55,
   PUPPET_Z = -4.35;
 export const WICK_POS = { x: 6.5, z: -3.3 };
-export const DIAL_POS = { x: -6.5, z: -3.2 };
+const DIAL_POS = { x: -6.5, z: -3.2 };
 export const DECK_POS = { x: -6.3, z: 3.6 };
 export const LANTERN_POS = { x: 6.4, z: 3.3 };
-export const DISH_POS = { x: 6.6, z: 0.9 };
-export const HEARTH_POS = { x: -6.6, z: 0.7 };
+const DISH_POS = { x: 6.6, z: 0.9 };
+const HEARTH_POS = { x: -6.6, z: 0.7 };
 
-export const LAND_CLOTH = {
+const LAND_CLOTH = {
   blossomMeadow: {
     cloth: 0xf0e2cc,
     stitch: 0xe58fb0,
@@ -215,19 +215,20 @@ export class BoardView {
     LANE_X.forEach((x, i) => {
       const z = LAMP_Z;
       const n = group({ x, z, s: 0.78 }, R);
-      add(CYL, mat(0xc8913f, "metal"), { y: 0.08, sx: 0.78, sy: 0.16, sz: 0.78 }, n);
+      // a lamp's own brass and glass, so a dark lamp can go cold and grey while its neighbours glow
+      const brass = ownMat(0xc8913f, "metal");
+      add(CYL, brass, { y: 0.08, sx: 0.78, sy: 0.16, sz: 0.78 }, n);
       add(TOR, mat(0x9a6a2e, "metal"), { y: 0.17, sx: 0.8, sy: 0.6, sz: 0.8 }, n);
-      const glass = add(
-        LANTERN,
-        mat(0xf4e4c0, "crystal", { transparent: true, opacity: 0.35 }),
-        { y: 0.18, sx: 0.72, sy: 0.85, sz: 0.72 },
-        n,
-      );
+      const glassMat = ownMat(0xffe2a0, "crystal", { transparent: true, opacity: 0.5 });
+      const glass = add(LANTERN, glassMat, { y: 0.18, sx: 0.72, sy: 0.85, sz: 0.72 }, n);
+      // the warm pool a lit lamp throws across its own lane
+      const poolMat = ownGlow(0xffa848, 0.55, { transparent: true, opacity: 0.32, depthWrite: false });
+      const pool = add(CYL, poolMat, { x, y: 0.025, z: z - 1.45, sx: 2.0, sy: 0.01, sz: 2.6 }, R);
       const flameMat = ownGlow(0xffb84a, 2.4);
       const flame = add(SPH, flameMat, { y: 0.55, sx: 0.2, sy: 0.36, sz: 0.2 }, n);
       const core = add(SPH, ownGlow(0xfff4c8, 3.4), { y: 0.52, sx: 0.09, sy: 0.18, sz: 0.09 }, n);
       add(CYL, mat(0x2e2a26, "metal"), { y: 0.38, sx: 0.04, sy: 0.16, sz: 0.04 }, n);
-      add(CONE, mat(0xc8913f, "metal"), { y: 1.13, sx: 0.78, sy: 0.38, sz: 0.78 }, n);
+      add(CONE, brass, { y: 1.13, sx: 0.78, sy: 0.38, sz: 0.78 }, n);
       add(TOR, mat(0x9a6a2e, "metal"), { y: 1.42, rx: Math.PI / 2, sx: 0.22, sy: 0.22, sz: 0.5 }, n);
       // a little brass number plate so lanes read at a glance
       const light = this.lights.add({
@@ -241,7 +242,30 @@ export class BoardView {
         priority: 2,
       });
       this._lights.push(light);
-      this.lamps.push({ node: n, glass, flame, core, light, lit: true, lane: i, pulse: 0 });
+      // a thin grey wisp keeps curling up from a dark lamp
+      const wisp = [0, 1, 2].map(() =>
+        add(
+          SPH_LO,
+          ownGlow(0xb8b4c4, 0.5, { transparent: true, opacity: 0, depthWrite: false }),
+          { y: 1.6, s: 0.12 },
+          n,
+        ),
+      );
+      this.lamps.push({
+        node: n,
+        glass,
+        glassMat,
+        brass,
+        pool,
+        poolMat,
+        wisp,
+        flame,
+        core,
+        light,
+        lit: true,
+        lane: i,
+        pulse: 0,
+      });
     });
   }
 
@@ -538,9 +562,6 @@ export class BoardView {
         : add(TOR, ownGlow(0xff6a6a, 1.8), { x: LANE_X[lane], y: 0.16, z: YOU_Z, sx: 2.2, sy: 1, sz: 2.8 }, this.root);
     this.signs[key] = m;
   }
-  puppetAt(lane) {
-    return this.puppets.find((p) => p.lane === lane);
-  }
 
   // ---------- state sync ----------
   sync(state, instant = false) {
@@ -563,6 +584,14 @@ export class BoardView {
     L.lit = lit;
     L.flame.visible = lit;
     L.core.visible = lit;
+    L.pool.visible = lit;
+    // lit: warm amber glass glowing from inside; dark: cold smoky glass and tarnished brass
+    L.glassMat.color.setHex(lit ? 0xffe2a0 : 0x6e7480);
+    L.glassMat.emissive.setHex(lit ? 0xff9a3a : 0x000000);
+    L.glassMat.emissiveIntensity = lit ? 0.55 : 0;
+    L.glassMat.opacity = lit ? 0.5 : 0.7;
+    L.brass.color.setHex(lit ? 0xc8913f : 0x6a5c4c);
+    for (const w of L.wisp) w.visible = !lit;
     L.light.target = lit ? 1.3 : 0;
     if (instant) L.light.now = L.light.target;
     if (lit && !instant) L.pulse = 1;
@@ -608,6 +637,16 @@ export class BoardView {
 
   update(t, dt) {
     this.t = t;
+    // a Hushed duel darkens the puppet screen to a cold violet dusk
+    this.hush = (this.hush || 0) + ((this.hushTarget || 0) - (this.hush || 0)) * (1 - Math.exp(-dt * 0.8));
+    if (this.screenPaper) {
+      this.screenPaper.emissiveIntensity = 0.42 * (1 - this.hush * 0.6);
+      const c = this.screenPaper.color,
+        h = this.hush;
+      c.r = (0xe8 + (0x8a - 0xe8) * h) / 255;
+      c.g = (0xb8 + (0x74 - 0xb8) * h) / 255;
+      c.b = (0x78 + (0xb0 - 0x78) * h) / 255;
+    }
     // lamps: flame flicker and the relight pulse
     for (const L of this.lamps) {
       if (L.lit) {
@@ -616,7 +655,15 @@ export class BoardView {
         const s = 1 + L.pulse * 0.6;
         L.flame.scale.set(0.2 * s, 0.36 * f * s, 0.2 * s);
         L.flame.position.x = Math.sin(t * 3 + L.lane) * 0.015;
-      }
+        L.poolMat.opacity = 0.28 + (f - 1) * 0.6;
+      } else
+        L.wisp.forEach((w, k) => {
+          const life = (t * 0.35 + k / 3 + L.lane * 0.17) % 1;
+          w.position.set(Math.sin(t * 1.3 + k * 2) * 0.12 * life, 1.55 + life * 1.5, -life * 0.2);
+          const s = 0.1 + life * 0.28;
+          w.scale.set(s, s, s);
+          w.material.opacity = 0.3 * Math.sin(life * Math.PI);
+        });
     }
     // smoke curls rise, drift and thin out
     for (const sm of [...this.smokes]) {
@@ -658,12 +705,13 @@ export class BoardView {
     this.coals.forEach((c, k) => {
       if (c.visible) c.material.emissiveIntensity = 1.4 + Math.sin(t * 2.3 + k * 1.7) * 0.5;
     });
-    const lf = 1 + Math.sin(t * 7) * 0.05;
+    // the Keeper's lantern: brighter when the turn can end, and it flares up for an ending (lanternBoost)
+    const boost = (this.boostNow = lerp(this.boostNow || 0, this.lanternBoost || 0, 1 - Math.exp(-dt * 1.5)));
+    const lf = (1 + Math.sin(t * 7) * 0.05) * (1 + boost * 0.9);
     this.lanternFlame.scale.set(0.32 * lf, 0.55 * lf * (this.lanternLean ? 0.85 : 1), 0.32 * lf);
     this.lanternFlame.rotation.z = this.lanternLean ? -0.35 * this.lanternLean : 0;
     if (this.lanternLean) this.lanternLean = Math.max(0, this.lanternLean - dt * 1.6);
-    this.lanternLight.intensity = this.lanternReady ? 1.5 : 1.0;
-    this.lanternFlame.material.emissiveIntensity = this.lanternReady ? 3.2 + Math.sin(t * 4) * 0.5 : 2.4;
-    this.lanternLight.target = this.lanternReady ? 1.5 : 1.0;
+    this.lanternFlame.material.emissiveIntensity = (this.lanternReady ? 3.2 + Math.sin(t * 4) * 0.5 : 2.4) + boost;
+    this.lanternLight.target = (this.lanternReady ? 1.5 : 1.0) + boost * 1.6;
   }
 }

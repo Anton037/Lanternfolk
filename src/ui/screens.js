@@ -5,7 +5,7 @@ import { paintCardFace, FACE_W, FACE_H } from "../table/card-face.js";
 import { CARDS } from "../content/cards.js";
 import { CHARMS } from "../content/charms.js";
 import { LINES } from "../content/story.js";
-import { canSew, tellStory, heal, MAX_HEARTH } from "../journey/run.js";
+import { canSew, sewOn, addCard, tellStory, heal, MAX_HEARTH } from "../journey/run.js";
 
 const h = (tag, cls, parent, html) => {
   const e = document.createElement(tag);
@@ -59,13 +59,13 @@ export class Screens {
       heart: def.heart + (entry.told ? 1 : 0),
       cost: def.cost,
     };
-    paintCardFace(c, inst);
+    paintCardFace(c, inst, { portrait: true });
     if (opts.caption) h("div", "thumb-cap", wrap, opts.caption);
     return wrap;
   }
 
   // ---------- title ----------
-  title({ hasRun, meta, onSettings }) {
+  title({ hasRun, meta }) {
     const p = this.open("page-title");
     h("div", "title-mark", p, `<span class="lf-lantern"></span>`);
     h("h1", "title", p, "Lanternfolk");
@@ -83,7 +83,7 @@ export class Screens {
       if (meta.fromRiftline && !meta.journeys)
         facts.push("Riftline is now Lanternfolk: your sound settings came along.");
       h("p", "title-facts", p, facts.join(" · "));
-      h("p", "title-version", p, `v${__RL_VERSION__}`);
+      h("p", "title-version", p, `v${__LF_VERSION__}`);
     });
   }
 
@@ -94,6 +94,7 @@ export class Screens {
       if (!L) continue;
       const p = this.open("page-story " + cls);
       if (SPEAKER[L.speaker]) h("div", "speaker speaker-" + L.speaker, p, SPEAKER[L.speaker]);
+      else p.classList.add("book-voice");
       const t = h("p", "story-line", p);
       t.dataset.line = id;
       // write the line out a few letters at a time, like ink running from a pen
@@ -195,8 +196,9 @@ export class Screens {
       const o = offers[choice];
       run.glimmers -= o.price;
       o.sold = true;
-      if (o.card) run.deck.push({ id: o.card, charms: [], told: false });
+      if (o.card) addCard(run, o.card);
       else run.threads.push(o.thread);
+      this.onChange?.();
       this.audio?.play("coin");
     }
     this.close();
@@ -225,6 +227,7 @@ export class Screens {
           });
     if (i >= 0) tellStory(run, i);
     else heal(run, 4);
+    this.onChange?.();
     this.audio?.play("heal");
     this.close();
   }
@@ -262,10 +265,10 @@ export class Screens {
       filter: (_, i) => canSew(run, i, thread),
       cancel: "Not now",
     });
-    if (ci >= 0) {
-      run.deck[ci].charms.push(thread);
+    if (ci >= 0 && sewOn(run, ci, thread)) {
       if (run.threads.length) run.threads.splice(ti, 1);
       this.audio?.play("sew");
+      this.onChange?.();
     }
     this.close();
   }
@@ -284,9 +287,11 @@ export class Screens {
     if (c === "copy") {
       const i = await this.pickDeck(run, { title: "Which card looks into the water?" });
       if (i >= 0) run.deck.push({ ...run.deck[i], charms: [...run.deck[i].charms] });
+      this.onChange?.();
     } else if (c === "remove") {
       const i = await this.pickDeck(run, { title: "Which card drifts away?", filter: () => run.deck.length > 5 });
       if (i >= 0) run.deck.splice(i, 1);
+      this.onChange?.();
     }
     this.close();
   }
@@ -334,12 +339,30 @@ export class Screens {
     });
   }
 
-  ending(title, line, { won = true } = {}) {
-    const p = this.open("page-ending");
-    h("div", "ending-mark", p, won ? "✦" : "☾");
+  ending(title, line, { id = "dawn" } = {}) {
+    const p = this.open("page-story page-ending ending-" + id);
+    h("div", "ending-mark", p, id === "hush" || id === "pause" ? "☾" : id === "keeper" ? "❂" : "✦");
     h("h2", "", p, title);
     h("p", "story-line", p, LINES[line]?.text || "");
     return new Promise((resolve) => (this.button(p, "Close the book", "btn-main").onclick = resolve));
+  }
+
+  /** The menu at the table: back to the duel, settings, or get up (the duel is saved). */
+  duelMenu() {
+    const p = this.open("page-menu");
+    h("h2", "", p, "The table");
+    h(
+      "p",
+      "page-text",
+      p,
+      "Your duel is saved as it is. Leave the table, and it waits for you behind “Continue the journey”.",
+    );
+    return new Promise((resolve) => {
+      const row = h("div", "title-buttons", p);
+      this.button(row, "Back to the table", "btn-main").onclick = () => resolve("back");
+      this.button(row, "Settings").onclick = () => resolve("settings");
+      this.button(row, "Leave the table").onclick = () => resolve("leave");
+    });
   }
 
   settings(save, apply) {

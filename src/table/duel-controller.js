@@ -69,7 +69,15 @@ export class DuelController {
     ts.nightTarget = isNight(st) ? 1 : 0;
     this.music?.play(opts.foe.guardian ? "guardian_" + opts.foe.guardian : "battle_" + opts.foe.land);
     this.music?.setNight(isNight(st));
-    this.audio?.setRoom(opts.foe.land);
+    this.audio?.setRoom(opts.foe.land, { guardian: !!opts.foe.guardian });
+    // a Hushed duel: the tent dims, violet haze gathers at the flap, the screen darkens and the music draws back
+    const hushed = opts.foe.kind === "elite";
+    ts.setHushed(hushed);
+    this.audio?.setHushed(hushed);
+    if (st.foe.phaseIndex > 0) {
+      this.music?.setPhase(st.foe.phaseIndex + 1);
+      this.audio?.setStorm(true);
+    }
     this.hud.show();
     this.hud.update(st);
     this.bindInput();
@@ -80,12 +88,31 @@ export class DuelController {
       await ts.opponent.setGuardian(null, true);
       this.hud.say(opts.foe.name, opts.foe.kind === "elite" ? "A Hushed duel" : "The Wayfarer deals the land's folk");
     }
+    if (!opts.resume)
+      this.line(
+        opts.foe.guardian
+          ? "slip_guardian"
+          : opts.foe.kind === "elite"
+            ? "slip_hushed"
+            : opts.foe.land === "snowRidge"
+              ? "slip_snowRidge"
+              : "slip_hello",
+      );
     if (opts.resume) this.rebuild();
     else await this.playEvents(takeEvents(st));
     this.reconcile();
     this.busy = false;
     if (opts.onTurn) opts.onTurn(this.state);
     return this.done;
+  }
+
+  /** A once-only line at the table (main keeps track of what was heard). The Wayfarer slides its slips over. */
+  line(id) {
+    if (!this.opts.tell?.(id)) return;
+    if (id.startsWith("slip_")) {
+      this.ts.opponent.reachTo(1);
+      this.audio?.play("draw");
+    } else this.audio?.play("page");
   }
 
   /** Lay out every view straight from the state (used when a saved duel resumes). */
@@ -196,6 +223,7 @@ export class DuelController {
               ? "Moonlit folk grow bold, and some lights grow shy."
               : "The sun is up: sunlit folk strike harder.",
           );
+          if (ev.night) this.line("moth_night");
           for (const cv of this.views.values()) cv.repaint({ night: ev.night });
         }
         await wait(0.35);
@@ -317,8 +345,10 @@ export class DuelController {
         if (ev.why === "tend") await ts.hands.tap(LANE_X[ev.lane], LAMP_Z, 1.3);
         B.setLamp(ev.lane, ev.lit);
         A?.play(ev.lit ? "light" : "snuff", { pan: panOf(ev.lane), pitch: ev.lane * 2 });
-        if (!ev.lit && ev.why === "strike")
+        if (!ev.lit && ev.why === "strike") {
           this.hud.float("lamp out", ts.toScreen(LANE_X[ev.lane], 1.6, LAMP_Z), "bad");
+          this.line("moth_lamp_out");
+        }
         await wait(ev.lit ? 0.25 : 0.35);
         break;
       case "strike":
@@ -358,10 +388,13 @@ export class DuelController {
       case "hearth":
         B.setHearth(ev.hearth);
         this.hud.update(st);
+        if (ev.hearth > 0 && ev.hearth <= 3) this.line("moth_low_hearth");
         break;
       case "phase": {
         A?.play("phase");
         ts.opponent.setPhase(ev.index + 1);
+        this.music?.setPhase(ev.index + 1);
+        this.audio?.setStorm(true);
         B.wickNow = 0;
         B.wickTarget = 1;
         this.hud.say(
@@ -617,6 +650,8 @@ export class DuelController {
     window.addEventListener("pointermove", this._move);
     window.addEventListener("pointerup", this._up);
     this.hud.endBtn.addEventListener("click", this._end);
+    this._menu = () => !this.busy && !this.drag && this.opts.onMenu?.();
+    this.hud.menuBtn.addEventListener("click", this._menu);
     this._key = (e) => {
       if (e.key === "Enter" || e.key === " ") this.tryEnd();
       if (e.key === "Escape") this.cancel();
@@ -630,6 +665,19 @@ export class DuelController {
     window.removeEventListener("pointerup", this._up);
     window.removeEventListener("keydown", this._key);
     this.hud.endBtn.removeEventListener("click", this._end);
+    this.hud.menuBtn.removeEventListener("click", this._menu);
+  }
+
+  /** Get up from the table mid-duel (from the menu): the duel stays saved and resumes from the title. */
+  leave() {
+    if (this.busy || this.state.result) return false;
+    this.busy = true;
+    this.cancel();
+    this.unbind();
+    this.hud.read(null);
+    this.clear();
+    this._resolve({ left: true, state: this.state });
+    return true;
   }
 
   pick(e) {
@@ -916,6 +964,7 @@ export class DuelController {
         this.opts.foe.guardian ? "Its light no longer burns wild." : "The Wayfarer bows and gathers the cards.",
         2600,
       );
+      if (!this.opts.foe.guardian) this.line("slip_won");
     } else this.hud.say("The lantern gutters", "The tale pauses here.", 3000);
     await wait(2.4);
     this.clear();
@@ -925,6 +974,8 @@ export class DuelController {
   clear() {
     for (const cv of [...this.views.values()]) this.dropView(cv);
     this.ts.board.setPuppets([], false);
+    this.ts.setHushed(false);
+    this.audio?.setHushed(false);
     this.hud.hide();
   }
 }

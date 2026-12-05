@@ -62,6 +62,8 @@ export class Save {
       wins: num(m.wins, 0, 0, 1e6),
       endings: Array.isArray(m.endings) ? m.endings.filter((e) => typeof e === "string") : [],
       cardsMet: Array.isArray(m.cardsMet) ? m.cardsMet.filter((e) => typeof e === "string") : [],
+      // table lines (Old Moth's tips, the Wayfarer's slips) already shown: each is said only once
+      heard: Array.isArray(m.heard) ? m.heard.filter((e) => typeof e === "string") : [],
       tutorial: !!m.tutorial,
       fromRiftline: !!m.fromRiftline,
       calmed: num(m.calmed, 0, 0, 1e6),

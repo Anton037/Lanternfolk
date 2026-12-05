@@ -5,6 +5,7 @@ import { MapView } from "./table/map-view.js";
 import { DuelController } from "./table/duel-controller.js";
 import { chooseCard } from "./table/choice-view.js";
 import { loadCardFonts } from "./table/card-face.js";
+import { figurePortrait } from "./table/figure-portraits.js";
 import { setAnimSpeed } from "./table/tween.js";
 import { Audio } from "./sound/audio.js";
 import { Music } from "./sound/music.js";
@@ -14,6 +15,7 @@ import { createPerformanceReadout } from "./ui/performance-readout.js";
 import { Save } from "./journey/save.js";
 import {
   newRun,
+  addCard,
   land,
   reachable,
   walkTo,
@@ -32,10 +34,27 @@ import {
 } from "./journey/run.js";
 import { CARDS } from "./content/cards.js";
 import { CHARMS } from "./content/charms.js";
-import { ENDINGS, endingFor } from "./content/story.js";
+import { ENDINGS, LINES, endingFor } from "./content/story.js";
 
 const $ = (id) => document.getElementById(id);
-const save = new Save();
+// ?duel=<encounter id> sits straight down at a duel (testing, screenshots) on a scratch save that only borrows
+// the player's settings, so the real journey and progress are never touched
+const testDuel = new URLSearchParams(location.search).get("duel");
+function scratchStorage() {
+  const mem = new Map();
+  try {
+    const real = JSON.parse(localStorage.getItem("lanternfolk.save.v1") || "null");
+    mem.set("lanternfolk.save.v1", JSON.stringify({ settings: real?.settings || {}, meta: { tutorial: true } }));
+  } catch {
+    /* no settings to borrow */
+  }
+  return {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k),
+  };
+}
+const save = new Save(testDuel ? scratchStorage() : undefined);
 const audio = new Audio("");
 const music = new Music(audio);
 const hud = new Hud($("hud"));
@@ -66,6 +85,8 @@ function updateBar(run) {
   $("bar-deck").innerHTML = `Deck <b>${run.deck.length}</b>`;
 }
 let currentRun = null;
+// a purchase, a sewn charm or a change at the pond shows in the top bar straight away
+screens.onChange = () => updateBar(currentRun);
 $("bar-deck").onclick = () =>
   currentRun && !screens.current && screens.showDeck(currentRun).then(() => screens.close());
 $("bar-settings").onclick = () => !screens.current && screens.settings(save, applySettings);
@@ -111,6 +132,26 @@ async function runDuel(run, node) {
       foe: enc,
       seed: (run.seed + run.visited.length * 7919) | 0,
       resume: run.duel || null,
+      onMenu: async () => {
+        for (;;) {
+          const c = await screens.duelMenu();
+          if (c === "settings") {
+            await screens.settings(save, applySettings);
+            continue;
+          }
+          screens.close();
+          if (c === "leave") dc.leave();
+          return;
+        }
+      },
+      tell: (id) => {
+        const L = LINES[id];
+        if (!L || save.meta.heard.includes(id)) return false;
+        save.meta.heard.push(id);
+        save.write();
+        hud.note(L.speaker, L.text);
+        return true;
+      },
       onTurn: (st) => {
         if (st.result) return;
         run.duel = st;
@@ -122,6 +163,12 @@ async function runDuel(run, node) {
   activeDuel = dc;
   const res = await dc.start();
   activeDuel = null;
+  if (res.left) {
+    run.duel = res.state;
+    run.hearth = res.state.you.hearth;
+    save.run = run;
+    return res;
+  }
   run.duel = null;
   run.hearth = res.hearth;
   save.meet(res.state.foe.board.filter(Boolean).map((c) => c.id));
@@ -148,7 +195,7 @@ async function rewards(run, node, enc) {
     title: "The Wayfarer offers three",
     sub: "Tap one to add it to your deck",
   });
-  if (pick >= 0) run.deck.push({ id: ids[pick], charms: [], told: false });
+  if (pick >= 0) addCard(run, ids[pick]);
   if (node.kind === "elite") {
     const t = threadChoices(run, 1)[0];
     run.threads.push(t);
@@ -170,7 +217,7 @@ async function journey(run) {
     const resumeFight = node && run.duel && ["duel", "elite", "guardian"].includes(node.kind);
     if (!resumeFight) {
       if (!run.at && !run.visited.length) await screens.tell([`land_${L}`]);
-      music.play("map");
+      music.play("map_" + L);
       music.setNight(false);
       table.nightTarget = 0.25;
       mapView.show(run);
@@ -184,10 +231,11 @@ async function journey(run) {
     }
     if (["duel", "elite", "guardian"].includes(node.kind)) {
       const res = await runDuel(run, node);
+      if (res.left) return;
       if (!res.won) {
         save.meta.journeys++;
         save.run = null;
-        await screens.ending("The tale pauses", "pause", { won: false });
+        await screens.ending("The tale pauses", "pause", { id: "pause" });
         screens.close();
         return;
       }
@@ -208,7 +256,7 @@ async function journey(run) {
     // the gentle stops: the map stays open behind the page
     updateBar(run);
     if (node.kind === "hearth") {
-      music.play("camp");
+      music.play("camp_" + L);
       audio.setRoom(L, { camp: true });
       await screens.tell(["hearth_hello"]);
       await screens.hearth(run);
@@ -243,8 +291,11 @@ async function journey(run) {
   save.meta.wins++;
   if (!save.meta.endings.includes(id)) save.meta.endings.push(id);
   save.run = null;
-  await screens.ending(E.title, E.line);
+  hud.say(E.title, "", 4200);
+  await table.endingMoment(id, audio);
+  await screens.ending(E.title, E.line, { id });
   await screens.tell(["next_page"]);
+  table.endingDone();
 }
 
 // ---------- title ----------
@@ -285,6 +336,7 @@ async function boot() {
     throw err;
   }
   mapView = new MapView(table);
+  figurePortrait("sprout"); // opens the portrait studio early, so its textures are ready by the first card reader
   window.addEventListener("resize", () => table.resize());
   window.visualViewport?.addEventListener("resize", () => table.resize());
   requestAnimationFrame(loop);
@@ -296,12 +348,9 @@ async function boot() {
     else audio.ctx.resume();
   });
   $("boot")?.remove();
-  // ?duel=<encounter id>: sit straight down at a duel (for testing and screenshots)
-  const q = new URLSearchParams(location.search);
-  if (q.get("duel")) {
-    save.meta.tutorial = true;
+  if (testDuel) {
     const run = newRun({ seed: 7 });
-    const enc = q.get("duel");
+    const enc = testDuel;
     const node = {
       id: "test",
       kind: enc.includes("Elite") ? "elite" : ["blossomStag", "iceCrystal"].includes(enc) ? "guardian" : "duel",
@@ -309,6 +358,8 @@ async function boot() {
     };
     run.map.nodes.test = node;
     const res = await runDuel(run, node);
+    // a win goes on to the reward pick, as on the road
+    if (res.won) await rewards(run, node, res.enc);
     window.__duelResult = res.won;
   }
   for (;;) {

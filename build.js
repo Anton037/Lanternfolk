@@ -6,8 +6,8 @@
 //   public/*          -> dist/ (icons, fonts, textures, audio, manifest; copied as they are)
 // Every URL is relative, so dist/ works under any path (anton037.github.io/Lanternfolk/, a local server, ...).
 // Version and build id live only in package.json ("version", "lanternfolk.build"). The sources use
-// the placeholders __RL_VERSION__, __RL_BUILD__, __RL_VERSION_DASHED__, __RL_ASSETS__ and
-// __RL_GAME_FILE__ and __RL_STYLE_FILE__.
+// the placeholders __LF_VERSION__, __LF_BUILD__, __LF_VERSION_DASHED__, __LF_ASSETS__ and
+// __LF_GAME_FILE__ and __LF_STYLE_FILE__.
 // Usage: node build.js [--watch] [--test]   (watch also serves the output on http://localhost:8124;
 //        --test writes to work/test-dist for the browser tests)
 
@@ -38,13 +38,13 @@ function meta() {
 // Replaces every placeholder; fails if one is left (typo) so a broken contract never ships.
 function fill(text, m, name) {
   const out = text
-    .replaceAll("__RL_VERSION_DASHED__", m.dashed)
-    .replaceAll("__RL_VERSION__", m.version)
-    .replaceAll("__RL_BUILD__", m.build)
-    .replaceAll("__RL_GAME_FILE__", m.gameFile)
-    .replaceAll("__RL_STYLE_FILE__", m.styleFile)
-    .replaceAll("__RL_ASSETS__", m.assets);
-  const left = out.match(/__RL_[A-Z_]+__/);
+    .replaceAll("__LF_VERSION_DASHED__", m.dashed)
+    .replaceAll("__LF_VERSION__", m.version)
+    .replaceAll("__LF_BUILD__", m.build)
+    .replaceAll("__LF_GAME_FILE__", m.gameFile)
+    .replaceAll("__LF_STYLE_FILE__", m.styleFile)
+    .replaceAll("__LF_ASSETS__", m.assets);
+  const left = out.match(/__LF_[A-Z_]+__/);
   if (left) throw new Error(`${name}: unknown placeholder ${left[0]}`);
   return out;
 }
@@ -95,12 +95,12 @@ async function build() {
     external: ["./fonts/*"],
     bundle: true,
     format: "iife",
-    minify: !watch && !process.env.RL_NO_MINIFY,
+    minify: !watch && !process.env.LF_NO_MINIFY,
     target: "es2020",
     legalComments: "none",
     charset: "utf8",
     logLevel: "warning",
-    define: { __RL_VERSION__: JSON.stringify(m.version), __RL_BUILD__: JSON.stringify(m.build) },
+    define: { __LF_VERSION__: JSON.stringify(m.version), __LF_BUILD__: JSON.stringify(m.build) },
   });
 
   // Both entry points get their own content-hashed URL and are included in the offline snapshot.

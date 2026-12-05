@@ -14,9 +14,6 @@ export class Color {
       this.b = b;
     }
   }
-  get isColor() {
-    return true;
-  }
   setHex(hex) {
     hex = Math.floor(hex) & 0xffffff;
     this.r = ((hex >> 16) & 255) / 255;
@@ -29,12 +26,6 @@ export class Color {
     const g = Math.max(0, Math.min(255, Math.round(this.g * 255)));
     const b = Math.max(0, Math.min(255, Math.round(this.b * 255)));
     return (r << 16) | (g << 8) | b;
-  }
-  setRGB(r, g, b) {
-    this.r = r;
-    this.g = g;
-    this.b = b;
-    return this;
   }
   setScalar(s) {
     this.r = s;
@@ -128,18 +119,6 @@ export class Vec3 {
   }
   dot(v) {
     return this.x * v.x + this.y * v.y + this.z * v.z;
-  }
-  crossVectors(a, b) {
-    const ax = a.x,
-      ay = a.y,
-      az = a.z;
-    const bx = b.x,
-      by = b.y,
-      bz = b.z;
-    this.x = ay * bz - az * by;
-    this.y = az * bx - ax * bz;
-    this.z = ax * by - ay * bx;
-    return this;
   }
   applyMatrix4(m) {
     const e = m.elements;
@@ -252,11 +231,6 @@ export class Mat4 {
   }
   clone() {
     return new Mat4().copy(this);
-  }
-  fromArray(arr, offset = 0) {
-    const e = this.elements;
-    for (let i = 0; i < 16; i++) e[i] = arr[offset + i];
-    return this;
   }
   toArray(arr, offset = 0) {
     const e = this.elements;
@@ -526,15 +500,6 @@ export class Box3 {
   isEmpty() {
     return this.max.x < this.min.x || this.max.y < this.min.y || this.max.z < this.min.z;
   }
-  expandByPoint(p) {
-    if (p.x < this.min.x) this.min.x = p.x;
-    if (p.y < this.min.y) this.min.y = p.y;
-    if (p.z < this.min.z) this.min.z = p.z;
-    if (p.x > this.max.x) this.max.x = p.x;
-    if (p.y > this.max.y) this.max.y = p.y;
-    if (p.z > this.max.z) this.max.z = p.z;
-    return this;
-  }
   expandByXYZ(x, y, z) {
     if (x < this.min.x) this.min.x = x;
     if (y < this.min.y) this.min.y = y;
@@ -542,40 +507,6 @@ export class Box3 {
     if (x > this.max.x) this.max.x = x;
     if (y > this.max.y) this.max.y = y;
     if (z > this.max.z) this.max.z = z;
-    return this;
-  }
-  union(box) {
-    if (box.min.x < this.min.x) this.min.x = box.min.x;
-    if (box.min.y < this.min.y) this.min.y = box.min.y;
-    if (box.min.z < this.min.z) this.min.z = box.min.z;
-    if (box.max.x > this.max.x) this.max.x = box.max.x;
-    if (box.max.y > this.max.y) this.max.y = box.max.y;
-    if (box.max.z > this.max.z) this.max.z = box.max.z;
-    return this;
-  }
-  getSize(out = new Vec3()) {
-    return this.isEmpty()
-      ? out.set(0, 0, 0)
-      : out.set(this.max.x - this.min.x, this.max.y - this.min.y, this.max.z - this.min.z);
-  }
-  getCenter(out = new Vec3()) {
-    return this.isEmpty()
-      ? out.set(0, 0, 0)
-      : out.set((this.min.x + this.max.x) * 0.5, (this.min.y + this.max.y) * 0.5, (this.min.z + this.max.z) * 0.5);
-  }
-  setFromObject(root) {
-    this.makeEmpty();
-    root.updateWorldMatrix(true);
-    const v = new Vec3();
-    root.traverse((obj) => {
-      if (!obj.geometry?.positions) return;
-      const pos = obj.geometry.positions;
-      const m = obj.worldMatrix;
-      for (let i = 0; i < pos.length; i += 3) {
-        v.set(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(m);
-        this.expandByPoint(v);
-      }
-    });
     return this;
   }
 }

@@ -194,6 +194,20 @@ body {
 .hud > * {
   pointer-events: auto;
 }
+.hud.calm .hud-bar,
+.hud.calm .hud-hint,
+.hud.calm .hud-actions,
+.hud.calm .hud-menu {
+  display: none;
+}
+.hud-menu {
+  position: absolute;
+  top: calc(12px + var(--safe-t));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 20px;
+  line-height: 1;
+}
 .hud-bar {
   position: absolute;
   top: calc(10px + var(--safe-t));
@@ -245,14 +259,27 @@ body {
 }
 .hud-hint {
   position: absolute;
-  bottom: calc(8px + var(--safe-b));
+  top: calc(58px + var(--safe-t));
   left: 50%;
   transform: translateX(-50%);
-  font-size: 15px;
-  color: rgba(255, 240, 210, 0.75);
+  width: min(56vw, 640px);
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.35;
+  color: rgba(255, 240, 210, 0.85);
   text-shadow: 0 1px 4px #000;
-  white-space: nowrap;
+  background: rgba(30, 18, 24, 0.55);
+  border-radius: 12px;
+  padding: 4px 12px;
   pointer-events: none;
+}
+.hud-hint:empty {
+  display: none;
+}
+@media (max-height: 560px) {
+  .hud-hint {
+    display: none;
+  }
 }
 .hud-actions {
   position: absolute;
@@ -329,6 +356,73 @@ body {
 .hud-toast.on {
   opacity: 1;
   transform: translateX(-50%);
+}
+.hud-note {
+  position: absolute;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  top: 24%;
+  width: min(300px, 70vw);
+  padding: 10px 14px 12px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.35;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.45s,
+    transform 0.45s;
+}
+.hud-note b {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-bottom: 2px;
+}
+/* Old Moth: a ribboned bookmark slipping out from the side of the screen */
+.hud-note.note-moth {
+  background: linear-gradient(#f6ead2, #ead8b4);
+  border-left: 6px solid #a8506a;
+  border-radius: 4px 12px 12px 4px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  transform: translateX(-30px);
+}
+/* the Wayfarer: a torn paper slip pushed across the table, a little crooked, in ink */
+.hud-note.note-wayfarer {
+  left: 50%;
+  top: 30%;
+  background: #efe4c8;
+  font-family: "IM Fell English", serif;
+  font-style: italic;
+  font-size: 18px;
+  clip-path: polygon(
+    0 4%,
+    6% 0,
+    18% 3%,
+    33% 0,
+    50% 4%,
+    66% 1%,
+    82% 4%,
+    100% 0,
+    99% 96%,
+    85% 100%,
+    70% 97%,
+    52% 100%,
+    35% 96%,
+    18% 100%,
+    3% 97%
+  );
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+  transform: translate(-50%, -40px) rotate(-3deg);
+}
+.hud-note.on {
+  opacity: 1;
+  transform: none;
+}
+.hud-note.note-wayfarer.on {
+  transform: translate(-50%, 0) rotate(-2deg);
 }
 .hud-floats {
   position: absolute;
@@ -486,16 +580,123 @@ body {
   color: #8a5a2a;
   letter-spacing: 0.04em;
 }
-.speaker-moth::before {
-  content: "❦ ";
-}
+/* story pages and endings: a page of the storybook itself, with a deckled edge, a double ink rule with
+   corner flourishes, a drop cap when the book speaks, and a folded corner */
 .page-story {
   background: radial-gradient(circle at 50% 70%, rgba(20, 10, 14, 0), rgba(20, 10, 14, 0.55));
   align-items: end;
 }
 .page-story .page-inner {
+  position: relative;
   width: min(94vw, 760px);
   margin-bottom: 4vh;
+  padding: 34px 44px 30px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(160, 110, 50, 0.1), transparent 40%),
+    radial-gradient(circle at 88% 82%, rgba(160, 110, 50, 0.12), transparent 45%),
+    linear-gradient(90deg, rgba(110, 70, 30, 0.22), transparent 6%, transparent 94%, rgba(110, 70, 30, 0.14)),
+    linear-gradient(#f9efd8, #ecd9b0);
+  border: none;
+  border-radius: 3px;
+  clip-path: polygon(
+    0 1%,
+    4% 0,
+    12% 0.6%,
+    24% 0,
+    38% 0.8%,
+    52% 0,
+    66% 0.7%,
+    80% 0,
+    92% 0.8%,
+    100% 0,
+    100% 100%,
+    96% 99.2%,
+    84% 100%,
+    70% 99.3%,
+    56% 100%,
+    42% 99.2%,
+    28% 100%,
+    14% 99.3%,
+    0 100%
+  );
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
+  box-shadow: none;
+}
+/* the double ink rule with little flourishes in its corners */
+.page-story .page-inner::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 3px double rgba(110, 70, 34, 0.55);
+  border-radius: 2px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 0 0, rgba(110, 70, 34, 0.55) 0 3px, transparent 4px),
+    radial-gradient(circle at 100% 0, rgba(110, 70, 34, 0.55) 0 3px, transparent 4px),
+    radial-gradient(circle at 0 100%, rgba(110, 70, 34, 0.55) 0 3px, transparent 4px),
+    radial-gradient(circle at 100% 100%, rgba(110, 70, 34, 0.55) 0 3px, transparent 4px);
+}
+/* the folded-over corner, bottom right */
+.page-story .page-inner::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(315deg, rgba(20, 10, 14, 0.55) 0 50%, #e2c996 50% 100%);
+  box-shadow: -3px -3px 6px rgba(90, 60, 30, 0.25);
+}
+.page-story .story-line {
+  position: relative;
+  font-family: "IM Fell English", serif;
+}
+.book-voice .story-line::first-letter {
+  float: left;
+  font-size: 2.6em;
+  line-height: 0.9;
+  padding: 0.06em 0.12em 0 0;
+  color: #9a3a3a;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.8);
+}
+.book-voice .story-line {
+  align-self: stretch;
+  max-width: none;
+  text-align: left;
+}
+.speaker-moth::before {
+  content: "❦ ";
+}
+.speaker-wayfarer::before {
+  content: "✉ ";
+}
+/* endings: a full page, centred, its mark coloured for the ending found */
+.page-ending {
+  align-items: center;
+}
+.page-ending .page-inner {
+  margin-bottom: 0;
+  padding: 46px 48px 38px;
+}
+.page-ending .story-line {
+  text-align: center;
+}
+.page-ending h2 {
+  font-family: "IM Fell English", serif;
+  font-size: 40px;
+}
+.ending-dawn .ending-mark {
+  color: #d88a2a;
+  text-shadow: 0 0 18px rgba(255, 190, 90, 0.8);
+}
+.ending-keeper .ending-mark {
+  color: #b85a8a;
+  text-shadow: 0 0 18px rgba(150, 200, 255, 0.8);
+}
+.ending-hush .ending-mark,
+.ending-pause .ending-mark {
+  color: #6a4a9a;
+  text-shadow: 0 0 16px rgba(140, 100, 220, 0.6);
 }
 .choice-row {
   display: flex;
@@ -619,7 +820,48 @@ body {
 }
 .ending-mark {
   font-size: 56px;
+  line-height: 1;
   color: #c8782a;
+}
+
+/* the stop tag on the storybook map */
+.map-tag {
+  position: fixed;
+  z-index: 5;
+  max-width: 240px;
+  padding: 8px 12px 9px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid #8a6a3a;
+  border-radius: 4px 12px 12px 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(0, -100%) rotate(-1.5deg);
+  transition: opacity 0.15s;
+}
+.map-tag.flip {
+  transform: translate(-100%, -100%) rotate(1.5deg);
+  border-radius: 12px 4px 12px 12px;
+}
+.map-tag.on {
+  opacity: 1;
+}
+.map-tag b {
+  display: block;
+  font-size: 20px;
+  font-weight: 400;
+}
+.map-tag span {
+  display: block;
+  font-family: Baskervville, serif;
+  font-size: 15px;
+}
+.map-tag i {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  color: #8a4a2a;
 }
 
 /* settings */
@@ -645,7 +887,9 @@ body {
   position: fixed;
   left: 8px;
   bottom: calc(6px + var(--safe-b));
-  font: 12px/1.2 ui-monospace, monospace;
+  font:
+    12px/1.2 ui-monospace,
+    monospace;
   color: #cfe;
   background: rgba(0, 0, 0, 0.5);
   padding: 3px 6px;

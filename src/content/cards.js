@@ -137,7 +137,7 @@ const LIST = [
   c("butterfly", "Butterfly", "blossomMeadow", P(1), 2, 1, ["sunlit"], "butterfly", {
     text: "Here, then there, then gone.",
   }),
-  c("moleGardener", "Mole Gardener", "blossomMeadow", G(2), 1, 2, ["buried"], "burrowMole", {
+  c("moleGardener", "Mole Gardener", "blossomMeadow", G(2), 1, 2, ["buried"], "mole", {
     text: "Plants bulbs upside down, on purpose.",
   }),
   c("sunflower", "Sunflower", "blossomMeadow", G(2), 0, 3, ["glowing", "sunlit"], "sunflower", {
@@ -216,7 +216,7 @@ const LIST = [
     rarity: "uncommon",
     text: "Its antlers are hung with tiny lanterns.",
   }),
-  c("snowMole", "Snow Mole", "snowRidge", G(1), 1, 2, ["buried"], "burrowMole", { text: "Digs tunnels that glitter." }),
+  c("snowMole", "Snow Mole", "snowRidge", G(1), 1, 2, ["buried"], "snowMole", { text: "Digs tunnels that glitter." }),
   c("watchTower", "Watch Tower", "snowRidge", G(3), 2, 4, [], "watchTower", {
     text: "Somebody small lives at the top.",
   }),

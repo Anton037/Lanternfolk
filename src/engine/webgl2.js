@@ -245,7 +245,8 @@ const WebGL2Engine = class {
 
     const gl = canvas.getContext("webgl2", {
       antialias: false,
-      alpha: false,
+      // alpha: an offscreen engine (card portraits) clears to transparent
+      alpha: !!opts.alpha,
       depth: true,
       stencil: false,
       powerPreference: "high-performance",
@@ -648,14 +649,6 @@ const WebGL2Engine = class {
     }
   }
 
-  _u1i(prog, name, val) {
-    const loc = prog.uniforms[name];
-    if (loc && prog.cache[name] !== val) {
-      prog.cache[name] = val;
-      this.gl.uniform1i(loc, val);
-    }
-  }
-
   _uModel(prog, node) {
     const loc = prog.uniforms.uModel;
     if (!loc) return;
@@ -862,7 +855,7 @@ const WebGL2Engine = class {
     _cacheLinearColor(this.clearColor);
     const { _lr: red, _lg: green, _lb: blue } = this.clearColor;
     if (usePost) gl.clearColor(red, green, blue, 1);
-    else gl.clearColor(displayChannel(red), displayChannel(green), displayChannel(blue), 1);
+    else gl.clearColor(displayChannel(red), displayChannel(green), displayChannel(blue), this.clearAlpha);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     this._curBlend = "";
     this._curDepthWrite = true;

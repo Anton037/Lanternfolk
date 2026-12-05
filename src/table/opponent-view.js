@@ -13,6 +13,7 @@ import {
   CONE,
   SPH,
   SPH_LO,
+  TOR,
   TOR_FAT,
   LANTERN,
   add,
@@ -49,8 +50,22 @@ const HOOD = lathe(
   ],
   24,
 );
+// a sleeve segment for limb(): centred on y, wider at the lower end
+const SLEEVE = closedLathe(
+  [
+    [0.02, -0.5],
+    [0.36, -0.5],
+    [0.42, -0.1],
+    [0.5, 0.3],
+    [0.54, 0.5],
+    [0.02, 0.5],
+  ],
+  16,
+);
 const PATCHES = [0xe58fb0, 0x8fb0d8, 0x6a9a5a, 0xd8743a, 0xd8b86a, 0x7a6ab8];
 const CLOAK_COL = 0x3a3446;
+// a Guardian sits a little nearer than the Wayfarer did, so its chest and face rise above the puppet screen
+const GUARDIAN_Z = -8.4;
 
 export class OpponentView {
   constructor(lights) {
@@ -134,34 +149,31 @@ export class OpponentView {
     const head = group({ y: 5.0, z: 0.75 }, body);
     const cowl = group({ rx: -Math.PI / 2 + 0.22 }, head);
     add(HOOD, mat(0x4a4258, "cloth", { doubleSide: true }), { sx: 1.75, sy: 1.55, sz: 1.9 }, cowl);
-    add(SPH, mat(0x040306, "cloth", { rimStrength: 0, inkStrength: 0 }), { y: 0.62, sx: 1.7, sy: 1.0, sz: 1.9 }, cowl);
+    add(SPH, mat(0x0d0912, "cloth", { rimStrength: 0, inkStrength: 0 }), { y: 0.62, sx: 1.7, sy: 1.0, sz: 1.9 }, cowl);
     // a soft fold where the hood meets the cloak
     add(SPH, mat(0x4a4258, "cloth"), { y: 0.9, z: -0.5, sx: 2.2, sy: 1.0, sz: 1.6 }, cowl);
     // the hood's tail falls down the back
     add(CONE, mantleMat, { y: 1.5, z: -0.55, rx: Math.PI - 0.5, sx: 0.7, sy: 1.6, sz: 0.5 }, cowl);
-    // arms: sleeves from the shoulders down to gloved hands that rest on the table
+    // arms: wide travelling sleeves bent at the elbow, and gloved hands that work the puppet rods over
+    // the screen, lay the cards, and hold up its lantern at the flap
     const arms = [];
+    const glove = mat(0x4a3428, "organic");
+    const stitch = mat(0x6a5440, "cloth");
     for (const side of [-1, 1]) {
-      const upper = add(CYL, cloakMat, {}, root);
-      const fore = add(CYL, cloakMat, {}, root);
+      const upper = add(SLEEVE, cloakMat, {}, root);
+      const fore = add(SLEEVE, cloakMat, {}, root);
+      const elbow = add(SPH, cloakMat, { s: 0.78 }, root);
       const cuff = add(TOR_FAT, mat(0x2e2838, "cloth"), {}, root);
       const hand = group({}, root);
-      const glove = mat(0x4a3428, "organic");
-      add(SPH, glove, { y: 0.12, sx: 0.7, sy: 0.38, sz: 0.8 }, hand);
+      // palm and back of the hand, knuckles curled round a rod, a thumb across them
+      add(SPH, glove, { sx: 0.62, sy: 0.5, sz: 0.7 }, hand);
       for (let f = 0; f < 4; f++)
-        add(
-          CYL,
-          glove,
-          { x: (f - 1.5) * 0.16, y: 0.06, z: 0.5, rx: Math.PI / 2 - 0.25, sx: 0.13, sy: 0.42, sz: 0.12 },
-          hand,
-        );
-      add(
-        CYL,
-        glove,
-        { x: -side * 0.36, y: 0.08, z: 0.2, rx: Math.PI / 2, rz: side * 0.9, sx: 0.14, sy: 0.38, sz: 0.14 },
-        hand,
-      );
-      arms.push({ upper, fore, cuff, hand, side, rest: { x: side * 4.6, y: 0.08, z: 5.0 } });
+        add(SPH, glove, { x: (f - 1.5) * 0.15, y: -0.12, z: 0.3, sx: 0.17, sy: 0.3, sz: 0.2, rx: 0.5 }, hand);
+      add(CYL, glove, { x: -side * 0.3, y: -0.02, z: 0.22, rz: side * 1.2, sx: 0.15, sy: 0.36, sz: 0.15 }, hand);
+      add(TOR, stitch, { y: 0.24, rx: Math.PI / 2, sx: 0.66, sy: 0.74, sz: 0.5 }, hand);
+      // a puppet rod held in the fist, dipping down behind the paper screen
+      const rod = add(CYL8, mat(0x5a3a24, "wood"), { y: -0.9, z: 0.35, rx: 0.32, sx: 0.07, sy: 1.8, sz: 0.07 }, hand);
+      arms.push({ upper, fore, elbow, cuff, hand, rod, side, rest: { x: side * 2.4, y: 2.15, z: 5.35 } });
     }
     // its own lantern on a hook at its side: a cold, pale flame
     const lantern = group({ x: 2.6, y: 2.2, z: 0.9 }, root);
@@ -184,7 +196,9 @@ export class OpponentView {
       flicker: 0.05,
       priority: 2,
     });
-    return { root, body, head, arms, lantern, lflame, light };
+    // no face: only the faint warm light of its own lantern caught under the hood, on the chin of the scarf
+    const chin = this.lights.add({ x: 0, y: 4.6, z: -9, color: 0xffa860, radius: 1.8, intensity: 0.45, priority: 1 });
+    return { root, body, head, arms, lantern, lflame, light, chin };
   }
 
   placeWayfarer(mode, instant = false) {
@@ -224,9 +238,8 @@ export class OpponentView {
     const g = buildGuardian(type);
     this.guardian = g;
     this.guardianType = type;
-    g.group.position.set(0, -3.6, -10.4);
-    g.group.rotation.set(0, -Math.PI / 2, 0);
-    const s = type === "iceCrystal" ? 1.55 : 1.8;
+    g.group.position.set(0, 0, GUARDIAN_Z);
+    const s = 1;
     this.gScale = s;
     g.group.scale.set(s, s, s);
     this.root.add(g.group);
@@ -262,40 +275,48 @@ export class OpponentView {
     w.body.rotation.x = -this.flinch * 0.12;
     w.head.rotation.y = Math.sin(t * 0.31) * 0.18;
     w.head.rotation.x = 0.12 + Math.sin(t * 0.53) * 0.05 + (this.mode === "seat" ? 0.1 : 0);
-    // arms: hands rest on the table; one reaches up behind the screen to raise a puppet
+    // arms: at the table its hands hold the puppet rods above the screen, one reaching out over it to raise
+    // a puppet or lay a card in a lane; at the flap one hand hangs by its side and the other holds up the lantern
+    const seated = this.mode === "seat";
     for (const a of w.arms) {
       const reaching = this.reach > 0 && a.side > 0 === this.reachLane >= 2;
       const r = reaching ? this.reach : 0;
-      const lx = ([-3.45, -1.15, 1.15, 3.45][this.reachLane] || 0) / 1.15;
-      const seated = this.mode === "seat";
-      const sh = { x: a.side * 1.55, y: 3.4 + w.body.position.y, z: 0.2 };
-      let hx = a.rest.x + Math.sin(t * 0.7 + a.side) * 0.05,
-        hy = a.rest.y,
+      const lx = [-3.45, -1.15, 1.15, 3.45][this.reachLane] || 0;
+      const sh = { x: a.side * 1.5, y: 3.5 + w.body.position.y, z: 0.35 };
+      let hx = a.rest.x + Math.sin(t * 0.7 + a.side) * 0.08,
+        hy = a.rest.y + Math.sin(t * 1.3 + a.side * 2) * 0.1,
         hz = a.rest.z;
       if (!seated) {
-        hx = a.side * 1.9;
-        hy = 0.6;
-        hz = 0.9;
+        const lifts = a.side > 0;
+        hx = lifts ? 1.7 : -1.85;
+        hy = lifts ? 6.6 + Math.sin(t) * 0.05 : 0.9;
+        hz = lifts ? 1.0 : 1.0;
       }
-      hx = lerp(hx, lx, r);
-      hy = lerp(hy, 1.7, r);
-      hz = lerp(hz, 4.6, r);
+      hx = lerp(hx, lx * 0.85, r);
+      hy = lerp(hy, 2.7, r) + Math.sin(r * Math.PI) * 0.6;
+      hz = lerp(hz, 6.4, r);
+      // the elbow bends outwards and down, so the arm never reads as a straight pole
+      const lift = !seated && a.side > 0;
       const el = {
-        x: lerp(sh.x, hx, 0.5) + a.side * 0.35,
-        y: lerp(sh.y, hy, 0.55) - 0.9,
-        z: lerp(sh.z, hz, 0.5) - 0.3,
+        x: lerp(sh.x, hx, 0.45) + a.side * (lift ? 0.5 : 0.9),
+        y: lift ? lerp(sh.y, hy, 0.4) : Math.min(sh.y, hy) - 0.55,
+        z: lerp(sh.z, hz, 0.45) - (lift ? 0.1 : 0.5),
       };
-      limb(a.upper, sh, el, 0.78);
-      limb(a.fore, el, { x: hx, y: hy + 0.1, z: hz - 0.35 }, 0.68);
-      limb(
-        a.cuff,
-        { x: lerp(el.x, hx, 0.86), y: lerp(el.y, hy + 0.1, 0.86), z: lerp(el.z, hz - 0.35, 0.86) },
-        { x: lerp(el.x, hx, 0.9), y: lerp(el.y, hy + 0.1, 0.9), z: lerp(el.z, hz - 0.35, 0.9) },
-        0.95,
-      );
-      a.hand.position.set(hx, hy, hz - 0.2);
-      a.hand.rotation.set(-r * 0.9, -a.side * 0.15, 0);
+      const wr = { x: hx, y: hy + 0.25, z: hz - 0.35 };
+      limb(a.upper, sh, el, 0.95);
+      limb(a.fore, el, wr, 0.85);
+      a.elbow.position.set(el.x, el.y, el.z);
+      limb(a.cuff, { x: lerp(el.x, wr.x, 0.92), y: lerp(el.y, wr.y, 0.92), z: lerp(el.z, wr.z, 0.92) }, wr, 1.05);
+      a.hand.position.set(hx, hy, hz);
+      a.hand.rotation.set(seated ? 0.15 - r * 0.6 : lift ? -0.4 : 0.6, -a.side * 0.25, 0);
+      a.rod.visible = seated;
     }
+    // the warm light under the hood breathes with its lantern
+    const hp = w.root.position;
+    w.chin.x = hp.x;
+    w.chin.y = hp.y + 4.35 + w.body.position.y;
+    w.chin.z = hp.z + 1.7;
+    w.chin.target = 0.4 + Math.sin(t * 2.3) * 0.08;
     w.lflame.scale.set(0.22, 0.4 * (1 + Math.sin(t * 6) * 0.06), 0.22);
     // its lantern light follows it
     const lp = w.root.position;
@@ -304,7 +325,7 @@ export class OpponentView {
     w.light.y = lp.y + w.lantern.position.y + 0.5;
     w.light.z = lp.z + 0.6 - Math.sin(rotY) * 2.4;
     w.lantern.rotation.z = Math.sin(t * 0.8) * 0.05;
-    if (this.mode === "flap") w.lantern.position.set(2.0, 4.6 + Math.sin(t) * 0.05, 1.0);
+    if (this.mode === "flap") w.lantern.position.set(1.7, 4.45 + Math.sin(t) * 0.05, 1.0);
     else w.lantern.position.set(2.7, 1.9, 1.0);
     // the Guardian breathes, flinches, and grows into its later phase
     if (this.guardian) {
@@ -312,7 +333,7 @@ export class OpponentView {
       g.update(t, dt, { phase: this.phase, flinch: this.flinch });
       const s = this.gScale * (1 + Math.sin(t * 1.3) * 0.012) * (1 - this.flinch * 0.05);
       if (g.group.scale.x > this.gScale * 0.9) g.group.scale.set(s, s, s);
-      g.group.position.z = -10.4 - this.flinch * 0.6;
+      g.group.position.z = GUARDIAN_Z - this.flinch * 0.6;
     }
   }
 }

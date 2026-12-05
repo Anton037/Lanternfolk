@@ -4,12 +4,12 @@ import globals from "globals";
 
 // the placeholders build.js and esbuild define replace (build.js text-replace + esbuild "define")
 const buildTokens = {
-  __RL_VERSION__: "readonly",
-  __RL_BUILD__: "readonly",
-  __RL_VERSION_DASHED__: "readonly",
-  __RL_GAME_FILE__: "readonly",
-  __RL_STYLE_FILE__: "readonly",
-  __RL_ASSETS__: "readonly",
+  __LF_VERSION__: "readonly",
+  __LF_BUILD__: "readonly",
+  __LF_VERSION_DASHED__: "readonly",
+  __LF_GAME_FILE__: "readonly",
+  __LF_STYLE_FILE__: "readonly",
+  __LF_ASSETS__: "readonly",
 };
 
 export default [

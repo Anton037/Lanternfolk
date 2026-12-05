@@ -32,6 +32,7 @@ the game) and plays it in Chromium with a fresh profile per test:
 - a new journey from the title through the story to the land map, onto the first stop and through the tutorial
   pages; a card is dragged from the hand onto a lane with the mouse; the turn ends and the Wayfarer plays; a reload
   offers "Continue the journey" and sits back down at the same turn with the same card on the table;
+- a duel is won through the rules, and the reward pick that follows shows its caption and "Take nothing";
 - `?duel=blossomStag`: a Guardian sits down and its duel plays a turn;
 - the service worker installs every file for offline play (sound banks and textures included) and the game opens
   again with the network cut.

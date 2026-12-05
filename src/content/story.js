@@ -41,11 +41,32 @@ export const LINES = {
     speaker: "moth",
     text: "A dark lamp is less Glow at dawn. Tap it to relight it, if you can spare two.",
   },
-  moth_night: { speaker: "moth", text: "Night. Moonlit folk grow bold, and some lights grow shy." },
+  moth_night: {
+    speaker: "moth",
+    text: "Night already. Read your cards for the moon: those folk wake up now. The sun folk will wait for morning.",
+  },
   moth_low_hearth: {
     speaker: "moth",
     text: "The Hearth is low, Keeper. A warm fire on the path ahead would do us good.",
   },
+
+  slip_hello: {
+    speaker: "wayfarer",
+    text: "Good evening, Keeper. I deal for the land, you deal for the light. Shall we see who is braver?",
+  },
+  slip_snowRidge: {
+    speaker: "wayfarer",
+    text: "Mind your fingers. The folk up here are slow to warm, and they remember every slight.",
+  },
+  slip_hushed: {
+    speaker: "wayfarer",
+    text: "The Hush is listening to this one. I am sorry. I cannot deal it gently.",
+  },
+  slip_guardian: {
+    speaker: "wayfarer",
+    text: "This seat is not mine tonight. Be kind to it. It is only frightened.",
+  },
+  slip_won: { speaker: "wayfarer", text: "Well played. I will remember that move." },
 
   visitor_hello: { speaker: "moth", text: "A peddler of the road. They trade in folk and threads for Glimmers." },
   hearth_hello: {

@@ -215,5 +215,4 @@ export function limb(node, a, b, r = 1, rz = r) {
   e[14] = (a.z + b.z) / 2;
   e[15] = 1;
   node._isIdentity = false;
-  node._matrixDirty = true;
 }

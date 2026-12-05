@@ -30,9 +30,6 @@ export class Geometry {
   get vertexCount() {
     return this.positions.length / 3;
   }
-  get triangleCount() {
-    return this.indices ? this.indices.length / 3 : this.positions.length / 9;
-  }
   computeBounds() {
     if (this.bounds && this._boundsVersion === this.version) return this.bounds;
     const b = (this.bounds ||= new Box3()).makeEmpty();
@@ -312,65 +309,7 @@ export class Geometry {
     this.version++;
     return this;
   }
-  toFlatShaded() {
-    if (this.shared && this._flatCache) return this._flatCache;
-    const p = this.positions,
-      uv = this.uvs,
-      c = this.colors,
-      idx = this.indices;
-    const count = idx ? idx.length : p.length / 3;
-    const outP = new Float32Array(count * 3);
-    const outN = new Float32Array(count * 3);
-    const outU = new Float32Array(count * 2);
-    const outC = c ? new Float32Array(count * 3) : null;
-    const outI = count > 65535 ? new Uint32Array(count) : new Uint16Array(count);
-    for (let i = 0; i < count; i += 3) {
-      const i0 = idx ? idx[i] : i;
-      const i1 = idx ? idx[i + 1] : i + 1;
-      const i2 = idx ? idx[i + 2] : i + 2;
-      const ax = p[i1 * 3] - p[i0 * 3],
-        ay = p[i1 * 3 + 1] - p[i0 * 3 + 1],
-        az = p[i1 * 3 + 2] - p[i0 * 3 + 2];
-      const bx = p[i2 * 3] - p[i0 * 3],
-        by = p[i2 * 3 + 1] - p[i0 * 3 + 1],
-        bz = p[i2 * 3 + 2] - p[i0 * 3 + 2];
-      let nx = ay * bz - az * by,
-        ny = az * bx - ax * bz,
-        nz = ax * by - ay * bx;
-      const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-      nx /= l;
-      ny /= l;
-      nz /= l;
-      const verts = [i0, i1, i2];
-      for (let k = 0; k < 3; k++) {
-        const src = verts[k],
-          dst = i + k;
-        outI[dst] = dst;
-        outP[dst * 3] = p[src * 3];
-        outP[dst * 3 + 1] = p[src * 3 + 1];
-        outP[dst * 3 + 2] = p[src * 3 + 2];
-        outN[dst * 3] = nx;
-        outN[dst * 3 + 1] = ny;
-        outN[dst * 3 + 2] = nz;
-        outU[dst * 2] = uv[src * 2];
-        outU[dst * 2 + 1] = uv[src * 2 + 1];
-        if (outC) {
-          outC[dst * 3] = c[src * 3];
-          outC[dst * 3 + 1] = c[src * 3 + 1];
-          outC[dst * 3 + 2] = c[src * 3 + 2];
-        }
-      }
-    }
-    const flat = new Geometry(outP, outN, outU, outI, outC);
-    if (this.shared) {
-      flat.shared = true;
-      flat.computeBounds();
-      this._flatCache = flat;
-    }
-    return flat;
-  }
   releaseGpu() {
-    this._flatCache?.releaseGpu();
     if (this._gpu) {
       const { engine, gl, vao, vboPos, vboNorm, vboUv, vboCol, ibo } = this._gpu;
       engine?._geometryUploads.delete(this);

@@ -7,7 +7,7 @@ import { LAND_NAMES, STOP_INFO } from "../journey/run.js";
 
 const W = 1600,
   H = 1100;
-export const BOOK = { x: 0, z: -0.4, w: 12.4, d: 8.6, y: 0.42 };
+const BOOK = { x: 0, z: -0.4, w: 12.4, d: 8.6, y: 0.42 };
 
 function seeded(seed) {
   let s = seed % 2147483647 || 7;
@@ -206,6 +206,7 @@ export class MapView {
     this.ts.updaters.add((this._upd = (t, dt) => this.update(t, dt)));
   }
   hide() {
+    this.tag(null);
     this.root.visible = false;
     this.ts.board.root.visible = true;
     this.ts.view = "table";
@@ -216,9 +217,6 @@ export class MapView {
   toTable(n) {
     const p = toPx(n);
     return { x: BOOK.x + (p.x / W - 0.5) * (BOOK.w - 0.1), z: BOOK.z + (p.y / H - 0.5) * (BOOK.d - 0.1) };
-  }
-  fromTable(x, z) {
-    return { u: (x - BOOK.x) / (BOOK.w - 0.1) + 0.5, v: (z - BOOK.z) / (BOOK.d - 0.1) + 0.5 };
   }
 
   paint(reach = []) {
@@ -335,7 +333,7 @@ export class MapView {
         g.globalAlpha = 1;
         g.restore();
         g.fillStyle = "#3a2a22";
-        g.font = "30px 'IM Fell English', serif";
+        g.font = "40px 'IM Fell English', serif";
         g.textAlign = "center";
         g.textBaseline = "top";
         g.fillText(STOP_INFO[n.kind].name, p.x, p.y + (n.kind === "guardian" ? 62 : 50));
@@ -343,44 +341,86 @@ export class MapView {
     this.tex.setImage(this.canvas);
   }
 
-  /** Ask the Keeper to pick one of the reachable stops; resolves with its id. */
+  /** The paper tag that names a stop and says what happens there (hover with a mouse, first tap on touch). */
+  tag(n, e) {
+    if (!this.tagEl) {
+      this.tagEl = document.createElement("div");
+      this.tagEl.className = "map-tag";
+      document.body.appendChild(this.tagEl);
+    }
+    const el = this.tagEl;
+    if (!n || !e) {
+      el.classList.remove("on");
+      return;
+    }
+    const info = STOP_INFO[n.kind];
+    const open = this.choices?.includes(n.id);
+    const seen = this.run.visited.includes(n.id);
+    const note = seen
+      ? "Already visited."
+      : open
+        ? e.pointerType === "mouse"
+          ? "Click to walk there."
+          : "Tap again to walk there."
+        : "Further along the road.";
+    el.innerHTML = `<b>${info.name}</b><span>${info.text}</span><i>${note}</i>`;
+    const r = this.ts.canvas.getBoundingClientRect();
+    const right = e.clientX > r.left + r.width * 0.62;
+    el.style.left = `${Math.round(e.clientX + (right ? -16 : 16))}px`;
+    el.style.top = `${Math.round(e.clientY - 12)}px`;
+    el.classList.toggle("flip", right);
+    el.classList.add("on");
+  }
+
+  stopAt(e) {
+    const p = this.ts.onTable(this.ts.ray(e.clientX, e.clientY), BOOK.y);
+    if (!p) return null;
+    let best = null,
+      bd = 1.0;
+    for (const row of this.run.map.steps)
+      for (const n of row) {
+        const q = this.toTable(n);
+        const d = Math.hypot(q.x - p.x, q.z - p.z);
+        if (d < bd) {
+          bd = d;
+          best = n;
+        }
+      }
+    return best;
+  }
+
+  /** Ask the Keeper to pick one of the reachable stops; resolves with its id. With a mouse a click walks; on
+   * touch the first tap shows the stop's tag and a second tap on the same stop walks. */
   choose(reach) {
     this.paint(reach);
     this.choices = reach;
     return new Promise((resolve) => {
       const c = this.ts.canvas;
+      let armed = null;
       const down = (e) => {
-        const ray = this.ts.ray(e.clientX, e.clientY);
-        const p = this.ts.onTable(ray, BOOK.y);
-        if (!p) return;
-        let best = null,
-          bd = 1.1;
-        for (const id of reach) {
-          const q = this.toTable(this.run.map.nodes[id]);
-          const d = Math.hypot(q.x - p.x, q.z - p.z);
-          if (d < bd) {
-            bd = d;
-            best = id;
-          }
+        const n = this.stopAt(e);
+        const touch = e.pointerType !== "mouse";
+        if (!n || !reach.includes(n.id)) {
+          armed = null;
+          this.tag(touch ? n : null, e);
+          return;
         }
-        if (best) {
-          c.removeEventListener("pointerdown", down);
-          c.removeEventListener("pointermove", move);
-          this.onHover?.(null);
-          resolve(best);
+        if (touch && armed !== n.id) {
+          armed = n.id;
+          this.tag(n, e);
+          return;
         }
+        c.removeEventListener("pointerdown", down);
+        c.removeEventListener("pointermove", move);
+        this.tag(null);
+        this.choices = [];
+        resolve(n.id);
       };
       const move = (e) => {
-        const p = this.ts.onTable(this.ts.ray(e.clientX, e.clientY), BOOK.y);
-        let hov = null;
-        if (p)
-          for (const row of this.run.map.steps)
-            for (const n of row) {
-              const q = this.toTable(n);
-              if (Math.hypot(q.x - p.x, q.z - p.z) < 0.9) hov = n;
-            }
-        c.style.cursor = hov && reach.includes(hov.id) ? "pointer" : "";
-        this.onHover?.(hov, e);
+        if (e.pointerType !== "mouse") return;
+        const n = this.stopAt(e);
+        c.style.cursor = n && reach.includes(n.id) ? "pointer" : "";
+        this.tag(n, e);
       };
       c.addEventListener("pointerdown", down);
       c.addEventListener("pointermove", move);

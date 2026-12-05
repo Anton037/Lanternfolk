@@ -1,9 +1,7 @@
 // The little 3D figures that stand on the cards. Each is built once from smooth primitives into two merged
 // meshes: body (lit, vertex-coloured) and glow (emissive bits: eyes of light, lanterns, frost).
-// Every figure stands on y = 0, is about 1.1 units tall and faces +x, like the hand-built folk of
-// src/art/creatures.js, which this file scales to the same height.
+// Every figure stands on y = 0, is about 1.1 units tall and faces +x.
 import { sphere, cylinder, cone, closedLathe, mergeGeometries, meshPart, torus } from "../engine/geometry.js";
-import { creatureGeometry, CREATURE_MODELS } from "../art/creatures.js";
 
 const SPH = sphere(0.5, 18, 12);
 const CYL = cylinder(0.5, 0.5, 1, 16);
@@ -330,7 +328,361 @@ function flier(o) {
   return { body, glow };
 }
 
+// ---------- bees, hedgehogs and moles ----------
+// A fuzzy round bee: striped body, head with antennae, two glassy wings, a soft stinger and a happy face.
+function bee({ scale = 1, color = 0xf2c23a, wing = 0xdff0ff }) {
+  const body = [],
+    glow = [];
+  const y = 0.5;
+  body.push(p(SPH, color, { x: -0.08, y, sx: 0.66, sy: 0.54, sz: 0.56 }));
+  for (let k = 0; k < 2; k++)
+    body.push(p(TOR, 0x2a1e18, { x: -0.06 - k * 0.17, y, sx: 0.5, sy: 0.46, sz: 0.5, rz: Math.PI / 2 }));
+  body.push(p(CONE, 0x2a1e18, { x: -0.43, y, sx: 0.08, sy: 0.12, sz: 0.08, rz: Math.PI / 2 }));
+  body.push(p(SPH, 0x3a2a20, { x: 0.28, y: y + 0.04, s: 0.36 }));
+  body.push(p(SPH, 0xf6d86a, { x: 0.38, y: y - 0.02, sx: 0.16, sy: 0.12, sz: 0.2 }));
+  eyes(body, 0.4, y + 0.1, 0.08, 0.055, null, EYE);
+  for (const s of [-1, 1]) {
+    body.push(
+      p(CYL, 0x2a1e18, { x: 0.32, y: y + 0.28, z: s * 0.08, sx: 0.015, sy: 0.22, sz: 0.015, rx: s * 0.4, rz: -0.3 }),
+    );
+    body.push(p(SPH, 0x2a1e18, { x: 0.37, y: y + 0.38, z: s * 0.14, s: 0.05 }));
+    body.push(
+      p(SPH, wing, { x: -0.1, y: y + 0.3, z: s * 0.22, sx: 0.36, sy: 0.04, sz: 0.3, rx: s * 0.6, ry: s * 0.3 }),
+    );
+    body.push(p(SPH, 0xf2a0a8, { x: 0.42, y: y - 0.04, z: s * 0.12, sx: 0.04, sy: 0.03, sz: 0.03 }));
+    for (let k = 0; k < 2; k++)
+      body.push(
+        p(CYL, 0x2a1e18, { x: 0.06 - k * 0.14, y: y - 0.28, z: s * 0.12, sx: 0.025, sy: 0.16, sz: 0.025, rx: s * 0.3 }),
+      );
+  }
+  glow.push(p(CYL, 0xffe9a8, { x: -0.05, y: 0.1, sx: 0.01, sy: 0.2, sz: 0.01 }));
+  if (scale !== 1) {
+    for (const g of body) g.scale(scale);
+    for (const g of glow) g.scale(scale);
+  }
+  return { body, glow };
+}
+
+// A round hedgehog: quills in rings over the back, a pointed pale face and a shiny nose.
+function hedgehog({ scale = 1, color = 0xd8b890, quill = 0x6a4a32, quillTip = 0xe8d8c0 }) {
+  const body = [],
+    glow = [];
+  body.push(p(SPH, color, { x: 0.12, y: 0.26, sx: 0.5, sy: 0.4, sz: 0.44 }));
+  for (let r = 0; r < 4; r++)
+    for (let k = 0; k < 9; k++) {
+      const a = -1.2 + (k / 8) * 2.4;
+      const x = -0.22 + r * 0.12;
+      const yy = 0.36 + Math.cos(a) * 0.22 - r * 0.02,
+        z = Math.sin(a) * 0.3;
+      const tilt = -0.9 + r * 0.15;
+      body.push(p(CONE, quill, { x, y: yy, z, sx: 0.09, sy: 0.3, sz: 0.09, rz: tilt, rx: -a * 0.8 }));
+      body.push(p(SPH, quillTip, { x: x + Math.sin(-tilt) * -0.13, y: yy + 0.12, z: z + Math.sin(a) * 0.1, s: 0.04 }));
+    }
+  body.push(p(EGG, color, { x: 0.42, y: 0.22, sx: 0.26, sy: 0.38, sz: 0.26, rz: -Math.PI / 2 + 0.25 }));
+  body.push(p(SPH, NOSE, { x: 0.62, y: 0.2, s: 0.08 }));
+  eyes(body, 0.44, 0.3, 0.1, 0.05);
+  for (const s of [-1, 1]) {
+    body.push(p(SPH, color, { x: 0.3, y: 0.44, z: s * 0.14, s: 0.08 }));
+    body.push(p(SPH, 0x4a3428, { x: 0.22, y: 0.04, z: s * 0.16, sx: 0.12, sy: 0.07, sz: 0.1 }));
+  }
+  if (scale !== 1) for (const g of body) g.scale(scale);
+  return { body, glow };
+}
+
+// A plump mole with a star nose and big digging paws: the meadow's gardens a sun hat and a trowel, the ridge's
+// earmuffs and a glitter of frost from the tunnels.
+function mole({ color, hat = null, tool = null, muffs = null, glitter = false }) {
+  const body = [],
+    glow = [];
+  body.push(p(SPH, color, { x: 0, y: 0.32, sx: 0.62, sy: 0.56, sz: 0.52 }));
+  body.push(p(SPH, color, { x: 0.28, y: 0.48, s: 0.38 }));
+  body.push(p(SPH, 0xf2a0b0, { x: 0.48, y: 0.44, s: 0.1 }));
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    body.push(p(SPH, 0xf2a0b0, { x: 0.52, y: 0.44 + Math.cos(a) * 0.06, z: Math.sin(a) * 0.06, s: 0.045 }));
+  }
+  for (const s of [-1, 1]) body.push(p(SPH, EYE, { x: 0.43, y: 0.56, z: s * 0.08, s: 0.03 }));
+  for (const s of [-1, 1]) {
+    body.push(p(SPH, 0xf0b0b8, { x: 0.32, y: 0.12, z: s * 0.24, sx: 0.2, sy: 0.08, sz: 0.18 }));
+    for (let k = 0; k < 4; k++)
+      body.push(
+        p(CONE, 0xf6e6d6, {
+          x: 0.43,
+          y: 0.12,
+          z: s * (0.18 + k * 0.04),
+          sx: 0.03,
+          sy: 0.08,
+          sz: 0.03,
+          rz: -Math.PI / 2,
+        }),
+      );
+  }
+  if (hat) {
+    body.push(p(CYL, hat, { x: 0.18, y: 0.78, sx: 0.62, sy: 0.03, sz: 0.62 }));
+    body.push(p(SPH, hat, { x: 0.18, y: 0.8, sx: 0.32, sy: 0.22, sz: 0.32 }));
+    body.push(p(TOR, 0xd84a5a, { x: 0.18, y: 0.82, s: 0.3, sy: 0.4 }));
+  }
+  if (tool) {
+    body.push(p(CYL, 0x8a5a32, { x: 0.36, y: 0.3, z: -0.32, sx: 0.035, sy: 0.3, sz: 0.035, rz: -0.5 }));
+    body.push(p(SPH, tool, { x: 0.5, y: 0.46, z: -0.32, sx: 0.1, sy: 0.16, sz: 0.04, rz: -0.5 }));
+  }
+  if (muffs)
+    for (const s of [-1, 1]) body.push(p(SPH, muffs, { x: 0.22, y: 0.58, z: s * 0.3, sx: 0.1, sy: 0.16, sz: 0.1 }));
+  if (muffs) body.push(p(TOR, 0x8a8a8a, { x: 0.22, y: 0.62, s: 0.3, rx: Math.PI / 2, sz: 0.4 }));
+  if (glitter)
+    for (let k = 0; k < 5; k++)
+      glow.push(p(SPH, 0xd8f4ff, { x: -0.3 + k * 0.12, y: 0.62 + (k % 2) * 0.1, z: (k % 3) * 0.12 - 0.12, s: 0.035 }));
+  return { body, glow };
+}
+
 const BUILDERS = {
+  // ---------- the meadow's and the ridge's own folk (sculpted for Lanternfolk) ----------
+  bumbleBee: () => bee({}),
+  hiveMother: () => {
+    const b = bee({ scale: 1.2, color: 0xf2b830 });
+    // a little honey-pot apron and a wax-comb cap: she keeps the hive
+    b.body.push(p(CYL, 0xe8a030, { x: -0.02, y: 0.36, sx: 0.36, sy: 0.18, sz: 0.5 }));
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      b.body.push(
+        p(CYL, 0xf6c84a, {
+          x: 0.24 + Math.cos(a) * 0.07,
+          y: 0.98,
+          z: Math.sin(a) * 0.07,
+          sx: 0.08,
+          sy: 0.05,
+          sz: 0.08,
+        }),
+      );
+    }
+    b.glow.push(p(SPH, 0xffd84a, { x: 0.24, y: 1.02, s: 0.07 }));
+    return b;
+  },
+  queenBee: () => {
+    const b = bee({ scale: 1.32, color: 0xf6c23a, wing: 0xe8f4ff });
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      b.body.push(
+        p(CONE, 0xf2c23a, { x: 0.3 + Math.cos(a) * 0.1, y: 1.02, z: Math.sin(a) * 0.1, sx: 0.06, sy: 0.14, sz: 0.06 }),
+      );
+    }
+    b.glow.push(p(SPH, 0xff9ac8, { x: 0.3, y: 1.0, s: 0.08 }));
+    // a petal cape over the back
+    b.body.push(p(SPH, 0xd84a7a, { x: -0.22, y: 0.62, sx: 0.5, sy: 0.08, sz: 0.62, rz: 0.4 }));
+    return b;
+  },
+  hedgehog: () => hedgehog({}),
+  hedgehogElder: () => {
+    const h = hedgehog({ scale: 1.2, quill: 0x9a8e80, quillTip: 0xd8d0c4, color: 0xc8b49a });
+    // spectacles and a walking stick
+    for (const s of [-1, 1]) h.body.push(p(TOR, 0xc8a040, { x: 0.6, y: 0.5, z: s * 0.1, s: 0.12, rz: Math.PI / 2 }));
+    h.body.push(p(CYL, 0x6a4a2a, { x: 0.62, y: 0.32, z: 0.32, sx: 0.035, sy: 0.66, sz: 0.035, rx: -0.15 }));
+    h.body.push(p(SPH, 0x6a4a2a, { x: 0.62, y: 0.66, z: 0.27, s: 0.08 }));
+    return h;
+  },
+  snapdragon: () => {
+    const body = [],
+      glow = [];
+    // stem, two leaves and a two-lipped blossom head that snaps; pollen dust glows in its throat
+    body.push(p(CYL, 0x5a9a3a, { y: 0.3, sx: 0.08, sy: 0.6, sz: 0.08, rz: 0.08 }));
+    for (const s of [-1, 1])
+      body.push(p(EGG, 0x6aae4a, { x: 0.04, y: 0.1, z: s * 0.16, sx: 0.16, sy: 0.42, sz: 0.08, rx: s * 1.1 }));
+    body.push(p(SPH, 0xe84a6a, { x: 0.12, y: 0.82, sx: 0.5, sy: 0.3, sz: 0.4, rz: 0.25 }));
+    body.push(p(SPH, 0xf27a9a, { x: 0.18, y: 0.62, sx: 0.44, sy: 0.18, sz: 0.36, rz: -0.2 }));
+    body.push(p(SPH, 0xffd84a, { x: 0.3, y: 0.7, sx: 0.12, sy: 0.08, sz: 0.2 }));
+    for (const s of [-1, 1])
+      body.push(p(SPH, 0xd8325a, { x: -0.06, y: 0.88, z: s * 0.18, sx: 0.2, sy: 0.24, sz: 0.12, rx: s * 0.5 }));
+    eyes(body, 0.26, 0.96, 0.1, 0.05);
+    glow.push(p(SPH, 0xfff07a, { x: 0.34, y: 0.72, s: 0.07 }));
+    return { body, glow };
+  },
+  acornLobber: () => {
+    const body = [],
+      glow = [];
+    // an old stump with a mossy top, bark eyes, one branch arm wound back with an acorn in its twigs
+    body.push(p(CYL, 0x7a5232, { y: 0.32, sx: 0.62, sy: 0.64, sz: 0.62 }));
+    body.push(p(CYL, 0xd8b088, { y: 0.65, sx: 0.58, sy: 0.04, sz: 0.58 }));
+    body.push(p(TOR, 0xc89a6a, { y: 0.67, s: 0.34, rx: Math.PI / 2 }));
+    for (let k = 0; k < 4; k++) {
+      const a = k * 1.7 + 0.3;
+      body.push(
+        p(SPH, 0x6a4628, {
+          x: Math.cos(a) * 0.32,
+          y: 0.06,
+          z: Math.sin(a) * 0.32,
+          sx: 0.22,
+          sy: 0.12,
+          sz: 0.14,
+          ry: -a,
+        }),
+      );
+    }
+    body.push(p(SPH, 0x6a9a4a, { x: -0.12, y: 0.7, z: 0.1, sx: 0.32, sy: 0.08, sz: 0.24 }));
+    eyes(body, 0.31, 0.44, 0.1, 0.055);
+    body.push(p(SPH, 0x4a2e1a, { x: 0.32, y: 0.32, sx: 0.04, sy: 0.04, sz: 0.12 }));
+    body.push(p(CYL, 0x6a4628, { x: -0.18, y: 0.78, z: -0.28, sx: 0.07, sy: 0.6, sz: 0.07, rz: 0.7, rx: 0.3 }));
+    body.push(p(EGG, 0xb07a3a, { x: -0.44, y: 1.04, z: -0.38, sx: 0.16, sy: 0.2, sz: 0.16 }));
+    body.push(p(SPH, 0x6a4a2a, { x: -0.44, y: 1.15, z: -0.38, sx: 0.19, sy: 0.08, sz: 0.19 }));
+    return { body, glow };
+  },
+  mole: () => mole({ color: 0x4a3a40, hat: 0xe8c878, tool: 0xa0a8b0 }),
+  snowMole: () => mole({ color: 0xb8bcc8, hat: null, muffs: 0xc84a4a, glitter: true }),
+  wildBoar: () => {
+    const c = critter({
+      color: 0x7a5238,
+      belly: 0xa07858,
+      len: 0.74,
+      height: 0.46,
+      head: 0.31,
+      ears: "pointy",
+      earTip: 0x5a3a28,
+      tail: "thin",
+      snout: 0.15,
+      snoutColor: 0xe0a090,
+      nose: 0x8a4a4a,
+      legColor: 0x4a3224,
+      blush: false,
+    });
+    // a bristly mane along the back and two curled tusks
+    for (let k = 0; k < 6; k++)
+      c.body.push(
+        p(CONE, 0x3e2a1c, {
+          x: 0.18 - k * 0.11,
+          y: 0.88 - Math.abs(k - 1.5) * 0.02,
+          sx: 0.08,
+          sy: 0.18,
+          sz: 0.06,
+          rz: 0.5,
+        }),
+      );
+    for (const s of [-1, 1])
+      c.body.push(p(CONE, 0xfff4dc, { x: 0.58, y: 0.6, z: s * 0.11, sx: 0.05, sy: 0.14, sz: 0.05, rz: -0.6 }));
+    return c;
+  },
+  hiveBalloon: () => {
+    const body = [],
+      glow = [];
+    // a straw skep hive hanging under a patched cloth balloon, two bees peeking out of the door
+    for (let k = 0; k < 5; k++)
+      body.push(p(TOR, k % 2 ? 0xd8a84a : 0xc8963a, { y: 0.1 + k * 0.1, s: 0.62 - k * 0.09 }));
+    body.push(p(SPH, 0xc8963a, { y: 0.56, s: 0.2 }));
+    body.push(p(SPH, 0x3a2414, { x: 0.27, y: 0.14, sx: 0.06, sy: 0.12, sz: 0.12 }));
+    for (const z of [-0.06, 0.06]) {
+      body.push(p(SPH, 0xf2c23a, { x: 0.32, y: 0.15, z, s: 0.08 }));
+      body.push(p(SPH, EYE, { x: 0.36, y: 0.17, z, s: 0.03 }));
+    }
+    for (const [x, z] of [
+      [0.16, 0.16],
+      [-0.16, 0.16],
+      [0.16, -0.16],
+      [-0.16, -0.16],
+    ])
+      body.push(p(CYL, 0x8a6a4a, { x: x * 1.2, y: 0.84, z: z * 1.2, sx: 0.012, sy: 0.46, sz: 0.012 }));
+    body.push(p(SPH, 0xf2e6c8, { y: 1.3, sx: 0.66, sy: 0.6, sz: 0.66 }));
+    for (let k = 0; k < 4; k++)
+      body.push(p(SPH, k % 2 ? 0xe8a0b8 : 0xa8c878, { y: 1.3, sx: 0.67, sy: 0.6, sz: 0.2, ry: (k / 4) * Math.PI }));
+    glow.push(p(SPH, 0xffd27a, { y: 1.0, s: 0.12 }));
+    return { body, glow };
+  },
+  frostSkater: () => {
+    const c = critter({
+      color: 0x8a6a52,
+      belly: 0xe8dccc,
+      len: 0.62,
+      height: 0.3,
+      head: 0.25,
+      ears: "small",
+      tail: "thin",
+      snout: 0.11,
+      leg: 0.2,
+      scarf: 0x4a8ac8,
+    });
+    // an otter on little skates, leaning into a long loop; frost trails from the blades
+    for (const z of [-0.12, 0.12]) {
+      c.body.push(p(CYL, 0xd8e0ea, { x: 0.02, y: 0.02, z, sx: 0.62, sy: 0.03, sz: 0.03, rz: Math.PI / 2 }));
+      c.glow.push(p(SPH, 0xbfe8ff, { x: -0.34, y: 0.03, z, sx: 0.18, sy: 0.02, sz: 0.04 }));
+    }
+    return c;
+  },
+  crystalTower: () => {
+    const body = [],
+      glow = [];
+    // a cairn of river stones holding up a cluster of ice prisms; a cold light lives in the middle
+    for (let k = 0; k < 3; k++)
+      body.push(
+        p(SPH, [0x8a8e98, 0x9aa0aa, 0x7a7e88][k], {
+          y: 0.1 + k * 0.17,
+          sx: 0.62 - k * 0.12,
+          sy: 0.22,
+          sz: 0.56 - k * 0.1,
+        }),
+      );
+    const prism = [
+      [0, 0, 0.9, 0.2],
+      [0.12, 0.1, 0.62, 0.14],
+      [-0.12, 0.08, 0.66, 0.14],
+      [0.04, -0.14, 0.56, 0.12],
+    ];
+    for (const [x, z, h, w] of prism)
+      body.push(p(CONE, 0xbfe4f8, { x, y: 0.5 + h / 2, z, sx: w, sy: h, sz: w, rz: x * 0.8, rx: -z * 0.8 }));
+    glow.push(p(SPH, 0x9fe8ff, { y: 0.72, s: 0.18 }));
+    eyes(body, 0.12, 0.84, 0.06, 0.04);
+    return { body, glow };
+  },
+  shieldGuard: () => {
+    const c = critter({
+      color: 0x5a4a3e,
+      belly: 0x7a6a5a,
+      len: 0.7,
+      height: 0.5,
+      head: 0.3,
+      ears: "small",
+      tail: "puff",
+      tailColor: 0x5a4a3e,
+      snout: 0.15,
+      snoutColor: 0x8a7a6a,
+      legColor: 0x3e3228,
+      blush: false,
+    });
+    // a musk-ox calf: a shaggy fringe, curled horns, and a round wooden shield with a painted lantern
+    for (let k = 0; k < 7; k++)
+      c.body.push(
+        p(EGG, 0x4a3c32, {
+          x: 0.26 - k * 0.09,
+          y: 0.32,
+          z: (k % 2 ? 1 : -1) * 0.2,
+          sx: 0.14,
+          sy: 0.32,
+          sz: 0.1,
+          rz: Math.PI,
+        }),
+      );
+    for (const s of [-1, 1]) {
+      c.body.push(p(TOR, 0xe8dcc0, { x: 0.44, y: 1.02, z: s * 0.2, s: 0.22, rx: Math.PI / 2, rz: s * 0.4 }));
+    }
+    c.body.push(p(CYL, 0x8a5a32, { x: 0.36, y: 0.48, z: 0.34, sx: 0.5, sy: 0.06, sz: 0.5, rx: Math.PI / 2 }));
+    c.body.push(p(TOR, 0xc8913f, { x: 0.36, y: 0.48, z: 0.37, s: 0.48 }));
+    c.glow.push(p(SPH, 0xffc870, { x: 0.36, y: 0.48, z: 0.4, sx: 0.1, sy: 0.14, sz: 0.04 }));
+    return c;
+  },
+  watchTower: () => {
+    const body = [],
+      glow = [];
+    // a little round wooden tower with a snow-capped roof; a mouse with a lantern looks out of the top window
+    body.push(p(CYL, 0x8a6a4a, { y: 0.4, sx: 0.5, sy: 0.8, sz: 0.5 }));
+    for (let k = 0; k < 4; k++) body.push(p(TOR, 0x6a4a2a, { y: 0.1 + k * 0.22, s: 0.5 }));
+    body.push(p(CYL, 0x5a3e28, { x: 0.25, y: 0.14, sx: 0.04, sy: 0.24, sz: 0.18 }));
+    body.push(p(CYL, 0x9a7a5a, { y: 0.88, sx: 0.62, sy: 0.12, sz: 0.62 }));
+    body.push(p(CONE, 0x7a3a2a, { y: 1.18, sx: 0.66, sy: 0.48, sz: 0.66 }));
+    body.push(p(CONE, 0xf4f8ff, { y: 1.3, sx: 0.4, sy: 0.26, sz: 0.4 }));
+    body.push(p(SPH, 0xb8a490, { x: 0.24, y: 1.0, s: 0.18 }));
+    for (const s of [-1, 1]) body.push(p(SPH, 0xb8a490, { x: 0.2, y: 1.1, z: s * 0.08, s: 0.09 }));
+    body.push(p(SPH, EYE, { x: 0.32, y: 1.02, z: 0.04, s: 0.035 }));
+    body.push(p(SPH, EYE, { x: 0.32, y: 1.02, z: -0.04, s: 0.035 }));
+    glow.push(p(LANTERN, 0xffc56a, { x: 0.34, y: 0.9, z: 0.16, sx: 0.08, sy: 0.1, sz: 0.08 }));
+    glow.push(p(SPH, 0xffd27a, { x: 0.25, y: 0.55, sx: 0.04, sy: 0.12, sz: 0.1 }));
+    return { body, glow };
+  },
   moth: () =>
     flier({
       color: 0xcbb8d8,
@@ -679,39 +1031,6 @@ const BUILDERS = {
     body.push(p(CYL, 0xc8a040, { x: -0.1, y: 0.8, sx: 0.03, sy: 0.3, sz: 0.03, rz: 0.4 }));
     return { body, glow };
   },
-  hiveMother: () => {
-    const b = creatureGeometry("bumbleBee");
-    return {
-      body: [b.body.clone().scale(1.2)],
-      glow: [b.glow.clone().scale(1.2), p(TOR, 0xffd84a, { x: 0, y: 1.05, s: 0.3 })],
-    };
-  },
-  queenBee: () => {
-    const b = creatureGeometry("bumbleBee");
-    const crown = [];
-    for (let k = 0; k < 5; k++)
-      crown.push(
-        p(CONE, 0xf2c23a, {
-          x: Math.cos((k / 5) * 6.28) * 0.1,
-          y: 1.12,
-          z: Math.sin((k / 5) * 6.28) * 0.1,
-          sx: 0.06,
-          sy: 0.12,
-          sz: 0.06,
-        }),
-      );
-    return { body: [b.body.clone().scale(1.35), ...crown], glow: [b.glow.clone().scale(1.35)] };
-  },
-  hedgehogElder: () => {
-    const h = creatureGeometry("hedgehog");
-    return {
-      body: [
-        h.body.clone().scale(1.25).setColor(0xa89a8a),
-        p(TOR, 0xd8c8a0, { x: 0.42, y: 0.62, s: 0.14, rz: Math.PI / 2 }),
-      ],
-      glow: [h.glow.clone().scale(1.25)],
-    };
-  },
   dandelion: () => {
     const body = [],
       glow = [];
@@ -958,12 +1277,6 @@ export function figureGeometry(model) {
       body: built.body.length ? mergeGeometries(built.body) : null,
       glow: built.glow.length ? mergeGeometries(built.glow) : null,
     };
-  } else if (CREATURE_MODELS.includes(model)) {
-    const e = creatureGeometry(model);
-    // bring the hand-built folk to the same height as the rest
-    const h = e.body.computeBounds().max.y || 1;
-    const s = 1.05 / Math.max(0.7, h);
-    g = { body: e.body.clone().scale(s), glow: e.glow ? e.glow.clone().scale(s) : null };
   } else {
     g = figureGeometry("sprout");
   }

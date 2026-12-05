@@ -3,11 +3,12 @@
 // and the strike and heart badges. The canvas becomes the texture of the card's top face (src/table/card-view.js).
 import { CARDS } from "../content/cards.js";
 import { CHARMS } from "../content/charms.js";
+import { figurePortrait } from "./figure-portraits.js";
 
 export const FACE_W = 512,
   FACE_H = 712;
 // The painted art window, in face pixels; the figure stands on its lower third (card-view.js uses this)
-export const ART = { x: 34, y: 112, w: 444, h: 300 };
+const ART = { x: 34, y: 112, w: 444, h: 300 };
 
 const FONT_NAME = '"IM Fell English", "Baskervville", Georgia, serif';
 const FONT_TEXT = '"Baskervville", Georgia, serif';
@@ -521,7 +522,8 @@ function statBadge(g, x, y, value, kind, changed) {
 }
 
 /**
- * Paint a card face. card: a duel instance or { id }. opts: { night, strike, heart } (live numbers).
+ * Paint a card face. card: a duel instance or { id }. opts: { night, strike, heart } (live numbers), portrait
+ * (draw the figure's portrait in the art window).
  * Returns the canvas (created once per target and repainted in place).
  */
 export function paintCardFace(canvas, card, opts = {}) {
@@ -534,6 +536,18 @@ export function paintCardFace(canvas, card, opts = {}) {
   paper(g, rand, card.told ? "#fbefd2" : null);
   frame(g, ink, def.rarity === "rare");
   landBackdrop(g, look, def.land, rand, !!opts.night);
+  // away from the table (reader, shops, deck lists) the face carries a portrait of its figure; on the table the
+  // little 3D figure stands in the art window instead
+  const portrait = opts.portrait && figurePortrait(def.model);
+  if (portrait) {
+    const { x, y, w, h } = ART;
+    const s = h * 1.12;
+    g.save();
+    roundRect(g, x, y, w, h, 14);
+    g.clip();
+    g.drawImage(portrait, x + w / 2 - s / 2, y + h * 1.1 - s, s, s);
+    g.restore();
+  }
   banner(g, def.name, look, ink);
   costBadge(g, card.cost || def.cost);
   // charms row

@@ -39,7 +39,10 @@
       // Retire the old game's service worker and its offline copy, then go to the new address.
       (async () => {
         try {
-          for (const reg of (await navigator.serviceWorker?.getRegistrations()) || []) await reg.unregister();
+          // only the old address's worker: registrations are listed for the whole origin, and /Lanternfolk/ must keep its own
+          const old = location.origin + location.pathname.replace(/[^/]*$/, "");
+          for (const reg of (await navigator.serviceWorker?.getRegistrations()) || [])
+            if (reg.scope.startsWith(old)) await reg.unregister();
           for (const key of await caches.keys())
             if (key.startsWith("riftline") || key.includes(encodeURIComponent(location.pathname)))
               await caches.delete(key);

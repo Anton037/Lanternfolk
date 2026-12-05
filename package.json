@@ -20,7 +20,6 @@
     "lint": "eslint .",
     "test:unit": "node tools/test.js --unit",
     "e2e": "node tools/test.js --browser",
-    "release-check": "node tools/check.js",
     "sim": "node tools/sim.js"
   },
   "devDependencies": {

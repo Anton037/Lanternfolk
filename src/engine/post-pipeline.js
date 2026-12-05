@@ -152,7 +152,7 @@ const LOW_POWER_STEPS = [
   { scale: 0.68, power: 2 },
   { scale: 0.62, power: 3 },
 ];
-export function adaptiveSteps(engine) {
+function adaptiveSteps(engine) {
   return [...(engine.isMobile ? MOBILE_STEPS : STEPS), ...LOW_POWER_STEPS];
 }
 // A low-power step is only taken after this long since the last change, so a short dip never reaches it.

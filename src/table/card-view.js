@@ -109,7 +109,7 @@ export class CardView {
     this.figNode = group({ z: 0.02, y: CARD_T / 2 }, this.tilt);
     this.figSpin = group({}, this.figNode);
     this.figBob = group({}, this.figSpin);
-    const s = 0.82 / Math.max(0.6, Math.min(1.5, g.height || 1)) ** 0.35;
+    const s = 1.08 / Math.max(0.6, Math.min(1.5, g.height || 1)) ** 0.35;
     this.figBob.scale.set(s, s, s);
     if (g.body) add(g.body, m.body, {}, this.figBob);
     if (g.glow) add(g.glow, m.glow, {}, this.figBob);
@@ -183,10 +183,17 @@ export class CardView {
       this.figBob.position.y = (0.28 + Math.sin(t * 3 + this.seed) * 0.07) * k;
       this.figBob.rotation.z = Math.sin(t * 2.1 + this.seed) * 0.08 * k;
     } else {
-      // a slow breath and the odd glance about
+      // a slow breath, a sway from foot to foot, now and then a little hop, and the odd glance about
       const breath = Math.sin(t * 1.8 + this.seed);
-      this.figBob.scale.y = this.figBob.scale.x * (1 + breath * 0.025 * k);
-      this.figBob.position.y = 0;
+      this.figBob.scale.y = this.figBob.scale.x * (1 + breath * 0.03 * k);
+      this.figBob.rotation.z = Math.sin(t * 1.1 + this.seed) * 0.035 * k;
+      const hop = Math.sin(t * 0.53 + this.seed * 2);
+      this.figBob.position.y =
+        (FLIERS.has(this.def.model)
+          ? 0.08 + Math.sin(t * 2.4 + this.seed) * 0.05
+          : hop > 0.94
+            ? Math.sin(((hop - 0.94) / 0.06) * Math.PI) * 0.12
+            : 0) * k;
       const glance = Math.sin(t * 0.37 + this.seed * 3);
       this.figSpin.rotation.y = this.baseYaw + (glance > 0.8 ? (glance - 0.8) * 2.2 : 0) * k;
     }

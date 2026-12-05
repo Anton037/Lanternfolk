@@ -4,6 +4,10 @@
 //   chords: one scale degree per bar (triad built on it); a bar may carry [deg, "sus"] for a suspended chord
 //   melody: per bar a list of [beat, degree, beats]; degrees count up the song's scale (7 = an octave up)
 //   layers: { kind: pad|arp|bass|lead|counter|perc, inst, ... , from: bar it enters, night: gain at night }
+//   phase2: extra layers a Guardian's song gains once the duel reaches its second phase
+// The player runs each song as A, B, A (with a run into the turnaround), then C: melody B and the chords moved
+// down a third (into the relative key), a quieter breakdown before the song comes round again.
+// The road and the campfire tunes are played in each land's own arrangement (map_<land>, camp_<land>).
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const DORIAN = [0, 2, 3, 5, 7, 9, 10];
@@ -93,8 +97,8 @@ export const SONGS = {
     ],
   },
 
-  // The map: "Where the Road Bends", calm and open, kalimba and clarinet.
-  map: {
+  // The map in Blossom Meadow: "Where the Road Bends", calm and open, kalimba and clarinet.
+  map_blossomMeadow: {
     bpm: 76,
     beats: 4,
     tonic: 62,
@@ -180,8 +184,8 @@ export const SONGS = {
     ],
   },
 
-  // Camp: "Embers and Stories", a 6/8 tune for the fire, plucked and warm.
-  camp: {
+  // Camp in Blossom Meadow: "Embers and Stories", a 6/8 tune for the fire, plucked and warm.
+  camp_blossomMeadow: {
     bpm: 168,
     beats: 6,
     tonic: 57,
@@ -581,6 +585,12 @@ export const SONGS = {
       { kind: "lead", inst: "brass", oct: -1, gain: 0.16, from: 4 },
       { kind: "counter", inst: "trumpet", oct: -1, gain: 0.08, from: 12, every: 2 },
     ],
+    // in bloom: driving strings over a doubled drum, and the horns answer every phrase
+    phase2: [
+      { kind: "arp", inst: "violin", pattern: [0, 1, 2, 3, 2, 1, 2, 3], step: 0.5, oct: 0, gain: 0.06, short: 0.3 },
+      { kind: "perc", drum: "taikoHand", steps: "..x...x...x.x.x.", gain: 0.14, night: 0.6 },
+      { kind: "counter", inst: "trumpet", oct: 0, gain: 0.06 },
+    ],
   },
 
   // The Ice Crystal: "Heart of the Glacier", B minor, anvil and taiko under shimmering bells.
@@ -670,5 +680,50 @@ export const SONGS = {
       { kind: "lead", inst: "brass", oct: 0, gain: 0.14, from: 4 },
       { kind: "counter", inst: "violin", oct: 0, gain: 0.07, from: 12, every: 2 },
     ],
+    // the glacier cracks: racing bells high above, a frozen pulse and a bowed swell under everything
+    phase2: [
+      { kind: "arp", inst: "celesta", pattern: [0, 2, 3, 2], step: 0.25, oct: 2, gain: 0.04, short: 0.2 },
+      { kind: "perc", drum: "taikoHand", steps: "x..x..x..x..x.x.", gain: 0.12, night: 0.6 },
+      { kind: "pad", inst: "bow", oct: 0, gain: 0.05 },
+    ],
   },
+};
+
+// Snow Ridge plays the road and campfire tunes in its own colours: slower, modal, bells and breath over bowed
+// strings instead of kalimba and hand drums.
+SONGS.map_snowRidge = {
+  ...SONGS.map_blossomMeadow,
+  bpm: 66,
+  tonic: 59,
+  scale: DORIAN,
+  layers: [
+    { kind: "pad", inst: "bow", oct: -1, gain: 0.07 },
+    { kind: "arp", inst: "celesta", pattern: [0, 2, 3, 2], step: 1, oct: 1, gain: 0.07 },
+    { kind: "bass", inst: "bass", pattern: [[0, 0]], oct: -2, gain: 0.15 },
+    { kind: "lead", inst: "flute", oct: 0, gain: 0.12, from: 4 },
+    { kind: "counter", inst: "harp", oct: 1, gain: 0.05, from: 12, every: 2 },
+    { kind: "perc", drum: "triangle", steps: "x...............", gain: 0.04, from: 8, night: 0.5 },
+  ],
+};
+SONGS.camp_snowRidge = {
+  ...SONGS.camp_blossomMeadow,
+  bpm: 150,
+  tonic: 54,
+  layers: [
+    { kind: "strum", inst: "harp", at: [0], oct: 0, gain: 0.1 },
+    { kind: "arp", inst: "celesta", pattern: [0, 1, 2, 1, 2, 1], step: 1, oct: 1, gain: 0.05 },
+    {
+      kind: "bass",
+      inst: "bassoon",
+      pattern: [
+        [0, 0],
+        [3, 2],
+      ],
+      oct: -2,
+      gain: 0.17,
+    },
+    { kind: "lead", inst: "oboe", oct: 0, gain: 0.11, from: 4 },
+    { kind: "perc", drum: "shaker", steps: "x.x.x.", stepBeats: 1, gain: 0.04, from: 8 },
+    { kind: "counter", inst: "violin", oct: 0, gain: 0.05, from: 16, every: 2 },
+  ],
 };

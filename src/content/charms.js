@@ -1,6 +1,7 @@
 // Charms: the embroidered patches stitched onto a card's corner. Each card holds up to two.
 // The duel rules (src/rules/duel.js) read these ids; the text is what the card and its tooltip show.
 // thread: the colour of the stitching on the card face (src/table/card-face.js)
+// home: the land whose sewing stops offer this thread more often ("neutral": every land alike)
 export const CHARMS = {
   lamplighter: {
     name: "Lamplighter",
@@ -10,7 +11,7 @@ export const CHARMS = {
   },
   glowing: { name: "Glowing", text: "Gives +1 Glow each dawn while it lives.", thread: 0xffe08a, home: "neutral" },
   sunlit: { name: "Sunlit", text: "+1 strike by day.", thread: 0xf6b73c, home: "blossomMeadow" },
-  moonlit: { name: "Moonlit", text: "+1 strike by night.", thread: 0xa9b8ff, home: "mossBog" },
+  moonlit: { name: "Moonlit", text: "+1 strike by night.", thread: 0xa9b8ff, home: "snowRidge" },
   swarm: {
     name: "Swarm",
     text: "+1 strike for each other card of its kin on its row.",
@@ -46,45 +47,50 @@ export const CHARMS = {
     name: "Shy Light",
     text: "At night, while its lamp is dark, no effect can target it.",
     thread: 0x8ad0a0,
-    home: "mossBog",
+    home: "snowRidge",
   },
   sprouting: {
     name: "Sprouting",
     text: "When it falls, leaves a 0/1 Sprout in its slot.",
     thread: 0x6cc05a,
-    home: "mossBog",
+    home: "blossomMeadow",
   },
-  mend: { name: "Mend", text: "Each dawn, heals the creatures beside it by 1.", thread: 0xff9ab0, home: "mossBog" },
+  mend: {
+    name: "Mend",
+    text: "Each dawn, heals the creatures beside it by 1.",
+    thread: 0xff9ab0,
+    home: "blossomMeadow",
+  },
   kindled: {
     name: "Kindled",
     text: "+1 strike for each dark lamp on the Keeper's side.",
     thread: 0xff7a3a,
-    home: "emberHill",
+    home: "snowRidge",
   },
-  smoulder: { name: "Smoulder", text: "Its hits leave Burn: 1 damage each dusk.", thread: 0xff5a2a, home: "emberHill" },
+  smoulder: { name: "Smoulder", text: "Its hits leave Burn: 1 damage each dusk.", thread: 0xff5a2a, home: "neutral" },
   emberHeart: {
     name: "Ember Heart",
     text: "When it falls, relights one of your dark lamps.",
     thread: 0xffa040,
-    home: "emberHill",
+    home: "neutral",
   },
   buried: {
     name: "Buried",
     text: "Played face down. Flips up at the next dawn with +1/+1.",
     thread: 0xc8a070,
-    home: "sunDunes",
+    home: "blossomMeadow",
   },
-  mirage: { name: "Mirage", text: "The first strike against it each duel misses.", thread: 0xffe6a0, home: "sunDunes" },
+  mirage: { name: "Mirage", text: "The first strike against it each duel misses.", thread: 0xffe6a0, home: "neutral" },
   stargazer: {
     name: "Stargazer",
     text: "When played, look at your next 3 cards and put the best on top.",
     thread: 0xc8b8ff,
-    home: "starHall",
+    home: "snowRidge",
   },
   echo: {
     name: "Echo",
     text: "Each nightfall, a faded 1/1 copy appears in a free slot beside it.",
     thread: 0xb0a0ff,
-    home: "starHall",
+    home: "neutral",
   },
 };

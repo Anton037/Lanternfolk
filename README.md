@@ -20,18 +20,21 @@ desktop (mouse and keyboard), tablets and phones (portrait or landscape), and wo
   the table itself and changes the rules of its duel. Calm it, then kindle its land's lantern or take its flame for
   your deck. Your choices lead to one of three endings.
 - **Two lands so far:** Blossom Meadow (the Blossom Stag) and Snow Ridge (the Ice Crystal), each with its own folk,
-  tent dressing, view through the tent flap, music and sounds.
+  tent dressing, view through the tent flap, music and sounds. Hushed duels dim the tent and let a violet haze in at
+  the flap. The Wayfarer never speaks: now and then it pushes a paper slip across the table.
 
 ## Controls
 
-| Action                  | Touch                          | Mouse and keyboard                    |
-| ----------------------- | ------------------------------ | ------------------------------------- |
-| Play a card             | Drag it onto one of your lanes | Drag it onto one of your lanes        |
-| Read a card             | Tap it                         | Point at it                           |
-| Relight a dark lamp     | Tap the lamp (2 Glow)          | Click the lamp (2 Glow)               |
-| End the turn            | Tap your lantern               | Click your lantern, `Enter` / `Space` |
-| Cancel a choice         | Tap Cancel                     | Cancel, `Esc`                         |
-| Turn a page of the book | Tap the page                   | Click, `Enter` / `Space`              |
+| Action                   | Touch                          | Mouse and keyboard                    |
+| ------------------------ | ------------------------------ | ------------------------------------- |
+| Play a card              | Drag it onto one of your lanes | Drag it onto one of your lanes        |
+| Read a card              | Tap it                         | Point at it                           |
+| Relight a dark lamp      | Tap the lamp (2 Glow)          | Click the lamp (2 Glow)               |
+| End the turn             | Tap your lantern               | Click your lantern, `Enter` / `Space` |
+| Cancel a choice          | Tap Cancel                     | Cancel, `Esc`                         |
+| Turn a page of the book  | Tap the page                   | Click, `Enter` / `Space`              |
+| Look at a map stop       | Tap it once (tap again to go)  | Point at it, click to go              |
+| Settings or leave a duel | The ☰ button at the top       | The ☰ button at the top              |
 
 Settings has volume sliders (music, sounds, the room and the land outside), mute, fast animations and the
 performance overlay.
@@ -69,7 +72,7 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 | `src/content/` | Cards, charms, encounters, starting satchels, every story line and the music scores         |
 | `src/journey/` | The journey: land maps, stops, rewards and the save                                         |
 | `src/table/`   | The 3D tent and table: cards, board, lamps, dial, the Wayfarer, the Keeper's hands, the map |
-| `src/art/`     | Sculpted models for the land's folk and the Guardians                                       |
+| `src/art/`     | The Guardians who sit down at the table, and material helpers                               |
 | `src/engine/`  | Custom WebGL2 renderer: painterly cel shading, sun shadows, glow, bloom and tone mapping    |
 | `src/sound/`   | Live chamber-instrument music, table foley and the room and land soundscape                 |
 | `src/ui/`      | Story pages, choices, settings, the duel HUD and the performance overlay                    |

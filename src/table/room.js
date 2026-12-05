@@ -3,7 +3,23 @@
 // or snowy pines, with drifting petals or snow). Each land dresses the tent its own way.
 import { Node, mergeStaticNodes } from "../engine/scene.js";
 import { Color, Vec3 } from "../engine/math.js";
-import { BEV, BOX, CYL, CYL8, CONE, SPH, SPH_LO, TOR, LANTERN, add, group, mat, glowMat, seeded } from "./kit.js";
+import {
+  BEV,
+  BOX,
+  CYL,
+  CYL8,
+  CONE,
+  SPH,
+  SPH_LO,
+  TOR,
+  LANTERN,
+  add,
+  group,
+  mat,
+  glowMat,
+  ownGlow,
+  seeded,
+} from "./kit.js";
 
 export const LAND_LOOK = {
   blossomMeadow: {
@@ -40,6 +56,8 @@ export class Room {
     this.lights = lights;
     this.drift = [];
     this.garland = [];
+    this.hush = 0;
+    this.hushTarget = 0;
   }
 
   build(land, scene) {
@@ -131,6 +149,21 @@ export class Room {
     // ---------- outside, through the flap ----------
     this.buildOutside(R, L, land, rnd, FLAP);
     light({ x: -7.2, y: 4, z: -15.5, color: L.outsideLight, radius: 9, intensity: 0.9, priority: 1 });
+    // the Hush at the flap: violet haze that rolls in for a Hushed duel (hidden otherwise)
+    this.haze = [];
+    for (let k = 0; k < 12; k++) {
+      const m = ownGlow(0x8a5ad8, 0.9, { additive: true, opacity: 0 });
+      const n = add(SPH_LO, m, { s: 1 }, R);
+      this.haze.push({
+        n,
+        m,
+        x: FLAP[0] + 0.6 + rnd() * 4,
+        y: -3.6 + rnd() * 4.5,
+        z: -15.6 + rnd() * 2.2,
+        ph: rnd() * 9,
+      });
+    }
+    this.hazeLight = light({ x: -7.0, y: 1.5, z: -13.5, color: 0x9a6aff, radius: 10, intensity: 0, priority: 2 });
 
     // ---------- shelves, jars and books ----------
     for (const [sx, sy] of [
@@ -358,8 +391,23 @@ export class Room {
       g.scale.set(0.3 * k, 0.3 * k, 0.3 * k);
     });
     if (this.musicDancer) this.musicDancer.rotation.y = t * 1.6;
-    scene.sunIntensity = this.baseSun * (1 - night * 0.6);
-    scene.hemiIntensity = this.baseHemi * (1 - night * 0.45);
-    if (this.keyLight) this.keyLight.target = 1.45 - night * 0.55;
+    this.hush += (this.hushTarget - this.hush) * (1 - Math.exp(-dt * 0.8));
+    const h = this.hush;
+    scene.sunIntensity = this.baseSun * (1 - night * 0.6) * (1 - h * 0.55);
+    scene.hemiIntensity = this.baseHemi * (1 - night * 0.45) * (1 - h * 0.35);
+    if (this.keyLight) this.keyLight.target = (1.45 - night * 0.55) * (1 - h * 0.4);
+    if (this.hazeLight) this.hazeLight.target = h * 1.1;
+    for (const z of this.haze || []) {
+      z.n.visible = h > 0.01;
+      if (!z.n.visible) continue;
+      const s = 2.8 + Math.sin(t * 0.3 + z.ph) * 0.7;
+      z.n.position.set(
+        z.x + Math.sin(t * 0.17 + z.ph) * 0.8 + h * 1.2,
+        z.y + Math.sin(t * 0.23 + z.ph) * 0.4,
+        z.z + h * 1.5,
+      );
+      z.n.scale.set(s * 1.4, s * 0.8, s);
+      z.m.opacity = h * (0.05 + Math.sin(t * 0.5 + z.ph) * 0.02);
+    }
   }
 }

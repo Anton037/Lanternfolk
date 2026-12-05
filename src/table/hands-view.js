@@ -95,9 +95,9 @@ export class HandsView {
       h.sleeve.scale.y = len;
       h.sleeve.position.z = 0.4 + len / 2;
     }
-    const wide = portrait ? 0.25 : 0;
-    this.restL = { x: -3.3 - wide, y: 0.35, z: portrait ? 6.6 : 6.2, ry: 0.35 };
-    this.restR = { x: 3.4 + wide, y: 0.35, z: portrait ? 6.7 : 6.3, ry: -0.3 };
+    // portrait: either side of the fan at the near edge; landscape: out beside the fan, on the table, in view
+    this.restL = portrait ? { x: -3.55, y: 0.35, z: 6.6, ry: 0.35 } : { x: -5.0, y: 0.35, z: 4.85, ry: 0.5 };
+    this.restR = portrait ? { x: 3.65, y: 0.35, z: 6.7, ry: -0.3 } : { x: 5.05, y: 0.35, z: 4.95, ry: -0.45 };
     this.posL = { ...this.restL };
     if (!this.curl) this.posR = { ...this.restR };
   }

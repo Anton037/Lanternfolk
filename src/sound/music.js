@@ -1,6 +1,6 @@
 // Plays the songs of src/content/music.js live: a look-ahead scheduler that writes notes a fraction of a
-// second ahead, layers that enter bar by bar, melody A then B, a softer night arrangement, and
-// crossfades between songs (each song has its own gain node).
+// second ahead, layers that enter bar by bar, the form A B A' C, a softer night arrangement, a Guardian's
+// second-phase layers, and crossfades between songs (each song has its own gain node).
 import { SONGS } from "../content/music.js";
 
 const LOOKAHEAD = 0.25;
@@ -17,6 +17,7 @@ export class Music {
     this.audio = audio;
     this.current = null;
     this.night = false;
+    this.phase = 1;
     this.timer = null;
   }
 
@@ -35,6 +36,7 @@ export class Music {
       setTimeout(() => old.out.disconnect(), 4000);
     }
     this.current = null;
+    this.phase = 1;
     if (!song) return;
     const out = c.createGain();
     out.gain.value = 0;
@@ -46,6 +48,10 @@ export class Music {
   }
   stop() {
     this.play(null);
+  }
+  /** A Guardian's second phase: its song gains the phase2 layers from the next bar. */
+  setPhase(n) {
+    this.phase = n;
   }
   setNight(n) {
     this.night = !!n;
@@ -70,20 +76,30 @@ export class Music {
     const a = this.audio;
     const beat = 60 / song.bpm;
     const prog = song.chords;
-    const chordDef = prog[bar % prog.length];
-    const root = Array.isArray(chordDef) ? chordDef[0] : chordDef;
+    // form: A, B, A again (with a run into the turnaround), then C, melody B moved down a third with its chords
+    const pass = Math.floor(bar / prog.length);
+    const part = "ABAC"[pass % 4];
+    const shift = part === "C" ? -2 : 0;
+    const inBar = bar % prog.length;
+    const chordDef = prog[inBar];
+    const root = (Array.isArray(chordDef) ? chordDef[0] : chordDef) + shift;
     const sus = Array.isArray(chordDef) && chordDef[1] === "sus";
     const chord = [root, root + (sus ? 3 : 2), root + 4, root + 7];
-    // melody A for the first pass, then B, alternating every progression
-    const pass = Math.floor(bar / prog.length);
-    const melody = (pass % 2 ? song.melodyB : song.melodyA) || song.melodyA;
-    const mbar = melody[bar % melody.length] || [];
+    const melody = (part === "A" ? song.melodyA : song.melodyB) || song.melodyA;
+    let mbar = (melody[bar % melody.length] || []).map(([at, d, len]) => [at, d + shift, len]);
+    if (pass % 4 === 2 && inBar === prog.length - 1) {
+      const step = song.beats / 4;
+      mbar = [chord[0], chord[1], chord[2], chord[0] + 7].map((d, i) => [i * step, d, step]);
+    }
+    // the C section is a breakdown: the drums step back until its last two bars
+    const calm = part === "C" && inBar < prog.length - 2;
+    const layers = this.phase >= 2 && song.phase2 ? song.layers.concat(song.phase2) : song.layers;
     const night = this.night;
     const human = () => (Math.random() - 0.5) * 0.012;
-    for (const L of song.layers) {
+    for (const L of layers) {
       if ((L.from || 0) > bar) continue;
-      if (L.every && Math.floor(bar / prog.length) % L.every === 0 && L.kind === "counter") continue;
-      const g = L.gain * (night ? (L.night ?? 0.75) : 1);
+      if (L.every && pass % L.every === 0 && L.kind === "counter") continue;
+      const g = L.gain * (night ? (L.night ?? 0.75) : 1) * (calm && L.kind === "perc" ? 0.4 : 1);
       if (g <= 0.001) continue;
       const oct = (L.oct || 0) * 12;
       switch (L.kind) {

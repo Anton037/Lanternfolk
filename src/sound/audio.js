@@ -13,7 +13,10 @@ const BANKS = {
 };
 // what drifts in through the tent flap now and then, per land
 const OUTSIDE_ACCENTS = { blossomMeadow: "bird", snowRidge: "gust" };
-export const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
+// music sits about 5 dB above the room's ambience (the room bus is trimmed down a little)
+const MUSIC_TRIM = 1.8;
+const ROOM_TRIM = 0.8;
+const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 export class Audio {
   constructor(base = "") {
@@ -37,7 +40,17 @@ export class Audio {
       this.comp = c.createDynamicsCompressor();
       this.comp.threshold.value = -14;
       this.comp.ratio.value = 3;
-      this.master.connect(this.comp).connect(c.destination);
+      // mix: the bus compressor, make-up gain to bring the game to a phone-friendly loudness (about -20 LUFS),
+      // and a fast limiter on the very end so the lift never clips
+      this.makeup = c.createGain();
+      this.makeup.gain.value = 2.3;
+      this.limiter = c.createDynamicsCompressor();
+      this.limiter.threshold.value = -2;
+      this.limiter.knee.value = 0;
+      this.limiter.ratio.value = 20;
+      this.limiter.attack.value = 0.002;
+      this.limiter.release.value = 0.12;
+      this.master.connect(this.comp).connect(this.makeup).connect(this.limiter).connect(c.destination);
       this.music = c.createGain();
       this.sfx = c.createGain();
       this.room = c.createGain();
@@ -51,12 +64,15 @@ export class Audio {
         bus.connect(this.master);
         bus.connect(this.verbSend);
       }
-      // music passes a lowpass the dial closes a little at night
+      // music passes a lowpass the dial closes a little at night, then a trim that sits it about 5 dB over the
+      // room and that a Hushed duel pulls down
       this.musicTone = c.createBiquadFilter();
       this.musicTone.type = "lowpass";
       this.musicTone.frequency.value = 16000;
+      this.musicTrim = c.createGain();
+      this.musicTrim.gain.value = MUSIC_TRIM;
       this.musicIn = c.createGain();
-      this.musicIn.connect(this.musicTone).connect(this.music);
+      this.musicIn.connect(this.musicTone).connect(this.musicTrim).connect(this.music);
       this.applyVolumes();
       this.loadBanks();
     }
@@ -88,10 +104,6 @@ export class Audio {
     return this.ready;
   }
 
-  setVolume(kind, v) {
-    this.volumes[kind] = v;
-    this.applyVolumes();
-  }
   applyVolumes() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -99,11 +111,23 @@ export class Audio {
     this.master.gain.setTargetAtTime(m, t, 0.05);
     this.music.gain.setTargetAtTime(this.volumes.music, t, 0.05);
     this.sfx.gain.setTargetAtTime(this.volumes.sfx, t, 0.05);
-    this.room.gain.setTargetAtTime(this.volumes.room, t, 0.05);
+    this.room.gain.setTargetAtTime(this.volumes.room * ROOM_TRIM, t, 0.05);
   }
   setNight(night) {
+    this.night = !!night;
+    this.toneMusic();
+  }
+  /** A Hushed duel: the music draws back and dulls, as if heard through the tent cloth. */
+  setHushed(hushed) {
+    this.hushed = !!hushed;
     if (!this.ctx) return;
-    this.musicTone.frequency.setTargetAtTime(night ? 3200 : 16000, this.ctx.currentTime, 1.2);
+    this.musicTrim.gain.setTargetAtTime(MUSIC_TRIM * (hushed ? 0.55 : 1), this.ctx.currentTime, 1.0);
+    this.toneMusic();
+  }
+  toneMusic() {
+    if (!this.ctx) return;
+    const f = this.hushed ? 1800 : this.night ? 3200 : 16000;
+    this.musicTone.frequency.setTargetAtTime(f, this.ctx.currentTime, 1.2);
   }
 
   // ---------- low-level playback ----------
@@ -259,6 +283,10 @@ export class Audio {
     const l = this.loops.get(key);
     if (l && this.ctx) l.g.gain.setTargetAtTime(gain, this.ctx.currentTime, t / 3);
   }
+  /** A Guardian's second phase: its weather swells outside the flap. */
+  setStorm(on) {
+    this.loopGain("outside-weather", on ? 0.24 : 0.08, 2.5);
+  }
   stopLoop(key, fade = 1) {
     const l = this.loops.get(key);
     if (!l || !this.ctx) return;
@@ -269,14 +297,15 @@ export class Audio {
   }
   /** The land outside the tent flap (layered loops, plus a bird or a gust now and then) and the fire's crackle,
    * which is loud by the campfire and a whisper at the table. */
-  setRoom(land, { camp = false } = {}) {
+  setRoom(land, { camp = false, guardian = false } = {}) {
     if (!this.ctx) return;
     this.land = land;
     const run = () => {
       const out = OUTSIDE[land];
-      const layers = { base: 0.22, detail: 0.1, early: 0.07, weather: 0.08 };
+      // the land's weather (spring rain, blizzard) only blows in while a Guardian sits at the table
+      const layers = { base: 0.22, detail: 0.1, early: 0.07, weather: guardian ? 0.08 : 0 };
       for (const [layer, gain] of Object.entries(layers)) {
-        if (out?.[layer]) this.loop("outside-" + layer, "room", out[layer], { gain });
+        if (out?.[layer] && gain > 0) this.loop("outside-" + layer, "room", out[layer], { gain });
         else this.stopLoop("outside-" + layer);
       }
       this.loop("fire", "room", FIRE_LOOP, { gain: camp ? 0.5 : 0.09 });

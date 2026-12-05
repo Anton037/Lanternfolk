@@ -8,7 +8,7 @@ import { Room } from "./room.js";
 import { BoardView } from "./board-view.js";
 import { OpponentView } from "./opponent-view.js";
 import { HandsView } from "./hands-view.js";
-import { stepTweens } from "./tween.js";
+import { stepTweens, wait } from "./tween.js";
 
 const _o = new Vec3(),
   _d = new Vec3(),
@@ -17,9 +17,10 @@ const _o = new Vec3(),
   _inv = new Mat4();
 
 export class TableScene {
-  constructor(canvas, { assets = "", isMobile, lowPower = false } = {}) {
+  constructor(canvas, { assets = "" } = {}) {
     this.canvas = canvas;
-    this.engine = new WebGL2Engine(canvas, { post: true, isMobile, shadowSize: isMobile ? 1024 : 2048 });
+    // the engine tells phones from desktops itself (1024² shadows on phones, 2048² on desktop)
+    this.engine = new WebGL2Engine(canvas, { post: true });
     this.scene = new Scene();
     this.lights = new LightRig();
     this.camera = new Camera(48, 1, 0.3, 120);
@@ -64,6 +65,42 @@ export class TableScene {
     this.board.build(land);
   }
 
+  /** A Hushed duel dims the tent, darkens the puppet screen and lets a violet haze in at the flap. */
+  setHushed(h) {
+    this.room.hushTarget = h ? 1 : 0;
+    this.board.hushTarget = h ? 1 : 0;
+  }
+
+  /**
+   * The ending, played on the table before the storybook closes: the lamps light one by one (two stay dark
+   * for the Long Hush), the Keeper's lantern flares, the Wayfarer rises and lifts its own lantern at the flap,
+   * and the tent turns to morning, to lantern-light, or to a violet hush.
+   */
+  async endingMoment(id, audio) {
+    const B = this.board;
+    this.view = "table";
+    B.root.visible = true;
+    const lit = id === "hush" ? [true, true, false, false] : [true, true, true, true];
+    for (let i = 0; i < 4; i++) {
+      B.setLamp(i, lit[i]);
+      audio?.play(lit[i] ? "light" : "snuff", { pitch: i * 2 });
+      await wait(0.4);
+    }
+    this.nightTarget = id === "dawn" ? 0 : 1;
+    this.setHushed(id === "hush");
+    B.lanternBoost = id === "hush" ? 0.3 : 1;
+    if (id === "dawn") audio?.play("dawn");
+    this.opponent.placeWayfarer("flap");
+    await wait(3.4);
+  }
+  /** Back to an ordinary evening at the table after an ending. */
+  endingDone() {
+    this.nightTarget = 0;
+    this.setHushed(false);
+    this.board.lanternBoost = 0;
+    this.opponent.placeWayfarer("seat", true);
+  }
+
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
@@ -73,7 +110,7 @@ export class TableScene {
     this.engine.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.portrait ? 2 : 1.75));
     this.engine.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.camera.fov = this.portrait ? 64 : 50;
+    this.camera.fov = this.portrait ? 64 : 58;
     this.room.setHoist(this.portrait ? 9.5 : 0);
     this.hands.setLayout(this.portrait);
     this.camera.updateProjectionMatrix();
@@ -87,8 +124,10 @@ export class TableScene {
       const k = clamp((0.62 - a) / 0.2, 0, 1);
       return { px: 0, py: 15.2 + k * 2.4, pz: 11.6 + k * 1.6, tx: 0, ty: 0.2, tz: -0.4 };
     }
+    // landscape: look a little further down than straight across, so the near edge of the table (the hand, the
+    // Keeper's hands, the lamps) is in view while the Wayfarer's hood still clears the top
     const k = clamp((1.6 - a) / 0.6, 0, 1);
-    return { px: 0, py: 7.4 + k * 2.0, pz: 10.4 + k * 1.8, tx: 0, ty: 0.9, tz: -2.2 };
+    return { px: 0, py: 7.6 + k * 2.0, pz: 10.6 + k * 1.8, tx: 0, ty: 0.9, tz: -2.0 };
   }
 
   updateCamera(dt) {
@@ -145,7 +184,7 @@ export class TableScene {
     for (const c of this.cards) c.update(t, dt);
     for (const fn of this.updaters) fn(t, dt);
     this.updateCamera(dt);
-    this.lights.update(this.scene, t, dt, 1 - this.night * 0.35);
+    this.lights.update(this.scene, t, dt, (1 - this.night * 0.35) * (1 - this.room.hush * 0.3));
     this.scene.time = t;
     this.engine.render(this.scene, this.camera);
   }
@@ -158,19 +197,21 @@ export class TableScene {
     const s = this.seat();
     const pitch = Math.atan2(s.py - s.ty, s.pz - s.tz);
     const out = [];
-    const span = this.portrait ? 5.4 : 7.0;
-    const step = n > 1 ? Math.min(this.portrait ? 1.2 : 1.3, span / (n - 1)) : 0;
+    // landscape: the fan sits low along the near edge, below the lamp row, showing the top of each card (name,
+    // cost, art); the card under the pointer rises into full view
+    const span = this.portrait ? 5.6 : 7.0;
+    const step = n > 1 ? Math.min(this.portrait ? 1.3 : 1.25, span / (n - 1)) : 0;
     for (let i = 0; i < n; i++) {
       const t = i - (n - 1) / 2;
       const up = i === raised ? 1 : 0;
       out.push({
         x: t * step,
-        y: (this.portrait ? 3.4 : 2.75) - Math.abs(t) * 0.07 + up * 1.25 + i * 0.012,
-        z: (this.portrait ? 7.7 : 6.2) + Math.abs(t) * 0.05 - up * 0.2,
+        y: (this.portrait ? 2.85 : 2.9) - Math.abs(t) * 0.06 + up * (this.portrait ? 1.25 : 1.55) + i * 0.012,
+        z: (this.portrait ? 8.9 : 7.45) + Math.abs(t) * 0.05 - up * (this.portrait ? 0.2 : 0.55),
         rx: Math.PI / 2 - pitch - 0.25,
         ry: 0,
-        rz: -t * 0.045,
-        s: (this.portrait ? 0.86 : 0.7) * (up ? 1.12 : 1),
+        rz: -t * 0.04,
+        s: (this.portrait ? 1.0 : 0.62) * (up ? (this.portrait ? 1.12 : 1.2) : 1),
       });
     }
     return out;

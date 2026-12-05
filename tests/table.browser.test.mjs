@@ -1,6 +1,6 @@
 // Plays the built game (work/test-dist, built by `npm test` / `npm run e2e`) in Chromium, served under a sub-path
 // like GitHub Pages: a fresh journey from the title to the first duel, a card dragged onto a lane, a turn ended,
-// the duel resumed after a reload, a Guardian duel, and the offline install. Any page error or console error fails.
+// the duel resumed after a reload, a Guardian duel, a won duel's reward pick, and the offline install. Any page error or console error fails.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -145,6 +145,41 @@ test("a Guardian sits down at the table and its duel plays", async () => {
       timeout: 90000,
     },
   );
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a won duel goes on to the reward pick, its caption and Take nothing in view", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?duel=meadowBees");
+  await turnPages(page, () => {
+    const d = window.__lanternfolk.duel;
+    return d && !d.busy && d.state.phase === "you" && !document.querySelector("#pages > *");
+  });
+  const played = await playACard(page);
+  assert.ok(played, "the opening hand has a card to play");
+  await duelReady(page);
+  // make this strike the last one: the lane ahead is open and the Wick has one spark left
+  await game(page, () => {
+    const { state } = window.__lanternfolk.duel;
+    const lane = state.you.board.findIndex(Boolean);
+    state.you.board[lane].strike = 3;
+    state.foe.board[lane] = null;
+    state.foe.wick = 1;
+    window.__lanternfolk.duel.tryEnd();
+  });
+  const skip = page.getByRole("button", { name: "Take nothing" });
+  await skip.waitFor({ state: "visible", timeout: 90000 });
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector(".hud-caption");
+      return c && c.classList.contains("on") && c.textContent.includes("The Wayfarer offers three") && c.offsetParent;
+    },
+    null,
+    { timeout: 10000 },
+  );
+  await skip.click();
+  await page.waitForFunction(() => window.__duelResult === true, null, { timeout: 30000 });
   assert.deepEqual(errors, []);
   await context.close();
 });

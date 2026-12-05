@@ -1,4 +1,4 @@
 {
-  "version": "__RL_VERSION__",
-  "build": "__RL_BUILD__"
+  "version": "__LF_VERSION__",
+  "build": "__LF_BUILD__"
 }

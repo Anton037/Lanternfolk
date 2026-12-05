@@ -12,10 +12,10 @@ import { nextRandom, randInt, shuffle } from "./rng.js";
 import { planPuppets } from "./ai.js";
 
 export const LANES = 4;
-export const HAND_LIMIT = 7;
+const HAND_LIMIT = 7;
 export const RELIGHT_COST = 2;
-export const HUSH_TURN = 12;
-export const OPENING_HAND = 4;
+const HUSH_TURN = 12;
+const OPENING_HAND = 4;
 // The Keeper's own lantern always gives this much Glow, on top of the lit lamps
 export const LANTERN_GLOW = 1;
 
@@ -313,7 +313,7 @@ function setLamp(state, lane, lit, why) {
   emit(state, { t: "lamp", lane, lit, why });
 }
 
-export const laneFrozen = (state, lane) => state.foe.frozen.includes(lane);
+const laneFrozen = (state, lane) => state.foe.frozen.includes(lane);
 
 /** The free Tend action, once per turn: relight a lamp, swap neighbours, or tuck a card and draw. */
 export function tend(state, action) {

@@ -2,11 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="lanternfolk-version" content="__RL_VERSION__" />
-    <meta name="lanternfolk-build" content="__RL_BUILD__" />
+    <meta name="lanternfolk-version" content="__LF_VERSION__" />
+    <meta name="lanternfolk-build" content="__LF_BUILD__" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <title>Lanternfolk</title>
-    <meta name="description" content="Lanternfolk: a cozy card journey by lamplight. Sit at a lantern-lit table, lay the little folk of the lands on paper cards, and calm the wild Guardians." />
+    <meta
+      name="description"
+      content="Lanternfolk: a cozy card journey by lamplight. Sit at a lantern-lit table, lay the little folk of the lands on paper cards, and calm the wild Guardians."
+    />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -18,11 +21,14 @@
     <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png" />
     <link rel="preload" href="fonts/im-fell-english-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="__RL_STYLE_FILE__" />
+    <link rel="stylesheet" href="__LF_STYLE_FILE__" />
   </head>
   <body>
     <canvas id="gl"></canvas>
-    <div id="boot" class="boot"><span class="lf-lantern"></span><p>Lighting the lamps…</p></div>
+    <div id="boot" class="boot">
+      <span class="lf-lantern"></span>
+      <p>Lighting the lamps…</p>
+    </div>
     <noscript><p class="nojs">Lanternfolk needs JavaScript to light its lamps.</p></noscript>
     <div id="bar" class="topbar" hidden>
       <span id="bar-land" class="bar-land"></span>
@@ -34,6 +40,6 @@
     <div id="hud" class="hud" hidden></div>
     <div id="pages" class="pages"></div>
     <div id="perf" class="perf" hidden></div>
-    <script src="__RL_GAME_FILE__" defer></script>
+    <script src="__LF_GAME_FILE__" defer></script>
   </body>
 </html>
