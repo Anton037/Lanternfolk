@@ -10,7 +10,8 @@ The code is layered so the game can be tested without a browser:
 
 - **`src/rules/`**: the duel as pure, deterministic rules (`duel.js`). The state is plain JSON, so a duel in progress
   saves as it is. Every change is pushed onto `state.events`, which the table drains and plays back as animation and
-  sound. `guardian-rules.js` holds each Guardian's table rule, `ai.js` the Wayfarer's puppet planning, `rng.js` the
+  sound. `guardian-rules.js` holds each Guardian's table rule, `ai.js` the Wayfarer's puppet planning, `forecast.js`
+  plays the end of the turn on a copy of the state so the table can show what it will do, `rng.js` the
   seeded random numbers and `autoplay.js` a greedy Keeper for the simulator and tests.
 - **`src/content/`**: data only. Cards (`cards.js`), charms, encounters, the starting satchels (and when each opens),
   every story line with
@@ -18,7 +19,7 @@ The code is layered so the game can be tested without a browser:
 - **`src/journey/`**: the journey (`run.js`: seeded land maps, stops, rewards, flames and endings) and the save
   (`save.js`).
 - **`src/table/`**: the 3D room. `table-scene.js` owns the engine, scene, seated camera and lights and answers "what is
-  under the pointer?". `room.js` builds the tent for each land (static parts are merged into a few meshes),
+  under the pointer?" (the canvas rectangle is read once per frame, so the HUD tags never force a layout). `room.js` builds the tent for each land (static parts are merged into a few meshes),
   `board-view.js` the lanes, lamps, dial, Wick and Hearth, `card-view.js` + `card-face.js` the cards (faces painted
   on a canvas), `figures.js` the little folk standing on the cards, `figure-portraits.js` a small offscreen studio
   that renders each figure once into the art window of painted card faces (reader, shops, rewards), `opponent-view.js`
@@ -40,15 +41,17 @@ The code is layered so the game can be tested without a browser:
   finish (`SURFACE_SPEC` in `webgl2.js`), rotated-Poisson PCF sun shadows fitted to the table (`scene.shadowBox`; the
   engine picks 1024² on phones and 2048² on desktop), up to 16 point lights from the light rig, MSAA where both attachments
   support it, Kawase bloom for glowing pieces, ACES tone mapping with a grade, contrast-adaptive sharpening, and
-  context-loss recovery. `post-pipeline.js` also holds the adaptive pacing: when frames run late for a while the
+  context-loss recovery. `sculpt.js` builds soft, hand-made shapes (tubes along a path, draped cloth, folded lathes,
+  lumpy blobs) for the figures. `post-pipeline.js` also holds the adaptive pacing: when frames run late for a while the
   resolution steps down (and on weak devices shadow size and MSAA after it), and back up when frames are on time.
 - **`src/sound/`**: `audio.js` (buses and the mix: music about 5 dB over the room, make-up gain and a limiter for
   about -20 LUFS; the three banks, table sound effects, the room fire, the land outside the flap and its weather,
-  which only blows during a Guardian duel and swells in its second phase; a Hushed duel pulls the music back) and
+  which only blows during a Guardian duel and swells in its second phase; a Hushed duel pulls the music back, and big
+  table moments duck it for a breath through the `DUCK` table) and
   `music.js` (a look-ahead scheduler that plays the scores live on the sampled instruments in the form A B A' C, with
   night arrangements, a Guardian's second-phase layers and crossfades; each land has its own road and campfire
-  tunes). The `*-bank.js` modules are generated region tables for the banks.
-- **`src/ui/`**: storybook pages and choices (`screens.js`), the duel HUD, card reader, Old Moth's tips and the
+  tunes; the duel scores sit lower, under the table sounds). The `*-bank.js` modules are generated region tables for the banks.
+- **`src/ui/`**: storybook pages and choices (`screens.js`, with the ink headpieces of `vignettes.js`), the duel HUD, card reader, Old Moth's tips and the
   Wayfarer's paper slips (`hud.js`) and the performance overlay.
 
 Keep gameplay randomness in the seeded rules and journey. Cosmetic randomness (sway, flicker, drift) belongs in the

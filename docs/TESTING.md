@@ -17,8 +17,9 @@ It stops the whole process tree on timeout.
   snuffs the lamp in its lane before it reaches the Hearth; hits on empty opponent lanes burn the Wick; Glow, Snuff and
   Page costs; relighting; each charm's rule (Thorny, Snowcoat, Frostbite, Glide, Buried, Sunlit/Moonlit on the dial,
   Swarm, Mirage, ...); an empty deck costs Hearth; Guardian phases; the same seed and moves give the same duel and the
-  state survives JSON (saved duels); every encounter finishes and a planning Keeper wins ordinary duels most of the
-  time, so the game stays hard but fair.
+  state survives JSON (saved duels); the turn forecast matches what ending the turn really does and leaves the duel
+  untouched; every encounter finishes, and a planning Keeper wins ordinary duels most of the time (with a built-up
+  deck in the later lands), so the game stays hard but fair.
 - **Journey** (`tests/journey.test.mjs`): every land map is a connected road from the arrival duel to the Guardian;
   walking only follows paths; rewards come from the land and the Keeper's folk; charm limits; flames move the journey
   on and decide the ending; every story line, tale, charm and song is complete; five tales per land; satchels open

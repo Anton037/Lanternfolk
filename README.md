@@ -11,7 +11,9 @@ desktop (mouse and keyboard), tablets and phones (portrait or landscape), and wo
 - **The table.** Four lanes. A lamp burns behind each of your lanes: lit lamps give **Glow** at dawn, and an unblocked
   hit snuffs the lamp in its lane before it can reach your **Hearth**. Your folk strike the lane straight ahead; a hit
   on an empty lane burns down the Wayfarer's **Wick**. The Wayfarer works paper shadow puppets above its row, so you
-  can see what it will play next turn.
+  can see what it will play next turn. Before you end the turn, small paper tags over the lamps and the Wick tell
+  what the coming strikes will do (a lamp snuffed, Hearth lost, the Wick burned down), and the lantern button shows
+  whose turn it is.
 - **Day and night.** A brass dial turns every three turns. Moonlit folk grow bold at night, and some lights grow shy.
 - **Costs.** Cards cost Glow, snuff your own lamps, or ask you to give up pages from your hand.
 - **Charms.** 20 charms (Old Moth sews them onto your cards) change how a card fights.
@@ -28,7 +30,8 @@ desktop (mouse and keyboard), tablets and phones (portrait or landscape), and wo
   the sky darkens, the moon and stars come out and fireflies drift in over the table.
 - **Little things.** Strikes throw blossom petals, snow or paper scraps and sparks, the Wick spits embers, every Glow
   flies from its lamp into the dish at dawn, a won duel sends fireflies up from the table, and each kind of folk has
-  its own little voice. Hushed duels dim the tent and let a violet haze in at
+  its own little voice. Big hits, a snuffed lamp and a Guardian's turn pull the music back for a breath so they
+  land. Every stop in the storybook opens under its own ink headpiece. Hushed duels dim the tent and let a violet haze in at
   the flap. The Wayfarer never speaks: now and then it pushes a paper slip across the table.
 
 ## Controls
