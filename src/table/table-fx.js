@@ -1,7 +1,8 @@
 // The table's effects: what flies when folk strike, fall, light lamps or burn the Wick, the motes of Glow
 // that drift into the dish at dawn, the fireflies of a won duel, and the quiet life in the air (lamplight
 // dust, fireflies at night, Hush motes). Each land throws its own flecks: blossom petals in the Meadow,
-// snow chips on the Ridge, paper scraps for the Keeper's own folk. Short flashes light the cloth for real.
+// snow chips on the Ridge, paper scraps for the Keeper's own folk, and the whittled folk shed wood shavings
+// and paint flecks when knocked. Short flashes light the cloth for real.
 import { Particles, SHAPE } from "./particles.js";
 
 const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;
@@ -12,6 +13,10 @@ export const FLECKS = {
   snowRidge: { colors: [0xffffff, 0xe6f2ff, 0xcfe4ff], shape: SHAPE.disk, size: 0.09, spark: 0xcfe8ff },
   neutral: { colors: [0xf6ead0, 0xefe0c0, 0xfff6e4], shape: SHAPE.petal, size: 0.1, spark: 0xffc870 },
 };
+
+// the pale heartwood of a fresh shaving, and the cheerful paints the folk are decorated with
+const WOOD_CHIPS = [0xf0d2a8, 0xe2bc92, 0xd8ab78, 0xf6e2c2];
+const PAINT_FLECKS = [0xd9583c, 0x3f78b8, 0xf2c040, 0xf6ead0, 0x5f8a4a];
 
 export class TableFx {
   constructor(parent, lights, { quality = 1 } = {}) {
@@ -60,6 +65,33 @@ export class TableFx {
         flutter: 0.9,
         floor: 0.06,
         soft: 0.3,
+      });
+    }
+  }
+
+  /** Whittled toys shed wood: pale curled shavings and a few flecks of paint when they are knocked. */
+  chips(x, y, z, n, speed = 2.2) {
+    for (let i = 0; i < this.p.count(n); i++) {
+      const a = Math.random() * Math.PI * 2,
+        v = speed * (0.4 + Math.random() * 0.6),
+        paint = Math.random() < 0.3;
+      this.p.emit({
+        x: x + rnd(0.15),
+        y: y + rnd(0.15),
+        z: z + rnd(0.15),
+        vx: Math.cos(a) * v,
+        vy: 1.6 + Math.random() * 1.8,
+        vz: Math.sin(a) * v,
+        life: 1.4 + Math.random(),
+        size: paint ? 0.06 : 0.09 + Math.random() * 0.05,
+        color: paint ? pick(PAINT_FLECKS) : pick(WOOD_CHIPS),
+        shape: paint ? SHAPE.disk : SHAPE.petal,
+        grav: 7,
+        drag: 1.6,
+        spin: rnd(9),
+        flutter: paint ? 0 : 0.35,
+        floor: 0.05,
+        soft: 0.15,
       });
     }
   }

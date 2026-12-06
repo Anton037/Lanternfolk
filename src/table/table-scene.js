@@ -194,7 +194,7 @@ export class TableScene {
     const t = this.time;
     stepTweens(dt);
     this.night = lerp(this.night, this.nightTarget, 1 - Math.exp(-dt * 1.2));
-    this.room.update(t, dt, this.scene, this.night);
+    this.room.update(t, dt, this.scene, this.night, this.viewBlend);
     this.board.update(t, dt);
     this.opponent.update(t, dt);
     const warm = this.board.lamps.filter((l) => l.lit).length / 4;

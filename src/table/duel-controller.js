@@ -569,6 +569,9 @@ export class DuelController {
     if (!cv.figNode) return;
     this.audio?.play("hop", { pan: cv.root.position.x / 6 });
     await anim(0.28, (t) => (cv.figNode.position.y = 0.03 + Math.sin(t * Math.PI) * 0.45));
+    // it lands with a clack and wobbles on its stand
+    this.audio?.play("clack", { pan: cv.root.position.x / 6 });
+    cv.knock(0.6, Math.random() < 0.5 ? 1 : -1);
   }
   shakeCard(cv) {
     const x0 = cv.target ? cv.target.x : cv.root.position.x;
@@ -618,7 +621,7 @@ export class DuelController {
         const other = ev.side === "you" ? "foe" : "you";
         const target = this.board[other][ev.lane];
         ts.fx.hit(home.x, 0.75, slotPos(other, ev.lane).z - dir * 0.2, { land, power, dirZ: -dir });
-        if (target) this.squash(target, power);
+        if (target) this.knock(target, power);
       }
       // a heartbeat of stillness on contact makes the blow land
       await wait(power >= 3 ? 0.09 : 0.05);
@@ -633,15 +636,12 @@ export class DuelController {
     await wait(0.08);
   }
 
-  /** The struck figure flattens and springs back. */
-  squash(cv, power = 1) {
-    const f = cv.figNode;
-    if (!f) return;
-    const k = Math.min(0.4, 0.14 + power * 0.06);
-    anim(0.32, (t) => {
-      const w = Math.sin(t * Math.PI * 2.5) * (1 - t);
-      f.scale.set(1 + w * k * 0.6, 1 - w * k, 1 + w * k * 0.6);
-    }).then(() => f.scale.set(1, 1, 1));
+  /** The struck figure rocks back on its stand, wooden chips and paint flecks flying. */
+  knock(cv, power = 1) {
+    if (!cv.figNode) return;
+    cv.knock(power, 1);
+    const p = cv.root.position;
+    this.ts.fx.chips(p.x, 0.7, p.z, 3 + Math.min(4, power) * 2);
   }
 
   /** The little voice of a creature: a squeak, a hum, a growl, by kind (src/sound/audio.js voices). */
@@ -659,7 +659,13 @@ export class DuelController {
     cv.anim = true;
     const p0 = { x: cv.root.position.x, y: cv.root.position.y, z: cv.root.position.z };
     // the figure tips over, then the card folds up and drifts off the table edge
-    if (cv.figSpin) await anim(0.3, (t) => (cv.figSpin.rotation.z = (Math.PI / 2) * t), ease.in);
+    if (cv.figSpin) {
+      await anim(0.3, (t) => (cv.figSpin.rotation.z = (Math.PI / 2) * t), ease.in);
+      // it clatters onto its side and bounces once, shedding a few shavings
+      const p = cv.root.position;
+      this.ts.fx.chips(p.x, 0.4, p.z, 6);
+      await anim(0.18, (t) => (cv.figSpin.rotation.z = Math.PI / 2 - Math.sin(t * Math.PI) * 0.22));
+    }
     await anim(0.45, (t) => {
       cv.root.position.set(
         p0.x + t * (ev.side === "you" ? -0.5 : 0.5),

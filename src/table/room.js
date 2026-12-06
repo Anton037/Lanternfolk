@@ -326,7 +326,7 @@ export class Room {
   }
 
   /** dim: 0 day .. 1 deep night (the room grows darker at night and only lamps keep the lanes bright) */
-  update(t, dt, scene, night = 0) {
+  update(t, dt, scene, night = 0, reading = 0) {
     for (const d of this.drift) {
       const fall = ((t * d.sp + d.ph) % 16) / 16;
       d.n.position.set(d.x0 + Math.sin(t * 0.7 + d.ph) * 0.8, d.top - fall * 16, d.z0 + Math.cos(t * 0.5 + d.ph) * 0.5);
@@ -341,7 +341,10 @@ export class Room {
     const h = this.hush;
     scene.sunIntensity = this.baseSun * (1 - night * 0.6) * (1 - h * 0.55);
     scene.hemiIntensity = this.baseHemi * (1 - night * 0.45) * (1 - h * 0.35);
-    if (this.keyLight) this.keyLight.target = (1.45 - night * 0.55) * (1 - h * 0.4);
+    // bent over the storybook map, the lantern sits right above the pale page: soften it and the bloom so the
+    // painted land and the ink keep their colour instead of washing out
+    if (this.keyLight) this.keyLight.target = (1.45 - night * 0.55) * (1 - h * 0.4) * (1 - reading * 0.5);
+    scene.bloomStrength = 0.42 * (1 - reading * 0.7);
     // dusk outside the flap: the sky darkens, the moon rises, the stars come out and the light turns blue
     for (const k of this.sky) if (k.day) k.mat.color.copy(k.day).lerp(k.night, night);
     const stars = Math.max(0, Math.min(1, (night - 0.55) / 0.35));

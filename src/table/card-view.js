@@ -92,6 +92,12 @@ export class CardView {
     this.faceDir();
   }
 
+  /** Knock the figure so it rocks on its stand: power ~ the blow, dir +1 rocks it back, -1 forwards. */
+  knock(power = 1, dir = 1) {
+    this.kT = 0;
+    this.kA = Math.min(0.42, 0.12 + power * 0.07) * dir;
+  }
+
   /** Point the figure: foes look at the Keeper, the Keeper's folk turn three-quarters towards the seat. */
   faceDir(angle) {
     if (!this.figSpin) return;
@@ -169,6 +175,14 @@ export class CardView {
       const h = hop > 0.95 ? Math.sin(((hop - 0.95) / 0.05) * Math.PI) : 0;
       this.figBob.position.y = h * 0.09 * k;
       this.figBob.rotation.x = h * 0.08 * k;
+    }
+    if (this.kA) {
+      // a knock: the rigid toy rocks on the rim of its stand and settles, wood never squashes
+      this.kT += dt;
+      const d = Math.exp(-this.kT * 4.5);
+      sw.rotation.z += Math.sin(this.kT * 17) * d * this.kA;
+      sw.rotation.x += Math.sin(this.kT * 13 + 1) * d * this.kA * 0.3;
+      if (d < 0.02) this.kA = 0;
     }
     const glance = Math.sin(t * 0.37 + this.seed * 3);
     this.figSpin.rotation.y = this.baseYaw + (glance > 0.8 ? (glance - 0.8) * 2.2 : 0) * k;

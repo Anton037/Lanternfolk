@@ -673,6 +673,11 @@ export class Audio {
         this.note("pizz", 72 + (o.pitch || 0), { gain: 0.22, dur: 0.2, pan });
         this.note("pizz", 79 + (o.pitch || 0), { gain: 0.18, dur: 0.25, pan, when: now + 0.08 });
         break;
+      case "clack": // a wooden toy lands on its stand: a bright knock and a little rattle as it settles
+        this.foley("wooden_resonator", { gain: 0.34, rate: 1.7 * r(), pan });
+        this.foley("stylus_tap_001", { gain: 0.16, rate: 0.85 * r(), pan, when: now + 0.07 });
+        this.foley("stylus_tap_000", { gain: 0.08, rate: 0.95 * r(), pan, when: now + 0.13 });
+        break;
       case "strike":
         this.noise({ dur: 0.18, freq: 900, q: 0.5, gain: 0.2, sweep: 2.5, pan });
         this.foley("clay_thump", { gain: 0.55, rate: (o.big ? 0.8 : 1.05) * r(), pan, when: now + 0.08 });
@@ -684,8 +689,9 @@ export class Audio {
       case "miss":
         this.noise({ dur: 0.3, freq: 2400, q: 1.2, gain: 0.12, sweep: 0.3, pan });
         break;
-      case "fall": // the figure tumbles, the card is folded away with a falling harp line
-        this.foley("ceramic_knock_001", { gain: 0.35, rate: 0.8 * r(), pan });
+      case "fall": // the wooden figure clatters onto its side, the card is folded away with a falling harp line
+        this.foley("wooden_resonator", { gain: 0.4, rate: 1.25 * r(), pan, when: now + 0.28 });
+        this.foley("wooden_resonator", { gain: 0.22, rate: 1.5 * r(), pan, when: now + 0.4 });
         [76, 72, 67, 64].forEach((m, i) =>
           this.note("harp", m, { gain: 0.16, dur: 0.4, pan, when: now + 0.06 + i * 0.07 }),
         );

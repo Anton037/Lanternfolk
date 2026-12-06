@@ -17,11 +17,10 @@ CLIP_NAMES = (
     "stylus_tap_000",  # card corners, the dial's clicks, the lantern tap
     "stylus_tap_001",
     "ceramic_knock_000",  # a card set down on the board
-    "ceramic_knock_001",
     "brass_plate",  # the brass dish and lamp lids
-    "clay_thump",  # a card falling over
+    "clay_thump",  # a strike landing
     "felt_tap",  # cards on the felt
-    "wooden_resonator",  # the table itself
+    "wooden_resonator",  # the table itself, and the wooden folk clacking and clattering
     "frost_step",  # frost settling on a card
     "reed_release",  # paper puppets on their sticks
     "spindle_strike",  # the day/night dial

@@ -1,13 +1,32 @@
 // The storybook map: Old Moth's book lies open on the table and the land's road is inked across both
 // pages. Stops are little painted signs; the Keeper's piece (a tiny brass lantern) walks between them.
 import { Node, Texture2D } from "../engine/scene.js";
-import { BEV, CYL, SPH, CONE, LANTERN, TOR, FLAT, add, group, mat, ownMat, ownGlow, lerp, ease } from "./kit.js";
+import { SPH, FLAT, add, group, ownMat, ownGlow, lerp, ease } from "./kit.js";
+import { torus } from "../engine/geometry.js";
+import { workshop } from "../art/toy-dress.js";
+import { turned, knob, flatCut, smoothProfile, place, tint } from "../art/toy-kit.js";
 import { anim } from "./tween.js";
 import { LAND_NAMES, STOP_INFO } from "../journey/run.js";
 
 const W = 1600,
   H = 1100;
 const BOOK = { x: 0, z: -0.4, w: 12.4, d: 8.6, y: 0.42 };
+
+/** A rounded rectangle outline (w by h, corner radius r) for flat-cut boards. */
+function roundRect(w, h, r) {
+  const out = [];
+  for (const [cx, cy, a0] of [
+    [w / 2 - r, h / 2 - r, 0],
+    [-w / 2 + r, h / 2 - r, Math.PI / 2],
+    [-w / 2 + r, -h / 2 + r, Math.PI],
+    [w / 2 - r, -h / 2 + r, Math.PI * 1.5],
+  ])
+    for (let i = 0; i <= 4; i++) {
+      const a = a0 + (i / 4) * (Math.PI / 2);
+      out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+  return out;
+}
 
 function seeded(seed) {
   let s = seed % 2147483647 || 7;
@@ -370,45 +389,158 @@ export class MapView {
     this.canvas.height = H;
     this.tex = new Texture2D({ image: this.canvas, wrap: "clamp" });
     const R = this.root;
-    // the open book: two leather boards, a stack of page edges, the painted spread
-    add(
-      BEV,
-      mat(0x6a2f2a, "cloth"),
-      { x: BOOK.x, y: 0.08, z: BOOK.z, sx: BOOK.w + 0.6, sy: 0.16, sz: BOOK.d + 0.5 },
-      R,
+    // the open book, carved and painted like everything on the table: two tooled leather boards with stitched
+    // edges and brass corners, a block of page edges each side of the gutter, a turned spine with gilt bands,
+    // a ribbon bookmark and the painted spread on top
+    const shop = workshop(512, { glow: 2.6 });
+    const bk = shop.toy();
+    const boards = flatCut(roundRect(BOOK.w + 0.6, BOOK.d + 0.5, 0.35), 0.16, { bevel: 0.05 });
+    boards.setColor(0x6a2f2a);
+    bk.paintCut(boards, 256, 180, (ctx, w, h) => {
+      ctx.fillStyle = "#6a2f2a";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#e0b860";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.setLineDash([]);
+    });
+    bk.add("paint", place(boards, { rx: -Math.PI / 2, x: BOOK.x, y: 0.0, z: BOOK.z }), null);
+    for (const sx of [-1, 1]) {
+      // a block of pages, rising softly towards the gutter
+      const pages = flatCut(roundRect(BOOK.w / 2 - 0.15, BOOK.d, 0.12), 0.26, { bevel: 0.06 });
+      tint(pages, () => 0xefe2c4);
+      bk.add(
+        "paint",
+        place(pages, { rx: -Math.PI / 2, x: BOOK.x + sx * (BOOK.w / 4 - 0.02), y: 0.14, z: BOOK.z }),
+        null,
+      );
+      for (const sz of [-1, 1])
+        bk.add(
+          "brass",
+          place(knob(0.22, 0.06, 0.22, 12, 6), {
+            x: BOOK.x + sx * (BOOK.w / 2 + 0.15),
+            y: 0.16,
+            z: BOOK.z + sz * (BOOK.d / 2 + 0.1),
+          }),
+          0xc8913f,
+        );
+    }
+    const spine = turned(
+      smoothProfile(
+        [
+          [0.32, -BOOK.d / 2 - 0.2],
+          [0.34, 0],
+          [0.32, BOOK.d / 2 + 0.2],
+        ],
+        2,
+      ),
+      16,
     );
-    add(BEV, mat(0xe9dcc0, "cloth"), { x: BOOK.x, y: 0.26, z: BOOK.z, sx: BOOK.w, sy: 0.3, sz: BOOK.d }, R);
+    tint(spine, (x, y) => (Math.abs(Math.abs(y) - BOOK.d * 0.32) < 0.12 || Math.abs(y) < 0.08 ? 0xd9a441 : 0x5a2420));
+    bk.add("paint", place(spine, { rx: Math.PI / 2, x: BOOK.x, y: 0.12, z: BOOK.z, sy: 1, sz: 0.7 }), null);
+    // a ribbon bookmark trailing off the bottom, cut with a swallowtail
+    const ribbon = flatCut(
+      [
+        [-0.15, 0],
+        [0.15, 0],
+        [0.15, -1.7],
+        [0, -1.5],
+        [-0.15, -1.7],
+      ],
+      0.025,
+      { bevel: 0.008 },
+    );
+    tint(ribbon, () => 0xc8503a);
+    bk.add(
+      "paint",
+      place(ribbon, { rx: -Math.PI / 2, ry: 0.15, x: 1.2, y: BOOK.y + 0.01, z: BOOK.z + BOOK.d / 2 - 0.1 }),
+      null,
+    );
+    shop.dress(bk, R, { turn: 0 });
     add(
       FLAT,
       ownMat(0xe6dccb, "paper", { map: this.tex, inkStrength: 0 }),
       { x: BOOK.x, y: BOOK.y, z: BOOK.z, sx: BOOK.w - 0.1, sz: BOOK.d - 0.1 },
       R,
     );
-    add(
-      CYL,
-      mat(0x5a2420, "cloth"),
-      { x: BOOK.x, y: 0.2, z: BOOK.z, rx: Math.PI / 2, sx: 0.5, sy: BOOK.d + 0.4, sz: 0.3 },
-      R,
-    );
-    // a ribbon bookmark trailing off the bottom
-    add(
-      BEV,
-      mat(0xc8a04a, "cloth"),
-      { x: 1.2, y: BOOK.y + 0.01, z: BOOK.z + BOOK.d / 2 + 0.6, sx: 0.3, sy: 0.02, sz: 1.6, ry: 0.15 },
-      R,
-    );
-    // the Keeper's piece: a brass lantern pawn with a warm flame
+    // the Keeper's piece: a little turned wooden lantern pawn with a brass cap and a warm flame behind glass
     this.pawn = group({}, R);
-    add(CYL, mat(0xc8913f, "metal"), { y: 0.08, sx: 0.55, sy: 0.16, sz: 0.55 }, this.pawn);
-    add(
-      LANTERN,
-      mat(0xfff0d0, "crystal", { transparent: true, opacity: 0.35 }),
-      { y: 0.16, sx: 0.4, sy: 0.6, sz: 0.4 },
-      this.pawn,
+    const pw = shop.toy();
+    pw.add(
+      "bare",
+      turned(
+        smoothProfile(
+          [
+            [0.001, 0],
+            [0.34, 0],
+            [0.37, 0.06],
+            [0.3, 0.14],
+            [0.26, 0.2],
+            [0.001, 0.2],
+          ],
+          2,
+        ),
+        20,
+      ),
+      0x8a5a36,
     );
-    this.pawnFlame = add(SPH, ownGlow(0xffc060, 2.6), { y: 0.42, sx: 0.16, sy: 0.26, sz: 0.16 }, this.pawn);
-    add(CONE, mat(0xc8913f, "metal"), { y: 0.86, sx: 0.5, sy: 0.25, sz: 0.5 }, this.pawn);
-    add(TOR, mat(0xc8913f, "metal"), { y: 1.05, rx: Math.PI / 2, sx: 0.16, sy: 0.16, sz: 0.4 }, this.pawn);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+      pw.add(
+        "brass",
+        place(
+          turned(
+            [
+              [0.03, 0.2],
+              [0.03, 0.78],
+            ],
+            6,
+          ),
+          { x: Math.cos(a) * 0.24, z: Math.sin(a) * 0.24 },
+        ),
+        0xc8913f,
+      );
+    }
+    pw.add(
+      "glow",
+      turned(
+        smoothProfile(
+          [
+            [0.18, 0.22],
+            [0.22, 0.48],
+            [0.18, 0.76],
+          ],
+          2,
+        ),
+        14,
+      ),
+      0xffd890,
+    );
+    pw.add(
+      "paint",
+      place(
+        turned(
+          smoothProfile(
+            [
+              [0.001, 0],
+              [0.3, 0],
+              [0.2, 0.14],
+              [0.05, 0.26],
+              [0.001, 0.27],
+            ],
+            2,
+          ),
+          16,
+        ),
+        { y: 0.78 },
+      ),
+      0x7a2e26,
+    );
+    pw.add("brass", place(torus(0.5, 0.2, 8, 16), { y: 1.18, rx: Math.PI / 2, s: 0.22 }), 0xc8913f);
+    shop.dress(pw, this.pawn, { turn: 0 });
+    this.pawnFlame = add(SPH, ownGlow(0xffc060, 2.6), { y: 0.48, sx: 0.12, sy: 0.2, sz: 0.12 }, this.pawn);
+    shop.finish();
     this.pawnLight = ts.lights.add({ x: 0, y: 1.2, z: 0, color: 0xffb860, radius: 2.6, intensity: 0, priority: 3 });
     this.t = 0;
     this.choices = [];
@@ -645,6 +777,6 @@ export class MapView {
     this.pawnLight.x = p.x;
     this.pawnLight.y = p.y + 1.0;
     this.pawnLight.z = p.z;
-    this.pawnFlame.scale.set(0.16, 0.26 * (1 + Math.sin(t * 7) * 0.08), 0.16);
+    this.pawnFlame.scale.set(0.12, 0.2 * (1 + Math.sin(t * 7) * 0.08), 0.12);
   }
 }
