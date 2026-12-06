@@ -109,6 +109,7 @@ export class TableScene {
   }
 
   resize() {
+    this._rect = null;
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     this.width = w;
@@ -178,7 +179,17 @@ export class TableScene {
     this.camera.updateMatrixWorld();
   }
 
+  /**
+   * The canvas's box on the page, read once per frame: the HUD writes tag positions every frame, and reading the
+   * box after those writes would force the browser to lay the page out again for every tag.
+   */
+  rect() {
+    return (this._rect ||= this.canvas.getBoundingClientRect());
+  }
+
   frame(dt) {
+    this._rect = null;
+    this.rect();
     this.time += dt;
     const t = this.time;
     stepTweens(dt);
@@ -243,7 +254,7 @@ export class TableScene {
 
   // ---------- picking ----------
   ray(clientX, clientY) {
-    const r = this.canvas.getBoundingClientRect();
+    const r = this.rect();
     const nx = ((clientX - r.left) / r.width) * 2 - 1;
     const ny = -(((clientY - r.top) / r.height) * 2 - 1);
     this.camera.unprojectRay(nx, ny, _o, _d);
@@ -293,7 +304,7 @@ export class TableScene {
   toScreen(x, y, z) {
     const out = {};
     this.camera.projectNDC(x, y, z, out);
-    const r = this.canvas.getBoundingClientRect();
+    const r = this.rect();
     return { x: r.left + ((out.x + 1) / 2) * r.width, y: r.top + ((1 - out.y) / 2) * r.height, behind: out.w < 0 };
   }
 }
