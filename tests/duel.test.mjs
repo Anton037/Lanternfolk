@@ -17,6 +17,7 @@ import { CARDS, POOL_IDS } from "../src/content/cards.js";
 import { CHARMS } from "../src/content/charms.js";
 import { SATCHELS } from "../src/content/satchels.js";
 import { autoTurn, smartTurn } from "../src/rules/autoplay.js";
+import { forecast } from "../src/rules/forecast.js";
 
 // An opponent that never raises puppets, so a test controls the whole table
 const QUIET = { id: "quiet", name: "Quiet", phases: [{ wick: 20, deck: ["fieldMouse"], perTurn: 0, opening: [] }] };
@@ -193,10 +194,13 @@ test("the same seed and moves give the same duel, and the state survives JSON", 
 });
 
 test("every encounter finishes, and a planning Keeper beats ordinary duels most of the time", () => {
+  // the Keeper reaches the second land with a few of the first land's folk in the deck (as in tools/sim.js)
+  const built = [...SATCHELS.lamplighter.cards, "bumbleBee", "orchardDoe", "hedgehog", "thistleKnight"];
   let wins = 0;
   for (const enc of Object.values(ENCOUNTERS)) {
     for (let g = 0; g < 3; g++) {
-      const s = createDuel({ deck: SATCHELS.lamplighter.cards, foe: enc, seed: 11 + g });
+      const deck = enc.land === "blossomMeadow" ? SATCHELS.lamplighter.cards : built;
+      const s = createDuel({ deck, foe: enc, seed: 11 + g });
       let n = 0;
       let r = 0.5;
       while (!s.result && n++ < 80) smartTurn(s, 16, () => (r = (r * 9301 + 49297) % 233280) / 233280);
@@ -205,4 +209,47 @@ test("every encounter finishes, and a planning Keeper beats ordinary duels most 
     }
   }
   assert.ok(wins >= 16, `ordinary duel wins: ${wins}/24`);
+});
+
+test("the forecast tells what ending the turn will do, without touching the duel", () => {
+  const s = duel();
+  put(s, "foe", 1, "wildBoar"); // lamp 1 is lit: the boar snuffs it
+  put(s, "foe", 0, "wildBoar"); // lamp 0 is dark: the boar reaches the Hearth
+  put(s, "you", 3, "wildBoar"); // nothing faces it: it burns the Wick
+  const before = JSON.stringify(s);
+  const fc = forecast(s);
+  assert.equal(JSON.stringify(s), before, "the real duel is untouched");
+  const boar = strikeOf(s, "foe", 0);
+  assert.deepEqual(fc.lanes[1], { lamp: true, hearth: 0 });
+  assert.deepEqual(fc.lanes[0], { lamp: false, hearth: boar });
+  assert.equal(fc.lanes[2], null);
+  assert.equal(fc.wick, strikeOf(s, "you", 3));
+  assert.equal(fc.wickOut, false);
+  // and the turn plays out as told
+  const wick = s.foe.wick,
+    hearth = s.you.hearth;
+  endTurn(s);
+  assert.equal(s.foe.wick, wick - fc.wick);
+  assert.equal(s.you.hearth, hearth - boar);
+  assert.equal(s.you.lamps[1], false);
+  // no forecast while the Wayfarer plays or once the duel is over
+  s.result = "win";
+  assert.equal(forecast(s), null);
+});
+
+test("the forecast only calls the Wick out when the last phase's Wick goes out", () => {
+  const twoPhase = {
+    id: "twoPhase",
+    name: "Two phases",
+    phases: [
+      { wick: 1, deck: ["fieldMouse"], perTurn: 0, opening: [] },
+      { wick: 20, deck: ["fieldMouse"], perTurn: 0, opening: [] },
+    ],
+  };
+  const s = duel(undefined, twoPhase);
+  put(s, "you", 3, "wildBoar");
+  assert.equal(forecast(s).wickOut, false, "the first Wick going out wakes the second phase");
+  const last = duel(undefined, { ...QUIET, phases: [{ ...QUIET.phases[0], wick: 1 }] });
+  put(last, "you", 3, "wildBoar");
+  assert.equal(forecast(last).wickOut, true);
 });

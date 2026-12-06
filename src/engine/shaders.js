@@ -125,6 +125,16 @@ vec3 materialDetail(float kind, vec3 lp, vec3 ln, vec3 wp, vec3 base, out float 
     float streak = matNoise(vec3(dot(lp, vec3(1.0, 0.0, 1.0)) * 26.0, lp.y * 1.5, 0.0));
     return vec3((0.9 + streak * 0.16) * mix(0.8, 1.0, smoothstep(0.0, 0.6, wp.y)));
   }
+  if (kind > 5.5) {
+    // whittled wood: long grain up the piece, growth rings round it, a few darker streaks; under paint the
+    // grain only whispers through the lacquer
+    float r = length(lp.xz);
+    float wob = matNoise(lp * vec3(3.0, 0.5, 3.0)) * 2.4;
+    float rings = sin(r * 70.0 + wob * 3.0 + lp.y * 1.5);
+    float streak = matNoise(vec3(lp.x * 40.0, lp.y * 4.0, lp.z * 40.0));
+    float g = 0.9 + rings * 0.07 + (streak - 0.5) * 0.16;
+    return vec3(kind < 6.5 ? mix(1.0, g, 0.32) : g);
+  }
   // woven cloth: a fine weave and soft folds (table cloths, the tent, the Wayfarer's cloak, the Keeper's gloves)
   float weave = sin(lp.x * 140.0) * sin(lp.z * 140.0);
   float folds = sin(lp.x * 5.5 + matNoise(lp * 1.3) * 1.5) * 0.5 + 0.5;

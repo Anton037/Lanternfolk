@@ -2,24 +2,29 @@
 // the hanging lantern, the table itself, and an open tent flap with the land outside (blossom orchard
 // or snowy pines, with drifting petals or snow). Each land dresses the tent its own way.
 import { Node, mergeStaticNodes } from "../engine/scene.js";
+import { workshop, releaseCarving } from "../art/toy-dress.js";
+import { flatCut, smoothOutline, place as placeGeo } from "../art/toy-kit.js";
+import { carveRoom, carveLantern, carveMusicBox } from "./room-props.js";
 import { Color, Vec3 } from "../engine/math.js";
-import {
-  BEV,
-  BOX,
-  CYL,
-  CYL8,
-  CONE,
-  SPH,
-  SPH_LO,
-  TOR,
-  LANTERN,
-  add,
-  group,
-  mat,
-  glowMat,
-  ownGlow,
-  seeded,
-} from "./kit.js";
+import { BEV, BOX, CYL, CYL8, SPH, SPH_LO, TOR, LANTERN, add, group, mat, glowMat, ownGlow, seeded } from "./kit.js";
+
+// a drifting blossom petal: a thin carved chip, lying flat
+const PETAL = placeGeo(
+  flatCut(
+    smoothOutline(
+      [
+        [0, -0.5],
+        [0.45, 0],
+        [0, 0.5],
+        [-0.45, 0],
+      ],
+      4,
+    ),
+    0.2,
+    { bevel: 0.07 },
+  ),
+  { rx: Math.PI / 2 },
+);
 
 export const LAND_LOOK = {
   blossomMeadow: {
@@ -67,7 +72,7 @@ export class Room {
 
   build(land, scene) {
     // the merged tent of the land before is never drawn again: give its GPU buffers back
-    this.root.traverse((n) => n.geometry?.merged && n.geometry.releaseGpu());
+    releaseCarving(this.root);
     this.root.clear();
     for (const l of this._lights || []) this.lights.remove(l);
     this._lights = [];
@@ -78,6 +83,8 @@ export class Room {
     this.look = L;
     const R = this.root;
     const rnd = seeded(land.length * 13 + 5);
+    // the carved props all share one paint sheet, dressed once everything is painted
+    const shop = workshop(1024, { glow: 1.6 });
     const light = (o) => {
       const l = this.lights.add(o);
       this._lights.push(l);
@@ -147,8 +154,6 @@ export class Room {
           { x: side * 14, y: 3, z: -15 + i * 3.2, sx: 0.3, sy: 18, sz: 3.2, rz: side * 0.1 },
           R,
         );
-      add(CYL8, mat(0x5a3a24, "wood"), { x: side * 12.6, y: 2, z: -15.6, sx: 0.7, sy: 14, sz: 0.7 }, R);
-      add(CYL8, mat(0x5a3a24, "wood"), { x: side * 12.6, y: 2, z: 8, sx: 0.7, sy: 14, sz: 0.7 }, R);
     }
     // roof canvas sloping up to the ridge pole
     add(CYL8, mat(0x5a3a24, "wood"), { y: 19, z: -8, rx: Math.PI / 2, sx: 0.5, sy: 18, sz: 0.5 }, R);
@@ -181,41 +186,12 @@ export class Room {
     }
     this.hazeLight = light({ x: -7.0, y: 1.5, z: -13.5, color: 0x9a6aff, radius: 10, intensity: 0, priority: 2 });
 
-    // ---------- shelves, jars and books ----------
-    for (const [sx, sy] of [
-      [-10.5, 1.2],
-      [4.5, 1.6],
-      [8.8, 3.8],
-    ]) {
-      add(BEV, mat(0x6a4630, "wood"), { x: sx, y: sy, z: -15.8, sx: 4.6, sy: 0.3, sz: 1.2 }, R);
-      for (let i = 0; i < 5; i++) {
-        const kind = rnd();
-        const x = sx - 1.8 + i * 0.9 + rnd() * 0.2;
-        if (kind < 0.5)
-          add(
-            BEV,
-            mat([0x7a2f2a, 0x2f4a6a, 0x5a6a2a, 0x8a6a2a][i % 4], "cloth"),
-            { x, y: sy + 0.75, z: -15.8, sx: 0.35, sy: 1.2 + rnd() * 0.3, sz: 0.9, rz: (rnd() - 0.5) * 0.15 },
-            R,
-          );
-        else {
-          add(
-            CYL,
-            mat(0xbfd8d0, "crystal", { transparent: true, opacity: 0.55 }),
-            { x, y: sy + 0.6, z: -15.8, sx: 0.6, sy: 0.9, sz: 0.6 },
-            R,
-          );
-          add(SPH, glowMat([0x9cff7a, 0xffc85a, 0x9ad8ff][i % 3], 1.5), { x, y: sy + 0.55, z: -15.8, s: 0.25 }, R);
-        }
-      }
-    }
     // the little music box on the shelf (it "plays" the land's tune)
     this.musicBox = group({ x: 8.6, y: 4.1, z: -15.6 }, R);
-    add(BEV, mat(0x8a5232, "wood"), { y: 0.3, sx: 1.2, sy: 0.6, sz: 0.8 }, this.musicBox);
     this.musicLid = group({ y: 0.6, z: -0.4 }, this.musicBox);
-    add(BEV, mat(0x9a6242, "wood"), { y: 0.05, z: 0.4, sx: 1.25, sy: 0.12, sz: 0.85 }, this.musicLid);
     this.musicLid.rotation.x = -0.9;
-    this.musicDancer = add(CONE, mat(0xffd8e8, "cloth"), { y: 0.75, sx: 0.25, sy: 0.4, sz: 0.25 }, this.musicBox);
+    this.musicDancer = group({ y: 0.6 }, this.musicBox);
+    carveMusicBox(shop, this.musicBox, this.musicLid, this.musicDancer);
 
     // ---------- fairy-light garland ----------
     for (let i = 0; i <= 30; i++) {
@@ -227,36 +203,12 @@ export class Room {
     light({ x: -6, y: 8.6, z: -13, color: L.garland[0], radius: 9, intensity: 0.8, priority: 1 });
     light({ x: 6, y: 8.6, z: -13, color: L.garland[1], radius: 9, intensity: 0.7, priority: 1 });
 
-    // ---------- land dressing inside the tent ----------
-    if (land === "blossomMeadow") {
-      // blossom boughs hung from the ridge and a basket of apples
-      for (let k = 0; k < 14; k++)
-        add(
-          SPH_LO,
-          mat([0xffb6d0, 0xfff0f4, 0xff9ec4][k % 3], "cloth"),
-          { x: -11 + k * 1.7, y: 12.4 - (k % 3) * 0.4, z: -14 + (k % 2), s: 0.7 + rnd() * 0.4 },
-          R,
-        );
-      add(CYL, mat(0xa0743a, "wood"), { x: 10.5, y: -3.6, z: -6, sx: 2, sy: 1.4, sz: 2 }, R);
-      for (let k = 0; k < 6; k++)
-        add(
-          SPH,
-          mat(k % 2 ? 0xd84a3a : 0xe8c040, "organic"),
-          { x: 10.2 + (k % 3) * 0.4, y: -2.8 + (k > 2 ? 0.3 : 0), z: -6.2 + (k % 2) * 0.5, s: 0.45 },
-          R,
-        );
-    } else if (land === "snowRidge") {
-      // wool blankets over a chest, snowshoes on the wall, a little iron stove glowing
-      add(BEV, mat(0x5a3a24, "wood"), { x: 10.4, y: -3.4, z: -7, sx: 3, sy: 1.8, sz: 2 }, R);
-      add(BEV, mat(0xc8d0e0, "cloth"), { x: 10.4, y: -2.4, z: -7, sx: 3.2, sy: 0.4, sz: 2.2 }, R);
-      add(BEV, mat(0x8a3a3a, "cloth"), { x: 10.4, y: -2.1, z: -7, sx: 3.0, sy: 0.3, sz: 2.0, ry: 0.15 }, R);
-      for (const x of [6.5, 7.6])
-        add(TOR, mat(0x7a5232, "wood"), { x, y: 7, z: -16.6, rx: Math.PI / 2, sx: 0.9, sy: 1.6, sz: 2 }, R);
-      add(CYL, mat(0x2a2a30, "metal"), { x: -11, y: -3, z: -9, sx: 1.8, sy: 2.6, sz: 1.8 }, R);
-      add(CYL8, mat(0x2a2a30, "metal"), { x: -11, y: 3, z: -9, sx: 0.4, sy: 10, sz: 0.4 }, R);
-      add(SPH, glowMat(0xff8a3a, 2.2), { x: -11, y: -3, z: -8.1, sx: 0.8, sy: 0.6, sz: 0.2 }, R);
+    // ---------- the carved props: posts, table legs, shelves, the land's dressing and the land outside ----------
+    const props = shop.toy();
+    carveRoom(props, land, rnd, FLAP);
+    shop.dress(props, R);
+    if (land === "snowRidge")
       light({ x: -10.5, y: -2, z: -7.5, color: 0xff8a3a, radius: 6, intensity: 1.1, flicker: 0.2, priority: 1 });
-    }
 
     // ---------- the table ----------
     const TABLE_W = 17,
@@ -278,25 +230,20 @@ export class Room {
         R,
       );
     }
-    for (const [x, z] of [
-      [-7.6, -5.8],
-      [7.6, -5.8],
-      [-7.6, 5.4],
-      [7.6, 5.4],
-    ])
-      add(CYL8, mat(0x5e3a22, "wood"), { x, y: -2.5, z, sx: 0.9, sy: 4.2, sz: 0.9 }, R);
 
     // ---------- overhead lantern (key light) ----------
     // hung on a chain from the ridge; on a phone (camera higher) it is hoisted out of the way
     this.overheadRig = group({}, R);
-    add(CYL, mat(0x3a3036, "metal"), { x: 0, y: 13, z: -1.4, sx: 0.08, sy: 5, sz: 0.08 }, this.overheadRig);
     this.overhead = add(
       LANTERN,
       glowMat(0xffc870, 2.2),
-      { x: 0, y: 9.6, z: -1.4, sx: 1.5, sy: 1.7, sz: 1.5 },
+      { x: 0, y: 8.3, z: -1.4, sx: 1.5, sy: 2.6, sz: 1.5 },
       this.overheadRig,
     );
-    add(CONE, mat(0x5a4a3a, "metal"), { x: 0, y: 11.2, z: -1.4, sx: 1.8, sy: 0.8, sz: 1.8 }, this.overheadRig);
+    const frame = shop.toy();
+    carveLantern(frame);
+    shop.dress(frame, this.overheadRig);
+    shop.finish();
     this.overheadRig.position.y = this.hoist || 0;
     this.keyLight = light({
       x: 0,
@@ -358,61 +305,15 @@ export class Room {
       { x: -7.2, y: -4.5, z: -24, sx: 26, sy: 0.4, sz: 14 },
       R,
     );
-    if (land === "blossomMeadow") {
-      for (let k = 0; k < 7; k++) {
-        const x = FLAP[0] - 4 + k * 1.6 + rnd(),
-          z = -20 - rnd() * 8;
-        add(CYL8, mat(0x6a4630, "wood"), { x, y: -2.2, z, sx: 0.35, sy: 4.6, sz: 0.35 }, R);
-        for (let b = 0; b < 4; b++)
-          add(
-            SPH,
-            mat([0xffb6d0, 0xffd6e4, 0xff9ec4][b % 3], "organic"),
-            { x: x + (rnd() - 0.5) * 2, y: 0.6 + rnd() * 1.4, z: z + (rnd() - 0.5) * 1.5, s: 1.6 + rnd() * 0.8 },
-            R,
-          );
-      }
-      for (let k = 0; k < 30; k++)
-        add(
-          CONE,
-          mat(0x6aa64a, "organic"),
-          { x: FLAP[0] - 5 + rnd() * 12, y: -4.1, z: -18 - rnd() * 10, sx: 0.15, sy: 0.6 + rnd() * 0.4, sz: 0.15 },
-          R,
-        );
-    } else {
-      for (let k = 0; k < 8; k++) {
-        const x = FLAP[0] - 4 + k * 1.5 + rnd(),
-          z = -20 - rnd() * 9,
-          h = 4 + rnd() * 3;
-        add(CYL8, mat(0x4a3424, "wood"), { x, y: -3.6, z, sx: 0.3, sy: 1.6, sz: 0.3 }, R);
-        for (let b = 0; b < 3; b++) {
-          add(
-            CONE,
-            mat(0x2f5a4a, "organic"),
-            { x, y: -3 + b * h * 0.25, z, sx: 2.6 - b * 0.7, sy: h * 0.4, sz: 2.6 - b * 0.7 },
-            R,
-          );
-          add(
-            CONE,
-            mat(0xf4f8ff, "stone"),
-            { x, y: -2.6 + b * h * 0.25 + h * 0.12, z, sx: 1.8 - b * 0.55, sy: h * 0.25, sz: 1.8 - b * 0.55 },
-            R,
-          );
-        }
-      }
-      // distant mountain
-      add(CONE, mat(0xb8c8e0, "stone"), { x: -4, y: -1, z: -30, sx: 16, sy: 12, sz: 4 }, R);
-      add(CONE, mat(0xffffff, "stone"), { x: -4, y: 3.8, z: -29.8, sx: 6.5, sy: 4.8, sz: 1.8 }, R);
-    }
     // drifting petals / snow, just outside and a few that wander in
     const col = land === "snowRidge" ? 0xffffff : 0xffb6d0;
     for (let k = 0; k < 46; k++) {
       const inside = k > 34;
-      const n = add(SPH_LO, land === "snowRidge" ? glowMat(col, 0.9) : mat(col, "cloth"), { s: 0.15 }, R);
-      n.scale.set(
-        land === "snowRidge" ? 0.12 : 0.2,
-        land === "snowRidge" ? 0.12 : 0.04,
-        land === "snowRidge" ? 0.12 : 0.14,
-      );
+      // snow is a lit bead; a petal is a little carved, painted chip of wood
+      const n =
+        land === "snowRidge"
+          ? add(SPH_LO, glowMat(col, 0.9), { s: 0.12 }, R)
+          : add(PETAL, mat(col, "paint"), { s: 0.16 }, R);
       this.drift.push({
         n,
         x0: inside ? (rnd() - 0.5) * 22 : FLAP[0] - 3 + rnd() * 9,
@@ -425,7 +326,7 @@ export class Room {
   }
 
   /** dim: 0 day .. 1 deep night (the room grows darker at night and only lamps keep the lanes bright) */
-  update(t, dt, scene, night = 0) {
+  update(t, dt, scene, night = 0, reading = 0) {
     for (const d of this.drift) {
       const fall = ((t * d.sp + d.ph) % 16) / 16;
       d.n.position.set(d.x0 + Math.sin(t * 0.7 + d.ph) * 0.8, d.top - fall * 16, d.z0 + Math.cos(t * 0.5 + d.ph) * 0.5);
@@ -440,7 +341,10 @@ export class Room {
     const h = this.hush;
     scene.sunIntensity = this.baseSun * (1 - night * 0.6) * (1 - h * 0.55);
     scene.hemiIntensity = this.baseHemi * (1 - night * 0.45) * (1 - h * 0.35);
-    if (this.keyLight) this.keyLight.target = (1.45 - night * 0.55) * (1 - h * 0.4);
+    // bent over the storybook map, the lantern sits right above the pale page: soften it and the bloom so the
+    // painted land and the ink keep their colour instead of washing out
+    if (this.keyLight) this.keyLight.target = (1.45 - night * 0.55) * (1 - h * 0.4) * (1 - reading * 0.5);
+    scene.bloomStrength = 0.42 * (1 - reading * 0.7);
     // dusk outside the flap: the sky darkens, the moon rises, the stars come out and the light turns blue
     for (const k of this.sky) if (k.day) k.mat.color.copy(k.day).lerp(k.night, night);
     const stars = Math.max(0, Math.min(1, (night - 0.55) / 0.35));

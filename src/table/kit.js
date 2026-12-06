@@ -2,7 +2,7 @@
 // a small seeded random, and the light rig that feeds the engine's 16 point lights.
 import { MeshNode, Node } from "../engine/scene.js";
 import { Color } from "../engine/math.js";
-import { beveledBox, box, cylinder, cone, sphere, torus, closedLathe, plane } from "../engine/geometry.js";
+import { beveledBox, box, cylinder, sphere, torus, closedLathe, plane } from "../engine/geometry.js";
 import { worldMaterial, emissiveMaterial } from "../art/materials.js";
 
 export const BEV = beveledBox(1, 1, 1, 0.12);
@@ -10,11 +10,9 @@ export const BEV_THIN = beveledBox(1, 1, 1, 0.03);
 export const BOX = box(1, 1, 1);
 export const CYL = cylinder(0.5, 0.5, 1, 24);
 export const CYL8 = cylinder(0.5, 0.5, 1, 8);
-export const CONE = cone(0.5, 1, 16);
 export const SPH = sphere(0.5, 18, 12);
 export const SPH_LO = sphere(0.5, 10, 7);
 export const TOR = torus(0.5, 0.06, 8, 28);
-export const TOR_FAT = torus(0.5, 0.16, 10, 28);
 export const LANTERN = closedLathe(
   [
     [0.3, 0.0],

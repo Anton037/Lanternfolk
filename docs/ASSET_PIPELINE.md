@@ -1,8 +1,11 @@
 # Asset pipeline
 
-How Lanternfolk's textures, icons and sound banks are made and rebuilt. Models are not files: the tent, the cards'
-figures, the Wayfarer and the Guardians are sculpted in code (`src/table/`, `src/art/`) from the engine's geometry
-builders, and card faces are painted on a canvas at runtime (`src/table/card-face.js`).
+How Lanternfolk's textures, icons and sound banks are made and rebuilt. Models are not files: every figure, the
+Guardians, the Wayfarer, the Keeper's hands, the duel pieces and the tent's furniture are carved and hand-painted
+wooden toys built in code with the toy kit (`src/art/toy-kit.js`: turned, cut and knob parts painted on a canvas
+sheet; see docs/DEVELOPMENT.md), and card faces are painted on a canvas at runtime (`src/table/card-face.js`). A new
+folk is a builder function in `src/table/folk/` keyed by its card's `model`; keep it about 1.1 units tall on its
+stand, facing +x, and within 4,000 to 16,000 triangles.
 
 ## 1. Tools
 

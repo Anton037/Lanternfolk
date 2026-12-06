@@ -212,6 +212,14 @@ async function rewards(run, node, enc) {
   }
 }
 
+/** Old Moth explains a kind of stop the first time the Keeper reaches one, and never again. */
+async function greet(id) {
+  if (save.meta.heard.includes(id)) return;
+  save.meta.heard.push(id);
+  save.write();
+  await screens.tell([id]);
+}
+
 // ---------- a journey ----------
 async function journey(run) {
   currentRun = run;
@@ -272,11 +280,11 @@ async function journey(run) {
     if (node.kind === "hearth") {
       music.play("camp_" + L);
       audio.setRoom(L, { camp: true });
-      await screens.tell(["hearth_hello"]);
+      await greet("hearth_hello");
       await screens.hearth(run);
       audio.setRoom(L);
     } else if (node.kind === "visitor") {
-      await screens.tell(["visitor_hello"]);
+      await greet("visitor_hello");
       const cards = cardChoices(run, { count: 3, rareBias: 0.5 });
       const offers = [
         ...cards.map((c) => ({ card: c, price: priceOf(c) })),
@@ -285,10 +293,10 @@ async function journey(run) {
       save.meet(cards);
       await screens.visitor(run, offers);
     } else if (node.kind === "sewing") {
-      await screens.tell(["sewing_hello"]);
+      await greet("sewing_hello");
       await screens.sewing(run, threadChoices(run, 3));
     } else if (node.kind === "pond") {
-      await screens.tell(["pond_hello"]);
+      await greet("pond_hello");
       await screens.pond(run);
     } else if (node.kind === "tale") {
       const give = await screens.tale(run, nextTale(run));
@@ -373,7 +381,7 @@ async function boot() {
       `<div class="page on"><div class="page-inner"><h2>This device can't open the table</h2><p class="page-text">Lanternfolk needs WebGL2. Try a newer browser.</p></div></div>`;
     throw err;
   }
-  mapView = new MapView(table);
+  mapView = new MapView(table, audio);
   figurePortrait("sprout"); // opens the portrait studio early, so its textures are ready by the first card reader
   window.addEventListener("resize", () => table.resize());
   window.visualViewport?.addEventListener("resize", () => table.resize());

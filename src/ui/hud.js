@@ -33,6 +33,7 @@ export class Hud {
     // first in the HUD so hints, notes, toasts and the card reader all sit above them
     this.statLayer = el("div", "hud-stats", root);
     this.tags = new Map();
+    this.marks = new Map();
     this.bar = el("div", "hud-bar", root);
     this.hearth = el("div", "hud-stat hud-hearth", this.bar);
     this.glow = el("div", "hud-stat hud-glow", this.bar);
@@ -68,6 +69,10 @@ export class Hud {
   show() {
     this.root.hidden = false;
     this.root.classList.remove("calm");
+    // a duel won on the Keeper's own strike never handed the turn back: every duel opens on the Keeper's turn
+    this.waiting = false;
+    this.endBtn.textContent = "End turn";
+    this.endBtn.classList.remove("waiting");
   }
   /** Away from a duel only captions, toasts, prompts and the card reader stay (rewards, the map). */
   hide() {
@@ -94,7 +99,20 @@ export class Hud {
           : "Drag a card onto a lane.\nDrag one of yours onto a neighbour to swap.\nTap a dark lamp to relight it (2 Glow).\nDrag a card onto the deck box to tuck it."
         : "";
     this.root.classList.toggle("is-night", !!isN);
-    this.endBtn.disabled = state.phase !== "you" || !!state.result;
+    this.endBtn.disabled = this.waiting || state.phase !== "you" || !!state.result;
+  }
+
+  /**
+   * Whose hands are on the table: while the Wayfarer plays, the lantern button says so and rests; when the turn
+   * comes back it lights up once.
+   */
+  turn(mine) {
+    this.waiting = !mine;
+    const b = this.endBtn;
+    b.disabled = !mine;
+    b.textContent = mine ? "End turn" : "The Wayfarer plays…";
+    b.classList.toggle("waiting", !mine);
+    if (mine) this.bump(b, "your-turn");
   }
 
   /**
@@ -116,9 +134,13 @@ export class Hud {
     }
     t.seen = true;
     const f = Math.max(12, Math.min(26, size * 0.17));
-    t.wrap.style.fontSize = f + "px";
-    t.s.style.transform = `translate(${at.l.x}px, ${at.l.y}px) translate(-50%, -50%)`;
-    t.h.style.transform = `translate(${at.r.x}px, ${at.r.y}px) translate(-50%, -50%)`;
+    // written only when they change: a still table costs the page no style work at all
+    const fs = Math.round(f * 2) / 2 + "px",
+      ts = `translate(${Math.round(at.l.x)}px, ${Math.round(at.l.y)}px) translate(-50%, -50%)`,
+      th = `translate(${Math.round(at.r.x)}px, ${Math.round(at.r.y)}px) translate(-50%, -50%)`;
+    if (t.fs !== fs) t.wrap.style.fontSize = t.fs = fs;
+    if (t.ts !== ts) t.s.style.transform = t.ts = ts;
+    if (t.th !== th) t.h.style.transform = t.th = th;
     if (t.sv !== strike) {
       t.s.textContent = strike;
       t.s.classList.toggle("up", strike > printed.strike);
@@ -139,19 +161,43 @@ export class Hud {
     void e.offsetWidth;
     e.classList.add(cls);
   }
+  /**
+   * A little ink tag over a lamp or the Wick that says what ending the turn will do (kind: warn, danger, gold,
+   * win). Placed each frame like the stat tags; one that is not placed again fades away.
+   */
+  mark(key, at, text, kind) {
+    let m = this.marks.get(key);
+    if (!m) {
+      m = { e: el("div", "fc-mark", this.statLayer), text: null, kind: null };
+      this.marks.set(key, m);
+      requestAnimationFrame(() => m.e.classList.add("on"));
+    }
+    m.seen = true;
+    const tr = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`;
+    if (m.tr !== tr) m.e.style.transform = m.tr = tr;
+    if (m.text !== text || m.kind !== kind) {
+      m.e.textContent = text;
+      m.e.className = "fc-mark on " + kind;
+      m.text = text;
+      m.kind = kind;
+    }
+  }
   /** Drop the tags of cards that were not placed since the last call (fallen, back in the deck). */
   sweepTags() {
-    for (const [uid, t] of this.tags) {
-      if (t.seen) t.seen = false;
-      else {
-        t.wrap.remove();
-        this.tags.delete(uid);
+    for (const map of [this.tags, this.marks])
+      for (const [key, t] of map) {
+        if (t.seen) t.seen = false;
+        else {
+          (t.wrap || t.e).remove();
+          map.delete(key);
+        }
       }
-    }
   }
   clearTags() {
     for (const t of this.tags.values()) t.wrap.remove();
+    for (const m of this.marks.values()) m.e.remove();
     this.tags.clear();
+    this.marks.clear();
   }
 
   toast(text, ms = 2200) {

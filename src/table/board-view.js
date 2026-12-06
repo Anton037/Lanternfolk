@@ -1,18 +1,15 @@
 // Everything that sits on the table for a duel: the land's cloth and stitched board, the Keeper's four
 // lamps (real point lights), the opponent's Wick candle, the sun-and-moon dial, the shadow-puppet
 // screen, the deck box, the Glow dish, the hearth brazier and the Keeper's own lantern (ends the turn).
-import { Node } from "../engine/scene.js";
+import { Node, mergeStaticNodes } from "../engine/scene.js";
 import {
   BEV,
-  BEV_THIN,
   BOX,
   CYL,
   CYL8,
-  CONE,
   SPH,
   SPH_LO,
   TOR,
-  LANTERN,
   FLAT,
   add,
   group,
@@ -24,9 +21,26 @@ import {
   lerp,
 } from "./kit.js";
 import { CARD_W, CARD_D } from "./card-view.js";
+import { workshop, releaseCarving } from "../art/toy-dress.js";
+import { worldMaterial } from "../art/materials.js";
+import {
+  carveLampBody,
+  carveLampCage,
+  lampGlass,
+  carveCandleSaucer,
+  carveDialBase,
+  carveDialDisc,
+  carveDeckBox,
+  carveDeckPile,
+  carveDish,
+  carveHearth,
+  carveKeeperLantern,
+  lanternGlass,
+  carveScreenFrame,
+} from "./board-props.js";
 import { emissiveMaterial } from "../art/materials.js";
 import { Texture2D } from "../engine/scene.js";
-import { figureGeometry } from "./figures.js";
+import { figureModel } from "./figures.js";
 import { CARDS } from "../content/cards.js";
 import { anim } from "./tween.js";
 
@@ -51,6 +65,7 @@ const LAND_CLOTH = {
     slotFoe: 0x5a4a5a,
     trim: 0xd7a64a,
     flower: 0xf2a6c2,
+    lampRoof: "#a8433a",
   },
   snowRidge: {
     cloth: 0x8fa3b8,
@@ -60,6 +75,7 @@ const LAND_CLOTH = {
     slotFoe: 0x4a4560,
     trim: 0xc9d6e6,
     flower: 0xffffff,
+    lampRoof: "#3d5f8f",
   },
   neutral: {
     cloth: 0xd8c4a0,
@@ -69,6 +85,7 @@ const LAND_CLOTH = {
     slotFoe: 0x4a3f50,
     trim: 0xd7a64a,
     flower: 0xf6d26a,
+    lampRoof: "#7a4a6a",
   },
 };
 
@@ -150,6 +167,8 @@ export class BoardView {
   }
 
   build(land = "blossomMeadow") {
+    // the carved pieces of the board before are never drawn again: give their GPU buffers and paint back
+    releaseCarving(this.root);
     this.root.clear();
     this.lamps = [];
     this.slots = { you: [], foe: [] };
@@ -207,6 +226,12 @@ export class BoardView {
       }
       add(SPH_LO, mat(0xf6d26a, "cloth"), { x, y: 0.1, z, sx: 0.09, sy: 0.04, sz: 0.09 }, R);
     }
+    // the carved pieces share one paint sheet; everything that never moves is carved into one toy
+    const shop = (this.shop = workshop(1024, { glow: 1.8 }));
+    let jobs = 0;
+    // queue a toy for a node; returns its index in the finished parts
+    this.dress = (toy, parent, opts) => (shop.dress(toy, parent, opts), jobs++);
+    this.still = shop.toy();
     this.buildLamps(R);
     this.buildWick(R, rnd);
     this.buildDial(R);
@@ -215,28 +240,52 @@ export class BoardView {
     this.buildDish(R);
     this.buildHearth(R);
     this.buildLantern(R);
+    this.dress(this.still, R);
+    const { parts } = shop.finish();
+    for (const glass of [...this.lamps.map((L) => L.glass), this.lanternGlass]) glass.geometry.carved = true;
+    // each lamp's brass gets its own finish, so a dark lamp's cage can tarnish while its neighbours shine
+    for (const L of this.lamps) {
+      const m = parts[L.cagePart].meshes.brass;
+      L.brass = m.material = worldMaterial({ color: 0xffffff, surface: "metal", vertexColors: true });
+    }
+    // the stitches, embroidery and fixed pieces are baked into a few meshes, so a phone draws the board cheaply
+    mergeStaticNodes(
+      R,
+      new Set([
+        ...this.slots.you,
+        ...this.slots.foe,
+        ...this.lamps.flatMap((L) => [L.flame, L.core, L.cage]),
+        this.wickStick,
+        this.wickDrips,
+        this.dialDisc,
+        this.screen,
+        this.deckStack,
+        ...this.pebbles,
+        ...this.coals,
+        this.lanternFlame,
+      ]),
+    );
   }
 
   buildLamps(R) {
     LANE_X.forEach((x, i) => {
       const z = LAMP_Z;
       const n = group({ x, z, s: 0.78 }, R);
-      // a lamp's own brass and glass, so a dark lamp can go cold and grey while its neighbours glow
-      const brass = ownMat(0xc8913f, "metal");
-      add(CYL, brass, { y: 0.08, sx: 0.78, sy: 0.16, sz: 0.78 }, n);
-      add(TOR, mat(0x9a6a2e, "metal"), { y: 0.17, sx: 0.8, sy: 0.6, sz: 0.8 }, n);
+      // a carved lamp: walnut base and painted roof (still), its own brass cage, and see-through glass that
+      // goes cold and smoky when the lamp is dark
+      carveLampBody(this.still, x, z, 0.78, this.look.lampRoof);
+      const cage = group({}, n);
+      const ct = this.shop.toy();
+      carveLampCage(ct);
+      const cagePart = this.dress(ct, cage);
       const glassMat = ownMat(0xffe2a0, "crystal", { transparent: true, opacity: 0.5 });
-      const glass = add(LANTERN, glassMat, { y: 0.18, sx: 0.72, sy: 0.85, sz: 0.72 }, n);
+      const glass = add(lampGlass(), glassMat, {}, n);
       // the warm pool a lit lamp throws across its own lane
       const poolMat = ownGlow(0xffa848, 0.55, { transparent: true, opacity: 0.32, depthWrite: false });
       const pool = add(CYL, poolMat, { x, y: 0.025, z: z - 1.45, sx: 2.0, sy: 0.01, sz: 2.6 }, R);
       const flameMat = ownGlow(0xffb84a, 2.4);
       const flame = add(SPH, flameMat, { y: 0.55, sx: 0.2, sy: 0.36, sz: 0.2 }, n);
       const core = add(SPH, ownGlow(0xfff4c8, 3.4), { y: 0.52, sx: 0.09, sy: 0.18, sz: 0.09 }, n);
-      add(CYL, mat(0x2e2a26, "metal"), { y: 0.38, sx: 0.04, sy: 0.16, sz: 0.04 }, n);
-      add(CONE, brass, { y: 1.13, sx: 0.78, sy: 0.38, sz: 0.78 }, n);
-      add(TOR, mat(0x9a6a2e, "metal"), { y: 1.42, rx: Math.PI / 2, sx: 0.22, sy: 0.22, sz: 0.5 }, n);
-      // a little brass number plate so lanes read at a glance
       const light = this.lights.add({
         x,
         y: 1.0,
@@ -261,7 +310,9 @@ export class BoardView {
         node: n,
         glass,
         glassMat,
-        brass,
+        brass: null,
+        cage,
+        cagePart,
         pool,
         poolMat,
         wisp,
@@ -279,9 +330,7 @@ export class BoardView {
     const { x, z } = WICK_POS;
     const n = group({ x, z }, R);
     this.wickNode = n;
-    add(CYL, mat(0x8a6a3a, "metal"), { y: 0.07, sx: 1.9, sy: 0.14, sz: 1.9 }, n);
-    add(TOR, mat(0x6a4a24, "metal"), { y: 0.14, sx: 1.92, sy: 0.8, sz: 1.92 }, n);
-    add(TOR, mat(0x8a6a3a, "metal"), { x: 1.05, y: 0.12, rx: Math.PI / 2, sx: 0.4, sy: 0.4, sz: 0.6 }, n);
+    carveCandleSaucer(this.still, x, z);
     this.wickStick = group({ y: 0.14 }, n);
     this.wickWax = add(CYL, mat(0xf4e6c8, "organic"), { y: 0.5, sx: 0.95, sy: 1, sz: 0.95 }, this.wickStick);
     this.wickTop = group({ y: 1 }, this.wickStick);
@@ -314,51 +363,12 @@ export class BoardView {
   buildDial(R) {
     const { x, z } = DIAL_POS;
     const n = group({ x, z }, R);
-    add(CYL, mat(0x6a4630, "wood"), { y: 0.14, sx: 2.5, sy: 0.28, sz: 2.5 }, n);
-    add(TOR, mat(0xd9a24a, "metal"), { y: 0.28, sx: 2.5, sy: 0.6, sz: 2.5 }, n);
-    this.dialDisc = group({ y: 0.3 }, n);
-    // half day (gold, sun), half night (indigo, moon); six notches
-    const half = (col, a0) => {
-      for (let k = 0; k < 9; k++) {
-        const a = a0 + (k / 9) * Math.PI + Math.PI / 18;
-        add(
-          SPH_LO,
-          mat(col, "cloth"),
-          { x: Math.cos(a) * 0.62, y: 0.01, z: Math.sin(a) * 0.62, sx: 0.55, sy: 0.03, sz: 0.4, ry: -a },
-          this.dialDisc,
-        );
-      }
-    };
-    half(0xf0c060, 0);
-    half(0x2b2f5e, Math.PI);
-    add(SPH, glowMat(0xffd270, 1.8), { x: 0, y: 0.06, z: 0.62, sx: 0.42, sy: 0.12, sz: 0.42 }, this.dialDisc);
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      add(
-        CONE,
-        glowMat(0xffc860, 1.4),
-        {
-          x: Math.cos(a) * 0.3,
-          y: 0.06,
-          z: 0.62 + Math.sin(a) * 0.3,
-          rz: -Math.PI / 2,
-          ry: -a,
-          sx: 0.08,
-          sy: 0.16,
-          sz: 0.08,
-        },
-        this.dialDisc,
-      );
-    }
-    add(SPH, mat(0xe8ecff, "stone"), { x: 0, y: 0.06, z: -0.62, sx: 0.38, sy: 0.12, sz: 0.38 }, this.dialDisc);
-    add(SPH, mat(0x2b2f5e, "cloth"), { x: 0.14, y: 0.1, z: -0.68, sx: 0.3, sy: 0.12, sz: 0.3 }, this.dialDisc);
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + Math.PI / 6;
-      add(SPH_LO, mat(0xd9a24a, "metal"), { x: Math.cos(a) * 1.12, y: 0.3, z: Math.sin(a) * 1.12, s: 0.13 }, n);
-    }
-    // the pointer: a brass hand fixed toward the Keeper
-    add(CONE, mat(0xd9a24a, "metal"), { x: 0, y: 0.42, z: 0.9, rx: Math.PI / 2, sx: 0.18, sy: 0.45, sz: 0.06 }, n);
-    add(CYL, mat(0xd9a24a, "metal"), { y: 0.4, sx: 0.22, sy: 0.12, sz: 0.22 }, n);
+    carveDialBase(this.still, x, z);
+    // the disc turns a notch each turn: half day (gold, a glowing sun), half night (indigo, a moon and stars)
+    this.dialDisc = group({ y: 0.29 }, n);
+    const disc = this.shop.toy();
+    carveDialDisc(disc);
+    this.dress(disc, this.dialDisc);
   }
 
   buildScreen(R) {
@@ -371,15 +381,11 @@ export class BoardView {
     n.visible = this.screenNow > 0.02;
     const paperMat = ownGlow(0xe8b878, 0.42);
     this.screenPaper = paperMat;
-    for (let k = 0; k < 4; k++) {
-      const x = LANE_X[k];
-      add(BEV_THIN, mat(0x5a3a24, "wood"), { x, y: 0.85, z: 0.06, sx: 2.25, sy: 1.6, sz: 0.06 }, n);
-      add(BOX, paperMat, { x, y: 0.86, z: 0.1, sx: 2.0, sy: 1.38, sz: 0.02 }, n);
-      // tiny lantern cut-outs along the top rail
-      add(BOX, mat(0x5a3a24, "wood"), { x, y: 1.66, z: 0.06, sx: 2.3, sy: 0.08, sz: 0.12 }, n);
-    }
-    for (let k = 0; k < 5; k++)
-      add(CYL8, mat(0x4a2e1c, "wood"), { x: -4.6 + k * 2.3, y: 0.85, z: 0.06, sx: 0.12, sy: 1.75, sz: 0.12 }, n);
+    for (const x of LANE_X) add(BOX, paperMat, { x, y: 0.85, z: 0.06, sx: 2.18, sy: 1.48, sz: 0.02 }, n);
+    // a carved frame: turned posts with finials, rails with little painted lanterns along the top
+    const frame = this.shop.toy();
+    carveScreenFrame(frame, LANE_X);
+    this.dress(frame, n);
     this.puppetRoot = group({ z: 0.13 }, n);
     const backLight = (this.screenLight = this.lights.add({
       x: 0,
@@ -397,20 +403,15 @@ export class BoardView {
     const { x, z } = DECK_POS;
     const n = group({ x, z, ry: 0.12 }, R);
     this.deckNode = n;
-    add(BEV, mat(0x7a5232, "wood"), { y: 0.3, sx: 2.1, sy: 0.6, sz: 2.7 }, n);
-    add(BEV, mat(0x5a3a22, "wood"), { y: 0.32, sx: 1.9, sy: 0.6, sz: 2.5 }, n);
-    add(BOX, mat(0xd9a24a, "metal"), { y: 0.35, z: 1.36, sx: 0.4, sy: 0.25, sz: 0.04 }, n);
-    this.deckStack = group({ y: 0.36 }, n);
-    this.deckCards = [];
-    for (let k = 0; k < 24; k++) {
-      const c = add(
-        BEV_THIN,
-        mat(k % 2 ? 0x4a2a52 : 0x553060, "cloth"),
-        { y: k * 0.035, sx: CARD_W, sy: 0.03, sz: CARD_D, ry: Math.sin(k * 2.3) * 0.03 },
-        this.deckStack,
-      );
-      this.deckCards.push(c);
-    }
+    const box = this.shop.toy();
+    carveDeckBox(box, 2.1, 2.7);
+    this.dress(box, n);
+    // the deck itself: one pile of purple-backed cards that grows and shrinks with the count
+    this.deckStack = group({ y: 0.6 }, n);
+    this.deckPile = group({}, this.deckStack);
+    const pile = this.shop.toy();
+    carveDeckPile(pile, CARD_W, CARD_D);
+    this.dress(pile, this.deckPile);
     this.deckTop = add(TOR, glowMat(0xe9b85a, 1.1), { y: 0, sx: 0.7, sy: 0.4, sz: 0.7 }, this.deckStack);
   }
 
@@ -418,8 +419,7 @@ export class BoardView {
     // the Glow dish: a shallow brass bowl where each Glow you hold sits as a warm pebble of light
     const { x, z } = DISH_POS;
     const n = group({ x, z }, R);
-    add(CYL, mat(0xc8913f, "metal"), { y: 0.06, sx: 1.6, sy: 0.12, sz: 1.6 }, n);
-    add(TOR, mat(0xd9a24a, "metal"), { y: 0.14, sx: 1.62, sy: 0.9, sz: 1.62 }, n);
+    carveDish(this.still, x, z);
     this.pebbles = [];
     for (let k = 0; k < 9; k++) {
       const a = k * 2.4,
@@ -442,23 +442,15 @@ export class BoardView {
     const { x, z } = HEARTH_POS;
     const n = group({ x, z }, R);
     this.hearthNode = n;
-    add(CYL, mat(0x8a4a32, "stone"), { y: 0.25, sx: 1.5, sy: 0.5, sz: 1.5 }, n);
-    add(TOR, mat(0x6a3424, "stone"), { y: 0.5, sx: 1.52, sy: 1.0, sz: 1.52 }, n);
-    for (let k = 0; k < 3; k++)
-      add(
-        CYL8,
-        mat(0x5a2a1c, "stone"),
-        { x: Math.cos(k * 2.1) * 0.55, y: 0.05, z: Math.sin(k * 2.1) * 0.55, sx: 0.2, sy: 0.12, sz: 0.2 },
-        n,
-      );
+    carveHearth(this.still, x, z);
     this.coals = [];
     for (let k = 0; k < 10; k++) {
       const a = k * 2.1,
         r = 0.12 + (k % 4) * 0.12;
       const c = add(
         SPH_LO,
-        ownGlow(0xff7a3a, 1.8),
-        { x: Math.cos(a) * r, y: 0.52 + (k % 2) * 0.04, z: Math.sin(a) * r, sx: 0.2, sy: 0.12, sz: 0.18, ry: a },
+        ownGlow(0xff5a26, 1.8),
+        { x: Math.cos(a) * r, y: 0.56 + (k % 2) * 0.03, z: Math.sin(a) * r, sx: 0.2, sy: 0.12, sz: 0.18, ry: a },
         n,
       );
       this.coals.push(c);
@@ -481,25 +473,11 @@ export class BoardView {
     const { x, z } = LANTERN_POS;
     const n = group({ x, z }, R);
     this.lanternNode = n;
-    add(CYL, mat(0x3a3036, "metal"), { y: 0.08, sx: 1.1, sy: 0.16, sz: 1.1 }, n);
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-      add(
-        CYL8,
-        mat(0x3a3036, "metal"),
-        { x: Math.cos(a) * 0.42, y: 0.8, z: Math.sin(a) * 0.42, sx: 0.07, sy: 1.4, sz: 0.07 },
-        n,
-      );
-    }
-    add(
-      LANTERN,
-      mat(0xfff0d0, "crystal", { transparent: true, opacity: 0.3 }),
-      { y: 0.16, sx: 0.85, sy: 1.25, sz: 0.85 },
-      n,
-    );
+    const lt = this.shop.toy();
+    carveKeeperLantern(lt);
+    this.dress(lt, n);
+    this.lanternGlass = add(lanternGlass(), mat(0xfff0d0, "crystal", { transparent: true, opacity: 0.3 }), {}, n);
     this.lanternFlame = add(SPH, ownGlow(0xffc060, 2.6), { y: 0.75, sx: 0.32, sy: 0.55, sz: 0.32 }, n);
-    add(CONE, mat(0x3a3036, "metal"), { y: 1.5, sx: 1.15, sy: 0.5, sz: 1.15 }, n);
-    add(TOR, mat(0xd9a24a, "metal"), { y: 1.95, rx: Math.PI / 2, sx: 0.4, sy: 0.4, sz: 0.8 }, n);
     this.lanternLight = this.lights.add({
       x,
       y: 1.3,
@@ -531,13 +509,13 @@ export class BoardView {
     queue.forEach((card, lane) => {
       if (!card || this.puppets.some((p) => p.lane === lane)) return;
       const def = CARDS[card.id];
-      const g = figureGeometry(def.model);
+      const g = figureModel(def.model);
       const n = group({ x: LANE_X[lane], y: 0.2 }, this.puppetRoot);
       const h = g.height || 1;
       const s = Math.min(1.15, 0.95 / Math.max(0.5, h));
       const f = group({ sx: s, sy: s, sz: 0.04 }, n);
-      if (g.body) add(g.body, ink, {}, f);
-      if (g.glow) add(g.glow, ink, {}, f);
+      // the shadow is the figure's silhouette without its stand
+      for (const part of [g.paint, g.bare, g.brass, g.glow]) if (part) add(part, ink, {}, f);
       // the stick the Wayfarer holds the puppet up by
       add(CYL8, ink, { y: -0.2, sx: 0.04, sy: 0.6, sz: 0.04 }, n);
       const rec = { node: n, lane, y: 0.2, uid: card.uid, id: card.id };
@@ -600,7 +578,7 @@ export class BoardView {
     L.glassMat.emissive.setHex(lit ? 0xff9a3a : 0x000000);
     L.glassMat.emissiveIntensity = lit ? 0.55 : 0;
     L.glassMat.opacity = lit ? 0.5 : 0.7;
-    L.brass.color.setHex(lit ? 0xc8913f : 0x6a5c4c);
+    L.brass.color.setHex(lit ? 0xffffff : 0x7a7470);
     for (const w of L.wisp) w.visible = !lit;
     L.light.target = lit ? 1.3 : 0;
     if (instant) L.light.now = L.light.target;
@@ -612,8 +590,10 @@ export class BoardView {
     this.dishLight.target = Math.min(1.2, n * 0.25);
   }
   setDeck(n) {
-    this.deckCards.forEach((c, k) => (c.visible = k < n));
-    this.deckTop.position.y = Math.max(0, n) * 0.035 + 0.02;
+    const h = Math.max(0, n) * 0.035;
+    this.deckPile.visible = n > 0;
+    this.deckPile.scale.y = Math.max(0.001, n / 24);
+    this.deckTop.position.y = h + 0.02;
   }
   setHearth(n) {
     this.coals.forEach((c, k) => (c.visible = k < n));

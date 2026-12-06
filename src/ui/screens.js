@@ -7,6 +7,7 @@ import { CHARMS } from "../content/charms.js";
 import { LINES, ENDINGS } from "../content/story.js";
 import { SATCHELS } from "../content/satchels.js";
 import { canSew, sewOn, addCard, tellStory, heal, MAX_HEARTH } from "../journey/run.js";
+import { VIGNETTES } from "./vignettes.js";
 
 const h = (tag, cls, parent, html) => {
   const e = document.createElement(tag);
@@ -22,10 +23,12 @@ export class Screens {
     this.root = root;
     this.audio = audio;
   }
-  open(cls = "") {
+  /** Open a page; `art` puts the ink headpiece of that kind of stop at its top. */
+  open(cls = "", art = null) {
     this.close();
     const page = h("div", "page " + cls, this.root);
     const inner = h("div", "page-inner", page);
+    if (art && VIGNETTES[art]) h("div", "page-art", inner, VIGNETTES[art]);
     this.current = page;
     requestAnimationFrame(() => page.classList.add("on"));
     this.audio?.play("page");
@@ -287,7 +290,7 @@ export class Screens {
   // ---------- stops ----------
   async visitor(run, offers) {
     for (;;) {
-      const p = this.open("page-visitor");
+      const p = this.open("page-visitor", "visitor");
       h("h2", "", p, "A visitor on the road");
       h("p", "page-text", p, `“Folk and threads, fair prices.” You have <b>${run.glimmers}</b> Glimmers.`);
       const grid = h("div", "deck-grid shop", p);
@@ -326,12 +329,17 @@ export class Screens {
   }
 
   async hearth(run) {
-    const p = this.open("page-hearth");
+    const p = this.open("page-hearth", "hearth");
     h("h2", "", p, "A fire by the path");
     h("p", "page-text", p, `Your Hearth is ${run.hearth} of ${MAX_HEARTH}.`);
     const row = h("div", "choice-row", p);
     const c = await new Promise((resolve) => {
-      this.button(row, `<b>Rest</b><span>Warm up: +4 Hearth</span>`, "btn-choice").onclick = () => resolve("rest");
+      const full = run.hearth >= MAX_HEARTH;
+      this.button(
+        row,
+        `<b>Rest</b><span>${full ? "Your Hearth is already full" : `Warm up: +${Math.min(4, MAX_HEARTH - run.hearth)} Hearth`}</span>`,
+        "btn-choice",
+      ).onclick = () => resolve("rest");
       this.button(
         row,
         `<b>Tell a story</b><span>One card is “told”: +1 strike, +1 heart</span>`,
@@ -355,7 +363,7 @@ export class Screens {
 
   async sewing(run, offered) {
     const threads = run.threads.length ? run.threads : offered;
-    const p = this.open("page-sewing");
+    const p = this.open("page-sewing", "sewing");
     h("h2", "", p, "Old Moth's sewing stool");
     h(
       "p",
@@ -395,7 +403,7 @@ export class Screens {
   }
 
   async pond(run) {
-    const p = this.open("page-pond");
+    const p = this.open("page-pond", "pond");
     h("h2", "", p, "The reflecting pond");
     const row = h("div", "choice-row", p);
     const c = await new Promise((resolve) => {
@@ -418,7 +426,7 @@ export class Screens {
   }
 
   async tale(run, tale) {
-    const p = this.open("page-tale");
+    const p = this.open("page-tale", "tale");
     h("h2", "", p, tale.title);
     h("p", "story-line", p, tale.text);
     const row = h("div", "choice-row", p);
@@ -441,7 +449,7 @@ export class Screens {
   }
 
   flame(guardianName, flameCard) {
-    const p = this.open("page-flame");
+    const p = this.open("page-flame", "flame");
     h("h2", "", p, `${guardianName}: its flame`);
     h("p", "page-text", p, "The Guardian is calm. Its flame burns small and steady in your hands.");
     const row = h("div", "choice-row", p);

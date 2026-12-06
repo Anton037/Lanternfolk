@@ -1,6 +1,6 @@
 {
   "name": "lanternfolk",
-  "version": "7.0.1",
+  "version": "7.1.0",
   "private": true,
   "type": "module",
   "description": "Lanternfolk: a cozy card journey by lamplight, played at a 3D lantern-lit table (custom WebGL2 engine, live chamber-instrument score, spatial WebAudio).",
@@ -41,6 +41,6 @@
     }
   },
   "lanternfolk": {
-    "build": "r7001a1205b-r1"
+    "build": "r7100a1206a-r1"
   }
 }

@@ -11,7 +11,9 @@ desktop (mouse and keyboard), tablets and phones (portrait or landscape), and wo
 - **The table.** Four lanes. A lamp burns behind each of your lanes: lit lamps give **Glow** at dawn, and an unblocked
   hit snuffs the lamp in its lane before it can reach your **Hearth**. Your folk strike the lane straight ahead; a hit
   on an empty lane burns down the Wayfarer's **Wick**. The Wayfarer works paper shadow puppets above its row, so you
-  can see what it will play next turn.
+  can see what it will play next turn. Before you end the turn, small paper tags over the lamps and the Wick tell
+  what the coming strikes will do (a lamp snuffed, Hearth lost, the Wick burned down), and the lantern button shows
+  whose turn it is.
 - **Day and night.** A brass dial turns every three turns. Moonlit folk grow bold at night, and some lights grow shy.
 - **Costs.** Cards cost Glow, snuff your own lamps, or ask you to give up pages from your hand.
 - **Charms.** 20 charms (Old Moth sews them onto your cards) change how a card fights.
@@ -26,9 +28,15 @@ desktop (mouse and keyboard), tablets and phones (portrait or landscape), and wo
 - **Two lands so far:** Blossom Meadow (the Blossom Stag) and Snow Ridge (the Ice Crystal), each with its own folk,
   tales, tent dressing, view through the tent flap, music and sounds. Night falls outside the flap with the dial:
   the sky darkens, the moon and stars come out and fireflies drift in over the table.
+- **Whittled folk.** Everything on and around the table is a carved, hand-painted wooden toy: the folk on their
+  painted stands, the Guardians, the Wayfarer in its patched cloak, the Keeper's hands in knitted gloves, the
+  toadstool lamps, the dial, the storybook and the tent's shelves of jars and keepsakes. The folk rock gently on their
+  stands, hop onto their cards with a clack and a wobble, rock back when struck in a spray of shavings and paint
+  flecks, and clatter onto their sides when they fall.
 - **Little things.** Strikes throw blossom petals, snow or paper scraps and sparks, the Wick spits embers, every Glow
   flies from its lamp into the dish at dawn, a won duel sends fireflies up from the table, and each kind of folk has
-  its own little voice. Hushed duels dim the tent and let a violet haze in at
+  its own little voice. Big hits, a snuffed lamp and a Guardian's turn pull the music back for a breath so they
+  land. Every stop in the storybook opens under its own ink headpiece. Hushed duels dim the tent and let a violet haze in at
   the flap. The Wayfarer never speaks: now and then it pushes a paper slip across the table.
 
 ## Controls
@@ -60,13 +68,13 @@ npm run serve
 The server prints its address. `npm run dev` watches the sources, assets and package metadata and serves `dist/` on
 `http://localhost:8124`. Serve the game over HTTP(S) so the service worker, saves and assets behave correctly.
 
-| Command             | Purpose                                                               |
-| ------------------- | --------------------------------------------------------------------- |
-| `npm run check`     | Formatting, lint, build and every test                                |
-| `npm test`          | The unit tests and the browser test                                   |
-| `npm run test:unit` | Duel rules, Guardian rules, journey, rewards and saves                |
-| `npm run e2e`       | Plays the built game in Chromium: journey, a duel and offline install |
-| `npm run sim`       | Plays hundreds of duels with the autoplayer and prints win rates      |
+| Command             | Purpose                                                                    |
+| ------------------- | -------------------------------------------------------------------------- |
+| `npm run check`     | Formatting, lint, build and every test                                     |
+| `npm test`          | The unit tests and the browser test                                        |
+| `npm run test:unit` | Duel rules, Guardian rules, journey, rewards, saves and the carved figures |
+| `npm run e2e`       | Plays the built game in Chromium: journey, a duel and offline install      |
+| `npm run sim`       | Plays hundreds of duels with the autoplayer and prints win rates           |
 
 [Development](docs/DEVELOPMENT.md) covers the code and the release process.
 [Testing](docs/TESTING.md) lists the tests and what they cover.
@@ -74,19 +82,19 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 
 ## Project structure
 
-| Path           | Contents                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------- |
-| `src/rules/`   | The duel as pure, deterministic rules, the Guardians' table rules and the Wayfarer's play   |
-| `src/content/` | Cards, charms, encounters, starting satchels, every story line and the music scores         |
-| `src/journey/` | The journey: land maps, stops, rewards and the save                                         |
-| `src/table/`   | The 3D tent and table: cards, board, lamps, dial, the Wayfarer, the Keeper's hands, the map |
-| `src/art/`     | The Guardians who sit down at the table, and material helpers                               |
-| `src/engine/`  | Custom WebGL2 renderer: painterly cel shading, sun shadows, glow, bloom and tone mapping    |
-| `src/sound/`   | Live chamber-instrument music, table foley and the room and land soundscape                 |
-| `src/ui/`      | Story pages, choices, settings, the duel HUD and the performance overlay                    |
-| `public/`      | Fonts, the surface texture atlas, the three CC0 sound banks, app icons and notices          |
-| `tests/`       | Node unit tests and the browser test                                                        |
-| `tools/`       | Build support, the duel simulator and asset scripts                                         |
+| Path           | Contents                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `src/rules/`   | The duel as pure, deterministic rules, the Guardians' table rules and the Wayfarer's play     |
+| `src/content/` | Cards, charms, encounters, starting satchels, every story line and the music scores           |
+| `src/journey/` | The journey: land maps, stops, rewards and the save                                           |
+| `src/table/`   | The 3D tent and table: cards, board, lamps, dial, the Wayfarer, the Keeper's hands, the map   |
+| `src/art/`     | The toy kit every carved, hand-painted wooden figure and prop is made with, and the Guardians |
+| `src/engine/`  | Custom WebGL2 renderer: painterly cel shading, sun shadows, glow, bloom and tone mapping      |
+| `src/sound/`   | Live chamber-instrument music, table foley and the room and land soundscape                   |
+| `src/ui/`      | Story pages, choices, settings, the duel HUD and the performance overlay                      |
+| `public/`      | Fonts, the surface texture atlas, the three CC0 sound banks, app icons and notices            |
+| `tests/`       | Node unit tests and the browser test                                                          |
+| `tools/`       | Build support, the duel simulator and asset scripts                                           |
 
 `src/main.js` walks the Keeper from the title through the story, maps, stops and duels. `build.js` bundles the game
 into `dist/`, and `src/sw.js` installs it for offline play and updates. GitHub Actions tests pull requests and
