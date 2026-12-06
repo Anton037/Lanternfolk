@@ -139,6 +139,225 @@ const ICON = {
   },
 };
 
+/** Is (x, y) clear of every stop (and its label) on the page? */
+const clear = (stops, x, y, r = 90) => stops.every((p) => Math.hypot(p.x - x, (p.y + 20 - y) * 1.3) > r);
+
+function wash(g, x, y, rx, ry, color, rot = 0) {
+  const grd = g.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
+  grd.addColorStop(0, color);
+  grd.addColorStop(1, color.replace(/[\d.]+\)$/, "0)"));
+  g.fillStyle = grd;
+  g.beginPath();
+  g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  g.fill();
+}
+
+/** Ink and watercolour of the land behind the road (cosmetic; seeded so the page never changes on a repaint). */
+function paintLand(g, land, rnd, stops) {
+  const snow = land === "snowRidge";
+  // big soft washes first: meadow greens and blossom pinks, or cold blues and white
+  const washes = snow
+    ? ["rgba(150,180,225,0.20)", "rgba(255,255,255,0.45)", "rgba(190,205,235,0.18)"]
+    : ["rgba(150,200,110,0.20)", "rgba(255,170,200,0.17)", "rgba(240,215,120,0.14)"];
+  for (let i = 0; i < 22; i++)
+    wash(g, rnd() * W, rnd() * H, 90 + rnd() * 200, 50 + rnd() * 110, washes[i % 3], rnd() * 3);
+  // a stream that winds down the page
+  g.save();
+  g.lineCap = "round";
+  const sx = W * (0.15 + rnd() * 0.15);
+  const path = [];
+  for (let y = -20; y <= H + 20; y += 60) path.push([sx + Math.sin(y / 170 + rnd()) * 120 + y * 0.35, y]);
+  for (const [w, c] of [
+    [26, snow ? "rgba(170,200,235,0.35)" : "rgba(130,190,220,0.30)"],
+    [2.5, "rgba(60,80,110,0.35)"],
+  ]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    path.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.stroke();
+  }
+  g.restore();
+  // rolling hills (meadow) or a range of peaks (ridge) drawn along the top and bottom edges, with hatching
+  g.strokeStyle = "rgba(70,50,40,0.42)";
+  g.lineWidth = 2.2;
+  for (const base of [H * 0.22, H * 0.62, H * 0.95]) {
+    let x = -40;
+    while (x < W + 40) {
+      const w = (snow ? 120 : 220) + rnd() * 160,
+        h = snow ? 90 + rnd() * 110 : 40 + rnd() * 50;
+      const cx = x + w / 2,
+        by = base + rnd() * 30;
+      if (clear(stops, cx, by - h / 2, snow ? 130 : 110)) {
+        g.fillStyle = snow ? "rgba(235,242,252,0.42)" : "rgba(170,205,130,0.22)";
+        g.beginPath();
+        g.moveTo(x, by);
+        if (snow) {
+          g.lineTo(cx - w * 0.06, by - h);
+          g.lineTo(cx + w * 0.05, by - h * 0.92);
+          g.lineTo(x + w, by);
+        } else g.quadraticCurveTo(cx, by - h * 2, x + w, by);
+        g.fill();
+        g.stroke();
+        // hatching on the shaded side
+        g.save();
+        g.lineWidth = 1.2;
+        g.strokeStyle = "rgba(70,50,40,0.25)";
+        for (let k = 0; k < 6; k++) {
+          const t = 0.55 + k * 0.07;
+          const hx = x + w * t,
+            hy = by - (snow ? h * (1 - Math.abs(t - 0.5) * 2) : h * 0.9 * Math.sin(Math.PI * t)) * 0.9;
+          g.beginPath();
+          g.moveTo(hx, hy + 6);
+          g.lineTo(hx - 10, by - 4);
+          g.stroke();
+        }
+        if (snow) {
+          // a snow cap
+          g.fillStyle = "rgba(255,255,255,0.85)";
+          g.beginPath();
+          g.moveTo(cx - w * 0.06, by - h);
+          g.lineTo(cx - w * 0.17, by - h * 0.7);
+          g.lineTo(cx - w * 0.06, by - h * 0.78);
+          g.lineTo(cx + w * 0.04, by - h * 0.68);
+          g.lineTo(cx + w * 0.05, by - h * 0.92);
+          g.closePath();
+          g.fill();
+        }
+        g.restore();
+      }
+      x += w * 0.8;
+    }
+  }
+  // trees scattered wherever the road leaves room: blossom trees or snowy pines, each with a soft shadow
+  for (let i = 0; i < 70; i++) {
+    const x = 30 + rnd() * (W - 60),
+      y = 140 + rnd() * (H - 180);
+    if (!clear(stops, x, y)) continue;
+    const s = 0.7 + rnd() * 0.6;
+    g.save();
+    g.translate(x, y);
+    g.scale(s, s);
+    g.fillStyle = "rgba(60,40,30,0.12)";
+    g.beginPath();
+    g.ellipse(6, 16, 18, 5, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = "rgba(60,40,30,0.55)";
+    g.lineWidth = 2;
+    if (snow) {
+      g.fillStyle = "rgba(70,120,105,0.45)";
+      g.beginPath();
+      g.moveTo(0, -30);
+      g.lineTo(13, -4);
+      g.lineTo(6, -6);
+      g.lineTo(17, 12);
+      g.lineTo(-17, 12);
+      g.lineTo(-6, -6);
+      g.lineTo(-13, -4);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = "rgba(255,255,255,0.9)";
+      g.beginPath();
+      g.moveTo(0, -30);
+      g.lineTo(7, -17);
+      g.lineTo(-7, -17);
+      g.closePath();
+      g.fill();
+      g.beginPath();
+      g.moveTo(0, 12);
+      g.lineTo(0, 18);
+      g.stroke();
+    } else {
+      g.beginPath();
+      g.moveTo(0, 16);
+      g.lineTo(0, -2);
+      g.stroke();
+      const pink = rnd() < 0.6;
+      g.fillStyle = pink ? "rgba(245,160,190,0.55)" : "rgba(140,190,100,0.5)";
+      for (const [bx, by, br] of [
+        [0, -12, 13],
+        [-9, -6, 9],
+        [9, -6, 9],
+      ]) {
+        g.beginPath();
+        g.arc(bx, by, br, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.beginPath();
+      g.arc(0, -10, 15, Math.PI * 1.05, Math.PI * 1.95);
+      g.stroke();
+      if (pink) {
+        g.fillStyle = "rgba(255,255,255,0.8)";
+        for (let k = 0; k < 4; k++) g.fillRect(-10 + rnd() * 20, -20 + rnd() * 16, 3, 3);
+      }
+    }
+    g.restore();
+  }
+  // little flowers or snowflakes in the margins
+  g.strokeStyle = "rgba(70,50,40,0.4)";
+  g.lineWidth = 1.5;
+  for (let i = 0; i < 40; i++) {
+    const x = rnd() * W,
+      y = 130 + rnd() * (H - 150);
+    if (!clear(stops, x, y, 70)) continue;
+    g.save();
+    g.translate(x, y);
+    if (snow) {
+      for (let k = 0; k < 3; k++) {
+        g.rotate(Math.PI / 3);
+        g.beginPath();
+        g.moveTo(-6, 0);
+        g.lineTo(6, 0);
+        g.stroke();
+      }
+    } else {
+      g.fillStyle = ["rgba(240,120,150,0.7)", "rgba(250,220,90,0.75)", "rgba(255,255,255,0.85)"][i % 3];
+      for (let k = 0; k < 5; k++) {
+        g.beginPath();
+        g.arc(Math.cos((k / 5) * Math.PI * 2) * 4, Math.sin((k / 5) * Math.PI * 2) * 4, 3, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.restore();
+  }
+  // a compass rose in the bottom corner of the right page
+  g.save();
+  g.translate(W - 120, H - 120);
+  g.strokeStyle = "rgba(70,50,40,0.6)";
+  g.fillStyle = "rgba(150,60,50,0.55)";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(0, 0, 46, 0, Math.PI * 2);
+  g.stroke();
+  for (let k = 0; k < 4; k++) {
+    g.rotate(Math.PI / 2);
+    g.beginPath();
+    g.moveTo(0, -58);
+    g.lineTo(9, 0);
+    g.lineTo(-9, 0);
+    g.closePath();
+    if (k === 3) g.fill();
+    g.stroke();
+  }
+  g.font = "italic 26px 'IM Fell English', serif";
+  g.fillStyle = "rgba(70,50,40,0.75)";
+  g.textAlign = "center";
+  g.fillText("N", 0, -66);
+  g.restore();
+  // a ruled border round each page, with corner knots
+  g.strokeStyle = "rgba(90,60,40,0.55)";
+  for (const [x0, x1] of [
+    [18, W / 2 - 22],
+    [W / 2 + 22, W - 18],
+  ]) {
+    g.lineWidth = 3;
+    g.strokeRect(x0, 18, x1 - x0, H - 36);
+    g.lineWidth = 1;
+    g.strokeRect(x0 + 8, 26, x1 - x0 - 16, H - 52);
+  }
+}
+
 export class MapView {
   constructor(ts) {
     this.ts = ts;
@@ -238,49 +457,18 @@ export class MapView {
       g.fillStyle = rnd() < 0.5 ? "rgba(120,90,50,0.05)" : "rgba(255,255,255,0.07)";
       g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 3, 1 + rnd() * 2);
     }
-    // land wash: soft watercolour blobs in the land's colours
-    const wash =
-      map.land === "snowRidge"
-        ? ["rgba(160,190,230,0.18)", "rgba(255,255,255,0.35)"]
-        : ["rgba(255,170,200,0.16)", "rgba(150,200,110,0.16)"];
-    for (let i = 0; i < 26; i++) {
-      g.fillStyle = wash[i % 2];
-      g.beginPath();
-      g.ellipse(rnd() * W, rnd() * H, 60 + rnd() * 160, 40 + rnd() * 90, rnd() * 3, 0, Math.PI * 2);
-      g.fill();
-    }
-    // little doodles of the land in the margins
-    g.strokeStyle = "rgba(70,50,40,0.35)";
-    g.lineWidth = 2;
-    for (let i = 0; i < 14; i++) {
-      const x = rnd() < 0.5 ? 30 + rnd() * 70 : W - 100 + rnd() * 70;
-      const y = 80 + rnd() * (H - 160);
-      g.save();
-      g.translate(x, y);
-      if (map.land === "snowRidge") {
-        g.beginPath();
-        g.moveTo(-14, 12);
-        g.lineTo(0, -14);
-        g.lineTo(14, 12);
-        g.closePath();
-        g.stroke();
-      } else {
-        g.beginPath();
-        g.arc(0, -6, 9, 0, Math.PI * 2);
-        g.moveTo(0, 3);
-        g.lineTo(0, 16);
-        g.stroke();
-      }
-      g.restore();
-    }
+    // the land itself, inked and washed in faintly behind the road: hills or peaks, trees, a stream, a
+    // compass in the corner and a ruled border round each page
+    const stops = map.steps.flat().map(toPx);
+    paintLand(g, map.land, rnd, stops);
     // title
     g.fillStyle = "#3a2a22";
     g.font = "64px 'IM Fell English', serif";
     g.textAlign = "left";
     g.textBaseline = "top";
-    g.fillText(LAND_NAMES[map.land], 40, 26);
+    g.fillText(LAND_NAMES[map.land], 50, 40);
     g.font = "italic 30px 'IM Fell English', serif";
-    g.fillText(`Page ${run.landIndex + 1} of the Keeper's journey`, 44, 98);
+    g.fillText(`Page ${run.landIndex + 1} of the Keeper's journey`, 54, 112);
     // paths: dotted ink, solid where walked
     for (const row of map.steps)
       for (const n of row)
@@ -329,12 +517,12 @@ export class MapView {
         g.stroke();
         g.globalAlpha = seen ? 0.45 : 1;
         g.lineWidth = 2.5;
-        g.scale(1.1, 1.1);
+        g.scale(1.2, 1.2);
         (ICON[n.kind] || ICON.duel)(g, map.land);
         g.globalAlpha = 1;
         g.restore();
         g.fillStyle = "#3a2a22";
-        g.font = "38px 'IM Fell English', serif";
+        g.font = "42px 'IM Fell English', serif";
         g.textAlign = "center";
         g.textBaseline = "top";
         g.fillText(STOP_INFO[n.kind].name, p.x, p.y + (n.kind === "guardian" ? 50 : 40));

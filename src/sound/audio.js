@@ -722,6 +722,10 @@ export class Audio {
         this.foley("brass_plate", { gain: 0.25, rate: 1.2, pan: 0.6 });
         this.drum("triangle", { gain: 0.18, pan: 0.6, when: now + 0.03 });
         break;
+      case "yourTurn": // the turn comes back to the Keeper: two soft kalimba notes from the lantern's side
+        this.note("kalimba", 74, { gain: 0.1, dur: 0.5, pan: 0.5 });
+        this.note("kalimba", 81, { gain: 0.08, dur: 0.7, pan: 0.5, when: now + 0.11 });
+        break;
       case "puppet": // the Wayfarer raises a puppet behind the paper
         this.noise({ dur: 0.35, freq: 1800, q: 0.8, gain: 0.1, sweep: 1.6, pan });
         this.foley("reed_release", { gain: 0.25, rate: 1.1 * r(), pan });

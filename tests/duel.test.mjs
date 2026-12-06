@@ -17,6 +17,7 @@ import { CARDS, POOL_IDS } from "../src/content/cards.js";
 import { CHARMS } from "../src/content/charms.js";
 import { SATCHELS } from "../src/content/satchels.js";
 import { autoTurn, smartTurn } from "../src/rules/autoplay.js";
+import { forecast } from "../src/rules/forecast.js";
 
 // An opponent that never raises puppets, so a test controls the whole table
 const QUIET = { id: "quiet", name: "Quiet", phases: [{ wick: 20, deck: ["fieldMouse"], perTurn: 0, opening: [] }] };
@@ -205,4 +206,30 @@ test("every encounter finishes, and a planning Keeper beats ordinary duels most 
     }
   }
   assert.ok(wins >= 16, `ordinary duel wins: ${wins}/24`);
+});
+
+test("the forecast tells what ending the turn will do, without touching the duel", () => {
+  const s = duel();
+  put(s, "foe", 1, "wildBoar"); // lamp 1 is lit: the boar snuffs it
+  put(s, "foe", 0, "wildBoar"); // lamp 0 is dark: the boar reaches the Hearth
+  put(s, "you", 3, "wildBoar"); // nothing faces it: it burns the Wick
+  const before = JSON.stringify(s);
+  const fc = forecast(s);
+  assert.equal(JSON.stringify(s), before, "the real duel is untouched");
+  const boar = strikeOf(s, "foe", 0);
+  assert.deepEqual(fc.lanes[1], { lamp: true, hearth: 0 });
+  assert.deepEqual(fc.lanes[0], { lamp: false, hearth: boar });
+  assert.equal(fc.lanes[2], null);
+  assert.equal(fc.wick, strikeOf(s, "you", 3));
+  assert.equal(fc.wickOut, false);
+  // and the turn plays out as told
+  const wick = s.foe.wick,
+    hearth = s.you.hearth;
+  endTurn(s);
+  assert.equal(s.foe.wick, wick - fc.wick);
+  assert.equal(s.you.hearth, hearth - boar);
+  assert.equal(s.you.lamps[1], false);
+  // no forecast while the Wayfarer plays or once the duel is over
+  s.result = "win";
+  assert.equal(forecast(s), null);
 });

@@ -29,7 +29,9 @@ import {
 import { CARDS } from "../content/cards.js";
 import { anim, wait } from "./tween.js";
 import { ease, lerp } from "./kit.js";
+import { Vec3 } from "../engine/math.js";
 import { REASONS } from "../ui/hud.js";
+import { forecast } from "../rules/forecast.js";
 
 const slotPos = (side, lane) => ({
   x: LANE_X[lane],
@@ -47,6 +49,7 @@ const worldOf = (node, dy = 0) => {
   return { x: p.x, y: p.y + dy, z: p.z };
 };
 const landOf = (inst) => CARDS[inst?.id]?.land || "neutral";
+const _v = new Vec3();
 
 export class DuelController {
   constructor({ table, hud, audio, music, opts }) {
@@ -127,6 +130,7 @@ export class DuelController {
     else await this.playEvents(takeEvents(st));
     this.reconcile();
     this.busy = false;
+    this.fc = forecast(st);
     if (opts.onTurn) opts.onTurn(this.state);
     return this.done;
   }
@@ -692,7 +696,65 @@ export class DuelController {
           { strike: def.strike + told, heart: def.heart + told },
         );
       });
+    this.handTags();
+    this.forecastMarks();
     this.hud.sweepTags();
+    // a card raised from the hand covers the board: the tags behind it step back so they never sit on its face
+    this.hud.statLayer.classList.toggle("behind", this.hover >= 0 && !this.drag);
+  }
+
+  /** A point on a card, in its own flat space (x across, z down the face), on the screen. */
+  cardPoint(cv, x, z) {
+    cv.root.updateWorldMatrix(true);
+    _v.set(x, 0.06, z).applyMatrix4(cv.root.worldMatrix);
+    return this.ts.toScreen(_v.x, _v.y, _v.z);
+  }
+
+  /**
+   * Held cards whose lower half runs off the screen (a wide window shows only the top of the fan) carry their
+   * strike and heart at the top of the art window, so the numbers are always in view.
+   */
+  handTags() {
+    const ts = this.ts;
+    const h = ts.height;
+    this.hand.forEach((cv) => {
+      if (cv.dragging || cv.root.scale.x < 0.3 || this.hand[this.hover] === cv) return;
+      const foot = this.cardPoint(cv, 0, CARD_D / 2 - 0.25);
+      if (foot.y < h - 4) return; // the whole card is in view: its own badges show
+      const z = -CARD_D / 2 + CARD_D * 0.3;
+      const l = this.cardPoint(cv, -CARD_W / 2 + 0.28, z),
+        r = this.cardPoint(cv, CARD_W / 2 - 0.28, z);
+      const def = CARDS[cv.inst.id];
+      const told = cv.inst.told ? 1 : 0;
+      this.hud.tag(
+        "h" + cv.inst.uid,
+        { l, r },
+        Math.hypot(r.x - l.x, r.y - l.y) / 0.66,
+        cv.inst.strike,
+        cv.inst.heart,
+        {
+          strike: def.strike + told,
+          heart: def.heart + told,
+        },
+      );
+    });
+  }
+
+  /** Little ink tags over the lamps and the Wick that say what ending the turn will do. */
+  forecastMarks() {
+    const fc = this.fc;
+    if (!fc || this.busy || this.state.phase !== "you" || this.choosing || (this.hover >= 0 && !this.drag)) return;
+    const ts = this.ts;
+    fc.lanes.forEach((l, lane) => {
+      if (!l) return;
+      const at = ts.toScreen(LANE_X[lane], 1.55, LAMP_Z);
+      if (l.lamp && !l.hearth) this.hud.mark("lane" + lane, at, "snuffed", "warn");
+      else this.hud.mark("lane" + lane, at, `−${l.hearth} Hearth`, "danger");
+    });
+    if (fc.wick) {
+      const at = ts.toScreen(WICK_POS.x, 3.9, WICK_POS.z);
+      this.hud.mark("wick", at, fc.wickOut ? "Wick out!" : `−${fc.wick} Wick`, fc.wickOut ? "win" : "gold");
+    }
   }
 
   /** Bring every view in line with the state: numbers on faces, hand order, highlights, HUD. */
@@ -1044,9 +1106,11 @@ export class DuelController {
       this.hud.toast(REASONS[res.reason] || "Not now.");
       this.layoutHand();
     }
+    this.fc = null;
     await this.playEvents(takeEvents(this.state));
     this.reconcile();
     this.busy = false;
+    this.fc = forecast(this.state);
     this.highlight();
     this.opts.onTurn?.(this.state);
     if (this.state.result) await this.finish();
@@ -1059,9 +1123,14 @@ export class DuelController {
     this.hud.read(null);
     this.audio?.play("endTurn");
     this.ts.board.lanternLean = 1;
+    this.hud.turn(false);
     await this.ts.hands.tap(LANTERN_POS.x, LANTERN_POS.z, 2.2);
     this.busy = false;
     await this.act(() => endTurn(this.state));
+    if (!this.state.result) {
+      this.hud.turn(true);
+      this.audio?.play("yourTurn");
+    }
   }
 
   async finish() {

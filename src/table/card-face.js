@@ -30,9 +30,10 @@ const LAND_LOOK = {
     banner: "#dde9f4",
     accent: "#5f8fc4",
   },
+  // the Keeper's own folk: a lamplit lane at golden dusk, cottage windows warm on the far hills
   neutral: {
-    sky: ["#3b2c3e", "#8a5a3a"],
-    hills: ["#6a4a34", "#5a3e2c", "#4a3224"],
+    sky: ["#b9a6cf", "#ffd9a0"],
+    hills: ["#a8946e", "#8f7c58", "#7a6a4a"],
     seal: "#d9a24a",
     banner: "#f1dfbb",
     accent: "#c98a3a",
@@ -171,17 +172,46 @@ function landBackdrop(g, look, land, rand, night) {
       g.fill();
     }
   } else {
-    // the Keeper's own folk: a warm lantern glow and a few stars
-    const glow = g.createRadialGradient(x + w / 2, y + h * 0.55, 10, x + w / 2, y + h * 0.55, w * 0.6);
-    glow.addColorStop(0, "rgba(255,200,110,0.75)");
-    glow.addColorStop(1, "rgba(255,200,110,0)");
-    g.fillStyle = glow;
+    // the Keeper's own folk: a low evening sun, the first stars, and lit cottage windows along the far hills
+    const sun = g.createRadialGradient(x + w * 0.3, y + h * 0.6, 6, x + w * 0.3, y + h * 0.6, w * 0.55);
+    sun.addColorStop(0, "rgba(255,236,170,0.95)");
+    sun.addColorStop(0.25, "rgba(255,200,120,0.55)");
+    sun.addColorStop(1, "rgba(255,190,120,0)");
+    g.fillStyle = sun;
     g.fillRect(x, y, w, h);
-    g.fillStyle = "rgba(255,240,200,0.9)";
-    for (let i = 0; i < 18; i++) {
+    g.fillStyle = "rgba(255,248,225,0.9)";
+    for (let i = 0; i < 14; i++) {
       g.beginPath();
-      g.arc(x + rand() * w, y + rand() * h * 0.5, 0.8 + rand() * 1.8, 0, Math.PI * 2);
+      g.arc(x + rand() * w, y + 8 + rand() * h * 0.3, 0.8 + rand() * 1.6, 0, Math.PI * 2);
       g.fill();
+    }
+    // a far ridge of rooftops with warm windows
+    g.fillStyle = "#9a8aa8";
+    g.beginPath();
+    g.moveTo(x, y + h * 0.6);
+    let cx = x;
+    while (cx < x + w) {
+      const bw = 26 + rand() * 30,
+        bh = 14 + rand() * 18;
+      g.lineTo(cx, y + h * 0.6 - bh);
+      g.lineTo(cx + bw / 2, y + h * 0.6 - bh - 12);
+      g.lineTo(cx + bw, y + h * 0.6 - bh);
+      cx += bw + rand() * 24;
+      g.lineTo(cx, y + h * 0.6 - 4);
+    }
+    g.lineTo(x + w, y + h);
+    g.lineTo(x, y + h);
+    g.fill();
+    for (let i = 0; i < 9; i++) {
+      const wx = x + rand() * w,
+        wy = y + h * 0.6 - 6 - rand() * 18;
+      const lit = g.createRadialGradient(wx, wy, 0, wx, wy, 9);
+      lit.addColorStop(0, "rgba(255,214,120,0.95)");
+      lit.addColorStop(1, "rgba(255,190,90,0)");
+      g.fillStyle = lit;
+      g.fillRect(wx - 9, wy - 9, 18, 18);
+      g.fillStyle = "#ffe6a0";
+      g.fillRect(wx - 2, wy - 2.5, 4, 5);
     }
   }
   // rolling hills in three layers
@@ -196,6 +226,31 @@ function landBackdrop(g, look, land, rand, night) {
     g.lineTo(x, y + h);
     g.fill();
   });
+  if (land === "neutral" || !LAND_LOOK[land]) {
+    // a lane winding home, lit by little lanterns on posts
+    g.strokeStyle = "rgba(240,215,160,0.75)";
+    g.lineWidth = 16;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(x + w * 0.62, y + h * 0.64);
+    g.quadraticCurveTo(x + w * 0.35, y + h * 0.78, x + w * 0.55, y + h + 10);
+    g.stroke();
+    for (const [lx, ly, s] of [
+      [0.7, 0.66, 0.6],
+      [0.3, 0.76, 0.8],
+      [0.8, 0.86, 1],
+    ]) {
+      const px = x + w * lx,
+        py = y + h * ly;
+      g.fillStyle = "#5a4430";
+      g.fillRect(px - 1.5 * s, py - 22 * s, 3 * s, 22 * s);
+      const halo = g.createRadialGradient(px, py - 24 * s, 0, px, py - 24 * s, 16 * s);
+      halo.addColorStop(0, "rgba(255,220,130,0.95)");
+      halo.addColorStop(1, "rgba(255,190,90,0)");
+      g.fillStyle = halo;
+      g.fillRect(px - 16 * s, py - 40 * s, 32 * s, 32 * s);
+    }
+  }
   if (land === "blossomMeadow") {
     for (let i = 0; i < 60; i++) {
       g.fillStyle = ["#ffb6cf", "#fff2c0", "#ffffff", "#f78fb3"][i % 4];
