@@ -25,7 +25,7 @@ const HOOD = lathe(
 const PATCHES = ["#e58fb0", "#8fb0d8", "#6a9a5a", "#d8743a", "#d8b86a", "#7a6ab8"];
 const CLOAK_COL = 0x3a3446,
   MANTLE_COL = 0x4a4258,
-  GLOVE = 0x4a3428;
+  GLOVE = 0x7a5436;
 // where the patches sit on the cloak's paint: [u round the cloak (0.5 = front), height, width (of W), height, tilt]
 const PATCH_SPOTS = [
   [0.36, 0.9, 0.06, 0.9, 0.4],
@@ -168,7 +168,22 @@ export class OpponentView {
       b.add("paint", ring, null);
     }
     const tail = flatCut([[-0.24, 0], [0.24, 0], [0.22, -1.8], [-0.22, -1.8]], 0.12, { bevel: 0.04 });
-    tint(tail, (x, y) => (Math.floor(-y * 3.2) % 2 ? 0x8a6a3a : 0xe9d9b6));
+    tail.setColor(0x8a6a3a);
+    b.paintCut(tail, 48, 160, (ctx, W, H) => {
+      // knitted stripes with little ribs, the same wool as the rings round the neck
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = ["#8a6a3a", "#e9d9b6", "#9a7a46", "#c8503a"][i % 4];
+        ctx.fillRect(0, (i / 8) * H, W, H / 8 + 1);
+      }
+      ctx.strokeStyle = "rgba(40,24,12,0.25)";
+      ctx.lineWidth = 1;
+      for (let x = 4; x < W; x += 6) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+    });
     place(tail, { ry: Math.PI / 2, rz: 0.12 });
     place(tail, { x: 1.72, y: 3.95, z: -0.6 });
     b.add("paint", tail, null);
@@ -242,16 +257,19 @@ export class OpponentView {
       e.add("paint", knob(0.39), CLOAK_COL);
       shop.dress(e, elbow, { turn: 0 });
       const c = shop.toy();
-      const band = turned(smoothProfile([[0.5, -0.5], [0.56, -0.2], [0.56, 0.2], [0.5, 0.5]], 2), 20);
+      const band = turned(smoothProfile([[0.001, -0.5], [0.5, -0.5], [0.56, -0.2], [0.56, 0.2], [0.5, 0.5], [0.001, 0.5]], 2), 20);
       tint(band, (x, y, z) => (Math.floor((Math.atan2(z, x) + Math.PI) * 4) % 2 ? 0x2e2838 : 0x403850));
       c.add("paint", band, null);
       shop.dress(c, cuff, { turn: 0 });
       // the gloved hand: a carved palm, four curled finger pegs round a rod and a thumb across them
       const h = shop.toy();
-      h.add("paint", knob(0.31, 0.25, 0.35), GLOVE);
-      for (let f = 0; f < 4; f++) h.add("paint", aim(turned(smoothProfile([[0.08, 0], [0.085, 0.14], [0.06, 0.26]], 2), 10), [(f - 1.5) * 0.15, -0.05, 0.25], [0, -0.75, 0.6]), GLOVE);
-      h.add("paint", aim(turned(smoothProfile([[0.08, 0], [0.075, 0.2], [0.055, 0.32]], 2), 10), [-side * 0.2, 0.0, 0.18], [side * 1, -0.2, 0.5]), GLOVE);
-      h.add("paint", place(torus(0.5, 0.12, 8, 24), { y: 0.24, rx: Math.PI / 2, sx: 0.66, sy: 0.74, sz: 0.5 }), 0x6a5440);
+      h.add("paint", knob(0.4, 0.3, 0.42), GLOVE);
+      for (let f = 0; f < 4; f++) h.add("paint", aim(turned(smoothProfile([[0.1, 0], [0.105, 0.17], [0.075, 0.32]], 2), 10), [(f - 1.5) * 0.19, -0.05, 0.3], [0, -0.75, 0.6]), GLOVE);
+      h.add("paint", aim(turned(smoothProfile([[0.1, 0], [0.095, 0.24], [0.07, 0.38]], 2), 10), [-side * 0.26, 0.0, 0.2], [side * 1, -0.2, 0.5]), GLOVE);
+      // a closed knitted wristlet where the glove meets the sleeve
+      const wristlet = turned(smoothProfile([[0.001, 0], [0.36, 0], [0.4, 0.08], [0.4, 0.26], [0.34, 0.34], [0.001, 0.34]], 2), 18);
+      tint(wristlet, (x, y, z) => (Math.floor((Math.atan2(z, x) + Math.PI) * 5) % 2 ? 0x5a4434 : 0x6a5240));
+      h.add("paint", place(wristlet, { y: 0.16 }), null);
       shop.dress(h, hand, { turn: 0 });
       // a puppet rod held in the fist, dipping down behind the paper screen
       const rod = group({ y: -0.9, z: 0.35, rx: 0.32 }, hand);

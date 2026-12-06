@@ -1,8 +1,8 @@
 // The Keeper's own folk (the neutral cards every land can deal).
 import { torus } from "../../engine/geometry.js";
 import { tube } from "../../engine/sculpt.js";
-import { turned, knob, flatCut, smoothProfile, smoothOutline, place, aim, tint, paintFace, dotBand, flower, TAU } from "../../art/toy-kit.js";
-import { INK, CREAM, PINK, standFor, head, earCut, sitter, quad, wader, cone, scarf, peg, marks, scaleSince } from "./parts.js";
+import { turned, knob, flatCut, smoothProfile, smoothOutline, place, tint, paintFace, dotBand, flower, TAU } from "../../art/toy-kit.js";
+import { INK, PINK, standFor, head, earCut, sitter, quad, wader, cone, scarf, marks, scaleSince } from "./parts.js";
 
 // ---------- the Hearth Cat ----------
 function cat(toy) {

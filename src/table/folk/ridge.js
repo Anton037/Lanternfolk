@@ -2,7 +2,7 @@
 import { torus } from "../../engine/geometry.js";
 import { tube } from "../../engine/sculpt.js";
 import { turned, knob, flatCut, smoothProfile, smoothOutline, place, tint, paintFace, dotBand, TAU } from "../../art/toy-kit.js";
-import { INK, standFor, head, earCut, sitter, quad, cone, scarf, antler, tail } from "./parts.js";
+import { standFor, head, earCut, sitter, quad, cone, scarf, antler, tail } from "./parts.js";
 import { rabbit, fox, owl, lantern } from "./keeper.js";
 import { deer, moleBase } from "./meadow.js";
 

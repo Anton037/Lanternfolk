@@ -2,7 +2,7 @@
 // the archetype bodies most folk are whittled from. Every figure stands on y = 0, is about 1.1 units tall, faces +x.
 import { torus } from "../../engine/geometry.js";
 import { tube } from "../../engine/sculpt.js";
-import { turned, knob, flatCut, smoothProfile, smoothOutline, place, aim, tint, paintFace, dotBand, TAU } from "../../art/toy-kit.js";
+import { turned, knob, flatCut, smoothProfile, smoothOutline, place, aim, tint, paintFace, TAU } from "../../art/toy-kit.js";
 import { CARDS } from "../../content/cards.js";
 
 export const INK = "#2a1a16";

@@ -12,7 +12,7 @@ const WOOL_DARK = "#48603a",
   RIB = "#e9dcc0",
   WOOD = 0xe2bc92,
   INK = 0x2a2c4a,
-  SLEEVE = 0x553a36;
+  SLEEVE = 0x8a4c3a;
 
 /** A turned peg lying along -z from the origin: a finger segment (r0 at the knuckle, r1 at the end). */
 function pegZ(len, r0, r1, segs = 14) {
@@ -36,7 +36,7 @@ function buildHand(shop, side) {
   const wrist = group({}, root);
   // the sleeve: a tapered turned sleeve (unit length along y, stretched by setLayout) with a stitched patch,
   // lying back towards the Keeper; a rolled knitted cuff at the wrist end
-  const sleeve = group({ y: 0.1, z: 1.4, rx: Math.PI / 2, sx: 0.95, sy: 2.0, sz: 0.9 }, wrist);
+  const sleeve = group({ y: 0.1, z: 1.4, rx: Math.PI / 2, sx: 0.86, sy: 2.0, sz: 0.8 }, wrist);
   const sv = shop.toy();
   const sg = turned(
     smoothProfile(
@@ -51,25 +51,41 @@ function buildHand(shop, side) {
     24,
   );
   sg.setColor(SLEEVE);
-  sv.paintTurned(sg, 96, 48, (ctx, W, H) => {
-    // a darker patch sewn on top with big cream cross stitches, and a few painted folds
-    ctx.strokeStyle = "rgba(30,18,20,0.35)";
-    ctx.lineWidth = 2;
-    for (const y of [0.3, 0.55, 0.8]) {
+  sv.paintTurned(sg, 192, 96, (ctx, W, H) => {
+    // a hand-knitted jumper: knit ribs, three cable twists down the top, two cream stripes near the wrist
+    // and a darned patch with big cross stitches
+    ctx.strokeStyle = "rgba(60,24,18,0.35)";
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 48; i++) {
+      const x = (i / 48) * W;
       ctx.beginPath();
-      ctx.moveTo(W * 0.62, H * y);
-      ctx.quadraticCurveTo(W * 0.75, H * (y - 0.08), W * 0.9, H * y);
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
       ctx.stroke();
     }
-    ctx.fillStyle = "#6a4a6a";
-    ctx.fillRect(W * 0.12, H * 0.35, W * 0.2, H * 0.32);
+    for (const cx of [0.67, 0.75, 0.83]) {
+      ctx.strokeStyle = "#a8624a";
+      ctx.lineWidth = 4;
+      for (let k = 0; k < 7; k++) {
+        const y = (k / 7) * H * 0.78;
+        ctx.beginPath();
+        ctx.moveTo(W * cx - 5, y);
+        ctx.bezierCurveTo(W * cx + 6, y + 3, W * cx + 6, y + 8, W * cx - 5, y + H * 0.11);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#e9dcc0";
+    ctx.fillRect(0, H * 0.8, W, H * 0.045);
+    ctx.fillRect(0, H * 0.88, W, H * 0.045);
+    ctx.fillStyle = "#4a5a6a";
+    ctx.fillRect(W * 0.44, H * 0.3, W * 0.12, H * 0.28);
     ctx.strokeStyle = "#e9d9b6";
     ctx.lineWidth = 1.6;
     for (const [x, y] of [
-      [0.12, 0.35],
-      [0.32, 0.35],
-      [0.12, 0.67],
-      [0.32, 0.67],
+      [0.44, 0.3],
+      [0.56, 0.3],
+      [0.44, 0.58],
+      [0.56, 0.58],
     ]) {
       ctx.beginPath();
       ctx.moveTo(W * x - 3, H * y - 3);
@@ -108,7 +124,7 @@ function buildHand(shop, side) {
   });
   cuff.add("paint", aim(rib, [0, 0.08, 0.32], [0, 0, -1]), null);
   const roll = turned(smoothProfile([[0.46, 0], [0.52, 0.1], [0.52, 0.22], [0.46, 0.3]], 2), 24);
-  cuff.add("paint", aim(roll, [0, 0.1, 0.65], [0, 0, -1]), 0x6a4844);
+  cuff.add("paint", aim(roll, [0, 0.1, 0.65], [0, 0, -1]), 0x9a5a46);
   shop.dress(cuff, wrist);
   // the palm: a carved block of a hand in its painted glove, knit stitches over the back
   const palm = group({ z: -0.55 }, wrist);
