@@ -4,7 +4,6 @@
 import { Node, MeshNode, Texture2D } from "../engine/scene.js";
 import { worldMaterial, emissiveMaterial } from "../art/materials.js";
 import { Toy } from "../art/toy-kit.js";
-import { legacyFigure } from "./figures-legacy.js";
 import { KEEPER_FOLK } from "./folk/keeper.js";
 import { MEADOW_FOLK } from "./folk/meadow.js";
 import { RIDGE_FOLK } from "./folk/ridge.js";
@@ -20,15 +19,11 @@ const cache = new Map();
 export function figureModel(model) {
   let f = cache.get(model);
   if (f) return f;
-  if (BUILDERS[model]) {
-    const toy = new Toy(256);
-    BUILDERS[model](toy);
-    f = toy.finish();
-  } else {
-    // not carved yet: the old figure, kept until every model is whittled
-    const g = legacyFigure(model);
-    f = { paint: null, bare: null, base: null, brass: null, glow: g.glow, sheet: null, height: g.height, legacy: g.body };
-  }
+  const build = BUILDERS[model];
+  if (!build) throw new Error(`No carved figure for model "${model}"`);
+  const toy = new Toy(256);
+  build(toy);
+  f = toy.finish();
   cache.set(model, f);
   return f;
 }
@@ -42,7 +37,6 @@ function materialsFor(model, f, fresh) {
     bare: worldMaterial({ surface: "carved", vertexColors: true }),
     brass: worldMaterial({ color: 0xffffff, surface: "metal", vertexColors: true }),
     glow: emissiveMaterial({ vertexColors: true, emissiveIntensity: 1.35 }),
-    legacy: worldMaterial({ surface: "organic", vertexColors: true }),
   };
   if (!fresh) matCache.set(model, m);
   return m;
@@ -65,6 +59,5 @@ export function figureNode(model, { fresh = false } = {}) {
   put(f.bare, m.bare, body);
   put(f.brass, m.brass, body);
   put(f.glow, m.glow, body);
-  put(f.legacy, m.legacy, body);
   return { root, body, base, height: f.height };
 }

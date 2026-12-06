@@ -537,7 +537,7 @@ export class BoardView {
       const s = Math.min(1.15, 0.95 / Math.max(0.5, h));
       const f = group({ sx: s, sy: s, sz: 0.04 }, n);
       // the shadow is the figure's silhouette without its stand
-      for (const part of [g.paint, g.bare, g.brass, g.glow, g.legacy]) if (part) add(part, ink, {}, f);
+      for (const part of [g.paint, g.bare, g.brass, g.glow]) if (part) add(part, ink, {}, f);
       // the stick the Wayfarer holds the puppet up by
       add(CYL8, ink, { y: -0.2, sx: 0.04, sy: 0.6, sz: 0.04 }, n);
       const rec = { node: n, lane, y: 0.2, uid: card.uid, id: card.id };

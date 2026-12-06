@@ -21,7 +21,7 @@ function prism(toy, at, h, r, color = ICE, dir = null) {
     ],
     6,
   );
-  tint(g, (x, y) => (y > h * 0.7 ? FROST : color));
+  tint(g, (x, y) => (y > h * 0.8 ? FROST : color));
   if (dir) {
     const l = Math.hypot(...dir);
     const Y = dir.map((v) => v / l);
@@ -308,12 +308,12 @@ function penguin(toy) {
 function crystalTower(toy) {
   standFor(toy, "crystalTower", 0.42);
   const stones = [
-    [0, 0.17, 0, 0.3, 0.1, 0.26, 0x8a8a92],
-    [0.02, 0.33, 0, 0.24, 0.09, 0.21, 0x9a9aa2],
-    [-0.01, 0.47, 0, 0.19, 0.08, 0.17, 0x84848e],
+    [0, 0.16, 0, 0.3, 0.085, 0.25, 0x7f8c9c],
+    [0.03, 0.31, -0.02, 0.23, 0.08, 0.2, 0x95a2b0],
+    [-0.02, 0.45, 0.02, 0.18, 0.07, 0.16, 0x7a8696],
   ];
-  for (const [x, y, z, rx, ry, rz, c] of stones) toy.add("paint", place(knob(rx, ry, rz, 24, 12), { x, y, z }), c);
-  head(toy, [0.0, 0.62, 0], [0.15, 0.11, 0.14], 0xa4a4ae, { eyeX: 0.055, eyeY: 0.01, eyeR: 0.022, ink: "#2a3a5a", mouth: 0.02, mouthY: -0.04, cheeks: "#c8b0c0", cheekX: 0.09 });
+  stones.forEach(([x, y, z, rx, ry, rz, c], i) => toy.add("paint", place(knob(rx, ry, rz, 9, 6), { x, y, z, ry: i * 0.7, rz: (i - 1) * 0.06 }), c));
+  head(toy, [0.0, 0.6, 0], [0.15, 0.1, 0.14], 0x9aa6b4, { eyeX: 0.055, eyeY: 0.01, eyeR: 0.022, ink: "#2a3a5a", mouth: 0.02, mouthY: -0.04, cheeks: "#c8b0c0", cheekX: 0.09 });
   prism(toy, [0.0, 0.7, 0], 0.32, 0.055);
   prism(toy, [-0.06, 0.68, 0.07], 0.22, 0.04, 0x8ccaf0, [-0.4, 1, 0.3]);
   prism(toy, [-0.04, 0.68, -0.08], 0.2, 0.04, 0x8ccaf0, [-0.2, 1, -0.5]);

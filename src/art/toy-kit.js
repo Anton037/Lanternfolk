@@ -185,8 +185,14 @@ export function turned(profile, segs = 32) {
   return g;
 }
 
-/** A whittled ellipsoid (heads, knobs, paws), radii rx, ry, rz, centred on the origin. */
-export function knob(rx, ry = rx, rz = rx, wSegs = 28, hSegs = 18) {
+/**
+ * A whittled ellipsoid (heads, knobs, paws), radii rx, ry, rz, centred on the origin. Without segment counts the
+ * detail follows the size, so a bead stays cheap and a head stays round.
+ */
+export function knob(rx, ry = rx, rz = rx, wSegs, hSegs) {
+  const big = Math.max(rx, ry, rz);
+  wSegs ??= Math.max(10, Math.min(28, Math.round(big * 130)));
+  hSegs ??= Math.max(6, Math.round(wSegs * 0.62));
   const pos = [],
     nor = [],
     uv = [],
@@ -404,8 +410,9 @@ const hexRgb = (c) => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255
 
 // ---------- the toy ----------
 export class Toy {
-  constructor(sheetSize = 256) {
-    this.sheet = new PaintSheet(sheetSize);
+  /** sheet: a size for a paint sheet of its own, or a PaintSheet shared with other toys (a Guardian's parts). */
+  constructor(sheet = 256) {
+    this.sheet = typeof sheet === "number" ? new PaintSheet(sheet) : sheet;
     this.parts = { paint: [], bare: [], base: [], brass: [], glow: [] };
   }
 

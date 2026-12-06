@@ -1,80 +1,131 @@
-// The Guardians who take the Wayfarer's seat for the last duel of each land. They sit at the far side of the
-// table as guests: local y = 0 is the table top, the model faces +z (the Keeper) and its chest rises above the
-// puppet screen. buildGuardian(type) returns { group, update(t, dt, state) } with state = { phase, flinch }.
+// The Guardians who take the Wayfarer's seat for the last duel of each land: big carved and painted wooden
+// figures, whittled on the same bench as the folk (./toy-kit.js). They sit at the far side of the table as
+// guests: local y = 0 is the table top, the model faces +z (the Keeper) and its chest rises above the puppet
+// screen. buildGuardian(type) returns { group, update(t, dt, state) } with state = { phase, flinch }.
+// Parts are carved facing +x like the folk and turned to face the Keeper when dressed.
 // Only the Guardians of the built lands live here; a new land adds its Guardian.
-import { Node, MeshNode } from "../engine/scene.js";
-import {
-  sphere,
-  cylinder,
-  torus,
-  closedLathe,
-  sculptedCrystal,
-  mergeGeometries,
-  meshPart,
-} from "../engine/geometry.js";
+import { Node, MeshNode, Texture2D } from "../engine/scene.js";
+import { sphere, torus } from "../engine/geometry.js";
+import { tube } from "../engine/sculpt.js";
 import { worldMaterial, emissiveMaterial } from "./materials.js";
+import { Toy, PaintSheet, turned, knob, flatCut, smoothProfile, smoothOutline, place, aim, tint, flower, dotBand, TAU } from "./toy-kit.js";
 
-const TAU = Math.PI * 2;
 const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
-
-const SPH = sphere(0.5, 18, 12);
-const CYL = cylinder(0.5, 0.5, 1, 14);
-const TOR = torus(0.5, 0.14, 8, 22);
-const PETAL = sphere(0.5, 8, 5);
-const BELL = closedLathe(
-  [
-    [0.02, 0.0],
-    [0.5, 0.06],
-    [0.4, 0.3],
-    [0.3, 0.72],
-    [0.12, 1.0],
-  ],
-  14,
-);
-const p = (geo, color, o = {}) =>
-  meshPart(geo, color, {
-    x: o.x || 0,
-    y: o.y || 0,
-    z: o.z || 0,
-    sx: o.sx ?? o.s ?? 1,
-    sy: o.sy ?? o.s ?? 1,
-    sz: o.sz ?? o.s ?? 1,
-    rx: o.rx || 0,
-    ry: o.ry || 0,
-    rz: o.rz || 0,
-  });
-const mesh = (parts, material, parent) => {
-  const m = new MeshNode(mergeGeometries(parts), material);
-  parent.add(m);
-  return m;
-};
 const node = (x, y, z, parent) => {
   const n = new Node();
   n.position.set(x, y, z);
   parent.add(n);
   return n;
 };
-// a branch segment from a to b (a y-axis cylinder rotated into place)
-function twig(parts, color, a, b, r) {
-  const dx = b[0] - a[0],
-    dy = b[1] - a[1],
-    dz = b[2] - a[2];
-  const len = Math.hypot(dx, dy, dz);
-  parts.push(
-    p(CYL, color, {
-      x: (a[0] + b[0]) / 2,
-      y: (a[1] + b[1]) / 2,
-      z: (a[2] + b[2]) / 2,
-      sx: r,
-      sy: len,
-      sz: r,
-      rx: Math.atan2(dz, Math.hypot(dx, dy)),
-      rz: -Math.atan2(dx, dy),
-    }),
-  );
+
+/** One shared paint sheet per Guardian; dress() puts each part's finishes on a node, turned to face the Keeper. */
+function workshop(sheetSize = 1024) {
+  const sheet = new PaintSheet(sheetSize);
+  const jobs = [];
+  let mats = null;
+  const materials = () =>
+    (mats ??= {
+      paint: worldMaterial({ surface: "paint", vertexColors: true, map: new Texture2D({ image: sheet.canvas, wrap: "clamp" }) }),
+      bare: worldMaterial({ surface: "carved", vertexColors: true }),
+      brass: worldMaterial({ color: 0xffffff, surface: "metal", vertexColors: true }),
+      glow: emissiveMaterial({ vertexColors: true, emissiveIntensity: 1.5 }),
+    });
+  return {
+    toy: () => new Toy(sheet),
+    /** queue a toy to be dressed onto parent once every part is painted */
+    dress(toy, parent) {
+      jobs.push([toy, parent]);
+    },
+    finish() {
+      const m = materials();
+      for (const [toy, parent] of jobs) {
+        const f = toy.finish();
+        for (const kind of ["paint", "bare", "base", "brass", "glow"]) {
+          const g = f[kind];
+          if (!g) continue;
+          place(g, { ry: -Math.PI / 2 });
+          const mesh = new MeshNode(g, m[kind === "base" ? "bare" : kind]);
+          parent.add(mesh);
+        }
+      }
+      return m;
+    },
+  };
 }
 
-const ACCENT = { blossomStag: 0xffb0d0, iceCrystal: 0x9fe8ff };
+/** A flat-cut five-petal blossom (facing +x), painted with a blush and a seed heart. */
+function blossom(toy, at, r, petal = "#ff9ec4", blush = "#ffd8e6", kind = "paint", turn = {}) {
+  const out = [];
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * TAU;
+    const k = 0.62 + 0.38 * Math.abs(Math.cos(a * 2.5));
+    out.push([Math.cos(a) * r * k, Math.sin(a) * r * k]);
+  }
+  const g = flatCut(out, r * 0.22, { bevel: r * 0.07 });
+  if (kind === "paint") {
+    g.setColor(0xffffff);
+    toy.paintCut(g, 40, 40, (ctx, W, H) => {
+      const gr = ctx.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, W / 2);
+      gr.addColorStop(0, blush);
+      gr.addColorStop(1, petal);
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(160,60,100,0.45)";
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * TAU + Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(W / 2, H / 2);
+        ctx.lineTo(W / 2 + Math.cos(a) * W * 0.4, H / 2 - Math.sin(a) * H * 0.4);
+        ctx.stroke();
+      }
+    });
+  }
+  place(g, { ry: Math.PI / 2, ...turn });
+  place(g, { x: at[0], y: at[1], z: at[2] });
+  toy.add(kind, g, kind === "paint" ? null : 0xffffff);
+  toy.add(kind === "glow" ? "glow" : "paint", place(knob(r * 0.28, r * 0.28, r * 0.2), { x: at[0] + r * 0.12, y: at[1], z: at[2] }), 0xf2c040);
+  return g;
+}
+
+/** A flat-cut leaf with a painted midrib. */
+function leaf(toy, at, len, turn, color = 0x7ab04e) {
+  const g = flatCut(smoothOutline([[0, 0], [len * 0.45, len * 0.24], [len, 0], [len * 0.45, -len * 0.2]], 5), len * 0.08, { bevel: len * 0.025 });
+  g.setColor(color);
+  toy.paintCut(g, 40, 20, (ctx, W, H) => {
+    ctx.strokeStyle = "#4f7a34";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, H / 2);
+    ctx.lineTo(W, H / 2);
+    ctx.stroke();
+  });
+  place(g, turn);
+  place(g, { x: at[0], y: at[1], z: at[2] });
+  return toy.add("paint", g, null);
+}
+
+/** A six-sided ice prism from `at` along dir (turned with six facets, frosted at the tip). */
+function prism(toy, at, h, r, color, tip, dir = [0, 1, 0], kind = "paint") {
+  const g = turned(
+    [
+      [r * 0.7, 0],
+      [r, h * 0.12],
+      [r, h * 0.72],
+      [0.001, h],
+    ],
+    6,
+  );
+  tint(g, (x, y) => (y > h * 0.8 ? tip : color));
+  aim(g, at, dir);
+  return toy.add(kind, g, null);
+}
+
+/** A band of carving round a limb: a torus turned to sit across the direction dir at `at`. */
+function band(at, dir, radius, thick) {
+  const g = place(torus(0.5, thick, 8, 26), { rx: Math.PI / 2, s: radius * 2 });
+  return aim(g, at, dir);
+}
 
 export function buildGuardian(type) {
   if (type === "blossomStag") return blossomStag();
@@ -82,124 +133,254 @@ export function buildGuardian(type) {
   throw new Error(`No Guardian model for "${type}"`);
 }
 
-// BLOSSOM MEADOW: the Blossom Stag sits on the bench like an old friend, forehooves on the cloth, a garland at
-// its throat and a bluebell lantern on its breast. Its antlers are flowering apple boughs that shed petals.
+// BLOSSOM MEADOW: the Blossom Stag, a great carved stag toy, sits on the bench like an old friend: forehooves on
+// the cloth, a painted coat dappled like a fawn's, a moss mantle starred with flowers, a garland at its throat
+// and a bluebell lantern on its breast. Its antlers are carved apple boughs heavy with painted blossom.
 function blossomStag() {
   const COAT = 0x9a6a42,
-    COAT_LIGHT = 0xd8ae7e,
+    COAT_LIGHT = 0xc89868,
     CREAM = 0xf3e4cc,
-    BARK = 0x5e4028,
+    BARK = 0x6a4a30,
     MOSS = 0x6aa04a,
-    PINK = 0xff9ec4,
-    BLUSH = 0xffd8e6,
     HOOF = 0x3a2a20;
+  const shop = workshop(1024);
   const group = new Node();
-  const body = worldMaterial({ surface: "organic", vertexColors: true });
-  const bloomGlow = emissiveMaterial({ color: 0xffd6e8, emissiveIntensity: 1.7, transparent: true });
-  const lampGlow = emissiveMaterial({ color: 0xa8c0ff, emissiveIntensity: 1.6 });
   const pose = {};
 
   // torso, sitting upright: haunches on the bench below the table edge, chest high above the cloth
   const torso = node(0, 0, 0, group);
-  pose.torso = torso;
-  const t = [
-    p(SPH, COAT, { y: -0.6, sx: 3.4, sy: 3.0, sz: 2.8 }),
-    p(SPH, COAT, { y: 1.6, z: 0.3, sx: 2.9, sy: 3.4, sz: 2.4 }),
-    p(SPH, CREAM, { y: 1.5, z: 1.15, sx: 1.7, sy: 2.6, sz: 0.9 }),
-    // moss mantle over the shoulders, starred with little flowers
-    p(SPH, MOSS, { y: 2.85, z: -0.1, sx: 3.2, sy: 1.1, sz: 2.4 }),
-    p(SPH, MOSS, { x: -1.3, y: 2.55, z: 0.2, sx: 1.2, sy: 0.9, sz: 1.6 }),
-    p(SPH, MOSS, { x: 1.3, y: 2.55, z: 0.2, sx: 1.2, sy: 0.9, sz: 1.6 }),
-  ];
-  [
-    [-1.2, 3.1, 0.5],
-    [-0.5, 3.35, 0.2],
-    [0.4, 3.35, 0.4],
-    [1.15, 3.1, 0.3],
-    [1.5, 2.8, 0.8],
-    [-1.6, 2.75, 0.85],
-    [0.0, 3.2, -0.8],
-  ].forEach(([x, y, z], i) => {
-    t.push(p(SPH, i % 2 ? BLUSH : 0xfff4c8, { x, y, z, sx: 0.28, sy: 0.16, sz: 0.28 }));
-    t.push(p(SPH, 0xf2c040, { x, y: y + 0.06, z, s: 0.1 }));
+  const t = shop.toy();
+  const body = turned(
+    smoothProfile(
+      [
+        [1.45, -2.1],
+        [1.72, -1.2],
+        [1.78, 0.0],
+        [1.62, 1.2],
+        [1.38, 2.2],
+        [1.04, 3.0],
+        [0.78, 3.5],
+      ],
+      6,
+    ),
+    44,
+  );
+  body.setColor(COAT);
+  t.paintTurned(body, 512, 256, (ctx, W, H) => {
+    const Y = (y) => (1 - (y + 2.1) / 5.6) * H;
+    // a cream chest bib, dappled flanks and a painted border of meadow flowers above the cloth line
+    ctx.fillStyle = "#f3e4cc";
+    ctx.beginPath();
+    ctx.ellipse(W / 2, Y(1.7), W * 0.09, H * 0.3, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = "#fff4e2";
+    for (let i = 0; i < 26; i++) {
+      const x = (((i * 0.377) % 1) * 0.36 + (i % 2 ? 0.07 : 0.57)) * W;
+      const y = Y(1.2 + ((i * 0.618) % 1) * 1.8);
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, TAU);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#7a4e2e";
+    ctx.fillRect(0, Y(0.55), W, Y(0.25) - Y(0.55));
+    for (let i = 0; i < 18; i++) flower(ctx, ((i + 0.5) / 18) * W, Y(0.4), 9, i % 2 ? "#ff9ec4" : "#fff4c8");
+    dotBand(ctx, W, Y(0.62), 48, 2, "#f2c040");
   });
+  place(body, { sx: 0.82 });
+  t.add("paint", body, null);
+  // the moss mantle over the shoulders, painted with flowers and a scalloped hem
+  const mantle = turned(
+    smoothProfile(
+      [
+        [1.48, 2.05],
+        [1.5, 2.45],
+        [1.3, 2.95],
+        [1.0, 3.3],
+        [0.82, 3.42],
+      ],
+      4,
+    ),
+    44,
+  );
+  mantle.setColor(MOSS);
+  t.paintTurned(mantle, 512, 96, (ctx, W, H) => {
+    ctx.fillStyle = "#4f8a3a";
+    for (let i = 0; i < 28; i++) {
+      ctx.beginPath();
+      ctx.arc(((i + 0.5) / 28) * W, H, W / 60, Math.PI, TAU);
+      ctx.fill();
+    }
+    for (let i = 0; i < 14; i++) flower(ctx, ((i + 0.25) / 14) * W, H * (0.35 + (i % 2) * 0.25), 8, i % 2 ? "#ffd8e6" : "#fff4c8");
+  });
+  place(mantle, { sx: 0.86 });
+  t.add("paint", mantle, null);
   // forelegs come down from the shoulders and rest their hooves on the table edge
   for (const s of [-1, 1]) {
-    twig(t, COAT, [s * 1.2, 2.2, 0.6], [s * 1.35, 0.9, 1.7], 0.62);
-    twig(t, COAT_LIGHT, [s * 1.35, 0.9, 1.7], [s * 1.25, 0.32, 2.7], 0.42);
-    t.push(p(SPH, COAT, { x: s * 1.35, y: 0.9, z: 1.7, s: 0.62 }));
-    t.push(p(TOR, MOSS, { x: s * 1.3, y: 0.55, z: 2.3, rx: 1.1, s: 0.58 }));
-    t.push(p(SPH, HOOF, { x: s * 1.25, y: 0.16, z: 2.85, sx: 0.5, sy: 0.32, sz: 0.62 }));
-    t.push(p(SPH, 0x2a1e18, { x: s * 1.25, y: 0.12, z: 3.12, sx: 0.08, sy: 0.24, sz: 0.1 }));
+    const sh = [0.55, 2.2, s * 1.2],
+      kn = [1.7, 0.95, s * 1.35],
+      ft = [2.65, 0.32, s * 1.25];
+    t.add("paint", tube([sh, [1.2, 1.7, s * 1.3], kn], (u) => 0.36 - u * 0.06, { segs: 18, steps: 6 }), COAT);
+    t.add("paint", tube([kn, ft], (u) => 0.28 - u * 0.05, { segs: 16, steps: 4 }), COAT_LIGHT);
+    t.add("paint", place(knob(0.32), { x: kn[0], y: kn[1], z: kn[2] }), COAT);
+    t.add("paint", band([2.2, 0.62, s * 1.3], [0.95, -0.6, -s * 0.1], 0.28, 0.2), MOSS);
+    t.add("paint", place(knob(0.34, 0.18, 0.28), { x: 2.85, y: 0.17, z: s * 1.25 }), HOOF);
   }
-  mesh(t, body, torso);
-
-  // garland of blossoms round the throat, and the bluebell lantern hanging from it
-  const g = [];
+  // the garland of blossoms round the throat
   for (let i = 0; i < 11; i++) {
     const a = -Math.PI * 0.95 + (i / 10) * Math.PI * 0.9;
-    g.push(
-      p(SPH, i % 2 ? PINK : BLUSH, {
-        x: Math.cos(a) * 1.05,
-        y: 3.55 + Math.sin(a) * 0.35,
-        z: 0.65 - Math.sin(a) * 0.75,
-        s: 0.42,
-      }),
-    );
+    const at = [0.65 - Math.sin(a) * 0.75 + 0.1, 3.55 + Math.sin(a) * 0.35, -Math.cos(a) * 1.05];
+    blossom(t, at, 0.24, i % 2 ? "#ff9ec4" : "#ffd8e6", "#fff4f8", "paint", { ry: Math.PI / 2 + Math.cos(a) * 0.9 });
   }
-  mesh(g, body, torso);
+  shop.dress(t, torso);
+
+  // the bluebell lantern hanging from the garland
   const lamp = node(0, 2.95, 1.55, torso);
-  pose.lamp = lamp;
-  mesh(
-    [
-      p(CYL, BARK, { y: -0.25, sx: 0.06, sy: 0.5, sz: 0.06 }),
-      p(BELL, 0x7a8ee8, { y: -1.15, sx: 0.9, sy: 0.75, sz: 0.9 }),
-      p(SPH, 0x4f8a3a, { y: -0.45, sx: 0.55, sy: 0.14, sz: 0.55 }),
-    ],
-    body,
-    lamp,
+  const l = shop.toy();
+  l.add("bare", tube([[0, 0, 0], [0.02, -0.25, 0], [0, -0.45, 0]], 0.04, { segs: 8, steps: 3 }), BARK);
+  l.add("paint", place(knob(0.3, 0.08, 0.3), { y: -0.45 }), 0x4f8a3a);
+  const bell = turned(
+    smoothProfile(
+      [
+        [0.5, -1.3],
+        [0.44, -1.12],
+        [0.38, -0.8],
+        [0.26, -0.55],
+        [0.001, -0.47],
+      ],
+      4,
+    ),
+    24,
   );
-  mesh([p(SPH, 0xffffff, { y: -1.02, s: 0.46 }), p(SPH, 0xffffff, { y: -1.34, s: 0.18 })], lampGlow, lamp);
+  bell.setColor(0x7a8ee8);
+  l.paintTurned(bell, 192, 64, (ctx, W, H) => {
+    ctx.fillStyle = "#5a6ad0";
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(((i + 0.5) / 6) * W, 0);
+      ctx.lineTo(((i + 0.5) / 6) * W, H);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#5a6ad0";
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#c8d2ff";
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.arc(((i + 0.5) / 6) * W, H, W / 14, Math.PI, TAU);
+      ctx.fill();
+    }
+  });
+  l.add("paint", bell, null);
+  l.add("glow", place(knob(0.3, 0.2, 0.3), { y: -1.3 }), 0xb8c8ff);
+  l.add("glow", place(knob(0.12), { y: -1.48 }), 0xe8eeff);
+  shop.dress(l, lamp);
+  pose.lamp = lamp;
 
   // neck and head: a long-muzzled deer face turned a little down towards the Keeper
   const neck = node(0, 3.2, 0.2, torso);
-  pose.neck = neck;
-  const n = [];
-  twig(n, COAT, [0, 0, 0], [0, 0.95, 0.5], 1.2);
-  n.push(p(SPH, CREAM, { y: 0.45, z: 0.6, sx: 0.8, sy: 1.0, sz: 0.4 }));
-  mesh(n, body, neck);
+  const n = shop.toy();
+  n.add("paint", tube([[0, -0.2, 0], [0.25, 0.5, 0], [0.5, 1.05, 0]], 0.62, { segs: 22, steps: 5 }), COAT);
+  n.add("paint", place(knob(0.3, 0.55, 0.42), { x: 0.42, y: 0.45 }), CREAM);
+  shop.dress(n, neck);
   const head = node(0, 1.2, 0.65, neck);
-  pose.head = head;
   head.rotation.x = 0.05;
-  const h = [
-    p(SPH, COAT, { sx: 1.45, sy: 1.25, sz: 1.35 }),
-    p(SPH, COAT_LIGHT, { y: 0.3, z: 0.2, sx: 1.2, sy: 0.7, sz: 1.0 }),
-    // the muzzle runs forward and down, cream at the chin, with a soft dark nose
-    p(SPH, COAT, { y: -0.3, z: 0.85, rx: 0.35, sx: 0.85, sy: 0.7, sz: 1.35 }),
-    p(SPH, CREAM, { y: -0.55, z: 1.15, rx: 0.35, sx: 0.66, sy: 0.4, sz: 0.85 }),
-    p(SPH, 0x2a1a16, { y: -0.36, z: 1.55, sx: 0.44, sy: 0.3, sz: 0.3 }),
-    p(SPH, 0x5a3a30, { y: -0.34, z: 1.66, sx: 0.12, sy: 0.08, sz: 0.06 }),
-    // a pale blaze down the brow
-    p(SPH, CREAM, { y: 0.35, z: 0.62, rx: 0.5, sx: 0.28, sy: 0.7, sz: 0.2 }),
-  ];
-  // big dark glossy eyes on the sides of the face, with soft lids and a catch-light (painted, never lit)
+  const h = shop.toy();
+  const skull = place(knob(0.68, 0.62, 0.72, 40, 26), {});
+  skull.setColor(COAT);
+  h.add(
+    "paint",
+    h.paintFacing(skull, [1, 0, 0], [-0.76, -0.66, 0.76, 0.66], 300, (ctx, W, H, toPx) => {
+      // a pale blaze down the brow and big glossy eyes with soft lids
+      ctx.fillStyle = "#f3e4cc";
+      let [x, y] = toPx(0, 0.38);
+      ctx.beginPath();
+      ctx.ellipse(x, y, 0.1 * 300, 0.3 * 300, 0, 0, TAU);
+      ctx.fill();
+      for (const s of [-1, 1]) {
+        [x, y] = toPx(s * 0.42, 0.12);
+        ctx.fillStyle = "#1c120e";
+        ctx.beginPath();
+        ctx.ellipse(x, y, 0.13 * 300, 0.16 * 300, s * 0.15, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "#4a3022";
+        ctx.beginPath();
+        ctx.ellipse(x, y + 0.03 * 300, 0.09 * 300, 0.1 * 300, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "#fffaf0";
+        ctx.beginPath();
+        ctx.arc(x + s * 0.03 * 300, y - 0.06 * 300, 0.04 * 300, 0, TAU);
+        ctx.fill();
+        // the lid and three lashes
+        ctx.strokeStyle = "#2a1a12";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 0.14 * 300, 0.17 * 300, s * 0.15, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        for (const d of [-0.5, 0, 0.5]) {
+          ctx.beginPath();
+          ctx.moveTo(x + (s * 0.08 + d * 0.06) * 300, y - 0.15 * 300);
+          ctx.lineTo(x + (s * 0.12 + d * 0.08) * 300, y - 0.21 * 300);
+          ctx.stroke();
+        }
+        // a rosy cheek under each eye
+        const g = ctx.createRadialGradient(x, y + 0.24 * 300, 0, x, y + 0.24 * 300, 0.12 * 300);
+        g.addColorStop(0, "rgba(240,140,140,0.8)");
+        g.addColorStop(1, "rgba(240,140,140,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y + 0.24 * 300, 0.12 * 300, 0, TAU);
+        ctx.fill();
+      }
+    }),
+    null,
+  );
+  // the muzzle runs forward and down, cream at the chin, with a soft dark nose and a painted smile
+  const muzzle = aim(
+    turned(
+      smoothProfile(
+        [
+          [0.44, 0],
+          [0.42, 0.3],
+          [0.36, 0.62],
+          [0.3, 0.82],
+        ],
+        3,
+      ),
+      28,
+    ),
+    [0.3, -0.18, 0],
+    [1, -0.42, 0],
+  );
+  tint(muzzle, (x, y) => (y < -0.42 + (x - 0.3) * -0.3 ? CREAM : COAT));
+  h.add("paint", muzzle, null);
+  h.add("paint", place(knob(0.24, 0.17, 0.27), { x: 1.08, y: -0.5 }), 0x2a1a16);
+  h.add("paint", tube([[1.0, -0.72, -0.14], [1.06, -0.78, 0], [1.0, -0.72, 0.14]], 0.025, { segs: 6, steps: 4 }), 0x2a1a16);
+  // long leaf ears, pink inside
+  const ear = smoothOutline([[-0.18, 0], [0.18, 0], [0.2, 0.45], [0.0, 0.95], [-0.2, 0.45]], 5);
   for (const s of [-1, 1]) {
-    h.push(p(SPH, 0x1c120e, { x: s * 0.56, y: 0.12, z: 0.42, sx: 0.3, sy: 0.36, sz: 0.3 }));
-    h.push(p(SPH, COAT, { x: s * 0.58, y: 0.3, z: 0.4, sx: 0.38, sy: 0.16, sz: 0.34, rz: s * 0.2 }));
-    h.push(p(SPH, 0xffffff, { x: s * 0.66, y: 0.2, z: 0.54, s: 0.09 }));
-    // long leaf ears, pink inside
-    h.push(p(SPH, COAT, { x: s * 1.0, y: 0.45, z: -0.25, rz: s * -1.05, sx: 0.4, sy: 1.0, sz: 0.2 }));
-    h.push(p(SPH, BLUSH, { x: s * 1.02, y: 0.45, z: -0.16, rz: s * -1.05, sx: 0.26, sy: 0.76, sz: 0.08 }));
+    const e = flatCut(ear, 0.1, { bevel: 0.03 });
+    e.setColor(COAT);
+    h.paintCut(e, 48, 96, (ctx, W, H) => {
+      ctx.fillStyle = "#ffd8e6";
+      ctx.beginPath();
+      ctx.ellipse(W / 2, H * 0.55, W * 0.28, H * 0.36, 0, 0, TAU);
+      ctx.fill();
+    });
+    place(e, { ry: Math.PI / 2, rx: s * 1.1 });
+    place(e, { x: -0.2, y: 0.3, z: s * 0.6 });
+    h.add("paint", e, null);
   }
-  mesh(h, body, head);
+  shop.dress(h, head);
+  pose.head = head;
 
-  // antlers: apple boughs rooted in the brow, forking up and out, heavy with blossom
+  // antlers: carved apple boughs rooted in the brow, forking up and out, heavy with painted blossom
   const blooms = [];
   const makeAntler = (s) => {
     const a = node(s * 0.42, 0.55, -0.05, head);
-    const b = [];
-    const P = (x, y, z) => [s * x, y, z];
-    const pts = [
+    const b = shop.toy();
+    // world-space offsets (x across, y up, z towards the Keeper) carved in the +x-forward frame
+    const P = (x, y, z) => [z, y, -s * x];
+    const branches = [
       [P(0, 0, 0), P(0.35, 0.9, -0.15), 0.2],
       [P(0.35, 0.9, -0.15), P(0.95, 1.8, -0.3), 0.16],
       [P(0.95, 1.8, -0.3), P(1.25, 2.75, -0.2), 0.12],
@@ -209,8 +390,8 @@ function blossomStag() {
       [P(1.25, 2.75, -0.2), P(1.6, 3.3, 0.1), 0.07],
       [P(1.85, 2.3, -0.1), P(2.4, 2.55, 0.15), 0.07],
     ];
-    for (const [from, to, r] of pts) twig(b, BARK, from, to, r * 2);
-    b.push(p(SPH, MOSS, { x: s * 0.05, y: 0.12, s: 0.42 }));
+    for (const [from, to, r] of branches) b.add("bare", tube([from, to], (u) => r * (1 - u * 0.25), { segs: 10, steps: 2 }), BARK);
+    b.add("paint", place(knob(0.24), {}), MOSS);
     const tips = [
       [0.15, 1.75, 0.35, 0.36],
       [1.25, 2.75, -0.2, 0.4],
@@ -220,79 +401,48 @@ function blossomStag() {
       [1.85, 2.3, -0.1, 0.28],
       [0.6, 1.35, -0.25, 0.26],
     ];
-    for (const [x, y, z, r] of tips) {
-      for (let k = 0; k < 5; k++) {
-        const q = (k / 5) * TAU;
-        b.push(
-          p(PETAL, k % 2 ? PINK : BLUSH, {
-            x: s * (x + Math.cos(q) * r * 0.45),
-            y: y + Math.sin(q) * r * 0.45,
-            z: z + 0.05,
-            sx: r * 0.7,
-            sy: r * 0.7,
-            sz: r * 0.35,
-          }),
-        );
-      }
-      b.push(p(SPH, 0xf2c040, { x: s * x, y, z: z + 0.12, s: r * 0.35 }));
-      b.push(
-        p(SPH, 0x7ab04e, {
-          x: s * (x - 0.2),
-          y: y - 0.2,
-          z: z - 0.1,
-          sx: r * 0.8,
-          sy: r * 0.25,
-          sz: r * 0.5,
-          rz: s * 0.6,
-        }),
-      );
-      blooms.push([s * x, y, z, r, s]);
-    }
-    mesh(b, body, a);
+    tips.forEach(([x, y, z, r], i) => {
+      const at = P(x, y, z + 0.06);
+      blossom(b, at, r * 0.55, i % 2 ? "#ff9ec4" : "#ffc4dc", "#fff4f8", "paint", { rx: i * 0.7 });
+      blossom(b, P(x + 0.22, y + 0.16, z - 0.06), r * 0.38, "#ffd8e6", "#ffffff", "paint", { rx: i * 1.3 });
+      leaf(b, P(x - 0.2, y - 0.18, z - 0.05), r * 0.9, { rx: s * 0.6, ry: 0.3 + i * 0.5 });
+      blooms.push([...at, r, s]);
+    });
+    shop.dress(b, a);
     a.scale.setScalar(0.82);
+    // second phase: the bough's blossoms burst into glowing bloom
+    const bud = node(0, 0, 0, a);
+    const g = shop.toy();
+    for (const [x, y, z, r, side] of blooms) if (side === s) blossom(g, [x + 0.1, y, z], r * 1.05, null, null, "glow", { rx: r * 9 });
+    shop.dress(g, bud);
+    pose["bud" + (s > 0 ? 1 : 0)] = bud;
     return a;
   };
   pose.antlers = [makeAntler(-1), makeAntler(1)];
 
-  // second phase: every bough bursts into full, glowing blossom and a crown of light opens between them
+  // a crown of light opens between the antlers in the second phase
   const phase2 = node(0, 0, 0, head);
-  for (const [i, a] of pose.antlers.entries()) {
-    const s = i ? 1 : -1;
-    const bud = node(0, 0, 0, a);
-    mesh(
-      blooms
-        .filter((q) => q[4] === s)
-        .flatMap(([x, y, z, r]) => [
-          p(SPH, 0xffffff, { x: x - s * 0.42, y, z: z + 0.2, s: r * 1.5 }),
-          p(SPH, 0xffffff, { x: x - s * 0.42 + s * 0.3, y: y + 0.25, z: z + 0.1, s: r * 0.9 }),
-        ]),
-      bloomGlow,
-      bud,
-    );
-    pose["bud" + i] = bud;
+  const c = shop.toy();
+  for (let i = 0; i < 7; i++) {
+    const q = (i / 7) * TAU;
+    const p = flatCut(smoothOutline([[0, 0], [0.16, 0.12], [0.0, 0.42], [-0.16, 0.12]], 4), 0.06, { bevel: 0.02 });
+    place(p, { rz: q - Math.PI / 2 });
+    place(p, { ry: Math.PI / 2 });
+    place(p, { x: -0.2, y: 1.75 });
+    c.add("glow", p, 0xfff4f8);
   }
-  mesh(
-    Array.from({ length: 7 }, (_, i) => {
-      const q = (i / 7) * TAU;
-      return p(PETAL, 0xffffff, {
-        x: Math.cos(q) * 0.5,
-        y: 1.75 + Math.sin(q) * 0.55,
-        z: -0.2,
-        sx: 0.36,
-        sy: 0.36,
-        sz: 0.12,
-      });
-    }).concat([p(SPH, 0xfff0a0, { y: 1.75, z: -0.15, s: 0.32 })]),
-    bloomGlow,
-    phase2,
-  );
+  c.add("glow", place(knob(0.2), { x: -0.15, y: 1.75 }), 0xfff0a0);
+  shop.dress(c, phase2);
   pose.phase2 = phase2;
 
-  // petals drift from the antlers onto the cloth (more of them once it blooms)
+  shop.finish();
+
+  // petals drift from the antlers onto the cloth (more of them once it blooms): little carved petals
+  const petalGeo = place(flatCut(smoothOutline([[0, -0.5], [0.4, 0], [0, 0.5], [-0.4, 0]], 4), 0.18, { bevel: 0.06 }), { rx: Math.PI / 2 });
   const petalMat = emissiveMaterial({ color: 0xffc4dc, emissiveIntensity: 0.55 });
   pose.petals = Array.from({ length: 14 }, (_, i) => {
-    const m = new MeshNode(PETAL, petalMat);
-    m.scale.set(0.2, 0.05, 0.14);
+    const m = new MeshNode(petalGeo, petalMat);
+    m.scale.set(0.4, 0.4, 0.3);
     group.add(m);
     return { m, seed: i * 1.37, speed: 0.7 + (i % 5) * 0.12, spread: i % 2 ? 1 : -1 };
   });
@@ -323,7 +473,7 @@ function blossomStag() {
       }
       lamp.rotation.x = Math.sin(time * 1.6) * (0.08 + flinch * 0.3);
       lamp.rotation.z = Math.sin(time * 1.1) * 0.05;
-      // falling petals, in group space: from antler height down to the cloth, swaying side to side
+      // falling petals, in group space: from antler height down to the cloth, tumbling side to side
       const count = 6 + Math.round(gr * 8);
       pose.petals.forEach((q, i) => {
         q.m.visible = i < count;
@@ -340,121 +490,184 @@ function blossomStag() {
   };
 }
 
-// SNOW RIDGE: the Ice Crystal is a person of ice: a faceted figure on a chair, a frost-rimed shawl of prisms,
-// long crystal hands spread on the table, a calm face of deep blue facets and a cold heart glowing in its chest.
+// SNOW RIDGE: the Ice Crystal is a person carved in ice-blue painted wood, whittled in crisp facets: a robe painted
+// with snowflakes, a shawl of real ice prisms, long crystal fingers spread on the table, a calm painted face under
+// a crown of icicles, and a cold heart glowing in a silver cage on its chest.
 function iceCrystal() {
   const DEEP = 0x1f5a8e,
     ICE = 0x5aaedc,
     PALE = 0x86c4e6,
-    FROST = 0xbfe6fa,
-    SILVER = 0xa2c2d0;
+    FROST = 0xd2eefc,
+    SILVER = 0xc2d6e0;
+  const shop = workshop(1024);
   const group = new Node();
-  const ice = worldMaterial({ surface: "ice", vertexColors: true });
-  const glow = emissiveMaterial({ color: ACCENT.iceCrystal, emissiveIntensity: 1.5 });
-  const lance = emissiveMaterial({ color: 0xd8f6ff, emissiveIntensity: 1.6, transparent: true, opacity: 0.92 });
-  const frostMat = emissiveMaterial({ color: 0xcfeeff, emissiveIntensity: 0.35, transparent: true, opacity: 0.35 });
   const pose = {};
 
   const torso = node(0, 0, 0, group);
-  const b = [
-    // a tall faceted body: hips below the table edge, a narrow waist, broad prism shoulders
-    p(sculptedCrystal(3.0, 3.2, 2.4, 501), DEEP, { y: -1.8 }),
-    p(sculptedCrystal(2.4, 3.4, 1.9, 502), ICE, { y: 0.2, z: 0.1 }),
-    p(sculptedCrystal(3.6, 1.2, 2.2, 503), PALE, { y: 2.9, rz: Math.PI }),
-    // a shawl of frost prisms over the shoulders
-    ...Array.from({ length: 9 }, (_, i) => {
-      const a = -Math.PI * 0.9 + (i / 8) * Math.PI * 0.8;
-      return p(sculptedCrystal(0.5, 1.4, 0.5, 510 + i), i % 2 ? PALE : FROST, {
-        x: Math.cos(a) * 1.6,
-        y: 3.0,
-        z: 0.2 - Math.sin(a) * 0.9,
-        rz: -Math.cos(a) * 0.9,
-        rx: -Math.sin(a) * 0.4,
-      });
-    }),
-    // a silver clasp at the throat
-    p(TOR, SILVER, { y: 3.55, z: 0.75, rx: 1.2, s: 0.5 }),
-    // arms of stacked ice, hands of long crystal fingers laid flat on the table
-    ...[-1, 1].flatMap((s) => {
-      const parts = [];
-      twig(parts, ICE, [s * 1.75, 3.0, 0.2], [s * 2.15, 1.3, 1.0], 0.75);
-      twig(parts, PALE, [s * 2.15, 1.3, 1.0], [s * 1.75, 0.3, 2.4], 0.55);
-      parts.push(p(SPH, PALE, { x: s * 2.15, y: 1.3, z: 1.0, s: 0.7 }));
-      parts.push(p(SPH, ICE, { x: s * 1.7, y: 0.2, z: 2.6, sx: 0.8, sy: 0.3, sz: 0.7 }));
-      for (let f = 0; f < 4; f++)
-        parts.push(
-          p(sculptedCrystal(0.16, 0.9, 0.14, 530 + f + (s > 0 ? 4 : 0)), f % 2 ? FROST : PALE, {
-            x: s * (1.4 + f * 0.2),
-            y: 0.1,
-            z: 3.1 + Math.abs(f - 1.5) * -0.12,
-            rx: Math.PI / 2 - 0.05,
-            rz: s * (f - 1.5) * -0.12,
-          }),
-        );
-      return parts;
-    }),
-  ];
-  mesh(b, ice, torso);
-  // the cold heart, held in a cage of clear facets
-  const heart = new MeshNode(sculptedCrystal(0.55, 0.9, 0.4, 540), glow);
-  heart.position.set(0, 1.9, 1.05);
-  torso.add(heart);
+  const t = shop.toy();
+  // the robe: an eight-faceted turned body, deep blue at the hem fading to pale at the shoulders
+  const robe = turned(
+    [
+      [1.6, -2.2],
+      [1.55, -1.2],
+      [1.3, -0.1],
+      [1.08, 0.9],
+      [1.18, 1.9],
+      [1.62, 2.75],
+      [1.5, 3.1],
+      [1.0, 3.45],
+      [0.5, 3.7],
+    ],
+    8,
+  );
+  robe.setColor(ICE);
+  t.paintTurned(robe, 512, 256, (ctx, W, H) => {
+    const gr = ctx.createLinearGradient(0, H, 0, 0);
+    gr.addColorStop(0, "#1f5a8e");
+    gr.addColorStop(0.55, "#5aaedc");
+    gr.addColorStop(1, "#bfe2f6");
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, 0, W, H);
+    const Y = (y) => (1 - (y + 2.2) / 5.9) * H;
+    // painted snowflakes, a silver hem and a frost-white yoke
+    ctx.strokeStyle = "#e6f6ff";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 22; i++) {
+      const x = ((i * 0.377) % 1) * W,
+        y = Y(0.3 + ((i * 0.618) % 1) * 2.0),
+        r = 7 + (i % 3) * 2;
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r);
+        ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#c2d6e0";
+    ctx.fillRect(0, Y(0.42), W, Y(0.2) - Y(0.42));
+    dotBand(ctx, W, Y(0.31), 40, 2.5, "#1f5a8e");
+    ctx.fillStyle = "#9fd0f0";
+    ctx.fillRect(0, 0, W, Y(2.9));
+    dotBand(ctx, W, Y(2.9), 40, 3, "#ffffff");
+  });
+  place(robe, { sx: 0.78 });
+  t.add("paint", robe, null);
+  // a silver clasp at the throat
+  t.add("brass", place(torus(0.5, 0.16, 8, 26), { x: 0.75, y: 3.55, ry: Math.PI / 2, rx: 0.4, s: 0.5 }), SILVER);
+  // arms of faceted ice, hands of long crystal fingers laid flat on the table
+  for (const s of [-1, 1]) {
+    const sh = [0.2, 3.0, s * 1.75],
+      el = [1.0, 1.3, s * 2.15],
+      wr = [2.3, 0.3, s * 1.75];
+    t.add("paint", tube([sh, el], 0.38, { segs: 6, steps: 3 }), ICE);
+    t.add("paint", tube([el, wr], 0.3, { segs: 6, steps: 3 }), PALE);
+    t.add("paint", place(knob(0.36, 0.36, 0.36, 8, 6), { x: el[0], y: el[1], z: el[2] }), PALE);
+    t.add("brass", band([1.95, 0.55, s * 1.83], [1.3, -1, s * 0.4], 0.3, 0.14), SILVER);
+    t.add("paint", place(knob(0.38, 0.16, 0.42, 8, 6), { x: 2.55, y: 0.2, z: s * 1.7 }), ICE);
+  }
+  shop.dress(t, torso);
+  // the shawl of frost prisms and the crystal fingers, in clear ice
+  const ice = shop.toy();
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI * 0.9 + (i / 8) * Math.PI * 0.8;
+    const at = [0.2 - Math.sin(a) * 0.9, 3.0, -Math.cos(a) * 1.6];
+    prism(ice, at, 1.0 - Math.abs(i - 4) * 0.05, 0.17, i % 2 ? ICE : PALE, FROST, [-Math.sin(a) * 0.7, 1, -Math.cos(a) * 1.4]);
+  }
+  for (const s of [-1, 1])
+    for (let f = 0; f < 4; f++) prism(ice, [2.75, 0.1, s * (1.4 + f * 0.2)], 0.9 - Math.abs(f - 1.5) * 0.12, 0.08, f % 2 ? ICE : PALE, FROST, [1, -0.05, s * (f - 1.5) * 0.12]);
+  shop.dress(ice, torso);
+  // the cold heart, held in a silver cage of wire
+  const heart = node(0, 1.9, 1.05, torso);
+  const hz = shop.toy();
+  prism(hz, [0, -0.45, 0], 0.9, 0.28, 0xffffff, 0xffffff, [0, 1, 0], "glow");
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU + Math.PI / 4;
+    hz.add("brass", tube([[0, -0.55, 0], [Math.cos(a) * 0.4, -0.1, Math.sin(a) * 0.4], [Math.cos(a) * 0.32, 0.3, Math.sin(a) * 0.32], [0, 0.55, 0]], 0.03, { segs: 6, steps: 4 }), SILVER);
+  }
+  shop.dress(hz, heart);
   pose.heart = heart;
 
-  // the face: a smooth oval of pale ice, deep blue facets for eyes and a frost brow; calm, never glowing
+  // the face: a smooth oval of pale painted wood, deep blue almond eyes, a frost brow; calm, never glowing
   const head = node(0, 4.6, 0.35, torso);
-  const h = [
-    p(SPH, PALE, { sx: 1.5, sy: 1.85, sz: 1.35 }),
-    p(SPH, FROST, { y: -0.2, z: 0.25, sx: 1.25, sy: 1.45, sz: 1.0 }),
-    p(sculptedCrystal(0.22, 0.36, 0.14, 550), 0x0e2f56, { x: -0.36, y: 0.12, z: 0.68, rz: 0.35 }),
-    p(sculptedCrystal(0.22, 0.36, 0.14, 551), 0x0e2f56, { x: 0.36, y: 0.12, z: 0.68, rz: -0.35 }),
-    p(SPH, 0xffffff, { x: -0.3, y: 0.22, z: 0.76, s: 0.06 }),
-    p(SPH, 0xffffff, { x: 0.42, y: 0.22, z: 0.76, s: 0.06 }),
-    p(SPH, FROST, { y: 0.42, z: 0.62, sx: 1.0, sy: 0.14, sz: 0.3 }),
-    p(sculptedCrystal(0.12, 0.42, 0.14, 552), PALE, { y: -0.12, z: 0.74, rx: 0.3 }),
-    p(SPH, 0x5a90b8, { y: -0.5, z: 0.6, sx: 0.32, sy: 0.05, sz: 0.1 }),
-    p(TOR, SILVER, { y: -1.0, rx: Math.PI / 2, sx: 1.6, sy: 1.6, sz: 1.0 }),
-  ];
+  const h = shop.toy();
+  const face = place(knob(0.68, 0.92, 0.75, 40, 28), {});
+  face.setColor(0xa8d4f0);
+  h.add(
+    "paint",
+    h.paintFacing(face, [1, 0, 0], [-0.78, -0.95, 0.78, 0.95], 280, (ctx, W, H, toPx) => {
+      const k = 280;
+      let [x, y] = toPx(0, 0.42);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(x, y, 0.48 * k, 0.07 * k, 0, 0, TAU);
+      ctx.fill();
+      for (const s of [-1, 1]) {
+        [x, y] = toPx(s * 0.34, 0.12);
+        ctx.fillStyle = "#0e2f56";
+        ctx.beginPath();
+        ctx.moveTo(x - 0.16 * k, y);
+        ctx.quadraticCurveTo(x, y - 0.14 * k, x + 0.16 * k, y);
+        ctx.quadraticCurveTo(x, y + 0.12 * k, x - 0.16 * k, y);
+        ctx.fill();
+        ctx.fillStyle = "#4a8ac8";
+        ctx.beginPath();
+        ctx.arc(x, y, 0.06 * k, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(x + 0.03 * k, y - 0.03 * k, 0.025 * k, 0, TAU);
+        ctx.fill();
+        const g = ctx.createRadialGradient(x, y + 0.26 * k, 0, x, y + 0.26 * k, 0.13 * k);
+        g.addColorStop(0, "rgba(150,190,240,0.7)");
+        g.addColorStop(1, "rgba(150,190,240,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y + 0.26 * k, 0.13 * k, 0, TAU);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "#3a6a98";
+      ctx.lineWidth = 4;
+      [x, y] = toPx(0, -0.48);
+      ctx.beginPath();
+      ctx.moveTo(x - 0.14 * k, y);
+      ctx.quadraticCurveTo(x, y + 0.05 * k, x + 0.14 * k, y);
+      ctx.stroke();
+    }),
+    null,
+  );
+  h.add("paint", place(turned([[0.06, 0], [0.09, 0.08], [0.001, 0.34]], 6), { x: 0.68, y: -0.28, rz: 0.25 }), PALE);
+  // a carved hood of deep blue framing the face, its rim painted with frost
+  const hood = place(knob(0.82, 1.14, 1.0, 10, 12), { x: -0.3, y: 0.02 });
+  tint(hood, (x, y, z) => (x > 0.3 ? FROST : Math.abs(z) > 0.8 && y < -0.3 ? ICE : DEEP));
+  h.add("paint", hood, null);
+  h.add("brass", place(torus(0.5, 0.1, 8, 30), { y: -1.0, rx: Math.PI / 2, sx: 1.6, sy: 1.6, sz: 1.0 }), SILVER);
+  shop.dress(h, head);
   // a small crown of icicles
-  const crown = Array.from({ length: 7 }, (_, i) => {
+  const crown = shop.toy();
+  for (let i = 0; i < 7; i++) {
     const a = (i / 7) * TAU;
-    return p(sculptedCrystal(0.26, 0.6 + (i % 2) * 0.4, 0.26, 560 + i), i % 2 ? FROST : ICE, {
-      x: Math.sin(a) * 0.6,
-      y: 0.75,
-      z: Math.cos(a) * 0.5,
-      rz: -Math.sin(a) * 0.35,
-      rx: Math.cos(a) * 0.3,
-    });
-  });
-  mesh(h.concat(crown), ice, head);
+    prism(crown, [Math.cos(a) * 0.5, 0.72, Math.sin(a) * 0.6], 0.5 + (i % 2) * 0.4, 0.13, i % 2 ? PALE : ICE, FROST, [Math.cos(a) * 0.3, 1, Math.sin(a) * 0.35]);
+  }
+  shop.dress(crown, head);
   pose.head = head;
 
   // second phase: a halo of frost lances rises behind it and the crown grows tall and bright
   const phase2 = node(0, 4.6, -0.6, torso);
-  mesh(
-    Array.from({ length: 9 }, (_, i) => {
-      const a = -Math.PI * 0.85 + (i / 8) * Math.PI * 0.7;
-      return p(sculptedCrystal(0.4, 2.2 - Math.abs(i - 4) * 0.2, 0.4, 570 + i), 0xffffff, {
-        x: Math.cos(a) * 2.4,
-        y: -Math.sin(a) * 2.4 - 0.4,
-        rz: -Math.cos(a),
-      });
-    }).concat(
-      Array.from({ length: 5 }, (_, i) =>
-        p(sculptedCrystal(0.28, 1.4 + (i === 2 ? 0.6 : 0), 0.28, 580 + i), 0xffffff, {
-          x: (i - 2) * 0.32,
-          y: 1.2,
-          z: 0.6,
-          rz: (i - 2) * -0.2,
-        }),
-      ),
-    ),
-    lance,
-    phase2,
-  );
+  const halo = shop.toy();
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI * 0.85 + (i / 8) * Math.PI * 0.7;
+    const at = [0, -Math.sin(a) * 2.4 - 0.4, -Math.cos(a) * 2.4];
+    prism(halo, at, 2.2 - Math.abs(i - 4) * 0.2, 0.22, 0xffffff, 0xffffff, [0, -Math.sin(a), -Math.cos(a)], "glow");
+  }
+  for (let i = 0; i < 5; i++) prism(halo, [0.6, 1.0, -(i - 2) * 0.32], 1.4 + (i === 2 ? 0.6 : 0), 0.14, 0xffffff, 0xffffff, [0, 1, (i - 2) * 0.2], "glow");
+  shop.dress(halo, phase2);
   pose.phase2 = phase2;
 
+  shop.finish();
+
   // frost spreads across the cloth in front of it
+  const frostMat = emissiveMaterial({ color: 0xcfeeff, emissiveIntensity: 0.35, transparent: true, opacity: 0.35 });
   const frost = new MeshNode(sphere(0.5, 20, 6), frostMat);
   frost.position.set(0, 0.02, 2.4);
   frost.scale.set(6.4, 0.02, 2.6);
@@ -462,9 +675,9 @@ function iceCrystal() {
 
   // a few slow snow motes circle it
   const moteMat = emissiveMaterial({ color: 0xeaf8ff, emissiveIntensity: 0.8 });
+  const mote = knob(0.06, 0.06, 0.06, 8, 6);
   pose.motes = Array.from({ length: 10 }, (_, i) => {
-    const m = new MeshNode(PETAL, moteMat);
-    m.scale.setScalar(0.12);
+    const m = new MeshNode(mote, moteMat);
     group.add(m);
     return { m, seed: i * 0.91 };
   });
