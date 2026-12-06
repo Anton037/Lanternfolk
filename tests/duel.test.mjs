@@ -194,10 +194,13 @@ test("the same seed and moves give the same duel, and the state survives JSON", 
 });
 
 test("every encounter finishes, and a planning Keeper beats ordinary duels most of the time", () => {
+  // the Keeper reaches the second land with a few of the first land's folk in the deck (as in tools/sim.js)
+  const built = [...SATCHELS.lamplighter.cards, "bumbleBee", "orchardDoe", "hedgehog", "thistleKnight"];
   let wins = 0;
   for (const enc of Object.values(ENCOUNTERS)) {
     for (let g = 0; g < 3; g++) {
-      const s = createDuel({ deck: SATCHELS.lamplighter.cards, foe: enc, seed: 11 + g });
+      const deck = enc.land === "blossomMeadow" ? SATCHELS.lamplighter.cards : built;
+      const s = createDuel({ deck, foe: enc, seed: 11 + g });
       let n = 0;
       let r = 0.5;
       while (!s.result && n++ < 80) smartTurn(s, 16, () => (r = (r * 9301 + 49297) % 233280) / 233280);

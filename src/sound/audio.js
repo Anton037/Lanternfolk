@@ -71,6 +71,18 @@ const VOICE_OF = {
 const OUTSIDE_ACCENTS = { blossomMeadow: "bird", snowRidge: "gust" };
 // music sits about 5 dB above the room's ambience (the room bus is trimmed down a little)
 const MUSIC_TRIM = 1.8;
+// how far (dB) and how long (s) the music steps back for the table's big moments
+const DUCK = {
+  strike: [2.5, 0.4],
+  wick: [4, 0.8],
+  hearth: [6, 1.2],
+  fall: [3, 0.8],
+  charge: [5, 1],
+  phase: [6, 2],
+  win: [8, 2.5],
+  lose: [8, 2.5],
+  snuff: [3, 0.9],
+};
 const ROOM_TRIM = 0.8;
 const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
 
@@ -128,7 +140,9 @@ export class Audio {
       this.musicTrim = c.createGain();
       this.musicTrim.gain.value = MUSIC_TRIM;
       this.musicIn = c.createGain();
-      this.musicIn.connect(this.musicTone).connect(this.musicTrim).connect(this.music);
+      // a big blow on the table ducks the music for a moment, so the hit lands instead of drowning in the song
+      this.musicDuck = c.createGain();
+      this.musicIn.connect(this.musicTone).connect(this.musicTrim).connect(this.musicDuck).connect(this.music);
       this.applyVolumes();
       this.loadBanks();
     }
@@ -623,10 +637,23 @@ export class Audio {
     this.clip("room", ACCENTS[name], { dest: this.room, ...opts });
   }
 
+  /** Pull the music down by `db` and let it swell back over `release` seconds. */
+  duck(db = 4, release = 0.7) {
+    if (!this.musicDuck) return;
+    const g = this.musicDuck.gain,
+      now = this.ctx.currentTime;
+    const to = 10 ** (-db / 20);
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(Math.min(g.value, 1), now);
+    g.linearRampToValueAtTime(Math.min(g.value, to), now + 0.03);
+    g.setTargetAtTime(1, now + 0.12, release / 3);
+  }
+
   // ---------- the table's sounds ----------
   play(name, o = {}) {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
+    if (DUCK[name]) this.duck(...DUCK[name]);
     const pan = o.pan || 0;
     const r = () => 0.94 + Math.random() * 0.12;
     switch (name) {
@@ -766,6 +793,26 @@ export class Audio {
         break;
       case "ui":
         this.foley("stylus_tap_000", { gain: 0.3, rate: 1.3 });
+        break;
+      case "burn": // a creature catches a smoulder: a small hiss and an ember tick
+        this.noise({ dur: 0.5, freq: 3800, q: 0.7, gain: 0.08, sweep: 0.6, pan, attack: 0.05 });
+        this.note("kalimba", 57, { gain: 0.08, dur: 0.3, pan });
+        break;
+      case "skip": // a chilled or frozen creature can't strike: a short, muffled whiff
+        this.noise({ dur: 0.22, freq: 1400, q: 1.2, gain: 0.07, sweep: 0.5, pan });
+        this.note("celesta", 81, { gain: 0.05, dur: 0.4, pan, when: now + 0.05 });
+        break;
+      case "overdraw": // a card with no room in the hand flutters away
+        this.noise({ dur: 0.7, freq: 3400, q: 0.6, gain: 0.12, sweep: 1.8, pan: -0.5 });
+        break;
+      case "stargaze": // the stars sort the deck: a little shower of celesta
+        [91, 88, 84, 86, 93].forEach((m, i) =>
+          this.note("celesta", m, { gain: 0.06, dur: 0.5, pan: -0.5 + i * 0.2, when: now + i * 0.06 }),
+        );
+        break;
+      case "walk": // the lantern pawn hops along the inked road on the map
+        this.foley("felt_tap", { gain: 0.25, rate: 1.4 * r(), pan: o.pan || 0 });
+        this.foley("stylus_tap_001", { gain: 0.08, rate: 1.1 * r(), pan: o.pan || 0 });
         break;
       case "deny":
         this.foley("wooden_resonator", { gain: 0.35, rate: 0.7 });

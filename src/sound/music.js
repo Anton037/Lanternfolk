@@ -4,6 +4,9 @@
 import { SONGS } from "../content/music.js";
 
 const LOOKAHEAD = 0.25;
+// duels play their songs a little under the calm ones: the drums and the table's blows share the space, and a
+// Guardian's song still stands above an ordinary duel's (about -18 and -17 LUFS against -20 on the road)
+const LEVEL = { battle: 0.62, guardian: 0.8 };
 
 function degMidi(song, deg) {
   const n = song.scale.length;
@@ -40,7 +43,7 @@ export class Music {
     if (!song) return;
     const out = c.createGain();
     out.gain.value = 0;
-    out.gain.setTargetAtTime(1, c.currentTime, 0.8);
+    out.gain.setTargetAtTime(LEVEL[id.split("_")[0]] ?? 1, c.currentTime, 0.8);
     out.connect(a.musicIn);
     this.current = { id, song, out, bar: 0, next: c.currentTime + 0.15 };
     if (!this.timer) this.timer = setInterval(() => this.tick(), 60);

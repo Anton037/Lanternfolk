@@ -359,8 +359,9 @@ function paintLand(g, land, rnd, stops) {
 }
 
 export class MapView {
-  constructor(ts) {
+  constructor(ts, audio = null) {
     this.ts = ts;
+    this.audio = audio;
     this.root = new Node();
     this.root.visible = false;
     ts.scene.add(this.root);
@@ -553,7 +554,7 @@ export class MapView {
           : "Tap again to walk there."
         : "Further along the road.";
     el.innerHTML = `<b>${info.name}</b><span>${info.text}</span><i>${note}</i>`;
-    const r = this.ts.canvas.getBoundingClientRect();
+    const r = this.ts.rect();
     const right = e.clientX > r.left + r.width * 0.62;
     el.style.left = `${Math.round(e.clientX + (right ? -16 : 16))}px`;
     el.style.top = `${Math.round(e.clientY - 12)}px`;
@@ -620,9 +621,15 @@ export class MapView {
     const n = this.run.map.nodes[id];
     const to = this.toTable(n);
     const from = { x: this.pawn.position.x, z: this.pawn.position.z };
+    let hops = 0;
     await anim(
       0.9,
       (t) => {
+        // a soft tap each time the pawn lands on the page
+        if (Math.floor(t * 3 + 0.02) > hops) {
+          hops++;
+          this.audio?.play("walk", { pan: this.pawn.position.x / 8 });
+        }
         this.pawn.position.set(
           lerp(from.x, to.x, t),
           BOOK.y + Math.abs(Math.sin(t * Math.PI * 3)) * 0.25,

@@ -224,6 +224,7 @@ export class DuelController {
         cv.anim = true;
         cv.root.position.set(DECK_POS.x, 1.2, DECK_POS.z);
         this.hud.toast("Your hand is full: the card drifts away.");
+        A?.play("overdraw");
         await anim(0.6, (t) => {
           cv.root.position.y = 1.2 + t * 3;
           cv.root.rotation.z = t * 2;
@@ -500,13 +501,13 @@ export class DuelController {
         await wait(0.2);
         break;
       case "burn":
-        this.hud.float("smoulders", this.screenOf(ev.side, ev.lane), "bad");
-        break;
       case "burnTick":
-        this.hud.float("burn", this.screenOf(ev.side, ev.lane), "bad");
+        A?.play("burn", { pan: panOf(ev.lane) });
+        this.hud.float(ev.t === "burn" ? "smoulders" : "burn", this.screenOf(ev.side, ev.lane), "bad");
         break;
       case "frozenSkip":
       case "skip":
+        A?.play("skip", { pan: panOf(ev.lane) });
         this.hud.float(ev.t === "skip" ? "skips" : "frozen", this.screenOf(ev.side, ev.lane), "info");
         await wait(0.2);
         break;
@@ -549,6 +550,7 @@ export class DuelController {
       }
       case "stargaze":
         this.hud.toast("The stars sort the top of your deck.");
+        A?.play("stargaze");
         break;
       case "foeTurn":
         await wait(0.2);
@@ -919,7 +921,7 @@ export class DuelController {
 
   onMove(e) {
     const ts = this.ts;
-    const r = ts.canvas.getBoundingClientRect();
+    const r = ts.rect();
     const nx = ((e.clientX - r.left) / r.width) * 2 - 1,
       ny = ((e.clientY - r.top) / r.height) * 2 - 1;
     if (!this.drag) ts.look = { x: nx * 0.18, y: -ny * 0.1 };
@@ -963,7 +965,7 @@ export class DuelController {
   /** Show the card under the pointer in the reader (hover with a mouse, a tap on touch), or hide the reader. */
   readAt(hit, e) {
     if (hit.kind !== "hand" && hit.kind !== "board") return this.hud.read(null);
-    const r = this.ts.canvas.getBoundingClientRect();
+    const r = this.ts.rect();
     const live =
       hit.kind === "board" ? { strike: strikeOf(this.state, hit.side, hit.lane), heart: hit.cv.inst.heart } : {};
     this.hud.read(hit.cv.inst, live, e.clientX > r.left + r.width / 2 ? "left" : "right");

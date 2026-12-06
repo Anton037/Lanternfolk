@@ -130,9 +130,13 @@ export class Hud {
     }
     t.seen = true;
     const f = Math.max(12, Math.min(26, size * 0.17));
-    t.wrap.style.fontSize = f + "px";
-    t.s.style.transform = `translate(${at.l.x}px, ${at.l.y}px) translate(-50%, -50%)`;
-    t.h.style.transform = `translate(${at.r.x}px, ${at.r.y}px) translate(-50%, -50%)`;
+    // written only when they change: a still table costs the page no style work at all
+    const fs = Math.round(f * 2) / 2 + "px",
+      ts = `translate(${Math.round(at.l.x)}px, ${Math.round(at.l.y)}px) translate(-50%, -50%)`,
+      th = `translate(${Math.round(at.r.x)}px, ${Math.round(at.r.y)}px) translate(-50%, -50%)`;
+    if (t.fs !== fs) t.wrap.style.fontSize = t.fs = fs;
+    if (t.ts !== ts) t.s.style.transform = t.ts = ts;
+    if (t.th !== th) t.h.style.transform = t.th = th;
     if (t.sv !== strike) {
       t.s.textContent = strike;
       t.s.classList.toggle("up", strike > printed.strike);
@@ -165,7 +169,8 @@ export class Hud {
       requestAnimationFrame(() => m.e.classList.add("on"));
     }
     m.seen = true;
-    m.e.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`;
+    const tr = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`;
+    if (m.tr !== tr) m.e.style.transform = m.tr = tr;
     if (m.text !== text || m.kind !== kind) {
       m.e.textContent = text;
       m.e.className = "fc-mark on " + kind;

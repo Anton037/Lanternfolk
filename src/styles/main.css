@@ -719,6 +719,31 @@ body {
 .page.on .page-inner {
   transform: none;
 }
+/* the ink headpiece of a stop, drawn as if sketched in the margin before the page was written */
+.page-art {
+  width: min(240px, 52vw);
+  margin: -10px 0 -12px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.6s 0.15s,
+    transform 0.6s 0.15s;
+}
+.page.on .page-art {
+  opacity: 0.95;
+  transform: none;
+}
+.page-art .vignette {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (max-height: 520px) {
+  .page-art {
+    width: 150px;
+    margin: -16px 0 -14px;
+  }
+}
 .page h2 {
   margin: 0;
   font-weight: 400;
