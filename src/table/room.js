@@ -2,7 +2,7 @@
 // the hanging lantern, the table itself, and an open tent flap with the land outside (blossom orchard
 // or snowy pines, with drifting petals or snow). Each land dresses the tent its own way.
 import { Node, mergeStaticNodes } from "../engine/scene.js";
-import { workshop } from "../art/toy-dress.js";
+import { workshop, releaseCarving } from "../art/toy-dress.js";
 import { flatCut, smoothOutline, place as placeGeo } from "../art/toy-kit.js";
 import { carveRoom, carveLantern, carveMusicBox } from "./room-props.js";
 import { Color, Vec3 } from "../engine/math.js";
@@ -72,7 +72,7 @@ export class Room {
 
   build(land, scene) {
     // the merged tent of the land before is never drawn again: give its GPU buffers back
-    this.root.traverse((n) => n.geometry?.merged && n.geometry.releaseGpu());
+    releaseCarving(this.root);
     this.root.clear();
     for (const l of this._lights || []) this.lights.remove(l);
     this._lights = [];

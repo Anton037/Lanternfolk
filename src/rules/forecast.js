@@ -17,6 +17,8 @@ export function forecast(state) {
     if (ev.t === "foeTurn") foe = true;
     if (ev.t === "dusk") break;
     if (ev.t === "wick" && !foe && ev.wick <= 0) out.wickOut = true;
+    // a Guardian's first Wick going out only wakes its second phase: that is not the end of the duel
+    if (ev.t === "phase" && !foe) out.wickOut = false;
     if (ev.t !== "strike" || ev.miss) continue;
     if (!foe && ev.side === "you" && ev.at === "wick") out.wick += ev.amount;
     if (foe && ev.side === "foe" && (ev.at === "lamp" || ev.at === "hearth")) {

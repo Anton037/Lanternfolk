@@ -69,6 +69,10 @@ export class Hud {
   show() {
     this.root.hidden = false;
     this.root.classList.remove("calm");
+    // a duel won on the Keeper's own strike never handed the turn back: every duel opens on the Keeper's turn
+    this.waiting = false;
+    this.endBtn.textContent = "End turn";
+    this.endBtn.classList.remove("waiting");
   }
   /** Away from a duel only captions, toasts, prompts and the card reader stay (rewards, the map). */
   hide() {

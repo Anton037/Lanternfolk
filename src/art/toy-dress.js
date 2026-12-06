@@ -8,6 +8,7 @@ import { place, PaintSheet, Toy } from "./toy-kit.js";
 /** The four finishes for toys painted on one sheet (a canvas, or null for toys with no painting). */
 export function toyMaterials(sheet, { glow = 1.4, doubleSide = false } = {}) {
   const map = sheet ? new Texture2D({ image: sheet, wrap: "clamp" }) : null;
+  if (map) map.carved = true;
   return {
     paint: worldMaterial({ surface: "paint", vertexColors: true, map, doubleSide }),
     bare: worldMaterial({ surface: "carved", vertexColors: true, doubleSide }),
@@ -30,6 +31,7 @@ function dressToy(toy, parent, mats, { turn = 0, finished = null } = {}) {
     const g = f[kind];
     if (!g) continue;
     if (turn) place(g, { ry: turn });
+    g.carved = true;
     const m = new MeshNode(g, mats[kind === "base" ? "bare" : kind]);
     parent.add(m);
     meshes[kind] = m;
@@ -56,4 +58,15 @@ export function workshop(sheetSize = 512, { glow = 1.4, turn = 0 } = {}) {
       return { mats, parts: out };
     },
   };
+}
+
+/**
+ * Give back the GPU buffers and paint sheets of everything carved under root (and of merged meshes, which their
+ * root owns) before it is thrown away: a rebuilt room or board, a Guardian leaving the table.
+ */
+export function releaseCarving(root) {
+  root.traverse((n) => {
+    if (n.geometry?.carved || n.geometry?.merged) n.geometry.releaseGpu();
+    if (n.material?.map?.carved) n.material.map.dispose();
+  });
 }

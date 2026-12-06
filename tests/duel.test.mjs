@@ -236,3 +236,20 @@ test("the forecast tells what ending the turn will do, without touching the duel
   s.result = "win";
   assert.equal(forecast(s), null);
 });
+
+test("the forecast only calls the Wick out when the last phase's Wick goes out", () => {
+  const twoPhase = {
+    id: "twoPhase",
+    name: "Two phases",
+    phases: [
+      { wick: 1, deck: ["fieldMouse"], perTurn: 0, opening: [] },
+      { wick: 20, deck: ["fieldMouse"], perTurn: 0, opening: [] },
+    ],
+  };
+  const s = duel(undefined, twoPhase);
+  put(s, "you", 3, "wildBoar");
+  assert.equal(forecast(s).wickOut, false, "the first Wick going out wakes the second phase");
+  const last = duel(undefined, { ...QUIET, phases: [{ ...QUIET.phases[0], wick: 1 }] });
+  put(last, "you", 3, "wildBoar");
+  assert.equal(forecast(last).wickOut, true);
+});

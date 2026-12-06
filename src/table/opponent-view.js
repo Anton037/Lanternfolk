@@ -6,7 +6,7 @@ import { Node } from "../engine/scene.js";
 import { lathe, torus } from "../engine/geometry.js";
 import { buildGuardian } from "../art/guardians.js";
 import { SPH, add, group, mat, ownGlow, lerp, ease, limb } from "./kit.js";
-import { workshop } from "../art/toy-dress.js";
+import { workshop, releaseCarving } from "../art/toy-dress.js";
 import { turned, knob, flatCut, smoothProfile, place, aim, tint, dotBand } from "../art/toy-kit.js";
 import { anim } from "./tween.js";
 
@@ -549,6 +549,7 @@ export class OpponentView {
   async setGuardian(type, instant = false) {
     if (this.guardian) {
       this.root.remove(this.guardian.group);
+      releaseCarving(this.guardian.group);
       this.guardian = null;
     }
     if (!type) {

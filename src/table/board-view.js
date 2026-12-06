@@ -21,7 +21,7 @@ import {
   lerp,
 } from "./kit.js";
 import { CARD_W, CARD_D } from "./card-view.js";
-import { workshop } from "../art/toy-dress.js";
+import { workshop, releaseCarving } from "../art/toy-dress.js";
 import { worldMaterial } from "../art/materials.js";
 import {
   carveLampBody,
@@ -168,9 +168,7 @@ export class BoardView {
 
   build(land = "blossomMeadow") {
     // the carved pieces of the board before are never drawn again: give their GPU buffers and paint back
-    for (const g of this.owned || []) g.releaseGpu();
-    this.ownedPaint?.dispose();
-    this.root.traverse((n) => n.geometry?.merged && n.geometry.releaseGpu());
+    releaseCarving(this.root);
     this.root.clear();
     this.lamps = [];
     this.slots = { you: [], foe: [] };
@@ -243,13 +241,8 @@ export class BoardView {
     this.buildHearth(R);
     this.buildLantern(R);
     this.dress(this.still, R);
-    const { parts, mats } = shop.finish();
-    this.owned = [
-      ...parts.flatMap((p) => Object.values(p.meshes).map((m) => m.geometry)),
-      ...this.lamps.map((L) => L.glass.geometry),
-      this.lanternGlass.geometry,
-    ];
-    this.ownedPaint = mats.paint.map;
+    const { parts } = shop.finish();
+    for (const glass of [...this.lamps.map((L) => L.glass), this.lanternGlass]) glass.geometry.carved = true;
     // each lamp's brass gets its own finish, so a dark lamp's cage can tarnish while its neighbours shine
     for (const L of this.lamps) {
       const m = parts[L.cagePart].meshes.brass;
