@@ -8,6 +8,7 @@ import { Room } from "./room.js";
 import { BoardView } from "./board-view.js";
 import { OpponentView } from "./opponent-view.js";
 import { HandsView } from "./hands-view.js";
+import { TableFx } from "./table-fx.js";
 import { stepTweens, wait } from "./tween.js";
 
 const _o = new Vec3(),
@@ -31,6 +32,8 @@ export class TableScene {
     this.cardLayer = new Node();
     this.fxLayer = new Node();
     this.scene.add(this.room.root, this.board.root, this.opponent.root, this.hands.root, this.cardLayer, this.fxLayer);
+    // petals, snow, sparks and motes; phones get fewer of each
+    this.fx = new TableFx(this.fxLayer, this.lights, { quality: this.engine.isMobile ? 0.6 : 1 });
     this.cards = new Set();
     this.night = 0;
     this.nightTarget = 0;
@@ -59,9 +62,13 @@ export class TableScene {
     this.engine.textures.surface = tex;
   }
 
+  /** Dress the tent for a land (only when the land changes) and lay a fresh board on the table. */
   setLand(land) {
+    if (this.room.land !== land) {
+      this.room.build(land, this.scene);
+      this.fx?.setLand(land);
+    }
     this.land = land;
-    this.room.build(land, this.scene);
     this.board.build(land);
   }
 
@@ -184,6 +191,13 @@ export class TableScene {
     for (const c of this.cards) c.update(t, dt);
     for (const fn of this.updaters) fn(t, dt);
     this.updateCamera(dt);
+    if (this.view === "table" && this.viewBlend < 0.5)
+      this.fx.ambient(dt, {
+        lamps: this.board.lamps.map((l) => ({ lit: l.lit, x: l.node.position.x, z: l.node.position.z })),
+        night: this.night,
+        hush: this.room.hush,
+      });
+    this.fx.update(dt, this.camera);
     this.lights.update(this.scene, t, dt, (1 - this.night * 0.35) * (1 - this.room.hush * 0.3));
     this.scene.time = t;
     this.engine.render(this.scene, this.camera);

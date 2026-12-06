@@ -12,7 +12,8 @@ The code is layered so the game can be tested without a browser:
   saves as it is. Every change is pushed onto `state.events`, which the table drains and plays back as animation and
   sound. `guardian-rules.js` holds each Guardian's table rule, `ai.js` the Wayfarer's puppet planning, `rng.js` the
   seeded random numbers and `autoplay.js` a greedy Keeper for the simulator and tests.
-- **`src/content/`**: data only. Cards (`cards.js`), charms, encounters, the starting satchels, every story line with
+- **`src/content/`**: data only. Cards (`cards.js`), charms, encounters, the starting satchels (and when each opens),
+  every story line with
   a stable id (`story.js`, ready for a recorded narrator) and the music scores (`music.js`).
 - **`src/journey/`**: the journey (`run.js`: seeded land maps, stops, rewards, flames and endings) and the save
   (`save.js`).
@@ -23,12 +24,19 @@ The code is layered so the game can be tested without a browser:
   that renders each figure once into the art window of painted card faces (reader, shops, rewards), `opponent-view.js`
   the Wayfarer (who works the puppet rods, lays cards and pushes paper slips across) and where the Guardians sit,
   `hands-view.js` the Keeper's hands, `map-view.js` the storybook map with its stop tags and `duel-controller.js` the
-  input, the duel menu, the once-only table lines and the playback of duel events. A Hushed duel dims the tent, lets
+  input, the duel menu, the once-only table lines, the strike and heart tags beside board cards and the playback of
+  duel events. `particles.js` keeps the petals, snow, sparks, motes, dust and smoke on the CPU and writes them each
+  frame as camera-facing quads into two dynamic meshes (one added as light, one blended); `table-fx.js` turns duel
+  moments into effects (each land throws its own flecks) and short real light flashes, and keeps the air alive
+  (lamplight dust, fireflies by night, Hush motes). The room's sky turns to night with the dial (`Room.update`). A Hushed duel dims the tent, lets
   a violet haze in at the flap and darkens the puppet screen (`TableScene.setHushed`); `endingMoment` plays an ending
   on the table before the storybook closes.
 - **`src/art/`**: the Guardians who sit down at the table (`guardians.js`: the Blossom Stag and the Ice Crystal, each
   with its idle life and a second-phase change) and the material helpers.
-- **`src/engine/`**: the renderer. One `std140` frame UBO, painterly cel shading that samples the surface atlas per
+- **`src/engine/`**: the renderer. A geometry marked `dynamic` keeps its GPU buffers and only refreshes the vertices
+  in use (`usedVertices`, drawn up to `drawCount`); the `particle` program draws every particle shape from its uv.
+  Merged static meshes (`mergeStaticNodes`) are owned by their root, and `Room.build` releases them when the tent is
+  dressed for another land. One `std140` frame UBO, painterly cel shading that samples the surface atlas per
   finish (`SURFACE_SPEC` in `webgl2.js`), rotated-Poisson PCF sun shadows fitted to the table (`scene.shadowBox`; the
   engine picks 1024² on phones and 2048² on desktop), up to 16 point lights from the light rig, MSAA where both attachments
   support it, Kawase bloom for glowing pieces, ACES tone mapping with a grade, contrast-adaptive sharpening, and

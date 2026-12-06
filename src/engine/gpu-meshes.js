@@ -38,26 +38,46 @@ export function _ensureGeometry(engine, geo) {
   const gl = engine.gl;
   const ctxGen = engine._ctxGen;
   if (geo._gpu && geo._gpu.gl === gl && geo._gpu.ctxGen === ctxGen && geo._gpu.version === geo.version) return geo._gpu;
+  // a dynamic geometry (particles) keeps its buffers and refreshes only the vertices in use
+  if (geo.dynamic && geo._gpu && geo._gpu.gl === gl && geo._gpu.ctxGen === ctxGen) {
+    const g = geo._gpu;
+    const n = Math.min(geo.vertexCount, geo.usedVertices ?? geo.vertexCount);
+    if (n > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.vboPos);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, geo.positions, 0, n * 3);
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.vboNorm);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, geo.normals, 0, n * 3);
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.vboUv);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, geo.uvs, 0, n * 2);
+      if (g.vboCol && geo.colors) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, g.vboCol);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, geo.colors, 0, n * 3);
+      }
+    }
+    g.version = geo.version;
+    return g;
+  }
   if (geo._gpu) geo.releaseGpu();
+  const usage = geo.dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW;
 
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
 
   const vboPos = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, vboPos);
-  gl.bufferData(gl.ARRAY_BUFFER, geo.positions, gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, geo.positions, usage);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
   const vboNorm = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm);
-  gl.bufferData(gl.ARRAY_BUFFER, geo.normals, gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, geo.normals, usage);
   gl.enableVertexAttribArray(1);
   gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
 
   const vboUv = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, vboUv);
-  gl.bufferData(gl.ARRAY_BUFFER, geo.uvs, gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, geo.uvs, usage);
   gl.enableVertexAttribArray(2);
   gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
 
@@ -65,7 +85,7 @@ export function _ensureGeometry(engine, geo) {
   if (geo.colors) {
     vboCol = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vboCol);
-    gl.bufferData(gl.ARRAY_BUFFER, geo.colors, gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, geo.colors, usage);
     gl.enableVertexAttribArray(3);
     gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0);
   } else {

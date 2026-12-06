@@ -27,6 +27,7 @@ export const LAND_LOOK = {
     wallB: 0xb0506a,
     rug: 0x7a3a4a,
     sky: [0xffd9b0, 0x9fd0e8],
+    nightSky: [0x6a4a7a, 0x1c2450],
     ground: 0x7fb85a,
     garland: [0xffd07a, 0xffa4c4, 0xfff0b8],
     fog: 0x2a1a22,
@@ -40,6 +41,7 @@ export const LAND_LOOK = {
     wallB: 0x4a6a8a,
     rug: 0x3a4a6a,
     sky: [0xc8d8f0, 0x6a88b8],
+    nightSky: [0x3a4a78, 0x0c1638],
     ground: 0xe8f0f8,
     garland: [0xbfe4ff, 0xfff0d0, 0xd8c8ff],
     fog: 0x1a1e2a,
@@ -49,6 +51,9 @@ export const LAND_LOOK = {
     outsideLight: 0xc8dcff,
   },
 };
+
+const NIGHT_LIGHT = new Color(0x8ea4ff);
+const _c = new Color();
 
 export class Room {
   constructor(lights) {
@@ -61,6 +66,8 @@ export class Room {
   }
 
   build(land, scene) {
+    // the merged tent of the land before is never drawn again: give its GPU buffers back
+    this.root.traverse((n) => n.geometry?.merged && n.geometry.releaseGpu());
     this.root.clear();
     for (const l of this._lights || []) this.lights.remove(l);
     this._lights = [];
@@ -148,7 +155,16 @@ export class Room {
 
     // ---------- outside, through the flap ----------
     this.buildOutside(R, L, land, rnd, FLAP);
-    light({ x: -7.2, y: 4, z: -15.5, color: L.outsideLight, radius: 9, intensity: 0.9, priority: 1 });
+    this.outsideLight = light({
+      x: -7.2,
+      y: 4,
+      z: -15.5,
+      color: L.outsideLight,
+      radius: 9,
+      intensity: 0.9,
+      priority: 1,
+    });
+    this.outsideDay = new Color(L.outsideLight);
     // the Hush at the flap: violet haze that rolls in for a Hushed duel (hidden otherwise)
     this.haze = [];
     for (let k = 0; k < 12; k++) {
@@ -294,7 +310,16 @@ export class Room {
     });
 
     // everything that never moves is baked into a few meshes (one per look), so a phone draws the tent cheaply
-    mergeStaticNodes(R, new Set([...this.drift.map((d) => d.n), ...this.garland, this.musicBox, this.overheadRig]));
+    mergeStaticNodes(
+      R,
+      new Set([
+        ...this.drift.map((d) => d.n),
+        ...this.garland,
+        this.musicBox,
+        this.overheadRig,
+        ...this.sky.map((k) => k.mat),
+      ]),
+    );
   }
 
   /** Lift the hanging lantern above a phone's higher camera (the key light itself stays put). */
@@ -304,9 +329,29 @@ export class Room {
   }
 
   buildOutside(R, L, land, rnd, FLAP) {
-    // sky card and ground far beyond the flap
-    add(BOX, glowMat(L.sky[1], 0.85, { fog: false }), { x: -7.2, y: 8, z: -32, sx: 30, sy: 26, sz: 0.2 }, R);
-    add(BOX, glowMat(L.sky[0], 0.95, { fog: false }), { x: -7.2, y: -1, z: -31.8, sx: 30, sy: 6, sz: 0.2 }, R);
+    // sky card and ground far beyond the flap; the sky turns to dusk and night with the dial, when the moon
+    // and the stars come out over the land
+    const skyPart = (day, night, k, p) => {
+      const m = ownGlow(day, k, { fog: false });
+      add(BOX, m, p, R);
+      this.sky.push({ mat: m, day: new Color(day), night: new Color(night) });
+    };
+    this.sky = [];
+    skyPart(L.sky[1], L.nightSky[1], 0.85, { x: -7.2, y: 8, z: -32, sx: 30, sy: 26, sz: 0.2 });
+    skyPart(L.sky[0], L.nightSky[0], 0.95, { x: -7.2, y: -1, z: -31.8, sx: 30, sy: 6, sz: 0.2 });
+    this.starMat = ownGlow(0xfff6e0, 2.2, { additive: true, opacity: 0, fog: false });
+    for (let k = 0; k < 46; k++)
+      add(
+        SPH_LO,
+        this.starMat,
+        { x: -16 + rnd() * 17, y: 2.5 + rnd() * 15, z: -31.4, s: 0.05 + rnd() * rnd() * 0.16 },
+        R,
+      );
+    this.moonMat = ownGlow(0xfff2d0, 1.9, { transparent: true, opacity: 0, fog: false });
+    add(SPH, this.moonMat, { x: -9.8, y: 4.4, z: -31.2, s: 1.7 }, R);
+    this.moonHalo = ownGlow(0xc8d0ff, 0.5, { additive: true, opacity: 0, fog: false });
+    add(SPH, this.moonHalo, { x: -9.8, y: 4.4, z: -31.3, s: 3.4 }, R);
+    this.sky.push({ mat: this.starMat }, { mat: this.moonMat }, { mat: this.moonHalo });
     add(
       BOX,
       mat(L.ground, land === "snowRidge" ? "stone" : "cloth"),
@@ -396,6 +441,21 @@ export class Room {
     scene.sunIntensity = this.baseSun * (1 - night * 0.6) * (1 - h * 0.55);
     scene.hemiIntensity = this.baseHemi * (1 - night * 0.45) * (1 - h * 0.35);
     if (this.keyLight) this.keyLight.target = (1.45 - night * 0.55) * (1 - h * 0.4);
+    // dusk outside the flap: the sky darkens, the moon rises, the stars come out and the light turns blue
+    for (const k of this.sky) if (k.day) k.mat.color.copy(k.day).lerp(k.night, night);
+    const stars = Math.max(0, Math.min(1, (night - 0.55) / 0.35));
+    if (this.starMat) {
+      this.starMat.opacity = stars * (0.85 + 0.15 * Math.sin(t * 1.7));
+      this.moonMat.opacity = stars;
+      this.moonHalo.opacity = stars * 0.35;
+    }
+    if (this.outsideLight) {
+      _c.copy(this.outsideDay).lerp(NIGHT_LIGHT, night);
+      this.outsideLight.r = _c.r;
+      this.outsideLight.g = _c.g;
+      this.outsideLight.b = _c.b;
+      this.outsideLight.target = 0.9 - night * 0.35;
+    }
     if (this.hazeLight) this.hazeLight.target = h * 1.1;
     for (const z of this.haze || []) {
       z.n.visible = h > 0.01;

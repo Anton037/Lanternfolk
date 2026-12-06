@@ -39,8 +39,8 @@ export const WICK_POS = { x: 6.5, z: -3.3 };
 const DIAL_POS = { x: -6.5, z: -3.2 };
 export const DECK_POS = { x: -6.3, z: 3.6 };
 export const LANTERN_POS = { x: 6.4, z: 3.3 };
-const DISH_POS = { x: 6.6, z: 0.9 };
-const HEARTH_POS = { x: -6.6, z: 0.7 };
+export const DISH_POS = { x: 6.6, z: 0.9 };
+export const HEARTH_POS = { x: -6.6, z: 0.7 };
 
 const LAND_CLOTH = {
   blossomMeadow: {
@@ -72,7 +72,13 @@ const LAND_CLOTH = {
   },
 };
 
+// one cloth per land, painted once and kept: the board is rebuilt for every duel
+const CLOTHS = new Map();
 function clothTexture(look, land) {
+  if (!CLOTHS.has(land)) CLOTHS.set(land, paintCloth(look, land));
+  return CLOTHS.get(land);
+}
+function paintCloth(look, land) {
   const c = document.createElement("canvas");
   c.width = c.height = 512;
   const g = c.getContext("2d");
@@ -359,6 +365,10 @@ export class BoardView {
     // a folding paper screen, lit warm from behind: next turn's arrivals show on it as shadow puppets
     const n = group({ z: PUPPET_Z }, R);
     this.screen = n;
+    // the screen folds down out of sight between duels and rises when the Wayfarer deals (screenUp 0..1)
+    this.screenNow = this.screenUp = this.screenUp ?? 0;
+    n.position.y = -2.6 * (1 - this.screenNow);
+    n.visible = this.screenNow > 0.02;
     const paperMat = ownGlow(0xe8b878, 0.42);
     this.screenPaper = paperMat;
     for (let k = 0; k < 4; k++) {
@@ -371,7 +381,7 @@ export class BoardView {
     for (let k = 0; k < 5; k++)
       add(CYL8, mat(0x4a2e1c, "wood"), { x: -4.6 + k * 2.3, y: 0.85, z: 0.06, sx: 0.12, sy: 1.75, sz: 0.12 }, n);
     this.puppetRoot = group({ z: 0.13 }, n);
-    const backLight = this.lights.add({
+    const backLight = (this.screenLight = this.lights.add({
       x: 0,
       y: 1.0,
       z: PUPPET_Z - 0.8,
@@ -379,7 +389,7 @@ export class BoardView {
       radius: 4,
       intensity: 0.6,
       priority: 1,
-    });
+    }));
     this._lights.push(backLight);
   }
 
@@ -646,6 +656,15 @@ export class BoardView {
       c.r = (0xe8 + (0x8a - 0xe8) * h) / 255;
       c.g = (0xb8 + (0x74 - 0xb8) * h) / 255;
       c.b = (0x78 + (0xb0 - 0x78) * h) / 255;
+    }
+    // the puppet screen unfolds from behind the table's far edge, with a little overshoot
+    if (this.screen) {
+      this.screenNow = lerp(this.screenNow, this.screenUp, 1 - Math.exp(-dt * 4.5));
+      const k = this.screenNow;
+      this.screen.position.y = -2.6 * (1 - k) + Math.sin(k * Math.PI) * 0.12 * (this.screenUp > 0.5 ? 1 : 0);
+      this.screen.rotation.x = (1 - k) * 0.5;
+      this.screen.visible = k > 0.02;
+      this.screenLight.target = k > 0.5 ? 0.6 : 0;
     }
     // lamps: flame flicker and the relight pulse
     for (const L of this.lamps) {

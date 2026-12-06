@@ -145,10 +145,8 @@ export function reachable(run) {
   return run.map.nodes[run.at].next.slice();
 }
 
-export function encounterFor(node, run) {
-  const e = ENCOUNTERS[node.enc];
-  // a Guardian whose flame was taken in this journey would come back with a grudge in later releases
-  return e;
+export function encounterFor(node) {
+  return ENCOUNTERS[node.enc];
 }
 
 // ---------- rewards ----------

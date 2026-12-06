@@ -110,6 +110,7 @@ export class CardView {
     this.figSpin = group({}, this.figNode);
     this.figBob = group({}, this.figSpin);
     const s = 1.08 / Math.max(0.6, Math.min(1.5, g.height || 1)) ** 0.35;
+    this.figScale = s;
     this.figBob.scale.set(s, s, s);
     if (g.body) add(g.body, m.body, {}, this.figBob);
     if (g.glow) add(g.glow, m.glow, {}, this.figBob);

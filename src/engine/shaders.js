@@ -276,6 +276,78 @@ void main() {
   return { vs, fs };
 }
 
+// Particles: petals, snow, sparks, motes, dust and smoke from the table's effects (src/table/particles.js).
+// The quads arrive already facing the camera; aNorm carries (opacity, shape, softness). Shapes are drawn from
+// the uv so one draw call holds every kind: 0 soft glow, 1 petal, 2 soft disk, 3 spark, 4 twinkle star, 5 puff.
+export function particleProgram() {
+  const vs = `${HEADER}
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNorm;
+layout(location=2) in vec2 aUv;
+layout(location=3) in vec3 aCol;
+${COMMON_UNIFORMS}
+out vec2 vUv;
+out vec3 vColor;
+out vec3 vData;
+out vec3 vWorldPos;
+void main() {
+  vUv = aUv * 2.0 - 1.0;
+  vColor = pow(max(aCol, vec3(0.0)), vec3(2.2));
+  vData = aNorm;
+  vWorldPos = aPos;
+  gl_Position = uViewProj * vec4(aPos, 1.0);
+}`;
+  const fs = `${HEADER}
+${COMMON_UNIFORMS}
+${FOG_FN}
+uniform float uAdditive;
+in vec2 vUv;
+in vec3 vColor;
+in vec3 vData;
+in vec3 vWorldPos;
+out vec4 fragColor;
+void main() {
+  float alpha = vData.x;
+  int shape = int(vData.y + 0.5);
+  float r = length(vUv);
+  float a = 0.0;
+  vec3 col = vColor;
+  if (shape == 0) {
+    a = pow(max(0.0, 1.0 - r), 2.2);
+  } else if (shape == 1) {
+    // a petal: a rounded teardrop with a soft notch at its tip and a paler heart
+    vec2 q = vUv;
+    float body = length(vec2(q.x * 1.55, q.y * 0.92 + 0.08)) ;
+    float notch = smoothstep(0.0, 0.22, length(vec2(q.x * 2.6, q.y - 0.95)));
+    a = (1.0 - smoothstep(0.82, 0.98, body)) * notch;
+    col *= mix(1.18, 0.86, smoothstep(-0.6, 0.9, q.y));
+  } else if (shape == 2) {
+    a = 1.0 - smoothstep(0.55 - vData.z * 0.45, 1.0, r);
+  } else if (shape == 3) {
+    float core = pow(max(0.0, 1.0 - length(vec2(vUv.x, vUv.y * 2.6))), 1.6);
+    a = core;
+    col *= 1.0 + core * 0.6;
+  } else if (shape == 4) {
+    float rays = max(0.0, 1.0 - abs(vUv.x) * 7.0) + max(0.0, 1.0 - abs(vUv.y) * 7.0);
+    a = clamp(rays * (1.0 - r) * 0.9 + pow(max(0.0, 1.0 - r * 2.2), 2.0), 0.0, 1.0);
+  } else {
+    // a puff of smoke or dust: lumpy edge from a few cheap waves
+    float ang = atan(vUv.y, vUv.x);
+    float edge = 0.78 + 0.08 * sin(ang * 5.0 + vData.z * 9.0) + 0.05 * sin(ang * 9.0 - vData.z * 5.0);
+    a = (1.0 - smoothstep(edge - 0.45, edge, r)) * 0.8;
+  }
+  a *= alpha;
+  if (a < 0.004) discard;
+  if (uAdditive > 0.5) {
+    fragColor = vec4(col * a, 1.0);
+  } else {
+    col = applyFog(col, vWorldPos);
+    fragColor = vec4(col, a);
+  }
+}`;
+  return { vs, fs };
+}
+
 // ---------- post: selective bloom, tone map and the tent's warm grade ----------
 const FULLSCREEN_VS = `${HEADER}
 out vec2 vUv;

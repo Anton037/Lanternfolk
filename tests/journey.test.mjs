@@ -15,7 +15,8 @@ import {
 import { CARDS } from "../src/content/cards.js";
 import { CHARMS } from "../src/content/charms.js";
 import { ENCOUNTERS } from "../src/content/encounters.js";
-import { LINES, TALES, endingFor } from "../src/content/story.js";
+import { LINES, TALES, ENDINGS, endingFor } from "../src/content/story.js";
+import { SATCHELS, satchelsOpen } from "../src/content/satchels.js";
 import { SONGS } from "../src/content/music.js";
 import { Save } from "../src/journey/save.js";
 
@@ -107,4 +108,42 @@ test("the save keeps settings from Riftline and drops broken runs", () => {
   assert.ok(again.run);
   mem.set("lanternfolk.save.v1", JSON.stringify({ settings: {}, meta: {}, run: { v: 0 } }));
   assert.equal(new Save(storage).run, null);
+});
+
+test("satchels open with the story and hold only real folk", () => {
+  const fresh = { calmed: 0, endings: [] };
+  assert.deepEqual(satchelsOpen(fresh), ["lamplighter"]);
+  assert.ok(satchelsOpen({ calmed: 1, endings: [] }).includes("nightOwl"));
+  assert.ok(!satchelsOpen({ calmed: 1, endings: [] }).includes("beekeeper"));
+  assert.ok(satchelsOpen({ calmed: 0, endings: ["hush"] }).includes("beekeeper"));
+  for (const [id, s] of Object.entries(SATCHELS)) {
+    assert.equal(s.cards.length, 10, id);
+    for (const c of s.cards) assert.ok(CARDS[c] && !CARDS[c].token && !CARDS[c].flame, `${id}: ${c}`);
+    if (s.opens) assert.ok(s.hint, `${id} tells how it opens`);
+    assert.equal(newRun({ satchel: id, seed: 5 }).deck.length, 10);
+  }
+});
+
+test("every land has five tales, and an ending not found yet has a hint", () => {
+  for (const land of LANDS) assert.equal(TALES.filter((t) => t.land === land).length, 5, land);
+  assert.equal(new Set(TALES.map((t) => t.id)).size, TALES.length);
+  for (const e of Object.values(ENDINGS)) assert.ok(e.hint && LINES[e.line]);
+});
+
+test("the save carries the Almanac and the table's first-duel help between journeys", () => {
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const s = new Save(storage);
+  assert.equal(s.meta.duels, 0);
+  assert.deepEqual(s.meta.guardians, []);
+  s.meta.duels = 3;
+  s.meta.guardians.push("blossomStag");
+  s.meta.satchels.push("nightOwl");
+  s.meet(["fieldMouse", "fieldMouse", "fawn"]);
+  s.write();
+  const again = new Save(storage);
+  assert.equal(again.meta.duels, 3);
+  assert.deepEqual(again.meta.guardians, ["blossomStag"]);
+  assert.deepEqual(again.meta.satchels, ["nightOwl"]);
+  assert.deepEqual(again.meta.cardsMet, ["fieldMouse", "fawn"]);
 });

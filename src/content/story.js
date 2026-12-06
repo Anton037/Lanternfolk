@@ -130,10 +130,11 @@ export const LINES = {
   },
 };
 
+// hint: what the Almanac says about an ending the Keeper has not found yet
 export const ENDINGS = {
-  dawn: { title: "First Light", line: "ending_dawn" },
-  keeper: { title: "The Keeper's Lantern", line: "ending_keeper" },
-  hush: { title: "The Long Hush", line: "ending_hush" },
+  dawn: { title: "First Light", line: "ending_dawn", hint: "Perhaps if every lantern burned again…" },
+  keeper: { title: "The Keeper's Lantern", line: "ending_keeper", hint: "Perhaps if you kept every flame…" },
+  hush: { title: "The Long Hush", line: "ending_hush", hint: "Perhaps if the light were shared unevenly…" },
 };
 export function endingFor(flames) {
   const v = Object.values(flames);
@@ -208,6 +209,117 @@ export const TALES = [
         label: "Sing along",
         result: "Your voice cracks on the high note. The yeti laughs, and you both feel warmer.",
         give: { hearth: 2 },
+      },
+    ],
+  },
+  {
+    id: "tale_scarecrow",
+    land: "blossomMeadow",
+    title: "The lonely scarecrow",
+    text: "A scarecrow in a poppy field has lost its hat to the wind. Crows mutter along its arms.",
+    options: [
+      {
+        label: "Find its hat",
+        result: "Under the hedge you find the hat, with a hedgehog asleep inside it. It comes along, hat and all.",
+        give: { card: "hedgehog" },
+      },
+      {
+        label: "Shoo the crows",
+        result: "The crows scatter and drop what they stole: a bramble-green thread.",
+        give: { thread: "thorny" },
+      },
+    ],
+  },
+  {
+    id: "tale_wishingWell",
+    land: "blossomMeadow",
+    title: "The wishing well",
+    text: "An old well stands in the long grass. Its bucket is full of dandelion seeds instead of water.",
+    options: [
+      {
+        label: "Make a wish (lose 1 Hearth)",
+        result:
+          "The seeds lift and swirl around you. One settles on your satchel and stays, and a green thread with it.",
+        give: { card: "dandelionPuff", thread: "sprouting", hearth: -1 },
+      },
+      {
+        label: "Drink from the trough",
+        result: "Cold, sweet water. You feel steadier for it.",
+        give: { hearth: 2 },
+      },
+    ],
+  },
+  {
+    id: "tale_mothLesson",
+    land: "blossomMeadow",
+    title: "Old Moth's lesson",
+    text: "Old Moth lands on the rim of your lantern and asks you to sit a while in the quiet.",
+    options: [
+      {
+        label: "Listen to its story",
+        result:
+          "It tells you of the night the star fell. You understand the Hush a little better, and it gives you a rose thread.",
+        give: { thread: "mend" },
+      },
+      {
+        label: "Ask for a song",
+        result: "Old Moth hums an old lantern tune. Fireflies gather to listen and leave a few Glimmers behind.",
+        give: { glimmers: 5 },
+      },
+    ],
+  },
+  {
+    id: "tale_iceFishers",
+    land: "snowRidge",
+    title: "The ice fishers",
+    text: "Two penguins sit by a hole in the ice, arguing over one very small fish.",
+    options: [
+      {
+        label: "Settle the argument",
+        result: "You cut the fish in two. Both penguins are scandalised, but one waddles after you anyway.",
+        give: { card: "sleddingPenguin" },
+      },
+      {
+        label: "Fish with them",
+        result: "You catch nothing at all, except a pouch of frozen Glimmers someone lost long ago.",
+        give: { glimmers: 5 },
+      },
+    ],
+  },
+  {
+    id: "tale_avalanche",
+    land: "snowRidge",
+    title: "A rumble on the pass",
+    text: "Snow shudders on the slope above you. The path ahead is narrow and the light is going.",
+    options: [
+      {
+        label: "Run for it (lose 2 Hearth)",
+        result: "You make it, breathless. In the drift behind you something glitters: a thread of hard frost.",
+        give: { thread: "frostbite", hearth: -2 },
+      },
+      {
+        label: "Wait in a cave",
+        result: "The snow thunders past. A snow hare shares the cave with you and decides it likes you.",
+        give: { card: "snowHare" },
+      },
+    ],
+  },
+  {
+    id: "tale_lanternPost",
+    land: "snowRidge",
+    title: "The frozen lantern post",
+    text: "A lantern post on the pass, its glass rimed with ice, the flame inside barely alive.",
+    options: [
+      {
+        label: "Warm it with your hands (lose 1 Hearth)",
+        result:
+          "The flame steadies, and travellers will find their way tonight. A little snow lantern lights up beside it and follows you.",
+        give: { card: "snowLantern", hearth: -1 },
+      },
+      {
+        label: "Take its last ember",
+        result: "The ember warms you right through. Behind you the post goes dark.",
+        give: { hearth: 3 },
       },
     ],
   },

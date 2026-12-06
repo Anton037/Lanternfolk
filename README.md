@@ -15,12 +15,20 @@ desktop (mouse and keyboard), tablets and phones (portrait or landscape), and wo
 - **Day and night.** A brass dial turns every three turns. Moonlit folk grow bold at night, and some lights grow shy.
 - **Costs.** Cards cost Glow, snuff your own lamps, or ask you to give up pages from your hand.
 - **Charms.** 20 charms (Old Moth sews them onto your cards) change how a card fights.
+- **Satchels.** Every journey starts from a satchel of ten folk. The Lamplighter's is always there; the Night Owl's
+  opens when you calm a Guardian and the Beekeeper's when you reach the end of a journey.
+- **The Almanac.** On the title: every folk you have met, land by land, the Guardians you calmed and the endings you
+  found (with a hint for the ones still hidden).
 - **The journey.** Each land is a branching map in the storybook: duels, Hushed duels, visitors, hearths, Old Moth's
   sewing stool, a reflecting pond and short tales with choices, ending at the land's Guardian. A Guardian sits down at
   the table itself and changes the rules of its duel. Calm it, then kindle its land's lantern or take its flame for
   your deck. Your choices lead to one of three endings.
 - **Two lands so far:** Blossom Meadow (the Blossom Stag) and Snow Ridge (the Ice Crystal), each with its own folk,
-  tent dressing, view through the tent flap, music and sounds. Hushed duels dim the tent and let a violet haze in at
+  tales, tent dressing, view through the tent flap, music and sounds. Night falls outside the flap with the dial:
+  the sky darkens, the moon and stars come out and fireflies drift in over the table.
+- **Little things.** Strikes throw blossom petals, snow or paper scraps and sparks, the Wick spits embers, every Glow
+  flies from its lamp into the dish at dawn, a won duel sends fireflies up from the table, and each kind of folk has
+  its own little voice. Hushed duels dim the tent and let a violet haze in at
   the flap. The Wayfarer never speaks: now and then it pushes a paper slip across the table.
 
 ## Controls

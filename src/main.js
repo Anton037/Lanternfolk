@@ -34,7 +34,9 @@ import {
 } from "./journey/run.js";
 import { CARDS } from "./content/cards.js";
 import { CHARMS } from "./content/charms.js";
+import { ENCOUNTERS } from "./content/encounters.js";
 import { ENDINGS, LINES, endingFor } from "./content/story.js";
+import { SATCHELS, satchelsOpen } from "./content/satchels.js";
 
 const $ = (id) => document.getElementById(id);
 // ?duel=<encounter id> sits straight down at a duel (testing, screenshots) on a scratch save that only borrows
@@ -111,7 +113,7 @@ function loop(now) {
 // ---------- duels ----------
 let activeDuel = null;
 async function runDuel(run, node) {
-  const enc = encounterFor(node, run);
+  const enc = encounterFor(node);
   mapView.hide();
   updateBar(null);
   table.showHands = true;
@@ -119,6 +121,11 @@ async function runDuel(run, node) {
   if (!save.meta.tutorial && !run.duel) {
     await screens.tell(["first_duel", "first_turn"]);
     save.meta.tutorial = true;
+    save.write();
+  }
+  hud.teach = save.meta.duels < 3;
+  if (!run.duel) {
+    save.meta.duels++;
     save.write();
   }
   const dc = new DuelController({
@@ -163,6 +170,7 @@ async function runDuel(run, node) {
   activeDuel = dc;
   const res = await dc.start();
   activeDuel = null;
+  save.meet(res.seen || []);
   if (res.left) {
     run.duel = res.state;
     run.hearth = res.state.you.hearth;
@@ -171,7 +179,7 @@ async function runDuel(run, node) {
   }
   run.duel = null;
   run.hearth = res.hearth;
-  save.meet(res.state.foe.board.filter(Boolean).map((c) => c.id));
+  save.write();
   return { ...res, enc };
 }
 
@@ -183,6 +191,7 @@ async function rewards(run, node, enc) {
   hud.toast(`+${g} Glimmers for the jar`);
   if (node.kind === "guardian") return;
   const ids = cardChoices(run, { rareBias: node.kind === "elite" ? 1 : 0 });
+  save.meet(ids);
   const insts = ids.map((id, i) => ({
     id,
     uid: 900 + i,
@@ -243,11 +252,16 @@ async function journey(run) {
       await rewards(run, node, res.enc);
       if (node.kind === "guardian") {
         save.meta.calmed++;
+        if (!save.meta.guardians.includes(res.enc.guardian)) save.meta.guardians.push(res.enc.guardian);
+        for (const id of satchelsOpen(save.meta))
+          if (id !== "lamplighter" && !save.meta.satchels.includes(id))
+            hud.toast(`${SATCHELS[id].name} opens for your next journey.`, 4200);
         await screens.tell(["guardian_calmed"]);
         const flameCard = res.enc.guardian === "blossomStag" ? "stagFlame" : "glacierFlame";
         const choice = await screens.flame(res.enc.name, flameCard);
         screens.close();
         await screens.tell([`${choice}_${res.enc.guardian}`]);
+        if (choice === "take") save.meet([flameCard]);
         await table.opponent.setGuardian(null);
         chooseFlame(run, res.enc.guardian, choice);
       }
@@ -268,6 +282,7 @@ async function journey(run) {
         ...cards.map((c) => ({ card: c, price: priceOf(c) })),
         ...threadChoices(run, 1).map((t) => ({ thread: t, price: 6 })),
       ];
+      save.meet(cards);
       await screens.visitor(run, offers);
     } else if (node.kind === "sewing") {
       await screens.tell(["sewing_hello"]);
@@ -278,6 +293,7 @@ async function journey(run) {
     } else if (node.kind === "tale") {
       const give = await screens.tale(run, nextTale(run));
       applyGift(run, give);
+      if (give.card) save.meet([give.card]);
     }
     updateBar(run);
   }
@@ -290,6 +306,9 @@ async function journey(run) {
   save.meta.journeys++;
   save.meta.wins++;
   if (!save.meta.endings.includes(id)) save.meta.endings.push(id);
+  for (const sid of satchelsOpen(save.meta))
+    if (sid !== "lamplighter" && !save.meta.satchels.includes(sid))
+      hud.toast(`${SATCHELS[sid].name} opens for your next journey.`, 4200);
   save.run = null;
   hud.say(E.title, "", 4200);
   await table.endingMoment(id, audio);
@@ -299,6 +318,16 @@ async function journey(run) {
 }
 
 // ---------- title ----------
+/** Satchels that opened since the Keeper last sat at the title get their own page, once. */
+async function announceSatchels() {
+  for (const id of satchelsOpen(save.meta)) {
+    if (id === "lamplighter" || save.meta.satchels.includes(id)) continue;
+    save.meta.satchels.push(id);
+    save.write();
+    await screens.newSatchel(id);
+  }
+}
+
 async function title() {
   currentRun = null;
   updateBar(null);
@@ -312,13 +341,22 @@ async function title() {
       await screens.settings(save, applySettings);
       continue;
     }
+    if (choice === "almanac") {
+      await screens.almanac(save.meta);
+      continue;
+    }
     audio.unlock();
     if (!audio.ctx) continue;
     music.play("title");
     screens.close();
     if (choice === "continue" && save.run) return journey(save.run);
     if (choice === "new") {
-      const run = newRun({});
+      await announceSatchels();
+      // the very first journey starts straight away; after that the Keeper picks a satchel
+      const satchel = save.meta.journeys ? await screens.satchel(satchelsOpen(save.meta)) : "lamplighter";
+      if (!satchel) continue;
+      const run = newRun({ satchel });
+      save.meet(SATCHELS[satchel].cards);
       await screens.tell(save.meta.journeys ? ["intro_3"] : ["intro_1", "intro_2", "intro_3", "intro_4"]);
       return journey(run);
     }
@@ -348,14 +386,10 @@ async function boot() {
     else audio.ctx.resume();
   });
   $("boot")?.remove();
-  if (testDuel) {
+  if (testDuel && !ENCOUNTERS[testDuel]) console.warn(`?duel=${testDuel}: no such encounter`);
+  else if (testDuel) {
     const run = newRun({ seed: 7 });
-    const enc = testDuel;
-    const node = {
-      id: "test",
-      kind: enc.includes("Elite") ? "elite" : ["blossomStag", "iceCrystal"].includes(enc) ? "guardian" : "duel",
-      enc,
-    };
+    const node = { id: "test", kind: ENCOUNTERS[testDuel].kind, enc: testDuel };
     run.map.nodes.test = node;
     const res = await runDuel(run, node);
     // a win goes on to the reward pick, as on the road

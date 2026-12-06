@@ -2,9 +2,10 @@
 // tale), the Guardian's flame, endings, the deck and settings. Each screen is a promise that resolves
 // with the Keeper's choice.
 import { paintCardFace, FACE_W, FACE_H } from "../table/card-face.js";
-import { CARDS } from "../content/cards.js";
+import { CARDS, POOL_IDS } from "../content/cards.js";
 import { CHARMS } from "../content/charms.js";
-import { LINES } from "../content/story.js";
+import { LINES, ENDINGS } from "../content/story.js";
+import { SATCHELS } from "../content/satchels.js";
 import { canSew, sewOn, addCard, tellStory, heal, MAX_HEARTH } from "../journey/run.js";
 
 const h = (tag, cls, parent, html) => {
@@ -75,6 +76,7 @@ export class Screens {
       if (hasRun) this.button(col, "Continue the journey", "btn-main").onclick = () => resolve("continue");
       this.button(col, hasRun ? "Start a new journey" : "Begin the journey", hasRun ? "" : "btn-main").onclick = () =>
         resolve("new");
+      this.button(col, "The Almanac").onclick = () => resolve("almanac");
       this.button(col, "Settings").onclick = () => resolve("settings");
       const facts = [];
       if (meta.journeys) facts.push(`${meta.journeys} journey${meta.journeys > 1 ? "s" : ""} walked`);
@@ -85,6 +87,125 @@ export class Screens {
       h("p", "title-facts", p, facts.join(" · "));
       h("p", "title-version", p, `v${__LF_VERSION__}`);
     });
+  }
+
+  // ---------- satchels ----------
+  /** Pick the satchel a journey starts with; satchels not yet open show how to open them. */
+  satchel(open) {
+    const p = this.open("page-satchel");
+    h("h2", "", p, "Which satchel do you take?");
+    h("p", "page-text", p, "Ten folk to start the road with. More join you on the way.");
+    const row = h("div", "choice-row satchel-row", p);
+    return new Promise((resolve) => {
+      for (const [id, S] of Object.entries(SATCHELS)) {
+        const ok = open.includes(id);
+        const counts = {};
+        for (const c of S.cards) counts[c] = (counts[c] || 0) + 1;
+        const list = Object.entries(counts)
+          .map(([c, n]) => CARDS[c].name + (n > 1 ? ` ×${n}` : ""))
+          .join(", ");
+        const b = this.button(
+          row,
+          `<b>${S.name}</b><span>${ok ? S.text : S.hint}</span>${ok ? `<em>${list}</em>` : ""}`,
+          "btn-choice satchel" + (ok ? "" : " locked"),
+        );
+        if (ok) b.onclick = () => resolve(id);
+        else b.disabled = true;
+      }
+      this.button(p, "Back").onclick = () => {
+        this.close();
+        resolve(null);
+      };
+    }).then((id) => {
+      if (id) this.close();
+      return id;
+    });
+  }
+
+  /** A satchel has opened: Old Moth hands it over. */
+  async newSatchel(id) {
+    const S = SATCHELS[id];
+    const p = this.open("page-story page-new-satchel");
+    h("div", "speaker speaker-moth", p, "Old Moth");
+    h("h2", "", p, `${S.name}`);
+    h("p", "story-line", p, `“I kept this one back for you, Keeper.” ${S.text}`);
+    const grid = h("div", "deck-grid satchel-cards", p);
+    for (const c of [...new Set(S.cards)].slice(0, 4)) this.cardThumb(grid, { id: c }, { cls: "small" });
+    await new Promise((resolve) => (this.button(p, "Thank you, Old Moth", "btn-main").onclick = resolve));
+    this.close();
+  }
+
+  // ---------- the Almanac ----------
+  /** Everything that carries between journeys: folk met, Guardians calmed, endings found. */
+  almanac(meta) {
+    const p = this.open("page-almanac");
+    h("h2", "", p, "The Almanac");
+    const met = new Set(meta.cardsMet);
+    const all = [...POOL_IDS, "stagFlame", "glacierFlame"];
+    const known = all.filter((id) => met.has(id)).length;
+    h(
+      "p",
+      "page-text",
+      p,
+      `${meta.journeys} journey${meta.journeys === 1 ? "" : "s"} walked · ${meta.wins} reached the end · ${known} of ${all.length} folk met`,
+    );
+    // endings and Guardians
+    const story = h("div", "almanac-row", p);
+    for (const [id, E] of Object.entries(ENDINGS)) {
+      const found = meta.endings.includes(id);
+      h(
+        "div",
+        "almanac-ending " + (found ? "found" : ""),
+        story,
+        `<i>${id === "hush" ? "☾" : id === "keeper" ? "❂" : "✦"}</i><b>${found ? E.title : "An ending not yet found"}</b><span>${found ? "Found" : E.hint}</span>`,
+      );
+    }
+    for (const [g, name] of [
+      ["blossomStag", "The Blossom Stag"],
+      ["iceCrystal", "The Ice Crystal"],
+    ]) {
+      const calmed = meta.guardians.includes(g);
+      h(
+        "div",
+        "almanac-ending " + (calmed ? "found" : ""),
+        story,
+        `<i>${g === "blossomStag" ? "❀" : "❄"}</i><b>${calmed ? name : "A Guardian not yet calmed"}</b><span>${calmed ? "Calmed" : "Waits at the end of its land"}</span>`,
+      );
+    }
+    // the folk, land by land: met ones painted, the others a pencil outline
+    const groups = [
+      ["The Keeper's folk", all.filter((id) => CARDS[id].land === "neutral")],
+      ["Blossom Meadow", all.filter((id) => CARDS[id].land === "blossomMeadow" && !CARDS[id].flame)],
+      ["Snow Ridge", all.filter((id) => CARDS[id].land === "snowRidge" && !CARDS[id].flame)],
+      ["Guardian flames", all.filter((id) => CARDS[id].flame)],
+    ];
+    const scratch = document.createElement("canvas");
+    scratch.width = FACE_W;
+    scratch.height = FACE_H;
+    for (const [title, ids] of groups) {
+      h("h3", "almanac-land", p, `${title} <span>${ids.filter((id) => met.has(id)).length}/${ids.length}</span>`);
+      const grid = h("div", "almanac-grid", p);
+      for (const id of ids) {
+        const cell = h("div", "almanac-card " + (met.has(id) ? "met" : "unmet"), grid);
+        if (met.has(id)) {
+          // painted at full size once, kept as a small picture (a full canvas per card would cost a lot of memory)
+          const def = CARDS[id];
+          paintCardFace(
+            scratch,
+            { id, uid: 1, charms: def.charms, strike: def.strike, heart: def.heart, cost: def.cost },
+            { portrait: true },
+          );
+          const c = h("canvas", "", cell);
+          c.width = 128;
+          c.height = 178;
+          c.getContext("2d").drawImage(scratch, 0, 0, 128, 178);
+          cell.title = def.name;
+        } else h("div", "almanac-unknown", cell, "?");
+      }
+    }
+    return new Promise((resolve) => (this.button(p, "Close the Almanac", "btn-main").onclick = resolve)).then(() =>
+      this.close(),
+    );
   }
 
   // ---------- story lines ----------
@@ -168,7 +289,7 @@ export class Screens {
     for (;;) {
       const p = this.open("page-visitor");
       h("h2", "", p, "A visitor on the road");
-      h("p", "page-text", p, `"Folk and threads, fair prices." You have <b>${run.glimmers}</b> Glimmers.`);
+      h("p", "page-text", p, `“Folk and threads, fair prices.” You have <b>${run.glimmers}</b> Glimmers.`);
       const grid = h("div", "deck-grid shop", p);
       const choice = await new Promise((resolve) => {
         offers.forEach((o, i) => {
@@ -213,7 +334,7 @@ export class Screens {
       this.button(row, `<b>Rest</b><span>Warm up: +4 Hearth</span>`, "btn-choice").onclick = () => resolve("rest");
       this.button(
         row,
-        `<b>Tell a story</b><span>One card is "told": +1 strike, +1 heart</span>`,
+        `<b>Tell a story</b><span>One card is “told”: +1 strike, +1 heart</span>`,
         "btn-choice",
       ).onclick = () => resolve("tell");
     });

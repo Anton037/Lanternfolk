@@ -29,6 +29,10 @@ export class Hud {
   constructor(root) {
     this.root = root;
     root.innerHTML = "";
+    // strike and heart beside every card on the board, crisp at any screen size (placed each frame);
+    // first in the HUD so hints, notes, toasts and the card reader all sit above them
+    this.statLayer = el("div", "hud-stats", root);
+    this.tags = new Map();
     this.bar = el("div", "hud-bar", root);
     this.hearth = el("div", "hud-stat hud-hearth", this.bar);
     this.glow = el("div", "hud-stat hud-glow", this.bar);
@@ -38,6 +42,7 @@ export class Hud {
     this.wick = el("div", "hud-stat hud-wick", this.foeBar);
     this.dial = el("div", "hud-stat hud-dial", this.foeBar);
     this.hint = el("div", "hud-hint", root);
+    this.teach = true;
     this.menuBtn = el("button", "btn btn-small hud-menu", root, "☰");
     this.menuBtn.type = "button";
     this.menuBtn.setAttribute("aria-label", "Menu");
@@ -80,15 +85,73 @@ export class Hud {
     this.wick.innerHTML = `<b>${Math.max(0, f.wick)}</b><span>Wick</span>`;
     const isN = night ?? state.dial >= 3;
     this.dial.innerHTML = `<b>${isN ? "☾" : "☀"}</b><span>${isN ? "Night" : "Day"} ${(state.dial % 3) + 1}/3</span>`;
-    // the how-to line only for the first two turns of a duel, so it never sits over the guest's face for long
+    // the how-to line only for the first two turns of the Keeper's first few duels, so it never sits over the
+    // guest's face for long and a seasoned Keeper never sees it again
     this.hint.textContent =
-      state.phase === "you" && state.turn <= 2
+      this.teach && state.phase === "you" && state.turn <= 2
         ? state.tendUsed
           ? "Drag a card to a lane.\nTap your lantern to end the turn."
           : "Drag a card onto a lane.\nDrag one of yours onto a neighbour to swap.\nTap a dark lamp to relight it (2 Glow).\nDrag a card onto the deck box to tuck it."
         : "";
     this.root.classList.toggle("is-night", !!isN);
     this.endBtn.disabled = state.phase !== "you" || !!state.result;
+  }
+
+  /**
+   * The numbers of a card on the board, at its near corners. at: {l, r} screen points; size: the card's width on
+   * screen; strike/heart against printed numbers colour the tag (green above, red below).
+   */
+  tag(uid, at, size, strike, heart, printed) {
+    let t = this.tags.get(uid);
+    if (!t) {
+      const wrap = el("div", "stat-pair", this.statLayer);
+      t = {
+        wrap,
+        s: el("span", "stat-tag stat-strike", wrap),
+        h: el("span", "stat-tag stat-heart", wrap),
+        sv: null,
+        hv: null,
+      };
+      this.tags.set(uid, t);
+    }
+    t.seen = true;
+    const f = Math.max(12, Math.min(26, size * 0.17));
+    t.wrap.style.fontSize = f + "px";
+    t.s.style.transform = `translate(${at.l.x}px, ${at.l.y}px) translate(-50%, -50%)`;
+    t.h.style.transform = `translate(${at.r.x}px, ${at.r.y}px) translate(-50%, -50%)`;
+    if (t.sv !== strike) {
+      t.s.textContent = strike;
+      t.s.classList.toggle("up", strike > printed.strike);
+      t.s.classList.toggle("down", strike < printed.strike);
+      if (t.sv != null) this.bump(t.s);
+      t.sv = strike;
+    }
+    if (t.hv !== heart) {
+      t.h.textContent = heart;
+      t.h.classList.toggle("up", heart > printed.heart);
+      t.h.classList.toggle("down", heart < printed.heart);
+      if (t.hv != null) this.bump(t.h, heart < t.hv ? "hurt" : "bump");
+      t.hv = heart;
+    }
+  }
+  bump(e, cls = "bump") {
+    e.classList.remove("hurt", "bump");
+    void e.offsetWidth;
+    e.classList.add(cls);
+  }
+  /** Drop the tags of cards that were not placed since the last call (fallen, back in the deck). */
+  sweepTags() {
+    for (const [uid, t] of this.tags) {
+      if (t.seen) t.seen = false;
+      else {
+        t.wrap.remove();
+        this.tags.delete(uid);
+      }
+    }
+  }
+  clearTags() {
+    for (const t of this.tags.values()) t.wrap.remove();
+    this.tags.clear();
   }
 
   toast(text, ms = 2200) {

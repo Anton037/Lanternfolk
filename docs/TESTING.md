@@ -4,7 +4,7 @@
 | ------------------- | ----------------------------------------------------------------------------- | ----------------- |
 | `npm run check`     | Formatting, lint, the production build, then `npm test`                       | as below          |
 | `npm test`          | The unit tests and the browser test (builds `work/test-dist` first)           | build 30 s; 360 s |
-| `npm run test:unit` | `tests/duel.test.mjs` and `tests/journey.test.mjs` in Node                    | 60 s              |
+| `npm run test:unit` | `tests/duel.test.mjs`, `tests/journey.test.mjs`, `tests/particles.test.mjs`   | 60 s              |
 | `npm run e2e`       | `tests/table.browser.test.mjs` in Chromium                                    | build 30 s; 360 s |
 | `npm run sim`       | Not a test: win rates and duel length per encounter (`BOT=smart` plans ahead) | none              |
 
@@ -21,8 +21,12 @@ It stops the whole process tree on timeout.
   time, so the game stays hard but fair.
 - **Journey** (`tests/journey.test.mjs`): every land map is a connected road from the arrival duel to the Guardian;
   walking only follows paths; rewards come from the land and the Keeper's folk; charm limits; flames move the journey
-  on and decide the ending; every story line, tale, charm and song is complete; the save keeps settings from Riftline
-  and drops broken runs.
+  on and decide the ending; every story line, tale, charm and song is complete; five tales per land; satchels open
+  with the story (a Guardian calmed, an ending reached) and hold only real folk; the save keeps settings from Riftline,
+  drops broken runs and carries the Almanac (folk met, Guardians calmed) and the count of duels played.
+- **Particles** (`tests/particles.test.mjs`): particles fill the dynamic meshes while they live and leave on time; a
+  full pool drops its oldest; a delayed particle waits; a curved one ends at its target; petals settle flat on the
+  cloth.
 
 ## Browser test
 

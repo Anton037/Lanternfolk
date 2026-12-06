@@ -67,6 +67,12 @@ export class Save {
       tutorial: !!m.tutorial,
       fromRiftline: !!m.fromRiftline,
       calmed: num(m.calmed, 0, 0, 1e6),
+      // which Guardians have been calmed at least once (the Almanac)
+      guardians: Array.isArray(m.guardians) ? m.guardians.filter((e) => typeof e === "string") : [],
+      // duels sat down to: the how-to line at the table is only for the first few
+      duels: num(m.duels, 0, 0, 1e6),
+      // satchels whose opening the Keeper has already been shown (src/content/satchels.js satchelsOpen)
+      satchels: Array.isArray(m.satchels) ? m.satchels.filter((e) => typeof e === "string") : [],
     };
     const run = raw.run && raw.run.v === 1 ? raw.run : null;
     return { settings, meta, run };
