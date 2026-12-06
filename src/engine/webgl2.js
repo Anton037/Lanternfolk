@@ -35,6 +35,9 @@ const SURFACE_SPEC = {
   stone: [1, 1, 0.2, 26, 0.46, 2],
   ice: [2, 1, 0.44, 72, 0.32, 0],
   crystal: [2, 1, 0.48, 84, 0.34, 0],
+  // the whittled toys: lacquered paint over wood, and bare carved wood (grain along the toy's height)
+  paint: [2, 0, 0.26, 34, 0.42, 6],
+  carved: [1, 1, 0.2, 22, 0.46, 7],
 };
 
 function _sortOpaque(a, b) {

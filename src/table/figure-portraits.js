@@ -2,10 +2,9 @@
 // Old Moth's sewing stool, the pond, the deck list, the flames). Each model is rendered once, in the tent's warm
 // light, on a small offscreen WebGL canvas with a transparent background, and kept as an image.
 import { WebGL2Engine } from "../engine/webgl2.js";
-import { Scene, Node, Texture2D, MeshNode } from "../engine/scene.js";
+import { Scene, Node, Texture2D } from "../engine/scene.js";
 import { Camera, Vec3, Color } from "../engine/math.js";
-import { worldMaterial, emissiveMaterial } from "../art/materials.js";
-import { figureGeometry } from "./figures.js";
+import { figureNode } from "./figures.js";
 
 const SIZE = 320;
 let studio = null,
@@ -45,14 +44,12 @@ function openStudio(base) {
 
 function render(model) {
   const { engine, scene, holder, camera } = studio;
-  const g = figureGeometry(model);
+  // copies: a geometry and a texture keep their GPU objects for one context, and the table's context owns them
+  const f = figureNode(model, { fresh: true });
   holder.clear();
-  // copies: a geometry keeps its GPU buffers for one context, and the table's context owns the originals
-  if (g.body) holder.add(new MeshNode(g.body.clone(), worldMaterial({ surface: "organic", vertexColors: true })));
-  if (g.glow)
-    holder.add(new MeshNode(g.glow.clone(), emissiveMaterial({ vertexColors: true, emissiveIntensity: 1.2 })));
+  holder.add(f.root);
   holder.rotation.y = -Math.PI / 2 + 0.6; // three-quarters towards the viewer
-  const h = Math.max(0.5, g.height || 1);
+  const h = Math.max(0.5, f.height || 1);
   const cy = h * 0.5;
   const dist = 1.25 + h * 2.15;
   camera.position.set(0.15, cy + dist * 0.28, dist);
@@ -62,7 +59,10 @@ function render(model) {
   const out = document.createElement("canvas");
   out.width = out.height = SIZE;
   out.getContext("2d").drawImage(engine.canvas, 0, 0);
-  for (const n of [...holder.children]) n.geometry?.releaseGpu?.();
+  f.root.traverse((n) => {
+    n.geometry?.releaseGpu?.();
+    n.material?.map?.dispose?.();
+  });
   return out;
 }
 
@@ -81,3 +81,4 @@ export function figurePortrait(model, base = "") {
   portraits.set(model, img);
   return img;
 }
+

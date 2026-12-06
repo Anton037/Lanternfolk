@@ -4,27 +4,12 @@ import { Node, MeshNode, Texture2D } from "../engine/scene.js";
 import { worldMaterial, emissiveMaterial } from "../art/materials.js";
 import { BEV_THIN, FLAT, add, group, mat } from "./kit.js";
 import { paintCardFace, paintCardBack, FACE_W, FACE_H } from "./card-face.js";
-import { figureGeometry } from "./figures.js";
+import { figureNode, ON_ROD } from "./figures.js";
 import { CARDS } from "../content/cards.js";
 
 export const CARD_W = 1.62,
   CARD_D = 2.25,
   CARD_T = 0.045;
-
-// figures that hover instead of standing
-const FLIERS = new Set([
-  "moth",
-  "bumbleBee",
-  "hiveMother",
-  "queenBee",
-  "butterfly",
-  "bat",
-  "iceWisp",
-  "inkSprite",
-  "echo",
-  "hiveBalloon",
-  "dandelion",
-]);
 
 let backTex = null;
 function sharedBack() {
@@ -40,17 +25,6 @@ function sharedBack() {
   backTex = new Texture2D({ image: c, wrap: "clamp" });
   return backTex;
 }
-const figMats = new Map();
-function figureMats(model) {
-  if (!figMats.has(model)) {
-    figMats.set(model, {
-      body: worldMaterial({ surface: "organic", vertexColors: true }),
-      glow: emissiveMaterial({ vertexColors: true, emissiveIntensity: 1.35 }),
-    });
-  }
-  return figMats.get(model);
-}
-
 export class CardView {
   constructor(inst, { side = "you", night = false, figure = true, faceRes = 1 } = {}) {
     this.inst = inst;
@@ -96,7 +70,7 @@ export class CardView {
     this.rim = add(FLAT, this.rimMat, { y: -0.03, sx: CARD_W + 0.22, sz: CARD_D + 0.22 }, this.tilt);
     this.rim.visible = false;
     this.figNode = null;
-    this.hover = FLIERS.has(this.def.model);
+    this.onRod = ON_ROD.has(this.def.model);
     this.seed = (inst.uid || 1) * 1.7;
     this.idle = 1;
     if (figure) this.addFigure();
@@ -104,16 +78,17 @@ export class CardView {
   }
 
   addFigure() {
-    const g = figureGeometry(this.def.model);
-    const m = figureMats(this.def.model);
+    const f = figureNode(this.def.model);
     this.figNode = group({ z: 0.02, y: CARD_T / 2 }, this.tilt);
     this.figSpin = group({}, this.figNode);
     this.figBob = group({}, this.figSpin);
-    const s = 1.08 / Math.max(0.6, Math.min(1.5, g.height || 1)) ** 0.35;
+    // the stand stays put; everything above it rocks, sways on its rod, or turns its head
+    this.figSway = group({}, this.figBob);
+    const s = 1.08 / Math.max(0.6, Math.min(1.5, f.height || 1)) ** 0.35;
     this.figScale = s;
     this.figBob.scale.set(s, s, s);
-    if (g.body) add(g.body, m.body, {}, this.figBob);
-    if (g.glow) add(g.glow, m.glow, {}, this.figBob);
+    this.figBob.add(f.base);
+    this.figSway.add(f.body);
     this.faceDir();
   }
 
@@ -180,24 +155,23 @@ export class CardView {
     if (this.rim.visible) this.rimMat.opacity = 0.35 + 0.25 * Math.sin(t * 4 + this.seed);
     if (!this.figBob) return;
     const k = this.idle;
-    if (this.hover) {
-      this.figBob.position.y = (0.28 + Math.sin(t * 3 + this.seed) * 0.07) * k;
-      this.figBob.rotation.z = Math.sin(t * 2.1 + this.seed) * 0.08 * k;
+    const sw = this.figSway;
+    if (this.onRod) {
+      // a carved flier on its springy brass rod: a lazy sway and the odd flutter
+      sw.rotation.z = Math.sin(t * 2.1 + this.seed) * 0.055 * k;
+      sw.rotation.x = Math.sin(t * 1.6 + this.seed * 1.7) * 0.04 * k;
+      this.figBob.position.y = 0;
     } else {
-      // a slow breath, a sway from foot to foot, now and then a little hop, and the odd glance about
-      const breath = Math.sin(t * 1.8 + this.seed);
-      this.figBob.scale.y = this.figBob.scale.x * (1 + breath * 0.03 * k);
-      this.figBob.rotation.z = Math.sin(t * 1.1 + this.seed) * 0.035 * k;
+      // a wooden toy at rest: a slow rock on its stand, now and then a nudge-hop, and the odd turn to look about
+      sw.rotation.z = Math.sin(t * 1.1 + this.seed) * 0.03 * k;
+      sw.rotation.x = Math.sin(t * 0.8 + this.seed * 1.3) * 0.015 * k;
       const hop = Math.sin(t * 0.53 + this.seed * 2);
-      this.figBob.position.y =
-        (FLIERS.has(this.def.model)
-          ? 0.08 + Math.sin(t * 2.4 + this.seed) * 0.05
-          : hop > 0.94
-            ? Math.sin(((hop - 0.94) / 0.06) * Math.PI) * 0.12
-            : 0) * k;
-      const glance = Math.sin(t * 0.37 + this.seed * 3);
-      this.figSpin.rotation.y = this.baseYaw + (glance > 0.8 ? (glance - 0.8) * 2.2 : 0) * k;
+      const h = hop > 0.95 ? Math.sin(((hop - 0.95) / 0.05) * Math.PI) : 0;
+      this.figBob.position.y = h * 0.09 * k;
+      this.figBob.rotation.x = h * 0.08 * k;
     }
+    const glance = Math.sin(t * 0.37 + this.seed * 3);
+    this.figSpin.rotation.y = this.baseYaw + (glance > 0.8 ? (glance - 0.8) * 2.2 : 0) * k;
   }
 
   dispose() {

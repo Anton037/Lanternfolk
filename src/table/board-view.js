@@ -26,7 +26,7 @@ import {
 import { CARD_W, CARD_D } from "./card-view.js";
 import { emissiveMaterial } from "../art/materials.js";
 import { Texture2D } from "../engine/scene.js";
-import { figureGeometry } from "./figures.js";
+import { figureModel } from "./figures.js";
 import { CARDS } from "../content/cards.js";
 import { anim } from "./tween.js";
 
@@ -531,13 +531,13 @@ export class BoardView {
     queue.forEach((card, lane) => {
       if (!card || this.puppets.some((p) => p.lane === lane)) return;
       const def = CARDS[card.id];
-      const g = figureGeometry(def.model);
+      const g = figureModel(def.model);
       const n = group({ x: LANE_X[lane], y: 0.2 }, this.puppetRoot);
       const h = g.height || 1;
       const s = Math.min(1.15, 0.95 / Math.max(0.5, h));
       const f = group({ sx: s, sy: s, sz: 0.04 }, n);
-      if (g.body) add(g.body, ink, {}, f);
-      if (g.glow) add(g.glow, ink, {}, f);
+      // the shadow is the figure's silhouette without its stand
+      for (const part of [g.paint, g.bare, g.brass, g.glow, g.legacy]) if (part) add(part, ink, {}, f);
       // the stick the Wayfarer holds the puppet up by
       add(CYL8, ink, { y: -0.2, sx: 0.04, sy: 0.6, sz: 0.04 }, n);
       const rec = { node: n, lane, y: 0.2, uid: card.uid, id: card.id };
