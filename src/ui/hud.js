@@ -29,6 +29,10 @@ export class Hud {
   constructor(root) {
     this.root = root;
     root.innerHTML = "";
+    // strike and heart beside every card on the board, crisp at any screen size (placed each frame);
+    // first in the HUD so hints, notes, toasts and the card reader all sit above them
+    this.statLayer = el("div", "hud-stats", root);
+    this.tags = new Map();
     this.bar = el("div", "hud-bar", root);
     this.hearth = el("div", "hud-stat hud-hearth", this.bar);
     this.glow = el("div", "hud-stat hud-glow", this.bar);
@@ -52,9 +56,6 @@ export class Hud {
     this.noteEl = el("div", "hud-note", root);
     this.notes = [];
     this.floats = el("div", "hud-floats", root);
-    // strike and heart beside every card on the board, crisp at any screen size (placed each frame)
-    this.statLayer = el("div", "hud-stats", root);
-    this.tags = new Map();
     this.reader = el("div", "card-reader", root);
     this.reader.hidden = true;
     this.readerCanvas = el("canvas", "card-reader-face", this.reader);

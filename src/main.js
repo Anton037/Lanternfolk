@@ -34,6 +34,7 @@ import {
 } from "./journey/run.js";
 import { CARDS } from "./content/cards.js";
 import { CHARMS } from "./content/charms.js";
+import { ENCOUNTERS } from "./content/encounters.js";
 import { ENDINGS, LINES, endingFor } from "./content/story.js";
 import { SATCHELS, satchelsOpen } from "./content/satchels.js";
 
@@ -385,14 +386,10 @@ async function boot() {
     else audio.ctx.resume();
   });
   $("boot")?.remove();
-  if (testDuel) {
+  if (testDuel && !ENCOUNTERS[testDuel]) console.warn(`?duel=${testDuel}: no such encounter`);
+  else if (testDuel) {
     const run = newRun({ seed: 7 });
-    const enc = testDuel;
-    const node = {
-      id: "test",
-      kind: enc.includes("Elite") ? "elite" : ["blossomStag", "iceCrystal"].includes(enc) ? "guardian" : "duel",
-      enc,
-    };
+    const node = { id: "test", kind: ENCOUNTERS[testDuel].kind, enc: testDuel };
     run.map.nodes.test = node;
     const res = await runDuel(run, node);
     // a win goes on to the reward pick, as on the road

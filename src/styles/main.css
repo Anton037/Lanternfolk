@@ -1087,8 +1087,14 @@ body {
   .hud-foe-name {
     display: none;
   }
+  /* portrait phones: the how-to line spans the top under both number bars, small, for the first turns only */
   .hud-hint {
-    display: none;
+    top: calc(118px + var(--safe-t));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    width: auto;
+    text-align: center;
+    font-size: 12.5px;
+    padding: 4px 10px;
   }
   .hud-bar {
     left: 6px;
