@@ -9,6 +9,8 @@ import { MEADOW_FOLK } from "./folk/meadow.js";
 import { RIDGE_FOLK } from "./folk/ridge.js";
 
 const BUILDERS = { ...KEEPER_FOLK, ...MEADOW_FOLK, ...RIDGE_FOLK };
+/** Every model with a carved figure. */
+export const FIGURE_MODELS = Object.keys(BUILDERS);
 
 /** Models that hang on a brass rod above their stand (they sway on it instead of hopping). */
 export const ON_ROD = new Set([

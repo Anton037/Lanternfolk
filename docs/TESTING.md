@@ -1,12 +1,12 @@
 # Testing Lanternfolk
 
-| Command             | Coverage                                                                      | Deadline          |
-| ------------------- | ----------------------------------------------------------------------------- | ----------------- |
-| `npm run check`     | Formatting, lint, the production build, then `npm test`                       | as below          |
-| `npm test`          | The unit tests and the browser test (builds `work/test-dist` first)           | build 30 s; 360 s |
-| `npm run test:unit` | `tests/duel.test.mjs`, `tests/journey.test.mjs`, `tests/particles.test.mjs`   | 60 s              |
-| `npm run e2e`       | `tests/table.browser.test.mjs` in Chromium                                    | build 30 s; 360 s |
-| `npm run sim`       | Not a test: win rates and duel length per encounter (`BOT=smart` plans ahead) | none              |
+| Command             | Coverage                                                                                              | Deadline          |
+| ------------------- | ----------------------------------------------------------------------------------------------------- | ----------------- |
+| `npm run check`     | Formatting, lint, the production build, then `npm test`                                               | as below          |
+| `npm test`          | The unit tests and the browser test (builds `work/test-dist` first)                                   | build 30 s; 360 s |
+| `npm run test:unit` | `tests/duel.test.mjs`, `tests/journey.test.mjs`, `tests/particles.test.mjs`, `tests/figures.test.mjs` | 60 s              |
+| `npm run e2e`       | `tests/table.browser.test.mjs` in Chromium                                                            | build 30 s; 360 s |
+| `npm run sim`       | Not a test: win rates and duel length per encounter (`BOT=smart` plans ahead)                         | none              |
 
 `tools/test.js` is the one entry point; pass `--unit`, `--browser` or `--no-build` (reuse the last test build).
 It stops the whole process tree on timeout.
@@ -28,6 +28,9 @@ It stops the whole process tree on timeout.
 - **Particles** (`tests/particles.test.mjs`): particles fill the dynamic meshes while they live and leave on time; a
   full pool drops its oldest; a delayed particle waits; a curved one ends at its target; petals settle flat on the
   cloth.
+- **Carved figures** (`tests/figures.test.mjs`): every card has its carved wooden figure and no figure is carved for a
+  card that is not dealt; each figure stands on its stand, is about a card's height and stays within 1,500 to 16,000
+  triangles; both Guardians carve within their mesh and triangle budget and run through their second phase.
 
 ## Browser test
 
