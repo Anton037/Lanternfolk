@@ -10,9 +10,20 @@ import { RIDGE_FOLK } from "./folk/ridge.js";
 
 const BUILDERS = { ...KEEPER_FOLK, ...MEADOW_FOLK, ...RIDGE_FOLK };
 
-
 /** Models that hang on a brass rod above their stand (they sway on it instead of hopping). */
-export const ON_ROD = new Set(["moth", "bumbleBee", "hiveMother", "queenBee", "butterfly", "bat", "iceWisp", "inkSprite", "echo", "hiveBalloon", "dandelion"]);
+export const ON_ROD = new Set([
+  "moth",
+  "bumbleBee",
+  "hiveMother",
+  "queenBee",
+  "butterfly",
+  "bat",
+  "iceWisp",
+  "inkSprite",
+  "echo",
+  "hiveBalloon",
+  "dandelion",
+]);
 
 const cache = new Map();
 /** A figure's merged parts by finish: { paint, bare, base, brass, glow, sheet (canvas|null), height }. */

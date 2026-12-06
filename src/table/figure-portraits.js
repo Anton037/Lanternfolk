@@ -81,4 +81,3 @@ export function figurePortrait(model, base = "") {
   portraits.set(model, img);
   return img;
 }
-

@@ -6,25 +6,25 @@ import { workshop } from "../art/toy-dress.js";
 import { flatCut, smoothOutline, place as placeGeo } from "../art/toy-kit.js";
 import { carveRoom, carveLantern, carveMusicBox } from "./room-props.js";
 import { Color, Vec3 } from "../engine/math.js";
-import {
-  BEV,
-  BOX,
-  CYL,
-  CYL8,
-  SPH,
-  SPH_LO,
-  TOR,
-  LANTERN,
-  add,
-  group,
-  mat,
-  glowMat,
-  ownGlow,
-  seeded,
-} from "./kit.js";
+import { BEV, BOX, CYL, CYL8, SPH, SPH_LO, TOR, LANTERN, add, group, mat, glowMat, ownGlow, seeded } from "./kit.js";
 
 // a drifting blossom petal: a thin carved chip, lying flat
-const PETAL = placeGeo(flatCut(smoothOutline([[0, -0.5], [0.45, 0], [0, 0.5], [-0.45, 0]], 4), 0.2, { bevel: 0.07 }), { rx: Math.PI / 2 });
+const PETAL = placeGeo(
+  flatCut(
+    smoothOutline(
+      [
+        [0, -0.5],
+        [0.45, 0],
+        [0, 0.5],
+        [-0.45, 0],
+      ],
+      4,
+    ),
+    0.2,
+    { bevel: 0.07 },
+  ),
+  { rx: Math.PI / 2 },
+);
 
 export const LAND_LOOK = {
   blossomMeadow: {
@@ -310,7 +310,10 @@ export class Room {
     for (let k = 0; k < 46; k++) {
       const inside = k > 34;
       // snow is a lit bead; a petal is a little carved, painted chip of wood
-      const n = land === "snowRidge" ? add(SPH_LO, glowMat(col, 0.9), { s: 0.12 }, R) : add(PETAL, mat(col, "paint"), { s: 0.16 }, R);
+      const n =
+        land === "snowRidge"
+          ? add(SPH_LO, glowMat(col, 0.9), { s: 0.12 }, R)
+          : add(PETAL, mat(col, "paint"), { s: 0.16 }, R);
       this.drift.push({
         n,
         x0: inside ? (rnd() - 0.5) * 22 : FLAP[0] - 3 + rnd() * 9,

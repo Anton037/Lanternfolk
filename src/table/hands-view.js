@@ -123,7 +123,18 @@ function buildHand(shop, side) {
     }
   });
   cuff.add("paint", aim(rib, [0, 0.08, 0.32], [0, 0, -1]), null);
-  const roll = turned(smoothProfile([[0.46, 0], [0.52, 0.1], [0.52, 0.22], [0.46, 0.3]], 2), 24);
+  const roll = turned(
+    smoothProfile(
+      [
+        [0.46, 0],
+        [0.52, 0.1],
+        [0.52, 0.22],
+        [0.46, 0.3],
+      ],
+      2,
+    ),
+    24,
+  );
   cuff.add("paint", aim(roll, [0, 0.1, 0.65], [0, 0, -1]), 0x9a5a46);
   shop.dress(cuff, wrist);
   // the palm: a carved block of a hand in its painted glove, knit stitches over the back
@@ -133,22 +144,29 @@ function buildHand(shop, side) {
   back.setColor(0x5f7a4a);
   pt.add(
     "paint",
-    pt.paintFacing(back, [0, 1, 0], [-0.55, -0.55, 0.55, 0.55], 120, (ctx, W, H) => {
-      ctx.strokeStyle = WOOL_DARK;
-      ctx.lineWidth = 2;
-      for (let r = 0; r < 7; r++)
-        for (let c = 0; c < 8; c++) {
-          const x = ((c + 0.5) / 8) * W,
-            y = ((r + 0.5) / 7) * H;
-          ctx.beginPath();
-          ctx.moveTo(x - 4, y - 3);
-          ctx.lineTo(x, y + 3);
-          ctx.lineTo(x + 4, y - 3);
-          ctx.stroke();
-        }
-      ctx.fillStyle = RIB;
-      ctx.fillRect(0, H * 0.04, W, 4);
-    }, 0.3),
+    pt.paintFacing(
+      back,
+      [0, 1, 0],
+      [-0.55, -0.55, 0.55, 0.55],
+      120,
+      (ctx, W, H) => {
+        ctx.strokeStyle = WOOL_DARK;
+        ctx.lineWidth = 2;
+        for (let r = 0; r < 7; r++)
+          for (let c = 0; c < 8; c++) {
+            const x = ((c + 0.5) / 8) * W,
+              y = ((r + 0.5) / 7) * H;
+            ctx.beginPath();
+            ctx.moveTo(x - 4, y - 3);
+            ctx.lineTo(x, y + 3);
+            ctx.lineTo(x + 4, y - 3);
+            ctx.stroke();
+          }
+        ctx.fillStyle = RIB;
+        ctx.fillRect(0, H * 0.04, W, 4);
+      },
+      0.3,
+    ),
     null,
   );
   shop.dress(pt, palm);
@@ -171,8 +189,40 @@ function buildHand(shop, side) {
     let charm = null;
     if (side > 0 && i === 2) {
       // a brass ring with a lantern charm the size of a seed
-      tt.add("brass", place(turned([[0.1, 0], [0.105, 0.03], [0.1, 0.06]], 16), { z: -0.08, rx: Math.PI / 2 }), 0xd9a24a);
-      tt.add("brass", place(turned(smoothProfile([[0.035, 0], [0.045, 0.02], [0.04, 0.07], [0.012, 0.1]], 2), 10), { y: 0.1, z: -0.08 }), 0xd9a24a);
+      tt.add(
+        "brass",
+        place(
+          turned(
+            [
+              [0.1, 0],
+              [0.105, 0.03],
+              [0.1, 0.06],
+            ],
+            16,
+          ),
+          { z: -0.08, rx: Math.PI / 2 },
+        ),
+        0xd9a24a,
+      );
+      tt.add(
+        "brass",
+        place(
+          turned(
+            smoothProfile(
+              [
+                [0.035, 0],
+                [0.045, 0.02],
+                [0.04, 0.07],
+                [0.012, 0.1],
+              ],
+              2,
+            ),
+            10,
+          ),
+          { y: 0.1, z: -0.08 },
+        ),
+        0xd9a24a,
+      );
       charm = tt;
     }
     shop.dress(tt, tip);

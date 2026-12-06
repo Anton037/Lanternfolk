@@ -1,7 +1,18 @@
 // The folk of the Snow Ridge: frost-white kin of the Keeper's folk, ice wisps, yetis and the ridge's watch.
 import { torus } from "../../engine/geometry.js";
 import { tube } from "../../engine/sculpt.js";
-import { turned, knob, flatCut, smoothProfile, smoothOutline, place, tint, paintFace, dotBand, TAU } from "../../art/toy-kit.js";
+import {
+  turned,
+  knob,
+  flatCut,
+  smoothProfile,
+  smoothOutline,
+  place,
+  tint,
+  paintFace,
+  dotBand,
+  TAU,
+} from "../../art/toy-kit.js";
 import { standFor, head, earCut, sitter, quad, cone, scarf, antler, tail } from "./parts.js";
 import { rabbit, fox, owl, lantern } from "./keeper.js";
 import { deer, moleBase } from "./meadow.js";
@@ -69,8 +80,34 @@ function frostFox(toy) {
     belly: "#ffffff",
     sock: 0xb8d0e6,
     earColor: 0xf2f6fa,
-    ears: { shape: [[-0.07, 0], [0.07, 0], [0.025, 0.14], [0.0, 0.17], [-0.025, 0.14]], inner: [[-0.04, 0.02], [0.04, 0.02], [0.0, 0.12]], innerColor: "#9ab8d8", at: [-0.03, 0.09, 0.075], tilt: 0.22 },
-    face: { eyeX: 0.075, eyeY: 0.035, eyeR: 0.022, eyeH: 1.4, ink: "#2a5a8a", mouth: 0, cheeks: "#cfe2f2", cheekX: 0.1, cheekY: -0.01 },
+    ears: {
+      shape: [
+        [-0.07, 0],
+        [0.07, 0],
+        [0.025, 0.14],
+        [0.0, 0.17],
+        [-0.025, 0.14],
+      ],
+      inner: [
+        [-0.04, 0.02],
+        [0.04, 0.02],
+        [0.0, 0.12],
+      ],
+      innerColor: "#9ab8d8",
+      at: [-0.03, 0.09, 0.075],
+      tilt: 0.22,
+    },
+    face: {
+      eyeX: 0.075,
+      eyeY: 0.035,
+      eyeR: 0.022,
+      eyeH: 1.4,
+      ink: "#2a5a8a",
+      mouth: 0,
+      cheeks: "#cfe2f2",
+      cheekX: 0.1,
+      cheekY: -0.01,
+    },
     tail: { kind: "bushy", tip: "#9fc8e8", len: 0.4, r: 0.095, dir: [-0.75, 0.6, 0.25] },
     extras(toy, P) {
       // a frost crystal pinned at its brow
@@ -98,16 +135,49 @@ function ermine(toy) {
       ctx.ellipse(W / 2, Y(0.35), W * 0.08, H * 0.3, 0, 0, TAU);
       ctx.fill();
     },
-    ears: { shape: [[-0.04, 0], [0.04, 0], [0.04, 0.04], [0.0, 0.06], [-0.04, 0.04]], inner: null, at: [-0.02, 0.1, 0.09], tilt: 0.5 },
-    face: { eyeX: 0.06, eyeY: 0.03, eyeR: 0.022, nose: { y: -0.02, r: 0.018, color: "#2a2a2a" }, mouth: 0.016, mouthY: -0.045, cheekX: 0.09 },
+    ears: {
+      shape: [
+        [-0.04, 0],
+        [0.04, 0],
+        [0.04, 0.04],
+        [0.0, 0.06],
+        [-0.04, 0.04],
+      ],
+      inner: null,
+      at: [-0.02, 0.1, 0.09],
+      tilt: 0.5,
+    },
+    face: {
+      eyeX: 0.06,
+      eyeY: 0.03,
+      eyeR: 0.022,
+      nose: { y: -0.02, r: 0.018, color: "#2a2a2a" },
+      mouth: 0.016,
+      mouthY: -0.045,
+      cheekX: 0.09,
+    },
     tail(toy) {
-      const t = tube([[-0.18, 0.15, 0.0], [-0.3, 0.2, 0.1], [-0.3, 0.34, 0.2], [-0.22, 0.44, 0.24]], (u) => 0.035 - u * 0.01, { segs: 8, steps: 6 });
+      const t = tube(
+        [
+          [-0.18, 0.15, 0.0],
+          [-0.3, 0.2, 0.1],
+          [-0.3, 0.34, 0.2],
+          [-0.22, 0.44, 0.24],
+        ],
+        (u) => 0.035 - u * 0.01,
+        { segs: 8, steps: 6 },
+      );
       tint(t, (x, y) => (y > 0.38 ? 0x2a2a2a : SNOW));
       toy.add("paint", t, null);
     },
   });
   // a red bow under the chin
-  for (const s of [-1, 1]) toy.add("paint", place(knob(0.04, 0.028, 0.02, 10, 6), { x: 0.13, y: hy - 0.15, z: s * 0.04, ry: Math.PI / 2, rz: s * 0.4 }), 0xc8403a);
+  for (const s of [-1, 1])
+    toy.add(
+      "paint",
+      place(knob(0.04, 0.028, 0.02, 10, 6), { x: 0.13, y: hy - 0.15, z: s * 0.04, ry: Math.PI / 2, rz: s * 0.4 }),
+      0xc8403a,
+    );
 }
 
 // ---------- the Glacier Tortoise: a domed shell of painted plates crowned with ice ----------
@@ -118,21 +188,28 @@ function tortoise(toy) {
   shell.setColor(0x5a8a8a);
   toy.add(
     "paint",
-    toy.paintFacing(shell, [0, 1, 0], [-0.38, -0.3, 0.3, 0.3], 180, (ctx, W, H, toPx) => {
-      ctx.strokeStyle = "#e6f2f6";
-      ctx.lineWidth = 3;
-      const hex = (cx, cy, r) => {
-        ctx.beginPath();
-        for (let i = 0; i <= 6; i++) {
-          const a = (i / 6) * TAU;
-          const [x, y] = toPx(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        ctx.stroke();
-      };
-      hex(-0.04, 0, 0.09);
-      for (let i = 0; i < 6; i++) hex(-0.04 + Math.cos((i / 6) * TAU) * 0.17, Math.sin((i / 6) * TAU) * 0.15, 0.08);
-    }, 0.2),
+    toy.paintFacing(
+      shell,
+      [0, 1, 0],
+      [-0.38, -0.3, 0.3, 0.3],
+      180,
+      (ctx, W, H, toPx) => {
+        ctx.strokeStyle = "#e6f2f6";
+        ctx.lineWidth = 3;
+        const hex = (cx, cy, r) => {
+          ctx.beginPath();
+          for (let i = 0; i <= 6; i++) {
+            const a = (i / 6) * TAU;
+            const [x, y] = toPx(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+            i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          }
+          ctx.stroke();
+        };
+        hex(-0.04, 0, 0.09);
+        for (let i = 0; i < 6; i++) hex(-0.04 + Math.cos((i / 6) * TAU) * 0.17, Math.sin((i / 6) * TAU) * 0.15, 0.08);
+      },
+      0.2,
+    ),
     null,
   );
   toy.add("paint", place(knob(0.33, 0.04, 0.29, 28, 6), { x: -0.04, y: by - 0.08 }), FROST);
@@ -140,35 +217,107 @@ function tortoise(toy) {
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * TAU;
     if (Math.cos(a) > 0.75) continue;
-    toy.add("paint", cone([-0.04 + Math.cos(a) * 0.31, by - 0.08, Math.sin(a) * 0.27], [0, -1, 0], 0.07, 0.018, 0.002, 6), FROST);
+    toy.add(
+      "paint",
+      cone([-0.04 + Math.cos(a) * 0.31, by - 0.08, Math.sin(a) * 0.27], [0, -1, 0], 0.07, 0.018, 0.002, 6),
+      FROST,
+    );
   }
   // the ice crowning the shell
   prism(toy, [-0.06, by + 0.16, 0], 0.26, 0.05);
   prism(toy, [-0.14, by + 0.13, 0.08], 0.17, 0.04, 0x8ccaf0, [-0.4, 1, 0.4]);
   prism(toy, [0.02, by + 0.14, -0.08], 0.15, 0.035, 0x8ccaf0, [0.3, 1, -0.4]);
   // stubby legs, a neck and a wise old face
-  for (const fx of [-1, 1]) for (const s of [-1, 1]) toy.add("paint", place(knob(0.08, 0.08, 0.08, 14, 10), { x: -0.04 + fx * 0.2, y: 0.12, z: s * 0.2 }), 0x8aa08a);
-  toy.add("paint", tube([[0.18, by - 0.05, 0], [0.28, by + 0.03, 0], [0.32, by + 0.1, 0]], 0.07, { segs: 12, steps: 4 }), 0x8aa08a);
-  head(toy, [0.35, by + 0.15, 0], [0.12, 0.1, 0.11], 0x9ab09a, { eyeX: 0.045, eyeY: 0.015, eyeR: 0.02, lids: true, mouth: 0.022, mouthY: -0.04, cheeks: "#d9a09a", cheekX: 0.07 });
+  for (const fx of [-1, 1])
+    for (const s of [-1, 1])
+      toy.add("paint", place(knob(0.08, 0.08, 0.08, 14, 10), { x: -0.04 + fx * 0.2, y: 0.12, z: s * 0.2 }), 0x8aa08a);
+  toy.add(
+    "paint",
+    tube(
+      [
+        [0.18, by - 0.05, 0],
+        [0.28, by + 0.03, 0],
+        [0.32, by + 0.1, 0],
+      ],
+      0.07,
+      { segs: 12, steps: 4 },
+    ),
+    0x8aa08a,
+  );
+  head(toy, [0.35, by + 0.15, 0], [0.12, 0.1, 0.11], 0x9ab09a, {
+    eyeX: 0.045,
+    eyeY: 0.015,
+    eyeR: 0.02,
+    lids: true,
+    mouth: 0.022,
+    mouthY: -0.04,
+    cheeks: "#d9a09a",
+    cheekX: 0.07,
+  });
 }
 
 // ---------- the Ice Wisp: a little frost spirit on a rod, ringed with prisms ----------
 function iceWisp(toy) {
   standFor(toy, "iceWisp", 0.32);
   const Y = 0.6;
-  toy.add("brass", place(turned([[0.013, 0], [0.011, Y - 0.16]], 10), { y: 0.08 }), 0xb8d0e0);
+  toy.add(
+    "brass",
+    place(
+      turned(
+        [
+          [0.013, 0],
+          [0.011, Y - 0.16],
+        ],
+        10,
+      ),
+      { y: 0.08 },
+    ),
+    0xb8d0e0,
+  );
   // a flame-like tail curling down to the rod
-  const flame = turned(smoothProfile([[0.001, 0], [0.06, 0.08], [0.12, 0.2], [0.14, 0.3], [0.001, 0.31]], 5), 24);
+  const flame = turned(
+    smoothProfile(
+      [
+        [0.001, 0],
+        [0.06, 0.08],
+        [0.12, 0.2],
+        [0.14, 0.3],
+        [0.001, 0.31],
+      ],
+      5,
+    ),
+    24,
+  );
   tint(flame, (x, y) => (y < 0.12 ? FROST : 0xbfe6fa));
   toy.add("paint", place(flame, { y: Y - 0.2 }), null);
-  head(toy, [0, Y + 0.06, 0], [0.15, 0.15, 0.15], 0xd8f0fc, { eyeX: 0.055, eyeY: 0.01, eyeR: 0.026, ink: "#1f5a8e", mouth: 0.02, mouthY: -0.05, cheeks: "#a8d8f4", cheekX: 0.09 });
+  head(toy, [0, Y + 0.06, 0], [0.15, 0.15, 0.15], 0xd8f0fc, {
+    eyeX: 0.055,
+    eyeY: 0.01,
+    eyeR: 0.026,
+    ink: "#1f5a8e",
+    mouth: 0.02,
+    mouthY: -0.05,
+    cheeks: "#a8d8f4",
+    cheekX: 0.09,
+  });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU;
-    prism(toy, [Math.cos(a) * 0.12, Y + 0.15, Math.sin(a) * 0.12], 0.14 + (i % 2) * 0.06, 0.026, i % 2 ? ICE : 0x8ccaf0, [Math.cos(a) * 0.6, 1, Math.sin(a) * 0.6]);
+    prism(
+      toy,
+      [Math.cos(a) * 0.12, Y + 0.15, Math.sin(a) * 0.12],
+      0.14 + (i % 2) * 0.06,
+      0.026,
+      i % 2 ? ICE : 0x8ccaf0,
+      [Math.cos(a) * 0.6, 1, Math.sin(a) * 0.6],
+    );
   }
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + 0.6;
-    toy.add("glow", place(knob(0.018), { x: Math.cos(a) * 0.24, y: Y + 0.02 + (i % 2) * 0.1, z: Math.sin(a) * 0.24 }), 0xbfe6ff);
+    toy.add(
+      "glow",
+      place(knob(0.018), { x: Math.cos(a) * 0.24, y: Y + 0.02 + (i % 2) * 0.1, z: Math.sin(a) * 0.24 }),
+      0xbfe6ff,
+    );
   }
 }
 
@@ -226,36 +375,93 @@ function yeti(toy) {
       },
     },
   });
-  for (const s of [-1, 1]) toy.add("paint", cone([0.0, hy + 0.15, s * 0.14], [0.1, 1, s * 0.6], 0.12, 0.035, 0.006, 10), 0xe8d8b8);
+  for (const s of [-1, 1])
+    toy.add("paint", cone([0.0, hy + 0.15, s * 0.14], [0.1, 1, s * 0.6], 0.12, 0.035, 0.006, 10), 0xe8d8b8);
   // big flat feet
-  for (const s of [-1, 1]) toy.add("paint", place(knob(0.11, 0.05, 0.08, 14, 8), { x: 0.24, y: 0.11, z: s * 0.17 }), 0x8aa8c8);
+  for (const s of [-1, 1])
+    toy.add("paint", place(knob(0.11, 0.05, 0.08, 14, 8), { x: 0.24, y: 0.11, z: s * 0.17 }), 0x8aa8c8);
 }
 const SNOW_CSS = "#f6f8fb";
 
 // ---------- the Snow Lantern: a carved lantern of snow with a lit window and a kind face ----------
 function snowLantern(toy) {
   standFor(toy, "snowLantern", 0.36);
-  const body = turned(smoothProfile([[0.2, 0], [0.22, 0.04], [0.2, 0.12], [0.17, 0.3], [0.19, 0.4], [0.2, 0.44]], 4), 28);
+  const body = turned(
+    smoothProfile(
+      [
+        [0.2, 0],
+        [0.22, 0.04],
+        [0.2, 0.12],
+        [0.17, 0.3],
+        [0.19, 0.4],
+        [0.2, 0.44],
+      ],
+      4,
+    ),
+    28,
+  );
   body.setColor(0xeef4f8);
   toy.add("paint", place(body, { y: 0.085 }), null);
   const fc = [0, 0.33, 0];
   toy.add(
     "paint",
     toy.paintFacing(body, [1, 0, 0], [-0.22, 0.085, 0.22, 0.53], 200, (ctx, W, H, toPx) => {
-      paintFace(ctx, (a, b) => toPx(a, b + fc[1]), 200, { eyeX: 0.06, eyeY: 0.02, eyeR: 0.024, ink: "#2a3a5a", mouth: 0.026, mouthY: -0.045, cheeks: "#f0a8b8", cheekX: 0.1 });
+      paintFace(ctx, (a, b) => toPx(a, b + fc[1]), 200, {
+        eyeX: 0.06,
+        eyeY: 0.02,
+        eyeR: 0.024,
+        ink: "#2a3a5a",
+        mouth: 0.026,
+        mouthY: -0.045,
+        cheeks: "#f0a8b8",
+        cheekX: 0.1,
+      });
       ctx.fillStyle = "#6a8ac8";
       dotBand(ctx, W, toPx(0, 0.15)[1], 7, 3, "#6a8ac8");
     }),
     null,
   );
   // the window: a lit arch in the lantern's top, under a snow-capped roof
-  const win = turned([[0.13, 0], [0.13, 0.14]], 20);
+  const win = turned(
+    [
+      [0.13, 0],
+      [0.13, 0.14],
+    ],
+    20,
+  );
   toy.add("glow", place(win, { y: 0.53 }), 0xffd27a);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + Math.PI / 4;
-    toy.add("paint", place(turned([[0.022, 0], [0.022, 0.15]], 8), { x: Math.cos(a) * 0.14, y: 0.52, z: Math.sin(a) * 0.14 }), 0xd8e6f0);
+    toy.add(
+      "paint",
+      place(
+        turned(
+          [
+            [0.022, 0],
+            [0.022, 0.15],
+          ],
+          8,
+        ),
+        { x: Math.cos(a) * 0.14, y: 0.52, z: Math.sin(a) * 0.14 },
+      ),
+      0xd8e6f0,
+    );
   }
-  const roof = turned(smoothProfile([[0.001, 0.02], [0.18, 0.02], [0.27, 0.0], [0.26, 0.05], [0.14, 0.14], [0.03, 0.2], [0.001, 0.21]], 4), 28);
+  const roof = turned(
+    smoothProfile(
+      [
+        [0.001, 0.02],
+        [0.18, 0.02],
+        [0.27, 0.0],
+        [0.26, 0.05],
+        [0.14, 0.14],
+        [0.03, 0.2],
+        [0.001, 0.21],
+      ],
+      4,
+    ),
+    28,
+  );
   tint(roof, (x, y) => (y > 0.03 ? 0xffffff : 0x7a5a40));
   toy.add("paint", place(roof, { y: 0.67 }), null);
   toy.add("paint", place(knob(0.045), { y: 0.9 }), 0xffffff);
@@ -265,10 +471,55 @@ function snowLantern(toy) {
 function penguin(toy) {
   standFor(toy, "penguin", 0.4);
   // the sled: two brass runners and wooden slats
-  for (const s of [-1, 1]) toy.add("brass", tube([[-0.28, 0.1, s * 0.15], [0.22, 0.1, s * 0.15], [0.3, 0.14, s * 0.15], [0.3, 0.2, s * 0.15], [0.24, 0.22, s * 0.15]], 0.012, { segs: 6, steps: 4 }), 0xb8c0c6);
-  for (let i = 0; i < 5; i++) toy.add("bare", place(flatCut([[-0.04, -0.18], [0.04, -0.18], [0.04, 0.18], [-0.04, 0.18]], 0.025, { bevel: 0.006 }), { x: -0.22 + i * 0.1, y: 0.15, rx: Math.PI / 2 }), i % 2 ? 0xc9a274 : 0xb68a5a);
+  for (const s of [-1, 1])
+    toy.add(
+      "brass",
+      tube(
+        [
+          [-0.28, 0.1, s * 0.15],
+          [0.22, 0.1, s * 0.15],
+          [0.3, 0.14, s * 0.15],
+          [0.3, 0.2, s * 0.15],
+          [0.24, 0.22, s * 0.15],
+        ],
+        0.012,
+        { segs: 6, steps: 4 },
+      ),
+      0xb8c0c6,
+    );
+  for (let i = 0; i < 5; i++)
+    toy.add(
+      "bare",
+      place(
+        flatCut(
+          [
+            [-0.04, -0.18],
+            [0.04, -0.18],
+            [0.04, 0.18],
+            [-0.04, 0.18],
+          ],
+          0.025,
+          { bevel: 0.006 },
+        ),
+        { x: -0.22 + i * 0.1, y: 0.15, rx: Math.PI / 2 },
+      ),
+      i % 2 ? 0xc9a274 : 0xb68a5a,
+    );
   const y0 = 0.16;
-  const body = turned(smoothProfile([[0.18, 0], [0.24, 0.08], [0.25, 0.25], [0.2, 0.44], [0.12, 0.58], [0.001, 0.62]], 5), 32);
+  const body = turned(
+    smoothProfile(
+      [
+        [0.18, 0],
+        [0.24, 0.08],
+        [0.25, 0.25],
+        [0.2, 0.44],
+        [0.12, 0.58],
+        [0.001, 0.62],
+      ],
+      5,
+    ),
+    32,
+  );
   place(body, { y: y0, sz: 0.88 });
   body.setColor(0x2a2e3a);
   const fy = y0 + 0.46;
@@ -286,19 +537,51 @@ function penguin(toy) {
         ctx.ellipse(x, y, 0.065 * 180, 0.07 * 180, 0, 0, TAU);
         ctx.fill();
       }
-      paintFace(ctx, (a, b) => toPx(a, b + fy), 180, { eyeX: 0.06, eyeY: 0.01, eyeR: 0.022, mouth: 0, cheeks: "#f0a0a0", cheekX: 0.1, cheekY: -0.03 });
+      paintFace(ctx, (a, b) => toPx(a, b + fy), 180, {
+        eyeX: 0.06,
+        eyeY: 0.01,
+        eyeR: 0.022,
+        mouth: 0,
+        cheeks: "#f0a0a0",
+        cheekX: 0.1,
+        cheekY: -0.03,
+      });
     }),
     null,
   );
   toy.add("paint", cone([0.2, fy - 0.04, 0], [1, -0.2, 0], 0.09, 0.035, 0.006, 12), 0xf2a23a);
   for (const s of [-1, 1]) {
-    const f = flatCut(smoothOutline([[0, 0.0], [0.05, -0.04], [0.04, -0.24], [-0.02, -0.28], [-0.05, -0.1]], 4), 0.03, { bevel: 0.008 });
+    const f = flatCut(
+      smoothOutline(
+        [
+          [0, 0.0],
+          [0.05, -0.04],
+          [0.04, -0.24],
+          [-0.02, -0.28],
+          [-0.05, -0.1],
+        ],
+        4,
+      ),
+      0.03,
+      { bevel: 0.008 },
+    );
     toy.add("paint", place(f, { x: 0.0, y: y0 + 0.42, z: s * 0.22, rx: s * 0.25 }), 0x2a2e3a);
     toy.add("paint", place(knob(0.07, 0.025, 0.05, 12, 6), { x: 0.16, y: y0 + 0.02, z: s * 0.08 }), 0xf2a23a);
   }
   scarf(toy, [0.0, y0 + 0.4, 0], 0.2, 0xc8403a, 0xf2e6cf, { end: [-0.4, 1] });
   // a bobble hat
-  const hat = turned(smoothProfile([[0.13, 0], [0.12, 0.06], [0.08, 0.12], [0.001, 0.14]], 3), 24);
+  const hat = turned(
+    smoothProfile(
+      [
+        [0.13, 0],
+        [0.12, 0.06],
+        [0.08, 0.12],
+        [0.001, 0.14],
+      ],
+      3,
+    ),
+    24,
+  );
   tint(hat, (x, y) => (y < 0.03 ? 0xf2e6cf : 0xc8403a));
   toy.add("paint", place(hat, { y: y0 + 0.55 }), null);
   toy.add("paint", place(knob(0.04), { y: y0 + 0.7 }), 0xf2e6cf);
@@ -312,8 +595,19 @@ function crystalTower(toy) {
     [0.03, 0.31, -0.02, 0.23, 0.08, 0.2, 0x95a2b0],
     [-0.02, 0.45, 0.02, 0.18, 0.07, 0.16, 0x7a8696],
   ];
-  stones.forEach(([x, y, z, rx, ry, rz, c], i) => toy.add("paint", place(knob(rx, ry, rz, 9, 6), { x, y, z, ry: i * 0.7, rz: (i - 1) * 0.06 }), c));
-  head(toy, [0.0, 0.6, 0], [0.15, 0.1, 0.14], 0x9aa6b4, { eyeX: 0.055, eyeY: 0.01, eyeR: 0.022, ink: "#2a3a5a", mouth: 0.02, mouthY: -0.04, cheeks: "#c8b0c0", cheekX: 0.09 });
+  stones.forEach(([x, y, z, rx, ry, rz, c], i) =>
+    toy.add("paint", place(knob(rx, ry, rz, 9, 6), { x, y, z, ry: i * 0.7, rz: (i - 1) * 0.06 }), c),
+  );
+  head(toy, [0.0, 0.6, 0], [0.15, 0.1, 0.14], 0x9aa6b4, {
+    eyeX: 0.055,
+    eyeY: 0.01,
+    eyeR: 0.022,
+    ink: "#2a3a5a",
+    mouth: 0.02,
+    mouthY: -0.04,
+    cheeks: "#c8b0c0",
+    cheekX: 0.09,
+  });
   prism(toy, [0.0, 0.7, 0], 0.32, 0.055);
   prism(toy, [-0.06, 0.68, 0.07], 0.22, 0.04, 0x8ccaf0, [-0.4, 1, 0.3]);
   prism(toy, [-0.04, 0.68, -0.08], 0.2, 0.04, 0x8ccaf0, [-0.2, 1, -0.5]);
@@ -339,8 +633,28 @@ function goat(toy) {
     headLift: 0.16,
     snout: { len: 0.1, r0: 0.07, r1: 0.05, tilt: 0.4 },
     nose: { r: 0.022, color: 0x8a6a6a },
-    ears: { shape: [[-0.04, 0], [0.04, 0], [0.03, 0.09], [-0.01, 0.1]], inner: null, at: [-0.03, 0.03, 0.1], tilt: 1.3, lean: 0.4 },
-    face: { eyeX: 0.065, eyeY: 0.04, eyeR: 0.02, ink: "#5a3a22", mouth: 0, cheeks: "#e9b0a8", cheekX: 0.09, cheekY: 0.0 },
+    ears: {
+      shape: [
+        [-0.04, 0],
+        [0.04, 0],
+        [0.03, 0.09],
+        [-0.01, 0.1],
+      ],
+      inner: null,
+      at: [-0.03, 0.03, 0.1],
+      tilt: 1.3,
+      lean: 0.4,
+    },
+    face: {
+      eyeX: 0.065,
+      eyeY: 0.04,
+      eyeR: 0.02,
+      ink: "#5a3a22",
+      mouth: 0,
+      cheeks: "#e9b0a8",
+      cheekX: 0.09,
+      cheekY: 0.0,
+    },
     tail: { kind: "puff", r: 0.04 },
     bodyPaint(ctx, W, H) {
       ctx.strokeStyle = "#d8d0c4";
@@ -361,11 +675,41 @@ function goat(toy) {
           const a = i * 0.48;
           pts.push([P.hx - 0.02 - Math.sin(a) * 0.08, P.hy + 0.08 + Math.cos(a) * 0.06 - 0.0, s * (0.06 + i * 0.008)]);
         }
-        toy.add("bare", tube(pts, (u) => 0.03 - u * 0.018, { segs: 8, steps: 3 }), 0xb8a078);
+        toy.add(
+          "bare",
+          tube(pts, (u) => 0.03 - u * 0.018, { segs: 8, steps: 3 }),
+          0xb8a078,
+        );
       }
-      toy.add("paint", cone([P.noseAt[0] - 0.08, P.noseAt[1] - 0.05, 0], [0.1, -1, 0], 0.09, 0.03, 0.004, 10), 0xe8e2d8);
-      toy.add("paint", place(torus(0.5, 0.09, 6, 24), { x: P.hx - 0.08, y: P.by + P.R + 0.06, rx: Math.PI / 2, rz: -0.6, s: 0.16 }), 0xc8403a);
-      toy.add("brass", place(turned(smoothProfile([[0.001, 0], [0.035, 0.005], [0.03, 0.04], [0.012, 0.06]], 3), 12), { x: P.hx, y: P.by + P.R - 0.03 }), 0xe0ab4a);
+      toy.add(
+        "paint",
+        cone([P.noseAt[0] - 0.08, P.noseAt[1] - 0.05, 0], [0.1, -1, 0], 0.09, 0.03, 0.004, 10),
+        0xe8e2d8,
+      );
+      toy.add(
+        "paint",
+        place(torus(0.5, 0.09, 6, 24), { x: P.hx - 0.08, y: P.by + P.R + 0.06, rx: Math.PI / 2, rz: -0.6, s: 0.16 }),
+        0xc8403a,
+      );
+      toy.add(
+        "brass",
+        place(
+          turned(
+            smoothProfile(
+              [
+                [0.001, 0],
+                [0.035, 0.005],
+                [0.03, 0.04],
+                [0.012, 0.06],
+              ],
+              3,
+            ),
+            12,
+          ),
+          { x: P.hx, y: P.by + P.R - 0.03 },
+        ),
+        0xe0ab4a,
+      );
     },
   });
 }
@@ -385,7 +729,18 @@ function owlet(toy) {
     lantern: false,
     scale: 0.85,
     extras(toy) {
-      const cap = turned(smoothProfile([[0.17, 0], [0.16, 0.06], [0.1, 0.13], [0.001, 0.16]], 3), 24);
+      const cap = turned(
+        smoothProfile(
+          [
+            [0.17, 0],
+            [0.16, 0.06],
+            [0.1, 0.13],
+            [0.001, 0.16],
+          ],
+          3,
+        ),
+        24,
+      );
       tint(cap, (x, y) => (y < 0.03 ? 0xf2e6cf : 0x6a8ac8));
       toy.add("paint", place(cap, { x: -0.02, y: 0.88, rz: 0.15 }), null);
       toy.add("paint", place(knob(0.045), { x: -0.05, y: 1.05 }), 0xf2e6cf);
@@ -424,11 +779,32 @@ function shieldGuard(toy) {
     },
     extras(toy, P) {
       // swept horns over the brow
-      for (const s of [-1, 1]) toy.add("bare", tube([[P.hx - 0.04, P.hy + 0.1, s * 0.02], [P.hx - 0.02, P.hy + 0.1, s * 0.15], [P.hx + 0.04, P.hy - 0.02, s * 0.18], [P.hx + 0.1, P.hy + 0.02, s * 0.17]], (u) => 0.04 - u * 0.025, { segs: 8, steps: 4 }), 0xe8d8b8);
+      for (const s of [-1, 1])
+        toy.add(
+          "bare",
+          tube(
+            [
+              [P.hx - 0.04, P.hy + 0.1, s * 0.02],
+              [P.hx - 0.02, P.hy + 0.1, s * 0.15],
+              [P.hx + 0.04, P.hy - 0.02, s * 0.18],
+              [P.hx + 0.1, P.hy + 0.02, s * 0.17],
+            ],
+            (u) => 0.04 - u * 0.025,
+            { segs: 8, steps: 4 },
+          ),
+          0xe8d8b8,
+        );
       // a woolly cap of fur over the head
       toy.add("paint", place(knob(0.12, 0.06, 0.13, 16, 8), { x: P.hx - 0.03, y: P.hy + 0.1 }), 0x8a6a50);
       // the shield: a round board painted with the Keeper's lantern
-      const sh = flatCut(smoothOutline(Array.from({ length: 16 }, (_, i) => [Math.cos((i / 16) * TAU) * 0.15, Math.sin((i / 16) * TAU) * 0.15]), 2), 0.035, { bevel: 0.01 });
+      const sh = flatCut(
+        smoothOutline(
+          Array.from({ length: 16 }, (_, i) => [Math.cos((i / 16) * TAU) * 0.15, Math.sin((i / 16) * TAU) * 0.15]),
+          2,
+        ),
+        0.035,
+        { bevel: 0.01 },
+      );
       sh.setColor(0x3a5a8a);
       toy.paintCut(sh, 64, 64, (ctx, W, H) => {
         ctx.strokeStyle = "#d9a441";
@@ -460,20 +836,59 @@ function shieldGuard(toy) {
 function bat(toy) {
   standFor(toy, "bat", 0.32);
   const Y = 0.6;
-  toy.add("brass", place(turned([[0.013, 0], [0.011, Y - 0.12]], 10), { y: 0.08 }), 0xb8d0e0);
+  toy.add(
+    "brass",
+    place(
+      turned(
+        [
+          [0.013, 0],
+          [0.011, Y - 0.12],
+        ],
+        10,
+      ),
+      { y: 0.08 },
+    ),
+    0xb8d0e0,
+  );
   toy.add("paint", place(knob(0.12, 0.14, 0.11, 22, 14), { y: Y - 0.04 }), 0x4a4a6a);
-  head(toy, [0.04, Y + 0.13, 0], [0.12, 0.11, 0.12], 0x5a5a7a, { eyeX: 0.045, eyeY: 0.015, eyeR: 0.022, ink: "#1e1e30", mouth: 0.02, mouthY: -0.04, cheeks: "#c8a0d0", cheekX: 0.075, under(ctx, P, k) {
-    ctx.fillStyle = "#fffaf0";
-    for (const s of [-1, 1]) {
-      const [x, y] = P(s * 0.012, -0.055);
-      ctx.beginPath();
-      ctx.moveTo(x - 0.008 * k, y);
-      ctx.lineTo(x + 0.008 * k, y);
-      ctx.lineTo(x, y + 0.02 * k);
-      ctx.fill();
-    }
-  } });
-  for (const s of [-1, 1]) earCut(toy, [[-0.05, 0], [0.05, 0], [0.01, 0.14]], [[-0.025, 0.02], [0.025, 0.02], [0.005, 0.1]], 0x5a5a7a, "#c8a0d0", { x: 0.02, y: Y + 0.2, z: s * 0.07, ry: Math.PI / 2, rx: s * -0.35 });
+  head(toy, [0.04, Y + 0.13, 0], [0.12, 0.11, 0.12], 0x5a5a7a, {
+    eyeX: 0.045,
+    eyeY: 0.015,
+    eyeR: 0.022,
+    ink: "#1e1e30",
+    mouth: 0.02,
+    mouthY: -0.04,
+    cheeks: "#c8a0d0",
+    cheekX: 0.075,
+    under(ctx, P, k) {
+      ctx.fillStyle = "#fffaf0";
+      for (const s of [-1, 1]) {
+        const [x, y] = P(s * 0.012, -0.055);
+        ctx.beginPath();
+        ctx.moveTo(x - 0.008 * k, y);
+        ctx.lineTo(x + 0.008 * k, y);
+        ctx.lineTo(x, y + 0.02 * k);
+        ctx.fill();
+      }
+    },
+  });
+  for (const s of [-1, 1])
+    earCut(
+      toy,
+      [
+        [-0.05, 0],
+        [0.05, 0],
+        [0.01, 0.14],
+      ],
+      [
+        [-0.025, 0.02],
+        [0.025, 0.02],
+        [0.005, 0.1],
+      ],
+      0x5a5a7a,
+      "#c8a0d0",
+      { x: 0.02, y: Y + 0.2, z: s * 0.07, ry: Math.PI / 2, rx: s * -0.35 },
+    );
   const wing = [
     [0, 0.06],
     [0.12, 0.16],
@@ -500,8 +915,13 @@ function bat(toy) {
       ctx.fillStyle = "#dff2fb";
       ctx.fillRect(0, 0, W, 4);
     });
-    toy.add("paint", place(w, { x: 0.0, y: Y + 0.0, z: s * 0.06, ry: s > 0 ? -Math.PI / 2 : Math.PI / 2, rz: 0, rx: 0 }), null);
-    for (const t of [0.14, 0.26, 0.38]) toy.add("paint", cone([0.0, Y - 0.0, s * (0.06 + t)], [0, -1, 0], 0.06, 0.012, 0.002, 6), FROST);
+    toy.add(
+      "paint",
+      place(w, { x: 0.0, y: Y + 0.0, z: s * 0.06, ry: s > 0 ? -Math.PI / 2 : Math.PI / 2, rz: 0, rx: 0 }),
+      null,
+    );
+    for (const t of [0.14, 0.26, 0.38])
+      toy.add("paint", cone([0.0, Y - 0.0, s * (0.06 + t)], [0, -1, 0], 0.06, 0.012, 0.002, 6), FROST);
   }
 }
 
@@ -518,7 +938,9 @@ function reindeer(toy) {
     extras(toy, P) {
       const lights = [0xffd27a, 0xff8a8a, 0x9fe8ff];
       let n = 0;
-      for (const s of [-1, 1]) for (const t of antler(toy, s, [P.hx - 0.02, P.hy + 0.09, s * 0.05], 0xe8d2a8, 1)) toy.add("glow", place(knob(0.024), { x: t[0], y: t[1], z: t[2] }), lights[n++ % 3]);
+      for (const s of [-1, 1])
+        for (const t of antler(toy, s, [P.hx - 0.02, P.hy + 0.09, s * 0.05], 0xe8d2a8, 1))
+          toy.add("glow", place(knob(0.024), { x: t[0], y: t[1], z: t[2] }), lights[n++ % 3]);
       scarf(toy, [P.hx - 0.08, P.by + P.R + 0.05, 0], 0.085, 0xc83a3a, 0xf2e6cf, { rz: -0.6, end: [0.4, 1] });
     },
   });
@@ -543,8 +965,13 @@ function snowMole(toy) {
       }
     },
     extras(toy, hy) {
-      toy.add("paint", place(torus(0.5, 0.06, 6, 28), { x: -0.0, y: hy + 0.0, ry: Math.PI / 2, s: 0.42, sz: 0.3 }), 0x8a2a2a);
-      for (const s of [-1, 1]) toy.add("paint", place(knob(0.07, 0.07, 0.05, 14, 10), { x: 0.0, y: hy, z: s * 0.2 }), 0xc84a4a);
+      toy.add(
+        "paint",
+        place(torus(0.5, 0.06, 6, 28), { x: -0.0, y: hy + 0.0, ry: Math.PI / 2, s: 0.42, sz: 0.3 }),
+        0x8a2a2a,
+      );
+      for (const s of [-1, 1])
+        toy.add("paint", place(knob(0.07, 0.07, 0.05, 14, 10), { x: 0.0, y: hy, z: s * 0.2 }), 0xc84a4a);
     },
   });
 }
@@ -554,21 +981,72 @@ function watchTower(toy) {
   standFor(toy, "watchTower", 0.4);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + Math.PI / 4;
-    toy.add("bare", tube([[Math.cos(a) * 0.24, 0.085, Math.sin(a) * 0.24], [Math.cos(a) * 0.15, 0.62, Math.sin(a) * 0.15]], 0.025, { segs: 8, steps: 2 }), 0x7a5a40);
+    toy.add(
+      "bare",
+      tube(
+        [
+          [Math.cos(a) * 0.24, 0.085, Math.sin(a) * 0.24],
+          [Math.cos(a) * 0.15, 0.62, Math.sin(a) * 0.15],
+        ],
+        0.025,
+        { segs: 8, steps: 2 },
+      ),
+      0x7a5a40,
+    );
   }
   // cross braces and a ladder
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + Math.PI / 4,
       b = a + TAU / 4;
-    toy.add("bare", tube([[Math.cos(a) * 0.22, 0.2, Math.sin(a) * 0.22], [Math.cos(b) * 0.18, 0.45, Math.sin(b) * 0.18]], 0.012, { segs: 6, steps: 2 }), 0x9a7454);
+    toy.add(
+      "bare",
+      tube(
+        [
+          [Math.cos(a) * 0.22, 0.2, Math.sin(a) * 0.22],
+          [Math.cos(b) * 0.18, 0.45, Math.sin(b) * 0.18],
+        ],
+        0.012,
+        { segs: 6, steps: 2 },
+      ),
+      0x9a7454,
+    );
   }
-  for (const s of [-1, 1]) toy.add("bare", tube([[0.3, 0.085, s * 0.06], [0.2, 0.62, s * 0.06]], 0.012, { segs: 6, steps: 2 }), 0xc9a274);
+  for (const s of [-1, 1])
+    toy.add(
+      "bare",
+      tube(
+        [
+          [0.3, 0.085, s * 0.06],
+          [0.2, 0.62, s * 0.06],
+        ],
+        0.012,
+        { segs: 6, steps: 2 },
+      ),
+      0xc9a274,
+    );
   for (let i = 0; i < 5; i++) {
     const t = (i + 0.5) / 5;
-    toy.add("bare", tube([[0.3 - t * 0.1, 0.085 + t * 0.53, -0.06], [0.3 - t * 0.1, 0.085 + t * 0.53, 0.06]], 0.008, { segs: 5, steps: 1 }), 0xc9a274);
+    toy.add(
+      "bare",
+      tube(
+        [
+          [0.3 - t * 0.1, 0.085 + t * 0.53, -0.06],
+          [0.3 - t * 0.1, 0.085 + t * 0.53, 0.06],
+        ],
+        0.008,
+        { segs: 5, steps: 1 },
+      ),
+      0xc9a274,
+    );
   }
   // the lookout: a planked box with a snowy pointed roof
-  const box = turned([[0.2, 0], [0.2, 0.14]], 8);
+  const box = turned(
+    [
+      [0.2, 0],
+      [0.2, 0.14],
+    ],
+    8,
+  );
   box.setColor(0xa87a54);
   toy.paintTurned(box, 128, 24, (ctx, W, H) => {
     ctx.strokeStyle = "#6a4a30";
@@ -583,14 +1061,40 @@ function watchTower(toy) {
   toy.add("paint", place(box, { y: 0.6, ry: Math.PI / 8 }), null);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + Math.PI / 4;
-    toy.add("bare", tube([[Math.cos(a) * 0.17, 0.74, Math.sin(a) * 0.17], [Math.cos(a) * 0.17, 0.92, Math.sin(a) * 0.17]], 0.014, { segs: 6, steps: 1 }), 0x7a5a40);
+    toy.add(
+      "bare",
+      tube(
+        [
+          [Math.cos(a) * 0.17, 0.74, Math.sin(a) * 0.17],
+          [Math.cos(a) * 0.17, 0.92, Math.sin(a) * 0.17],
+        ],
+        0.014,
+        { segs: 6, steps: 1 },
+      ),
+      0x7a5a40,
+    );
   }
-  const roof = turned([[0.001, 0], [0.27, 0], [0.001, 0.2]], 8);
+  const roof = turned(
+    [
+      [0.001, 0],
+      [0.27, 0],
+      [0.001, 0.2],
+    ],
+    8,
+  );
   tint(roof, (x, y) => (y < 0.05 ? 0xffffff : 0x7a2a2a));
   toy.add("paint", place(roof, { y: 0.92, ry: Math.PI / 8 }), null);
   // the mouse on watch, peering over the rail, its lantern lit
-  head(toy, [0.08, 0.83, 0], [0.09, 0.08, 0.09], 0xb59a82, { eyeX: 0.035, eyeY: 0.015, eyeR: 0.016, mouth: 0, cheeks: "#ee9a8a", cheekX: 0.055 });
-  for (const s of [-1, 1]) toy.add("paint", place(knob(0.04, 0.045, 0.015, 12, 8), { x: 0.05, y: 0.9, z: s * 0.07, ry: s * 0.3 }), 0xe2a4a0);
+  head(toy, [0.08, 0.83, 0], [0.09, 0.08, 0.09], 0xb59a82, {
+    eyeX: 0.035,
+    eyeY: 0.015,
+    eyeR: 0.016,
+    mouth: 0,
+    cheeks: "#ee9a8a",
+    cheekX: 0.055,
+  });
+  for (const s of [-1, 1])
+    toy.add("paint", place(knob(0.04, 0.045, 0.015, 12, 8), { x: 0.05, y: 0.9, z: s * 0.07, ry: s * 0.3 }), 0xe2a4a0);
   toy.add("paint", place(knob(0.015), { x: 0.17, y: 0.82 }), 0xd9707a);
   lantern(toy, [-0.08, 0.74, 0.1], 0.8);
 }
@@ -611,8 +1115,27 @@ function frostSkater(toy) {
       ctx.ellipse(W / 2, Y(0.3), W * 0.1, H * 0.34, 0, 0, TAU);
       ctx.fill();
     },
-    ears: { shape: [[-0.04, 0], [0.04, 0], [0.02, 0.1], [0.0, 0.14], [-0.02, 0.1]], inner: null, at: [-0.03, 0.11, 0.08], tilt: 0.2 },
-    face: { eyeX: 0.065, eyeY: 0.03, eyeR: 0.024, nose: { y: -0.025, r: 0.018, color: "#3a2a22" }, mouth: 0.02, mouthY: -0.055, cheekX: 0.1 },
+    ears: {
+      shape: [
+        [-0.04, 0],
+        [0.04, 0],
+        [0.02, 0.1],
+        [0.0, 0.14],
+        [-0.02, 0.1],
+      ],
+      inner: null,
+      at: [-0.03, 0.11, 0.08],
+      tilt: 0.2,
+    },
+    face: {
+      eyeX: 0.065,
+      eyeY: 0.03,
+      eyeR: 0.024,
+      nose: { y: -0.025, r: 0.018, color: "#3a2a22" },
+      mouth: 0.02,
+      mouthY: -0.055,
+      cheekX: 0.1,
+    },
     tail(toy) {
       tail(toy, [-0.2, 0.2, 0], { kind: "bushy", len: 0.5, r: 0.11, dir: [-0.4, 1, 0], tip: "#e8a070" }, RED);
     },
@@ -620,10 +1143,42 @@ function frostSkater(toy) {
   // brass skate blades under the boots
   for (const s of [-1, 1]) {
     toy.add("paint", place(knob(0.08, 0.045, 0.05, 12, 8), { x: 0.12, y: 0.14, z: s * 0.1 }), 0x5a3a2a);
-    toy.add("brass", place(flatCut(smoothOutline([[-0.09, 0], [0.09, 0], [0.12, 0.03], [0.1, 0.045], [-0.08, 0.02]], 2), 0.01, { bevel: 0.003 }), { x: 0.12, y: 0.085, z: s * 0.1 }), 0xc9d0d6);
+    toy.add(
+      "brass",
+      place(
+        flatCut(
+          smoothOutline(
+            [
+              [-0.09, 0],
+              [0.09, 0],
+              [0.12, 0.03],
+              [0.1, 0.045],
+              [-0.08, 0.02],
+            ],
+            2,
+          ),
+          0.01,
+          { bevel: 0.003 },
+        ),
+        { x: 0.12, y: 0.085, z: s * 0.1 },
+      ),
+      0xc9d0d6,
+    );
   }
   scarf(toy, [0.0, hy - 0.16, 0], 0.14, 0x4a8a8a, 0xf2e6cf, { end: [-0.6, 1] });
-  const hat = turned(smoothProfile([[0.15, 0], [0.14, 0.06], [0.09, 0.14], [0.03, 0.2], [0.001, 0.21]], 3), 24);
+  const hat = turned(
+    smoothProfile(
+      [
+        [0.15, 0],
+        [0.14, 0.06],
+        [0.09, 0.14],
+        [0.03, 0.2],
+        [0.001, 0.21],
+      ],
+      3,
+    ),
+    24,
+  );
   tint(hat, (x, y) => (Math.floor(y * 30) % 2 ? 0x4a8a8a : 0xf2e6cf));
   toy.add("paint", place(hat, { x: -0.02, y: hy + 0.1, rz: 0.3 }), null);
   toy.add("paint", place(knob(0.04), { x: -0.09, y: hy + 0.29 }), 0xf2e6cf);

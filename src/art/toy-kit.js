@@ -232,7 +232,10 @@ export function knob(rx, ry = rx, rz = rx, wSegs, hSegs) {
  */
 export function flatCut(outline, depth, { bevel = 0.012, steps = 2 } = {}) {
   let shape = outline;
-  const area = shape.reduce((s, p, i) => s + p[0] * shape[(i + 1) % shape.length][1] - shape[(i + 1) % shape.length][0] * p[1], 0);
+  const area = shape.reduce(
+    (s, p, i) => s + p[0] * shape[(i + 1) % shape.length][1] - shape[(i + 1) % shape.length][0] * p[1],
+    0,
+  );
   if (area < 0) shape = [...shape].reverse();
   const m = shape.length;
   bevel = Math.min(bevel, depth * 0.45);
@@ -260,11 +263,21 @@ export function flatCut(outline, depth, { bevel = 0.012, steps = 2 } = {}) {
   const rings = [];
   for (let s = 0; s <= steps; s++) {
     const a = (s / steps) * (Math.PI / 2);
-    rings.push({ inset: bevel * (1 - Math.sin(a)), z: half - bevel + Math.cos(a) * bevel, nz: Math.cos(a), nr: Math.sin(a) });
+    rings.push({
+      inset: bevel * (1 - Math.sin(a)),
+      z: half - bevel + Math.cos(a) * bevel,
+      nz: Math.cos(a),
+      nr: Math.sin(a),
+    });
   }
   for (let s = steps; s >= 0; s--) {
     const a = (s / steps) * (Math.PI / 2);
-    rings.push({ inset: bevel * (1 - Math.sin(a)), z: -half + bevel - Math.cos(a) * bevel, nz: -Math.cos(a), nr: Math.sin(a) });
+    rings.push({
+      inset: bevel * (1 - Math.sin(a)),
+      z: -half + bevel - Math.cos(a) * bevel,
+      nz: -Math.cos(a),
+      nr: Math.sin(a),
+    });
   }
   const start = [];
   for (const r of rings) {
@@ -362,7 +375,24 @@ export function aim(g, at, dir, s = 1) {
   const ref = Math.abs(Y[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
   const X = norm(cross(Y, ref));
   const Z = cross(X, Y);
-  _m.elements.set([X[0] * s, X[1] * s, X[2] * s, 0, Y[0] * s, Y[1] * s, Y[2] * s, 0, Z[0] * s, Z[1] * s, Z[2] * s, 0, at[0], at[1], at[2], 1]);
+  _m.elements.set([
+    X[0] * s,
+    X[1] * s,
+    X[2] * s,
+    0,
+    Y[0] * s,
+    Y[1] * s,
+    Y[2] * s,
+    0,
+    Z[0] * s,
+    Z[1] * s,
+    Z[2] * s,
+    0,
+    at[0],
+    at[1],
+    at[2],
+    1,
+  ]);
   g.applyMatrix4(_m);
   return g;
 }

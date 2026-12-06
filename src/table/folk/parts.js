@@ -2,7 +2,18 @@
 // the archetype bodies most folk are whittled from. Every figure stands on y = 0, is about 1.1 units tall, faces +x.
 import { torus } from "../../engine/geometry.js";
 import { tube } from "../../engine/sculpt.js";
-import { turned, knob, flatCut, smoothProfile, smoothOutline, place, aim, tint, paintFace, TAU } from "../../art/toy-kit.js";
+import {
+  turned,
+  knob,
+  flatCut,
+  smoothProfile,
+  smoothOutline,
+  place,
+  aim,
+  tint,
+  paintFace,
+  TAU,
+} from "../../art/toy-kit.js";
 import { CARDS } from "../../content/cards.js";
 
 export const INK = "#2a1a16";
@@ -39,12 +50,18 @@ export function standFor(toy, model, radius = 0.4) {
 /** paint a face on a knob head already placed at centre c (figure space), facing +x */
 export function face(toy, g, c, r, o = {}, extra = null) {
   const k = Math.min(140 / (2 * r[2]), 140 / (2 * r[1]));
-  return toy.paintFacing(g, [1, 0, 0], [-r[2] + c[2] * -1, c[1] - r[1], r[2] + c[2] * -1, c[1] + r[1]], k, (ctx, W, H, toPx) => {
-    const P = (a, b) => toPx(a - c[2], b + c[1]);
-    if (o.under) o.under(ctx, P, k);
-    paintFace(ctx, P, k, o);
-    if (extra) extra(ctx, P, k);
-  });
+  return toy.paintFacing(
+    g,
+    [1, 0, 0],
+    [-r[2] + c[2] * -1, c[1] - r[1], r[2] + c[2] * -1, c[1] + r[1]],
+    k,
+    (ctx, W, H, toPx) => {
+      const P = (a, b) => toPx(a - c[2], b + c[1]);
+      if (o.under) o.under(ctx, P, k);
+      paintFace(ctx, P, k, o);
+      if (extra) extra(ctx, P, k);
+    },
+  );
 }
 
 export const head = (toy, c, r, color, faceOpts, extra) => {
@@ -103,14 +120,22 @@ export function sitter(toy, o) {
   toy.add("paint", body, null);
   const hy = o.headY ?? y0 + H + 0.16;
   head(toy, [0.04, hy, 0], o.headR ?? [0.22, 0.195, 0.24], o.headColor ?? o.color, o.face, o.faceExtra);
-  if (o.ears) for (const s of [-1, 1]) earCut(toy, o.ears.shape, o.ears.inner, o.color, o.ears.innerColor ?? PINK, { x: o.ears.at[0], y: hy + o.ears.at[1], z: s * o.ears.at[2], ry: Math.PI / 2, rx: s * -(o.ears.tilt ?? 0.28) });
+  if (o.ears)
+    for (const s of [-1, 1])
+      earCut(toy, o.ears.shape, o.ears.inner, o.color, o.ears.innerColor ?? PINK, {
+        x: o.ears.at[0],
+        y: hy + o.ears.at[1],
+        z: s * o.ears.at[2],
+        ry: Math.PI / 2,
+        rx: s * -(o.ears.tilt ?? 0.28),
+      });
   // front paws
-  for (const s of [-1, 1]) toy.add("paint", place(knob(0.075, 0.045, 0.055, 16, 10), { x: 0.24, y: 0.125, z: s * 0.1 }), o.paw ?? CREAM);
+  for (const s of [-1, 1])
+    toy.add("paint", place(knob(0.075, 0.045, 0.055, 16, 10), { x: 0.24, y: 0.125, z: s * 0.1 }), o.paw ?? CREAM);
   if (o.tail) o.tail(toy);
   if (o.extras) o.extras(toy, hy);
   return hy;
 }
-
 
 // ---------- small carved pieces ----------
 /** A turned cone (snouts, beaks, horns) from `at` along dir: r0 at the root, r1 at the tip, length len. */
@@ -149,7 +174,14 @@ export function peg(toy, x, z, y1, r, color, sock = null, sockH = 0.05) {
 
 /** A knitted scarf: a ring round the neck at `at` (tilted by rz) and a hanging end; stripes painted on. */
 export function scarf(toy, at, radius, color, stripe, { rz = 0, end = [-1, 0], thick = 0.42 } = {}) {
-  const ring = place(torus(0.5, thick * 0.22, 10, 36), { x: at[0], y: at[1], z: at[2], rx: Math.PI / 2, rz, s: radius * 2 });
+  const ring = place(torus(0.5, thick * 0.22, 10, 36), {
+    x: at[0],
+    y: at[1],
+    z: at[2],
+    rx: Math.PI / 2,
+    rz,
+    s: radius * 2,
+  });
   tint(ring, (x, y, z) => (Math.floor((Math.atan2(z - at[2], x - at[0]) + Math.PI) * 4) % 2 ? color : stripe));
   toy.add("paint", ring, null);
   const tail = flatCut(
@@ -167,7 +199,13 @@ export function scarf(toy, at, radius, color, stripe, { rz = 0, end = [-1, 0], t
     { bevel: 0.008 },
   );
   tint(tail, (x, y) => (Math.floor(-y * 28) % 2 ? color : stripe));
-  place(tail, { x: at[0] + end[0] * radius * 0.7, y: at[1] - 0.01, z: at[2] + end[1] * radius * 0.7 + radius * 0.35, ry: Math.PI / 2, rz: -0.25 });
+  place(tail, {
+    x: at[0] + end[0] * radius * 0.7,
+    y: at[1] - 0.01,
+    z: at[2] + end[1] * radius * 0.7 + radius * 0.35,
+    ry: Math.PI / 2,
+    rz: -0.25,
+  });
   return toy.add("paint", tail, null);
 }
 
@@ -177,7 +215,11 @@ export function antler(toy, side, root, color = 0xe8d2a8, scale = 1) {
     k = scale;
   const P = (x, y, z) => [root[0] + x * k, root[1] + y * k, root[2] + s * z * k];
   const main = [P(0, 0, 0), P(-0.03, 0.1, 0.06), P(-0.06, 0.22, 0.1), P(-0.04, 0.34, 0.14)];
-  toy.add("bare", tube(main, (u) => (0.026 - u * 0.012) * k, { segs: 8, steps: 6 }), color);
+  toy.add(
+    "bare",
+    tube(main, (u) => (0.026 - u * 0.012) * k, { segs: 8, steps: 6 }),
+    color,
+  );
   const tips = [main[3]];
   for (const [i, d] of [
     [1, [0.08, 0.1, 0.02]],
@@ -185,7 +227,11 @@ export function antler(toy, side, root, color = 0xe8d2a8, scale = 1) {
   ]) {
     const a = main[i];
     const b = [a[0] + d[0] * k, a[1] + d[1] * k, a[2] + s * d[2] * k];
-    toy.add("bare", tube([a, b], (u) => (0.018 - u * 0.008) * k, { segs: 6, steps: 3 }), color);
+    toy.add(
+      "bare",
+      tube([a, b], (u) => (0.018 - u * 0.008) * k, { segs: 6, steps: 3 }),
+      color,
+    );
     tips.push(b);
   }
   return tips;
@@ -238,7 +284,17 @@ export function quad(toy, model, o) {
   // legs
   const lr = o.legR ?? 0.045;
   for (const fx of [-1, 1])
-    for (const s of [-1, 1]) peg(toy, bx + fx * L * 0.3, s * R * 0.52, by - R * 0.3, lr, o.legColor ?? o.color, o.sock ?? null, o.sockH ?? 0.06);
+    for (const s of [-1, 1])
+      peg(
+        toy,
+        bx + fx * L * 0.3,
+        s * R * 0.52,
+        by - R * 0.3,
+        lr,
+        o.legColor ?? o.color,
+        o.sock ?? null,
+        o.sockH ?? 0.06,
+      );
   // neck and head
   const hr = o.headR ?? [0.14, 0.13, 0.125];
   const hx = bx + L / 2 + (o.headFwd ?? 0.04),
@@ -266,7 +322,12 @@ export function quad(toy, model, o) {
     toy.add("paint", g, sn.color ?? o.headColor ?? o.color);
     const l = Math.hypot(dir[0], dir[1]);
     P.noseAt = [hx + hr[0] * 0.55 + (sn.len * dir[0]) / l, hy - hr[1] * 0.18 + (sn.len * dir[1]) / l, 0];
-    if (o.nose) toy.add("paint", place(knob(o.nose.r, o.nose.r * 0.8, o.nose.r * 1.1, 14, 10), { x: P.noseAt[0], y: P.noseAt[1], z: 0 }), o.nose.color);
+    if (o.nose)
+      toy.add(
+        "paint",
+        place(knob(o.nose.r, o.nose.r * 0.8, o.nose.r * 1.1, 14, 10), { x: P.noseAt[0], y: P.noseAt[1], z: 0 }),
+        o.nose.color,
+      );
   }
   if (o.ears) {
     const e = o.ears;
@@ -289,14 +350,23 @@ export function quad(toy, model, o) {
 /** Tails: bushy (a turned plume with a painted tip), puff (a knob), thin (a dowel), curl (a corkscrew). */
 export function tail(toy, at, t, color) {
   const c = t.color ?? color;
-  if (t.kind === "puff") return toy.add("paint", place(knob(t.r ?? 0.07, t.r ?? 0.07, t.r ?? 0.07, 16, 12), { x: at[0] - 0.02, y: at[1], z: at[2] }), c);
+  if (t.kind === "puff")
+    return toy.add(
+      "paint",
+      place(knob(t.r ?? 0.07, t.r ?? 0.07, t.r ?? 0.07, 16, 12), { x: at[0] - 0.02, y: at[1], z: at[2] }),
+      c,
+    );
   if (t.kind === "thin") {
     const d = t.dir ?? [-1, 0.2, 0.4];
     const L = t.len ?? 0.3;
     return toy.add(
       "paint",
       tube(
-        [at, [at[0] + d[0] * L * 0.5, at[1] + d[1] * L * 0.5 - 0.03, at[2] + d[2] * L * 0.4], [at[0] + d[0] * L, at[1] + d[1] * L, at[2] + d[2] * L]],
+        [
+          at,
+          [at[0] + d[0] * L * 0.5, at[1] + d[1] * L * 0.5 - 0.03, at[2] + d[2] * L * 0.4],
+          [at[0] + d[0] * L, at[1] + d[1] * L, at[2] + d[2] * L],
+        ],
         (u) => (t.r ?? 0.022) * (1 - u * 0.5),
         { segs: 8, steps: 6 },
       ),
@@ -307,7 +377,11 @@ export function tail(toy, at, t, color) {
     const pts = [];
     for (let i = 0; i <= 10; i++) {
       const a = i * 0.6;
-      pts.push([at[0] - 0.02 - i * 0.008 - Math.sin(a) * 0.04, at[1] + 0.02 + Math.cos(a) * 0.04 - 0.04, at[2] + Math.sin(a * 0.5) * 0.01]);
+      pts.push([
+        at[0] - 0.02 - i * 0.008 - Math.sin(a) * 0.04,
+        at[1] + 0.02 + Math.cos(a) * 0.04 - 0.04,
+        at[2] + Math.sin(a * 0.5) * 0.01,
+      ]);
     }
     return toy.add("paint", tube(pts, 0.014, { segs: 8, steps: 3 }), c);
   }
@@ -352,15 +426,50 @@ export function wader(toy, model, o) {
   else body.setColor(o.color);
   toy.add("paint", body, null);
   // tail feathers: a flat-cut fan
-  const tl = flatCut(smoothOutline([[0, -0.04], [-0.16, -0.05], [-0.2, 0.0], [-0.15, 0.05], [0, 0.04]], 3), 0.04, { bevel: 0.01 });
+  const tl = flatCut(
+    smoothOutline(
+      [
+        [0, -0.04],
+        [-0.16, -0.05],
+        [-0.2, 0.0],
+        [-0.15, 0.05],
+        [0, 0.04],
+      ],
+      3,
+    ),
+    0.04,
+    { bevel: 0.01 },
+  );
   toy.add("paint", place(tl, { x: -0.18, y: by + 0.03, rz: 0.35 }), o.tail ?? o.wing ?? o.color);
   // legs: thin dowels with knees and painted feet
   for (const s of [-1, 1]) {
-    toy.add("bare", tube([[0.0, 0.085, s * 0.06], [0.02, by * 0.5, s * 0.06], [-0.02, by - 0.06, s * 0.05]], 0.016, { segs: 6, steps: 4 }), o.legColor ?? 0xd9a14a);
+    toy.add(
+      "bare",
+      tube(
+        [
+          [0.0, 0.085, s * 0.06],
+          [0.02, by * 0.5, s * 0.06],
+          [-0.02, by - 0.06, s * 0.05],
+        ],
+        0.016,
+        { segs: 6, steps: 4 },
+      ),
+      o.legColor ?? 0xd9a14a,
+    );
     toy.add("paint", place(knob(0.06, 0.016, 0.03, 10, 6), { x: 0.03, y: 0.095, z: s * 0.06 }), o.legColor ?? 0xd9a14a);
   }
   // wings: flat-cut, painted with layered feathers
-  const wing = smoothOutline([[0.12, 0.02], [0.02, 0.07], [-0.16, 0.05], [-0.26, -0.02], [-0.1, -0.06], [0.08, -0.04]], 4);
+  const wing = smoothOutline(
+    [
+      [0.12, 0.02],
+      [0.02, 0.07],
+      [-0.16, 0.05],
+      [-0.26, -0.02],
+      [-0.1, -0.06],
+      [0.08, -0.04],
+    ],
+    4,
+  );
   for (const s of [-1, 1]) {
     const w = flatCut(wing, 0.03, { bevel: 0.008 });
     w.setColor(o.wing ?? o.color);
@@ -390,10 +499,24 @@ export function wader(toy, model, o) {
     [0.14, by + 0.34, 0],
     [0.17, by + 0.46, 0],
   ];
-  toy.add("paint", tube(neck, (u) => 0.05 - u * 0.015, { segs: 12, steps: 6 }), o.neckColor ?? o.color);
+  toy.add(
+    "paint",
+    tube(neck, (u) => 0.05 - u * 0.015, { segs: 12, steps: 6 }),
+    o.neckColor ?? o.color,
+  );
   const hc = [neck[neck.length - 1][0] + 0.02, neck[neck.length - 1][1] + 0.05, 0];
-  head(toy, hc, o.headR ?? [0.085, 0.075, 0.07], o.head ?? o.color, o.face ?? { eyeX: 0.035, eyeY: 0.015, eyeR: 0.016, mouth: 0, cheeks: null });
-  toy.add("paint", cone([hc[0] + 0.06, hc[1] - 0.01, 0], [1, -0.18, 0], o.beakLen ?? 0.22, 0.026, 0.004, 14), o.beak ?? 0xe0b040);
+  head(
+    toy,
+    hc,
+    o.headR ?? [0.085, 0.075, 0.07],
+    o.head ?? o.color,
+    o.face ?? { eyeX: 0.035, eyeY: 0.015, eyeR: 0.016, mouth: 0, cheeks: null },
+  );
+  toy.add(
+    "paint",
+    cone([hc[0] + 0.06, hc[1] - 0.01, 0], [1, -0.18, 0], o.beakLen ?? 0.22, 0.026, 0.004, 14),
+    o.beak ?? 0xe0b040,
+  );
   const P = { by, hc };
   o.crest?.(toy, hc);
   o.extras?.(toy, P);
