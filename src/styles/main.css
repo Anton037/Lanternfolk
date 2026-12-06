@@ -713,6 +713,8 @@ body {
   gap: 14px;
   text-align: center;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b8945a transparent;
   transform: translateY(8px);
   transition: transform 0.35s;
 }
@@ -742,6 +744,17 @@ body {
   .page-art {
     width: 150px;
     margin: -16px 0 -14px;
+  }
+}
+@media (max-height: 420px) {
+  .page-art {
+    width: 112px;
+    margin: -14px 0 -16px;
+  }
+  .page-inner {
+    gap: 10px;
+    padding-top: 14px;
+    padding-bottom: 16px;
   }
 }
 .page h2 {
