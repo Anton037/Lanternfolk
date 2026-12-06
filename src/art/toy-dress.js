@@ -23,7 +23,7 @@ const KINDS = ["paint", "bare", "base", "brass", "glow"];
  * the geometry first (toys are carved facing +x; -PI/2 turns them to face the Keeper at +z).
  * Returns { meshes: {kind: MeshNode}, height }.
  */
-export function dressToy(toy, parent, mats, { turn = 0, finished = null } = {}) {
+function dressToy(toy, parent, mats, { turn = 0, finished = null } = {}) {
   const f = finished ?? toy.finish();
   const meshes = {};
   for (const kind of KINDS) {

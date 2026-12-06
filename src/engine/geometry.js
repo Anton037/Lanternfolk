@@ -1,17 +1,7 @@
-// Procedural mesh primitives (boxes, cylinders, lathes, spheres...) and the sculpted ice crystal.
+// Procedural mesh primitives (boxes, cylinders, lathes, spheres, tori...) for the engine and the toy kit.
 import { Geometry } from "./mesh.js";
 
 const TAU = Math.PI * 2;
-function makeRng(seed) {
-  let s = seed >>> 0 || 1;
-  const next = () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return { next, range: (a, b) => a + (b - a) * next() };
-}
 
 export function box(w = 1, h = 1, d = 1) {
   const hw = w * 0.5,
@@ -217,10 +207,6 @@ export function cylinder(rTop = 0.5, rBot = 0.5, h = 1, segs = 12, openEnded = f
   return new Geometry(pos, norm, uv, idx);
 }
 
-export function cone(r = 0.5, h = 1, segs = 10) {
-  return cylinder(0.001, r, h, segs, false);
-}
-
 export function sphere(r = 1, wSegs = 14, hSegs = 10) {
   const pos = [],
     norm = [],
@@ -391,48 +377,6 @@ export function closedLathe(points, segs = 10) {
     uv.push(0.5, 1);
     const rt = ringStarts[m - 1];
     for (let i = 0; i < segs; i++) idx.push(topC, rt + ((i + 1) % segs), rt + i);
-  }
-  const g = new Geometry(pos, new Float32Array(pos.length), uv, idx);
-  g.computeNormals();
-  return g;
-}
-/** Closed faceted crystal/glass shard strictly inside [-w/2, w/2] x [0, h] x [-d/2, d/2]. */
-export function sculptedCrystal(w, h, d, seed = 1) {
-  const rng = makeRng(seed);
-  const segs = 6;
-  const hw = w * 0.5,
-    hd = d * 0.5;
-  const pos = [],
-    uv = [],
-    idx = [];
-  const off = rng.range(0, TAU);
-  const midY = h * rng.range(0.52, 0.72);
-  const tipX = rng.range(-hw * 0.22, hw * 0.22);
-  const tipZ = rng.range(-hd * 0.22, hd * 0.22);
-  // Base ring (0..segs-1) and shoulder ring (segs..2*segs-1)
-  for (let i = 0; i < segs; i++) {
-    const a = (i / segs) * TAU + off;
-    const k = 0.72 + 0.24 * Math.abs(Math.cos(a * 2 + off));
-    pos.push(Math.cos(a) * hw * k, 0, Math.sin(a) * hd * k);
-    uv.push(i / segs, 0);
-  }
-  for (let i = 0; i < segs; i++) {
-    const a = (i / segs) * TAU + off;
-    const k = 0.8 + 0.18 * Math.abs(Math.sin(a * 3 + off));
-    pos.push(Math.cos(a) * hw * k, midY * (0.92 + 0.08 * Math.sin(a * 2)), Math.sin(a) * hd * k);
-    uv.push(i / segs, 0.65);
-  }
-  const botC = pos.length / 3;
-  pos.push(0, 0, 0);
-  uv.push(0.5, 0);
-  const tip = pos.length / 3;
-  pos.push(tipX, h, tipZ);
-  uv.push(0.5, 1);
-  for (let i = 0; i < segs; i++) {
-    const ni = (i + 1) % segs;
-    idx.push(i, segs + i, ni, ni, segs + i, segs + ni);
-    idx.push(segs + i, tip, segs + ni);
-    idx.push(botC, i, ni);
   }
   const g = new Geometry(pos, new Float32Array(pos.length), uv, idx);
   g.computeNormals();
