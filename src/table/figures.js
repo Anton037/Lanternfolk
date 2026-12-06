@@ -1,8 +1,8 @@
 // The folk on the cards: carved and painted wooden toys on round stands, whittled in src/table/folk/ with the
 // bench in src/art/toy-kit.js. Each figure stands on y = 0, is about 1.1 units tall and faces +x. figureModel(model)
 // returns the merged parts by finish plus the paint sheet; figureNode(model) dresses them in materials.
-import { Node, MeshNode, Texture2D } from "../engine/scene.js";
-import { worldMaterial, emissiveMaterial } from "../art/materials.js";
+import { Node, MeshNode } from "../engine/scene.js";
+import { toyMaterials } from "../art/toy-dress.js";
 import { Toy } from "../art/toy-kit.js";
 import { KEEPER_FOLK } from "./folk/keeper.js";
 import { MEADOW_FOLK } from "./folk/meadow.js";
@@ -31,13 +31,7 @@ export function figureModel(model) {
 const matCache = new Map();
 function materialsFor(model, f, fresh) {
   if (!fresh && matCache.has(model)) return matCache.get(model);
-  const map = f.sheet ? new Texture2D({ image: f.sheet, wrap: "clamp" }) : null;
-  const m = {
-    paint: worldMaterial({ surface: "paint", vertexColors: true, map }),
-    bare: worldMaterial({ surface: "carved", vertexColors: true }),
-    brass: worldMaterial({ color: 0xffffff, surface: "metal", vertexColors: true }),
-    glow: emissiveMaterial({ vertexColors: true, emissiveIntensity: 1.35 }),
-  };
+  const m = toyMaterials(f.sheet, { glow: 1.35 });
   if (!fresh) matCache.set(model, m);
   return m;
 }

@@ -3,41 +3,13 @@
 // lays the land creatures' cards. For a Guardian duel the Guardian itself sits down at the table and
 // the Wayfarer steps back to stand at the tent flap with its lantern raised.
 import { Node } from "../engine/scene.js";
-import { closedLathe, lathe } from "../engine/geometry.js";
+import { lathe, torus } from "../engine/geometry.js";
 import { buildGuardian } from "../art/guardians.js";
-import {
-  BEV,
-  BOX as BOX_,
-  CYL,
-  CYL8,
-  CONE,
-  SPH,
-  SPH_LO,
-  TOR,
-  TOR_FAT,
-  LANTERN,
-  add,
-  group,
-  mat,
-  ownGlow,
-  lerp,
-  ease,
-  limb,
-} from "./kit.js";
+import { SPH, add, group, mat, ownGlow, lerp, ease, limb } from "./kit.js";
+import { workshop } from "../art/toy-dress.js";
+import { turned, knob, flatCut, smoothProfile, place, aim, tint, dotBand } from "../art/toy-kit.js";
 import { anim } from "./tween.js";
 
-const CLOAK = closedLathe(
-  [
-    [0.05, 0],
-    [1.0, 0.0],
-    [0.95, 0.25],
-    [0.78, 0.6],
-    [0.62, 0.85],
-    [0.42, 0.98],
-    [0.05, 1.0],
-  ],
-  22,
-);
 const HOOD = lathe(
   [
     [0.5, -0.06],
@@ -50,20 +22,48 @@ const HOOD = lathe(
   ],
   24,
 );
-// a sleeve segment for limb(): centred on y, wider at the lower end
-const SLEEVE = closedLathe(
-  [
-    [0.02, -0.5],
-    [0.36, -0.5],
-    [0.42, -0.1],
-    [0.5, 0.3],
-    [0.54, 0.5],
-    [0.02, 0.5],
-  ],
-  16,
-);
-const PATCHES = [0xe58fb0, 0x8fb0d8, 0x6a9a5a, 0xd8743a, 0xd8b86a, 0x7a6ab8];
-const CLOAK_COL = 0x3a3446;
+const PATCHES = ["#e58fb0", "#8fb0d8", "#6a9a5a", "#d8743a", "#d8b86a", "#7a6ab8"];
+const CLOAK_COL = 0x3a3446,
+  MANTLE_COL = 0x4a4258,
+  GLOVE = 0x4a3428;
+// where the patches sit on the cloak's paint: [u round the cloak (0.5 = front), height, width (of W), height, tilt]
+const PATCH_SPOTS = [
+  [0.36, 0.9, 0.06, 0.9, 0.4],
+  [0.64, 0.6, 0.055, 0.85, -0.35],
+  [0.46, -0.3, 0.05, 0.75, -0.1],
+  [0.18, 1.4, 0.05, 0.8, 0.2],
+  [0.82, 0.2, 0.05, 0.8, 0.15],
+  [0.58, 2.2, 0.045, 0.7, 0.3],
+];
+/** A patch sewn on with four big cream cross stitches, painted at (x, y), w x h, tilted by rot. */
+function patch(ctx, x, y, w, h, rot, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = color;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.strokeStyle = "rgba(0,0,0,0.25)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
+  ctx.strokeStyle = "#e9d9b6";
+  ctx.lineWidth = 2.5;
+  for (const [sx, sy] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    const cx = (sx * w) / 2,
+      cy = (sy * h) / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 5, cy - 5);
+    ctx.lineTo(cx + 5, cy + 5);
+    ctx.moveTo(cx + 5, cy - 5);
+    ctx.lineTo(cx - 5, cy + 5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 // a Guardian sits a little nearer than the Wayfarer did, so its chest and face rise above the puppet screen
 const GUARDIAN_Z = -8.4;
 
@@ -84,108 +84,196 @@ export class OpponentView {
   }
 
   buildWayfarer() {
-    // local space: y = 0 is the table top, the Wayfarer faces +z (the Keeper)
+    // local space: y = 0 is the table top, the Wayfarer faces +z (the Keeper). It is carved like the folk: a
+    // great wooden figure in a painted cloak (toys are carved facing +x and turned to the Keeper when dressed)
+    const shop = workshop(1024, { glow: 2.6, turn: -Math.PI / 2 });
     const root = new Node();
     const body = group({}, root);
-    const cloakMat = mat(CLOAK_COL, "cloth");
-    const mantleMat = mat(0x4a4258, "cloth");
-    // the cloak: falls from narrow shoulders to a wide hem below the table
-    add(CLOAK, cloakMat, { y: -4.2, sx: 2.5, sy: 8.4, sz: 2.0 }, body);
-    // soft fold lines down the front
-    for (let k = -2; k <= 2; k++)
-      add(
-        SPH_LO,
-        mat(0x302a3a, "cloth"),
-        { x: k * 0.55, y: 0.9, z: 1.25 - Math.abs(k) * 0.18, sx: 0.16, sy: 3.4, sz: 0.2, rz: k * 0.06 },
-        body,
-      );
-    // short mantle over the shoulders
-    add(CLOAK, mantleMat, { y: 2.3, sx: 2.2, sy: 2.2, sz: 1.85 }, body);
-    // patches sewn on the mantle and cloak, one from each land, with big cross stitches
-    const patchSpots = [
-      [-1.05, 3.0, 1.35, 0.3, 0.0],
-      [1.0, 2.75, 1.4, -0.25, 0.0],
-      [-1.6, 0.9, 1.25, 0.5, 0.4],
-      [1.55, 0.6, 1.3, -0.4, -0.4],
-      [0.15, 3.5, 1.55, 0.1, 0.0],
-      [-0.4, -0.3, 1.75, -0.1, 0.0],
-    ];
-    patchSpots.forEach(([x, y, z, r, ry], i) => {
-      add(BEV, mat(PATCHES[i], "cloth"), { x, y, z, rz: r, ry, sx: 0.62, sy: 0.55, sz: 0.06 }, body);
-      for (let k = 0; k < 4; k++)
-        add(
-          BOX_,
-          mat(0xe9d9b6, "cloth"),
-          {
-            x: x + (k % 2 ? 0.27 : -0.27),
-            y: y + (k < 2 ? 0.22 : -0.22),
-            z: z + 0.05,
-            rz: r + (k % 3 ? 0.78 : -0.78),
-            ry,
-            sx: 0.16,
-            sy: 0.035,
-            sz: 0.03,
-          },
-          body,
-        );
-    });
-    // a knitted scarf wound twice round the neck, one end hanging down
-    add(TOR_FAT, mat(0x8a6a3a, "cloth"), { y: 4.0, sx: 1.7, sy: 1.2, sz: 1.5 }, body);
-    add(TOR_FAT, mat(0x9a7a46, "cloth"), { y: 4.35, sx: 1.5, sy: 1.0, sz: 1.35, rz: 0.08 }, body);
-    add(
-      BEV,
-      mat(0x8a6a3a, "cloth"),
-      { x: 0.6, y: 2.9, z: 1.42, rz: 0.12, rx: -0.12, sx: 0.48, sy: 1.8, sz: 0.12 },
-      body,
+    const b = shop.toy();
+    // the cloak falls from narrow shoulders to a wide hem below the table, painted with folds, patches and a hem
+    const cloak = turned(
+      smoothProfile(
+        [
+          [2.5, -4.2],
+          [2.38, -2.1],
+          [1.95, 0.84],
+          [1.55, 2.94],
+          [1.05, 4.03],
+          [0.12, 4.2],
+        ],
+        6,
+      ),
+      40,
     );
-    for (let k = 0; k < 3; k++)
-      add(
-        BOX_,
-        mat(0xe9d9b6, "cloth"),
-        { x: 0.58 + 0.06 * k, y: 2.3 + k * 0.5, z: 1.52 - k * 0.05, rz: 0.12, sx: 0.5, sy: 0.08, sz: 0.04 },
-        body,
-      );
-    // the hood: a deep cowl; inside it there is only darkness, never a face
+    cloak.setColor(CLOAK_COL);
+    b.paintTurned(cloak, 512, 320, (ctx, W, H) => {
+      const Y = (y) => (1 - (y + 4.2) / 8.4) * H;
+      ctx.strokeStyle = "rgba(20,14,28,0.45)";
+      ctx.lineWidth = 5;
+      for (let i = 0; i < 16; i++) {
+        const x = ((i + 0.5) / 16) * W;
+        ctx.beginPath();
+        ctx.moveTo(x + 4, Y(2.6));
+        ctx.quadraticCurveTo(x - 6, Y(0), x + 2, H);
+        ctx.stroke();
+      }
+      // patches from every land, sewn on with big cream cross stitches
+      PATCH_SPOTS.forEach(([u, y, w, h, rot], i) => patch(ctx, u * W, Y(y), w * W, h * H * 0.1, rot, PATCHES[i % PATCHES.length]));
+      ctx.fillStyle = "#2c2638";
+      ctx.fillRect(0, Y(-1.6), W, Y(-2.0) - Y(-1.6));
+      dotBand(ctx, W, Y(-1.8), 40, 3, "#e9d9b6");
+    });
+    place(cloak, { sx: 0.8 });
+    b.add("paint", cloak, null);
+    // a short mantle over the shoulders with a stitched hem
+    const mantle = turned(
+      smoothProfile(
+        [
+          [2.2, 2.3],
+          [2.09, 2.85],
+          [1.72, 3.62],
+          [1.36, 4.17],
+          [0.92, 4.46],
+          [0.11, 4.5],
+        ],
+        4,
+      ),
+      40,
+    );
+    mantle.setColor(MANTLE_COL);
+    b.paintTurned(mantle, 512, 96, (ctx, W, H) => {
+      ctx.strokeStyle = "#e9d9b6";
+      ctx.setLineDash([7, 6]);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, H - 8);
+      ctx.lineTo(W, H - 8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      patch(ctx, W * 0.4, H * 0.55, W * 0.07, H * 0.32, 0.25, PATCHES[0]);
+      patch(ctx, W * 0.63, H * 0.6, W * 0.06, H * 0.3, -0.2, PATCHES[1]);
+      patch(ctx, W * 0.5, H * 0.22, W * 0.05, H * 0.22, 0.05, PATCHES[4]);
+    });
+    place(mantle, { sx: 0.84 });
+    b.add("paint", mantle, null);
+    // wooden toggles down the front of the cloak
+    for (let k = 0; k < 4; k++) b.add("bare", aim(turned(smoothProfile([[0.07, 0], [0.09, 0.15], [0.07, 0.3]], 2), 10), [1.5 + k * 0.07, 2.0 - k * 0.75, 0.15], [0, 0, -1]), 0xc9a274);
+    // a knitted scarf wound twice round the neck, one striped end hanging down
+    for (const [y, d, w, c1, c2] of [
+      [4.0, 1.5, 1.7, 0x8a6a3a, 0xe9d9b6],
+      [4.35, 1.35, 1.5, 0x9a7a46, 0xc8503a],
+    ]) {
+      const ring = place(torus(0.5, 0.17, 10, 36), { y, rx: Math.PI / 2, sx: d, sy: w, sz: 1.2 });
+      tint(ring, (x, yy, z) => (Math.floor((Math.atan2(z, x) + Math.PI) * 3) % 2 ? c1 : c2));
+      b.add("paint", ring, null);
+    }
+    const tail = flatCut([[-0.24, 0], [0.24, 0], [0.22, -1.8], [-0.22, -1.8]], 0.12, { bevel: 0.04 });
+    tint(tail, (x, y) => (Math.floor(-y * 3.2) % 2 ? 0x8a6a3a : 0xe9d9b6));
+    place(tail, { ry: Math.PI / 2, rz: 0.12 });
+    place(tail, { x: 1.72, y: 3.95, z: -0.6 });
+    b.add("paint", tail, null);
+    for (let k = 0; k < 5; k++) b.add("paint", place(turned([[0.03, 0], [0.025, 0.22]], 6), { x: 1.82, y: 2.15, z: -0.42 - k * 0.1, rx: Math.PI }), 0xe9d9b6);
+    shop.dress(b, body);
+    // the hood: a deep cowl with a stitched rim; inside it there is only darkness, never a face
     const head = group({ y: 5.0, z: 0.75 }, body);
     const cowl = group({ rx: -Math.PI / 2 + 0.22 }, head);
-    add(HOOD, mat(0x4a4258, "cloth", { doubleSide: true }), { sx: 1.75, sy: 1.55, sz: 1.9 }, cowl);
+    add(HOOD, mat(MANTLE_COL, "carved", { doubleSide: true }), { sx: 1.75, sy: 1.55, sz: 1.9 }, cowl);
     add(SPH, mat(0x0d0912, "cloth", { rimStrength: 0, inkStrength: 0 }), { y: 0.62, sx: 1.7, sy: 1.0, sz: 1.9 }, cowl);
-    // a soft fold where the hood meets the cloak
-    add(SPH, mat(0x4a4258, "cloth"), { y: 0.9, z: -0.5, sx: 2.2, sy: 1.0, sz: 1.6 }, cowl);
-    // the hood's tail falls down the back
-    add(CONE, mantleMat, { y: 1.5, z: -0.55, rx: Math.PI - 0.5, sx: 0.7, sy: 1.6, sz: 0.5 }, cowl);
-    // arms: wide travelling sleeves bent at the elbow, and gloved hands that work the puppet rods over
+    const hr = shop.toy();
+    const rim = place(torus(0.5, 0.09, 10, 40), { rx: Math.PI / 2, sx: 1.75, sy: 1.9, sz: 1.2 });
+    tint(rim, (x, y, z) => (Math.floor((Math.atan2(z, x) + Math.PI) * 6) % 2 ? MANTLE_COL : 0xe9d9b6));
+    hr.add("paint", place(rim, { y: -0.04 }), null);
+    // a soft fold where the hood meets the cloak, and the hood's tail falling down the back
+    hr.add("paint", place(knob(1.1, 0.5, 0.8), { y: 0.9, z: -0.5 }), MANTLE_COL);
+    hr.add("paint", aim(turned(smoothProfile([[0.34, 0], [0.3, 0.6], [0.16, 1.2], [0.001, 1.5]], 3), 16), [0, 1.3, -0.55], [0, -0.5, -1]), MANTLE_COL);
+    shop.dress(hr, cowl, { turn: 0 });
+    // arms: wide travelling sleeves bent at the elbow, and carved gloved hands that work the puppet rods over
     // the screen, lay the cards, and hold up its lantern at the flap
     const arms = [];
-    const glove = mat(0x4a3428, "organic");
-    const stitch = mat(0x6a5440, "cloth");
     for (const side of [-1, 1]) {
-      const upper = add(SLEEVE, cloakMat, {}, root);
-      const fore = add(SLEEVE, cloakMat, {}, root);
-      const elbow = add(SPH, cloakMat, { s: 0.78 }, root);
-      const cuff = add(TOR_FAT, mat(0x2e2838, "cloth"), {}, root);
-      const hand = group({}, root);
-      // palm and back of the hand, knuckles curled round a rod, a thumb across them
-      add(SPH, glove, { sx: 0.62, sy: 0.5, sz: 0.7 }, hand);
-      for (let f = 0; f < 4; f++)
-        add(SPH, glove, { x: (f - 1.5) * 0.15, y: -0.12, z: 0.3, sx: 0.17, sy: 0.3, sz: 0.2, rx: 0.5 }, hand);
-      add(CYL, glove, { x: -side * 0.3, y: -0.02, z: 0.22, rz: side * 1.2, sx: 0.15, sy: 0.36, sz: 0.15 }, hand);
-      add(TOR, stitch, { y: 0.24, rx: Math.PI / 2, sx: 0.66, sy: 0.74, sz: 0.5 }, hand);
+      const upper = group({}, root),
+        fore = group({}, root),
+        elbow = group({}, root),
+        cuff = group({}, root),
+        hand = group({}, root);
+      for (const [n, flare] of [
+        [upper, 0.5],
+        [fore, 0.54],
+      ]) {
+        const t = shop.toy();
+        const g = turned(
+          smoothProfile(
+            [
+              [0.3, -0.5],
+              [0.36, -0.15],
+              [0.46, 0.25],
+              [flare, 0.5],
+            ],
+            3,
+          ),
+          20,
+        );
+        g.setColor(MANTLE_COL);
+        t.paintTurned(g, 96, 48, (ctx, W, H) => {
+          // a stitched band at the wide end and soft painted folds
+          ctx.fillStyle = "#5a5070";
+          ctx.fillRect(0, 0, W, H * 0.16);
+          ctx.strokeStyle = "#e9d9b6";
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, H * 0.2);
+          ctx.lineTo(W, H * 0.2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = "rgba(20,14,28,0.45)";
+          ctx.lineWidth = 3;
+          for (let i = 0; i < 5; i++) {
+            ctx.beginPath();
+            ctx.moveTo((i / 5) * W + 4, 0);
+            ctx.quadraticCurveTo((i / 5) * W - 4, H / 2, (i / 5) * W + 6, H);
+            ctx.stroke();
+          }
+        });
+        t.add("paint", g, null);
+        shop.dress(t, n, { turn: 0 });
+      }
+      const e = shop.toy();
+      e.add("paint", knob(0.39), CLOAK_COL);
+      shop.dress(e, elbow, { turn: 0 });
+      const c = shop.toy();
+      const band = turned(smoothProfile([[0.5, -0.5], [0.56, -0.2], [0.56, 0.2], [0.5, 0.5]], 2), 20);
+      tint(band, (x, y, z) => (Math.floor((Math.atan2(z, x) + Math.PI) * 4) % 2 ? 0x2e2838 : 0x403850));
+      c.add("paint", band, null);
+      shop.dress(c, cuff, { turn: 0 });
+      // the gloved hand: a carved palm, four curled finger pegs round a rod and a thumb across them
+      const h = shop.toy();
+      h.add("paint", knob(0.31, 0.25, 0.35), GLOVE);
+      for (let f = 0; f < 4; f++) h.add("paint", aim(turned(smoothProfile([[0.08, 0], [0.085, 0.14], [0.06, 0.26]], 2), 10), [(f - 1.5) * 0.15, -0.05, 0.25], [0, -0.75, 0.6]), GLOVE);
+      h.add("paint", aim(turned(smoothProfile([[0.08, 0], [0.075, 0.2], [0.055, 0.32]], 2), 10), [-side * 0.2, 0.0, 0.18], [side * 1, -0.2, 0.5]), GLOVE);
+      h.add("paint", place(torus(0.5, 0.12, 8, 24), { y: 0.24, rx: Math.PI / 2, sx: 0.66, sy: 0.74, sz: 0.5 }), 0x6a5440);
+      shop.dress(h, hand, { turn: 0 });
       // a puppet rod held in the fist, dipping down behind the paper screen
-      const rod = add(CYL8, mat(0x5a3a24, "wood"), { y: -0.9, z: 0.35, rx: 0.32, sx: 0.07, sy: 1.8, sz: 0.07 }, hand);
+      const rod = group({ y: -0.9, z: 0.35, rx: 0.32 }, hand);
+      const r = shop.toy();
+      r.add("bare", turned(smoothProfile([[0.04, -0.9], [0.035, 0.85], [0.06, 0.9], [0.001, 0.96]], 2), 8), 0x5a3a24);
+      shop.dress(r, rod, { turn: 0 });
       arms.push({ upper, fore, elbow, cuff, hand, rod, side, rest: { x: side * 2.4, y: 2.15, z: 5.35 } });
     }
-    // its own lantern on a hook at its side: a cold, pale flame
+    // its own lantern on a hook at its side: a cold, pale flame behind a brass frame
     const lantern = group({ x: 2.6, y: 2.2, z: 0.9 }, root);
-    add(CYL8, mat(0x2a2630, "metal"), { y: 1.6, sx: 0.06, sy: 1.0, sz: 0.06 }, lantern);
-    add(
-      LANTERN,
-      mat(0xe8f0ff, "crystal", { transparent: true, opacity: 0.35 }),
-      { sx: 0.7, sy: 1.0, sz: 0.7 },
-      lantern,
-    );
+    const lt = shop.toy();
+    lt.add("brass", turned([[0.06, 1.15], [0.05, 2.1]], 8), 0x2a2630);
+    lt.add("brass", turned(smoothProfile([[0.36, 0], [0.4, 0.06], [0.36, 0.12]], 2), 16), 0x5a5262);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+      lt.add("brass", place(turned([[0.035, 0.1], [0.035, 0.95]], 6), { x: Math.cos(a) * 0.3, z: Math.sin(a) * 0.3 }), 0x5a5262);
+    }
+    lt.add("brass", place(turned(smoothProfile([[0.001, 0.0], [0.45, 0.0], [0.3, 0.22], [0.08, 0.4], [0.001, 0.42]], 2), 16), { y: 0.95 }), 0x2a2630);
+    lt.add("glow", place(turned(smoothProfile([[0.26, 0.1], [0.3, 0.45], [0.26, 0.9]], 3), 16), {}), 0x6a88b8);
+    shop.dress(lt, lantern, { turn: 0 });
     const lflame = add(SPH, ownGlow(0xb8d8ff, 2.6), { y: 0.5, sx: 0.22, sy: 0.4, sz: 0.22 }, lantern);
-    add(CONE, mat(0x2a2630, "metal"), { y: 1.15, sx: 0.75, sy: 0.35, sz: 0.75 }, lantern);
+    shop.finish();
     const light = this.lights.add({
       x: 2,
       y: 0,

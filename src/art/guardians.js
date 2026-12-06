@@ -4,11 +4,12 @@
 // screen. buildGuardian(type) returns { group, update(t, dt, state) } with state = { phase, flinch }.
 // Parts are carved facing +x like the folk and turned to face the Keeper when dressed.
 // Only the Guardians of the built lands live here; a new land adds its Guardian.
-import { Node, MeshNode, Texture2D } from "../engine/scene.js";
+import { Node, MeshNode } from "../engine/scene.js";
 import { sphere, torus } from "../engine/geometry.js";
 import { tube } from "../engine/sculpt.js";
-import { worldMaterial, emissiveMaterial } from "./materials.js";
-import { Toy, PaintSheet, turned, knob, flatCut, smoothProfile, smoothOutline, place, aim, tint, flower, dotBand, TAU } from "./toy-kit.js";
+import { emissiveMaterial } from "./materials.js";
+import { workshop } from "./toy-dress.js";
+import { turned, knob, flatCut, smoothProfile, smoothOutline, place, aim, tint, flower, dotBand, TAU } from "./toy-kit.js";
 
 const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 const node = (x, y, z, parent) => {
@@ -17,41 +18,6 @@ const node = (x, y, z, parent) => {
   parent.add(n);
   return n;
 };
-
-/** One shared paint sheet per Guardian; dress() puts each part's finishes on a node, turned to face the Keeper. */
-function workshop(sheetSize = 1024) {
-  const sheet = new PaintSheet(sheetSize);
-  const jobs = [];
-  let mats = null;
-  const materials = () =>
-    (mats ??= {
-      paint: worldMaterial({ surface: "paint", vertexColors: true, map: new Texture2D({ image: sheet.canvas, wrap: "clamp" }) }),
-      bare: worldMaterial({ surface: "carved", vertexColors: true }),
-      brass: worldMaterial({ color: 0xffffff, surface: "metal", vertexColors: true }),
-      glow: emissiveMaterial({ vertexColors: true, emissiveIntensity: 1.5 }),
-    });
-  return {
-    toy: () => new Toy(sheet),
-    /** queue a toy to be dressed onto parent once every part is painted */
-    dress(toy, parent) {
-      jobs.push([toy, parent]);
-    },
-    finish() {
-      const m = materials();
-      for (const [toy, parent] of jobs) {
-        const f = toy.finish();
-        for (const kind of ["paint", "bare", "base", "brass", "glow"]) {
-          const g = f[kind];
-          if (!g) continue;
-          place(g, { ry: -Math.PI / 2 });
-          const mesh = new MeshNode(g, m[kind === "base" ? "bare" : kind]);
-          parent.add(mesh);
-        }
-      }
-      return m;
-    },
-  };
-}
 
 /** A flat-cut five-petal blossom (facing +x), painted with a blush and a seed heart. */
 function blossom(toy, at, r, petal = "#ff9ec4", blush = "#ffd8e6", kind = "paint", turn = {}) {
@@ -143,7 +109,7 @@ function blossomStag() {
     BARK = 0x6a4a30,
     MOSS = 0x6aa04a,
     HOOF = 0x3a2a20;
-  const shop = workshop(1024);
+  const shop = workshop(1024, { glow: 1.5, turn: -Math.PI / 2 });
   const group = new Node();
   const pose = {};
 
@@ -499,7 +465,7 @@ function iceCrystal() {
     PALE = 0x86c4e6,
     FROST = 0xd2eefc,
     SILVER = 0xc2d6e0;
-  const shop = workshop(1024);
+  const shop = workshop(1024, { glow: 1.5, turn: -Math.PI / 2 });
   const group = new Node();
   const pose = {};
 
