@@ -59,7 +59,8 @@ export class Particles {
   /**
    * One particle. o: {x,y,z, vx,vy,vz, life, size, grow, color, to (colour at the end), alpha, shape, add,
    * grav, drag, spin, flutter, stretch (sparks), floor (settle on the table), path ({x,y,z} end with
-   * {cx,cy,cz} control: flies a curve), twinkle, soft, delay, bright (colour multiplier for glows)}
+   * {cx,cy,cz} control: flies a curve), twinkle, soft, delay, bright (colour multiplier for glows), fadeIn (seconds:
+   * mist and smoke swell in slowly instead of popping up)}
    */
   emit(o) {
     const P = o.add ? this.add : this.blend;
@@ -97,6 +98,7 @@ export class Particles {
       path: o.path || null,
       twinkle: o.twinkle || 0,
       soft: o.soft ?? 0.5,
+      fadeIn: o.fadeIn || 0,
       ph: Math.random() * TAU,
       landed: false,
     });
@@ -167,8 +169,8 @@ export class Particles {
       keep.push(p);
       if (p.age < 0) continue;
       const t = p.age / p.life;
-      // fade in fast, out slow; twinkling things pulse
-      let a = p.alpha * Math.min(1, p.age / Math.min(0.08, p.life * 0.15)) * (1 - t) ** 1.3;
+      // fade in fast (or as slowly as asked), out slow; twinkling things pulse
+      let a = p.alpha * Math.min(1, p.age / Math.max(p.fadeIn, Math.min(0.08, p.life * 0.15))) * (1 - t) ** 1.3;
       if (p.twinkle) a *= 0.55 + 0.45 * Math.sin(this.time * p.twinkle + p.ph);
       if (a <= 0.003) continue;
       const s = p.size * (1 + p.grow * t);

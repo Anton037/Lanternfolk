@@ -32,8 +32,9 @@ function seeded(seed) {
   let s = seed % 2147483647 || 7;
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 }
-// the page's full height is used so each step's labels clear the stops of the step above
-const toPx = (n) => ({ x: 110 + n.x * (W - 220), y: 50 + n.y * (H - 100) });
+// the road runs from the bottom of the page (y 0.9) to the top (y 0.1) and uses the page's whole height, so each
+// step's names clear the stops of the step above
+const toPx = (n) => ({ x: 110 + n.x * (W - 220), y: 70 + ((n.y - 0.1) / 0.8) * 890 });
 
 const ICON = {
   duel(g) {
@@ -159,7 +160,7 @@ const ICON = {
 };
 
 /** Is (x, y) clear of every stop (and its label) on the page? */
-const clear = (stops, x, y, r = 90) => stops.every((p) => Math.hypot(p.x - x, (p.y + 20 - y) * 1.3) > r);
+const clear = (stops, x, y, r = 105) => stops.every((p) => Math.hypot(p.x - x, (p.y + 30 - y) * 1.3) > r);
 
 function wash(g, x, y, rx, ry, color, rot = 0) {
   const grd = g.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
@@ -555,7 +556,7 @@ export class MapView {
     const at = run.at ? run.map.nodes[run.at] : null;
     const p = at ? this.toTable(at) : { x: 0, z: BOOK.z + BOOK.d / 2 + 0.2 };
     this.pawn.position.set(p.x, BOOK.y, p.z);
-    this.pawnLight.target = 1.1;
+    this.pawnLight.target = 0.7;
     this.ts.updaters.add((this._upd = (t, dt) => this.update(t, dt)));
   }
   hide() {
@@ -631,13 +632,13 @@ export class MapView {
         if (can) {
           g.fillStyle = "rgba(255,200,90,0.35)";
           g.beginPath();
-          g.arc(0, 0, 52, 0, Math.PI * 2);
+          g.arc(0, 0, 56, 0, Math.PI * 2);
           g.fill();
           g.strokeStyle = "#c8782a";
           g.lineWidth = 3;
           g.setLineDash([8, 6]);
           g.beginPath();
-          g.arc(0, 0, 52, 0, Math.PI * 2);
+          g.arc(0, 0, 56, 0, Math.PI * 2);
           g.stroke();
           g.setLineDash([]);
         }
@@ -645,20 +646,27 @@ export class MapView {
         g.strokeStyle = "#3a2a22";
         g.lineWidth = 3;
         g.beginPath();
-        g.arc(0, 0, n.kind === "guardian" ? 46 : 36, 0, Math.PI * 2);
+        g.arc(0, 0, n.kind === "guardian" ? 50 : 40, 0, Math.PI * 2);
         g.fill();
         g.stroke();
         g.globalAlpha = seen ? 0.45 : 1;
         g.lineWidth = 2.5;
-        g.scale(1.2, 1.2);
+        g.scale(1.35, 1.35);
         (ICON[n.kind] || ICON.duel)(g, map.land);
         g.globalAlpha = 1;
         g.restore();
-        g.fillStyle = "#3a2a22";
-        g.font = "42px 'IM Fell English', serif";
+        // the name in dark ink on a little wash of clean page, so trees and roads never muddle it
+        const label = STOP_INFO[n.kind].name;
+        const ly = p.y + (n.kind === "guardian" ? 54 : 44);
+        g.font = "48px 'IM Fell English', serif";
         g.textAlign = "center";
         g.textBaseline = "top";
-        g.fillText(STOP_INFO[n.kind].name, p.x, p.y + (n.kind === "guardian" ? 50 : 40));
+        g.lineJoin = "round";
+        g.strokeStyle = "rgba(246, 234, 208, 0.9)";
+        g.lineWidth = 10;
+        g.strokeText(label, p.x, ly);
+        g.fillStyle = seen ? "#6a5848" : "#2a1c14";
+        g.fillText(label, p.x, ly);
       }
     this.tex.setImage(this.canvas);
   }

@@ -114,28 +114,37 @@ export class TableScene {
     const h = this.canvas.clientHeight || window.innerHeight;
     this.width = w;
     this.height = h;
-    this.portrait = h > w * 1.1;
-    this.engine.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.portrait ? 2 : 1.75));
+    // Lanternfolk is played in landscape: a taller-than-wide screen shows the turn-your-device page (see
+    // src/ui/orientation.js) and the table rests behind it
+    this.upright = h > w * 1.1;
+    this.engine.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.engine.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.camera.fov = this.portrait ? 64 : 58;
-    this.room.setHoist(this.portrait ? 9.5 : 0);
-    this.hands.setLayout(this.portrait);
+    this.camera.fov = 58;
     this.camera.updateProjectionMatrix();
   }
 
   /** Where the seated Keeper's eyes are for the current layout. */
   seat() {
     const a = this.camera.aspect;
-    if (this.portrait) {
-      // tall phone: higher and further back so the four lanes fit the width
-      const k = clamp((0.62 - a) / 0.2, 0, 1);
-      return { px: 0, py: 15.2 + k * 2.4, pz: 11.6 + k * 1.6, tx: 0, ty: 0.2, tz: -0.4 };
-    }
-    // landscape: look a little further down than straight across, so the near edge of the table (the hand, the
-    // Keeper's hands, the lamps) is in view while the Wayfarer's hood still clears the top
+    // look a little further down than straight across, so the near edge of the table (the hand, the Keeper's
+    // hands, the lamps) is in view while the Wayfarer's hood still clears the top; narrower screens sit further back
     const k = clamp((1.6 - a) / 0.6, 0, 1);
     return { px: 0, py: 7.6 + k * 2.0, pz: 10.6 + k * 1.8, tx: 0, ty: 0.9, tz: -2.0 };
+  }
+
+  /**
+   * Bent over the open storybook: looking steeply down at it from just far enough that the whole spread fits under
+   * the journey bar, as large as the screen allows, whatever its shape.
+   */
+  mapSeat() {
+    const a = this.camera.aspect;
+    const tanV = Math.tan((this.camera.fov * Math.PI) / 360);
+    const fitW = 6.7 / (tanV * a * 0.94); // half the book's width, a small margin each side
+    const fitD = 4.9 / (tanV * 0.8); // half its depth with the pawn at the near edge, under the bar at the top
+    const d = Math.max(fitW, fitD);
+    const tz = -0.2;
+    return { px: 0, py: d * 0.92, pz: tz + d * 0.39, tx: 0, ty: 0, tz };
   }
 
   updateCamera(dt) {
@@ -158,9 +167,7 @@ export class TableScene {
     // map view: bend over the table and look straight down at the open storybook
     const m = this.viewBlend;
     if (m > 0.001) {
-      const mp = this.portrait
-        ? { px: 0, py: 15.5, pz: 6.6, tx: 0, ty: 0, tz: -0.6 }
-        : { px: 0, py: 12.5, pz: 6.8, tx: 0, ty: 0, tz: -1.0 };
+      const mp = this.mapSeat();
       px = lerp(px, mp.px, m);
       py = lerp(py, mp.py, m);
       pz = lerp(pz, mp.pz, m);
@@ -211,7 +218,8 @@ export class TableScene {
     this.fx.update(dt, this.camera);
     this.lights.update(this.scene, t, dt, (1 - this.night * 0.35) * (1 - this.room.hush * 0.3));
     this.scene.time = t;
-    this.engine.render(this.scene, this.camera);
+    // held upright, the turn-your-device page covers the table: nothing to draw, so the phone stays cool
+    if (!this.upright) this.engine.render(this.scene, this.camera);
   }
 
   /**
@@ -222,21 +230,21 @@ export class TableScene {
     const s = this.seat();
     const pitch = Math.atan2(s.py - s.ty, s.pz - s.tz);
     const out = [];
-    // landscape: the fan sits low along the near edge, below the lamp row, showing the top of each card (name,
-    // cost, art); the card under the pointer rises into full view
-    const span = this.portrait ? 5.6 : 7.0;
-    const step = n > 1 ? Math.min(this.portrait ? 1.3 : 1.25, span / (n - 1)) : 0;
+    // the fan sits low along the near edge, below the lamp row, showing the top of each card (name, cost, art);
+    // the card under the pointer rises into full view
+    const span = 7.0;
+    const step = n > 1 ? Math.min(1.25, span / (n - 1)) : 0;
     for (let i = 0; i < n; i++) {
       const t = i - (n - 1) / 2;
       const up = i === raised ? 1 : 0;
       out.push({
         x: t * step,
-        y: (this.portrait ? 2.85 : 2.9) - Math.abs(t) * 0.06 + up * (this.portrait ? 1.25 : 1.55) + i * 0.012,
-        z: (this.portrait ? 8.9 : 7.45) + Math.abs(t) * 0.05 - up * (this.portrait ? 0.2 : 0.55),
+        y: 3.22 - Math.abs(t) * 0.06 + up * 1.3 + i * 0.012,
+        z: 7.35 + Math.abs(t) * 0.05 - up * 0.5,
         rx: Math.PI / 2 - pitch - 0.25,
         ry: 0,
         rz: -t * 0.04,
-        s: (this.portrait ? 1.0 : 0.62) * (up ? (this.portrait ? 1.12 : 1.2) : 1),
+        s: 0.62 * (up ? 1.2 : 1),
       });
     }
     return out;

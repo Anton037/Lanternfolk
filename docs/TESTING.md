@@ -1,12 +1,12 @@
 # Testing Lanternfolk
 
-| Command             | Coverage                                                                                              | Deadline          |
-| ------------------- | ----------------------------------------------------------------------------------------------------- | ----------------- |
-| `npm run check`     | Formatting, lint, the production build, then `npm test`                                               | as below          |
-| `npm test`          | The unit tests and the browser test (builds `work/test-dist` first)                                   | build 30 s; 360 s |
-| `npm run test:unit` | `tests/duel.test.mjs`, `tests/journey.test.mjs`, `tests/particles.test.mjs`, `tests/figures.test.mjs` | 60 s              |
-| `npm run e2e`       | `tests/table.browser.test.mjs` in Chromium                                                            | build 30 s; 360 s |
-| `npm run sim`       | Not a test: win rates and duel length per encounter (`BOT=smart` plans ahead)                         | none              |
+| Command             | Coverage                                                                                                    | Deadline          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------- |
+| `npm run check`     | Formatting, lint, the production build, then `npm test`                                                     | as below          |
+| `npm test`          | The unit tests and the browser test (builds `work/test-dist` first)                                         | build 30 s; 360 s |
+| `npm run test:unit` | `tests/duel.test.mjs`, `tests/journey.test.mjs`, `tests/particles.test.mjs`, `tests/figures.test.mjs`       | 60 s              |
+| `npm run e2e`       | `tests/table.browser.test.mjs` in Chromium                                                                  | build 30 s; 360 s |
+| `npm run sim`       | Not a test: win rates and duel length per encounter (`BOT=smart` plans ahead; `-- 400 iceCrystal` one duel) | none              |
 
 `tools/test.js` is the one entry point; pass `--unit`, `--browser` or `--no-build` (reuse the last test build).
 It stops the whole process tree on timeout.
@@ -42,6 +42,7 @@ the game) and plays it in Chromium with a fresh profile per test:
   offers "Continue the journey" and sits back down at the same turn with the same card on the table;
 - a duel is won through the rules, and the reward pick that follows shows its caption and "Take nothing";
 - `?duel=blossomStag`: a Guardian sits down and its duel plays a turn;
+- a phone held upright gets the turn-your-device card over the table, and turning it sideways takes the card away;
 - the service worker installs every file for offline play (sound banks and textures included) and the game opens
   again with the network cut.
 
@@ -52,5 +53,6 @@ available; software drawing is slow, which the test's deadlines allow for, and s
 ## Looking at the game
 
 For a visual check, build, run `npm run serve` and open the game, or use `?duel=<encounter id>` to sit straight down
-at a duel (ids in `src/content/encounters.js`). Check a desktop window, a phone in portrait and a phone in landscape.
+at a duel (ids in `src/content/encounters.js`). Check a desktop window, a phone and a tablet held sideways
+(landscape), and that a device held upright shows the turn-your-device card.
 Screenshots belong in the ignored `work/` folder.

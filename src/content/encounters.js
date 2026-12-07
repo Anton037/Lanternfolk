@@ -140,9 +140,9 @@ export const ENCOUNTERS = {
     guardian: "iceCrystal",
     phases: [
       {
-        wick: 9,
+        wick: 6,
         deck: ["iceWisp", "frostSkater", "ermine", "shieldGuard", "frostFox", "iceWisp", "ridgeOwl"],
-        perTurn: [1, 1, 2, 1],
+        perTurn: [1, 2, 1, 2],
         opening: [
           { lane: 0, id: "iceWisp" },
           { lane: 3, id: "ermine" },
@@ -150,7 +150,7 @@ export const ENCOUNTERS = {
         rule: "iceFreeze",
       },
       {
-        wick: 10,
+        wick: 7,
         deck: ["frostSkater", "icicleBat", "glacierTortoise", "sleddingPenguin", "oldYeti", "ridgeOwl", "frostSkater"],
         perTurn: [1, 2, 1],
         opening: [{ lane: 1, id: "glacierTortoise" }],

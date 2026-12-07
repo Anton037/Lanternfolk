@@ -2,7 +2,8 @@
 
 A cozy card journey by lamplight. Sit down at a lantern-lit table in a travelling tent, deal the folk of the land
 against the cloaked **Wayfarer**, and walk the road from land to land to calm its Guardian. Plays in the browser on
-desktop (mouse and keyboard), tablets and phones (portrait or landscape), and works offline after the first load.
+desktop (mouse and keyboard), tablets and phones held sideways (it is played in landscape: held upright, it asks you to
+turn the device), and works offline after the first load.
 
 [Play Lanternfolk](https://anton037.github.io/Lanternfolk/)
 
@@ -36,8 +37,8 @@ desktop (mouse and keyboard), tablets and phones (portrait or landscape), and wo
 - **Little things.** Strikes throw blossom petals, snow or paper scraps and sparks, the Wick spits embers, every Glow
   flies from its lamp into the dish at dawn, a won duel sends fireflies up from the table, and each kind of folk has
   its own little voice. Big hits, a snuffed lamp and a Guardian's turn pull the music back for a breath so they
-  land. Every stop in the storybook opens under its own ink headpiece. Hushed duels dim the tent and let a violet haze in at
-  the flap. The Wayfarer never speaks: now and then it pushes a paper slip across the table.
+  land. Every stop in the storybook opens under its own ink headpiece. Hushed duels dim the tent and send violet mist
+  creeping in at the flap and round the table. The Wayfarer never speaks: now and then it pushes a paper slip across the table.
 
 ## Controls
 

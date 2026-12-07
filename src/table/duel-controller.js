@@ -1178,6 +1178,6 @@ export class DuelController {
 const PHASE_RULE_TEXT = {
   stagCharge: "every second turn it charges the lane it marks",
   stagBloom: "it charges, and by day its folk strike harder",
-  iceFreeze: "it freezes your strongest lane",
-  iceTable: "the table turns to ice: creatures glide after striking",
+  iceFreeze: "it freezes your strongest lane, and by night its folk strike harder",
+  iceTable: "the table turns to ice: creatures glide after striking, and the night still bites",
 };

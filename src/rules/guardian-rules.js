@@ -46,6 +46,10 @@ function stagCharge(every) {
   };
 }
 
+// The Ice Crystal's cold deepens after dark: its folk strike +1 by night, in both phases (the Stag's bloom is the
+// same by day)
+const nightChill = (state, side) => (side === "foe" && state.dial >= 3 ? 1 : 0);
+
 export const GUARDIAN_RULES = {
   // Blossom Stag, phase 1: charges every second turn
   stagCharge: stagCharge(2),
@@ -57,8 +61,9 @@ export const GUARDIAN_RULES = {
     },
   },
   // Ice Crystal, phase 1: every second turn freezes one of the Keeper's lanes (no strikes, the lamp can't be
-  // relit) until its next turn; in between the ice thaws
+  // relit) until its next turn; in between the ice thaws. By night its folk strike harder.
   iceFreeze: {
+    strikeBonus: nightChill,
     afterPlan(state, api) {
       const foe = state.foe;
       foe.frozen = [];
@@ -73,9 +78,10 @@ export const GUARDIAN_RULES = {
     },
   },
   // Ice Crystal, phase 2: the table ices over. Every creature slides a lane right after it strikes,
-  // and one lane stays frozen.
+  // one lane stays frozen, and by night its folk still strike harder.
   iceTable: {
     iceTable: true,
+    strikeBonus: nightChill,
     afterPlan(state, api) {
       const foe = state.foe;
       const lane = api.randInt(state, LANES);

@@ -61,7 +61,8 @@ The code is layered so the game can be tested without a browser:
   night arrangements, a Guardian's second-phase layers and crossfades; each land has its own road and campfire
   tunes; the duel scores sit lower, under the table sounds). The `*-bank.js` modules are generated region tables for the banks.
 - **`src/ui/`**: storybook pages and choices (`screens.js`, with the ink headpieces of `vignettes.js`), the duel HUD, card reader, Old Moth's tips and the
-  Wayfarer's paper slips (`hud.js`) and the performance overlay.
+  Wayfarer's paper slips (`hud.js`), the performance overlay and the turn-your-device card shown when a screen is held
+  upright (`orientation.js`: the game is played in landscape).
 
 Keep gameplay randomness in the seeded rules and journey. Cosmetic randomness (sway, flicker, drift) belongs in the
 table and sound code.

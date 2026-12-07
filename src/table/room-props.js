@@ -678,7 +678,7 @@ function ridgeOutside(toy, rnd, FLAP) {
     );
 }
 
-/** The hanging lantern, carved: a brass cap and frame round lit glass panes (on the hoisting rig). */
+/** The hanging lantern, carved: a brass cap and frame round lit glass panes (on its rig above the table). */
 export function carveLantern(toy) {
   toy.add(
     "brass",

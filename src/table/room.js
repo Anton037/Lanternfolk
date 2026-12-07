@@ -170,20 +170,8 @@ export class Room {
       priority: 1,
     });
     this.outsideDay = new Color(L.outsideLight);
-    // the Hush at the flap: violet haze that rolls in for a Hushed duel (hidden otherwise)
-    this.haze = [];
-    for (let k = 0; k < 12; k++) {
-      const m = ownGlow(0x8a5ad8, 0.9, { additive: true, opacity: 0 });
-      const n = add(SPH_LO, m, { s: 1 }, R);
-      this.haze.push({
-        n,
-        m,
-        x: FLAP[0] + 0.6 + rnd() * 4,
-        y: -3.6 + rnd() * 4.5,
-        z: -15.6 + rnd() * 2.2,
-        ph: rnd() * 9,
-      });
-    }
+    // the Hush at the flap: a violet glow outside; its mist curls in over the floor and the cloth as particles
+    // (TableFx.ambient)
     this.hazeLight = light({ x: -7.0, y: 1.5, z: -13.5, color: 0x9a6aff, radius: 10, intensity: 0, priority: 2 });
 
     // the little music box on the shelf (it "plays" the land's tune)
@@ -232,7 +220,7 @@ export class Room {
     }
 
     // ---------- overhead lantern (key light) ----------
-    // hung on a chain from the ridge; on a phone (camera higher) it is hoisted out of the way
+    // hung on a chain from the ridge
     this.overheadRig = group({}, R);
     this.overhead = add(
       LANTERN,
@@ -244,7 +232,10 @@ export class Room {
     carveLantern(frame);
     shop.dress(frame, this.overheadRig);
     shop.finish();
-    this.overheadRig.position.y = this.hoist || 0;
+    // the key light burns inside this lantern, so its own frame throws no shadow onto the cloth or the storybook
+    this.overheadRig.traverse((n) => {
+      if (n.material) n.castShadow = false;
+    });
     this.keyLight = light({
       x: 0,
       y: 8.4,
@@ -267,12 +258,6 @@ export class Room {
         ...this.sky.map((k) => k.mat),
       ]),
     );
-  }
-
-  /** Lift the hanging lantern above a phone's higher camera (the key light itself stays put). */
-  setHoist(dy) {
-    this.hoist = dy;
-    if (this.overheadRig) this.overheadRig.position.y = dy;
   }
 
   buildOutside(R, L, land, rnd, FLAP) {
@@ -361,17 +346,5 @@ export class Room {
       this.outsideLight.target = 0.9 - night * 0.35;
     }
     if (this.hazeLight) this.hazeLight.target = h * 1.1;
-    for (const z of this.haze || []) {
-      z.n.visible = h > 0.01;
-      if (!z.n.visible) continue;
-      const s = 2.8 + Math.sin(t * 0.3 + z.ph) * 0.7;
-      z.n.position.set(
-        z.x + Math.sin(t * 0.17 + z.ph) * 0.8 + h * 1.2,
-        z.y + Math.sin(t * 0.23 + z.ph) * 0.4,
-        z.z + h * 1.5,
-      );
-      z.n.scale.set(s * 1.4, s * 0.8, s);
-      z.m.opacity = h * (0.05 + Math.sin(t * 0.5 + z.ph) * 0.02);
-    }
   }
 }
