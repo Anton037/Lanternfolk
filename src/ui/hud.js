@@ -19,7 +19,7 @@ export const REASONS = {
   pages: "Not enough other cards to discard.",
   occupied: "That lane is taken.",
   notYourTurn: "Wait for your turn.",
-  tendUsed: "You have already tended this turn.",
+  tendUsed: "One tend a turn: relight, swap or tuck. The next one waits for your next turn.",
   lit: "That lamp is already lit.",
   frozen: "That lamp is frozen solid.",
   notNeighbours: "Only neighbours can swap.",
@@ -96,7 +96,7 @@ export class Hud {
       this.teach && state.phase === "you" && state.turn <= 2
         ? state.tendUsed
           ? "Drag a card to a lane.\nTap your lantern to end the turn."
-          : "Drag a card onto a lane.\nDrag one of yours onto a neighbour to swap.\nTap a dark lamp to relight it (2 Glow).\nDrag a card onto the deck box to tuck it."
+          : "Drag a card onto a lane.\nOnce a turn, tend the table:\n· tap a dark lamp to relight it (2 Glow)\n· drag your folk onto a neighbour to swap\n· drag a card onto the deck box to tuck it and draw anew"
         : "";
     this.root.classList.toggle("is-night", !!isN);
     this.endBtn.disabled = this.waiting || state.phase !== "you" || !!state.result;

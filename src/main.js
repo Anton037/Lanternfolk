@@ -12,6 +12,7 @@ import { Music } from "./sound/music.js";
 import { Hud } from "./ui/hud.js";
 import { Screens } from "./ui/screens.js";
 import { createPerformanceReadout } from "./ui/performance-readout.js";
+import { watchOrientation, holdLandscape } from "./ui/orientation.js";
 import { Save } from "./journey/save.js";
 import {
   newRun,
@@ -383,10 +384,16 @@ async function boot() {
   }
   mapView = new MapView(table, audio);
   figurePortrait("sprout"); // opens the portrait studio early, so its textures are ready by the first card reader
-  window.addEventListener("resize", () => table.resize());
-  window.visualViewport?.addEventListener("resize", () => table.resize());
+  const orient = watchOrientation(table);
+  const resized = () => {
+    table.resize();
+    orient();
+  };
+  window.addEventListener("resize", resized);
+  window.visualViewport?.addEventListener("resize", resized);
   requestAnimationFrame(loop);
   document.addEventListener("pointerdown", () => audio.unlock(), { once: false, capture: true });
+  document.addEventListener("pointerdown", holdLandscape, { once: true, capture: true });
   document.addEventListener("visibilitychange", () => {
     table.engine.resetAdaptivePacing();
     if (!audio.ctx) return;

@@ -12,11 +12,11 @@ export async function chooseCard(
   { title = "Choose a card", sub = "", skip = "Take nothing" } = {},
 ) {
   const n = insts.length;
-  const gap = ts.portrait ? 2.0 : 2.7;
+  const gap = 2.7;
   const views = insts.map((inst, i) => {
     const cv = ts.addCard(new CardView(inst, { side: "you" }));
     const x = (i - (n - 1) / 2) * gap;
-    cv.target = { x, y: 0.6, z: ts.portrait ? 1.6 : 0.9, rx: 0.5, ry: 0, rz: 0, s: ts.portrait ? 1.15 : 1.25 };
+    cv.target = { x, y: 0.6, z: 0.9, rx: 0.5, ry: 0, rz: 0, s: 1.25 };
     cv.root.position.set(0, 3, -6);
     cv.root.scale.set(0.3, 0.3, 0.3);
     cv.anim = true;

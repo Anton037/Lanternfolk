@@ -27,6 +27,7 @@ export class TableFx {
     this.land = "blossomMeadow";
     this.ambientT = 0;
     this.fireflyT = 0;
+    this.mistT = 0;
   }
 
   setLand(land) {
@@ -445,6 +446,35 @@ export class TableFx {
           flutter: 0.6,
           twinkle: 3,
         });
+    }
+    // a Hushed duel: violet mist creeps in at the flap, rolls low over the floor and curls up round the sides of the
+    // table, never over the lanes, so it never hides a card
+    if (hush > 0.05) {
+      this.mistT -= dt;
+      if (this.mistT <= 0) {
+        this.mistT = 0.16 / Math.max(0.3, this.p.quality * hush);
+        const atFlap = Math.random() < 0.5;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        this.p.emit({
+          x: atFlap ? -7.0 + rnd(2.2) : side * (6.4 + Math.random() * 0.8),
+          y: atFlap ? -0.6 + Math.random() * 1.2 : 0.1 + Math.random() * 0.3,
+          z: atFlap ? -11.5 + rnd(1.5) : rnd(3.2),
+          vx: atFlap ? 0.35 + Math.random() * 0.35 : -side * (0.06 + Math.random() * 0.08),
+          vy: atFlap ? rnd(0.04) : 0.05 + Math.random() * 0.07,
+          vz: atFlap ? 0.45 + Math.random() * 0.3 : rnd(0.1),
+          life: 6 + Math.random() * 3,
+          size: atFlap ? 1.0 + Math.random() * 0.7 : 0.6 + Math.random() * 0.4,
+          grow: 1.8,
+          color: pick([0x9a84d0, 0xa892dc, 0x7c68b4]),
+          alpha: (atFlap ? 0.14 : 0.2) * hush,
+          shape: SHAPE.puff,
+          drag: 0.15,
+          spin: rnd(0.4),
+          flutter: 0.25,
+          soft: 1,
+          fadeIn: 1.6,
+        });
+      }
     }
     if (night > 0.5) {
       this.fireflyT -= dt;

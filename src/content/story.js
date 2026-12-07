@@ -30,11 +30,11 @@ export const LINES = {
 
   first_duel: {
     speaker: "moth",
-    text: "Drag a card to one of your lanes. Your creatures strike straight ahead. An open lane lets their strikes through to your lamps.",
+    text: "Drag a card to one of your lanes. Your folk strike the lane straight ahead. Leave a lane open and the Wayfarer's folk strike through it to your lamp.",
   },
   first_turn: {
     speaker: "moth",
-    text: "When you are done, tap your lantern. The Wayfarer's shadow puppets show what comes next.",
+    text: "Once a turn you may also tend the table: relight a lamp, swap two of your folk, or tuck a card for a fresh one. When you are done, tap your lantern. The Wayfarer's shadow puppets show what comes next.",
   },
 
   moth_lamp_out: {
@@ -85,7 +85,7 @@ export const LINES = {
   },
   guardian_iceCrystal_before: {
     speaker: "book",
-    text: "The Ice Crystal settles into the chair with a sound like a frozen lake. Frost spreads across the table.",
+    text: "The Ice Crystal settles into the chair with a sound like a frozen lake. Frost spreads across the table, and when night falls its cold bites deeper.",
   },
   guardian_calmed: {
     speaker: "moth",

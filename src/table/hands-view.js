@@ -34,9 +34,9 @@ function pegZ(len, r0, r1, segs = 14) {
 function buildHand(shop, side) {
   const root = new Node();
   const wrist = group({}, root);
-  // the sleeve: a tapered turned sleeve (unit length along y, stretched by setLayout) with a stitched patch,
+  // the sleeve: a tapered turned sleeve (unit length along y, stretched to 2.1) with a stitched patch,
   // lying back towards the Keeper; a rolled knitted cuff at the wrist end
-  const sleeve = group({ y: 0.1, z: 1.4, rx: Math.PI / 2, sx: 0.86, sy: 2.0, sz: 0.8 }, wrist);
+  const sleeve = group({ y: 0.1, z: 1.55, rx: Math.PI / 2, sx: 0.86, sy: 2.1, sz: 0.8 }, wrist);
   const sv = shop.toy();
   const sg = turned(
     smoothProfile(
@@ -259,29 +259,14 @@ export class HandsView {
     this.skin.emissive?.setHex?.(0xff7a5a);
     this.charm = mats.glow;
     this.root.add(this.left.root, this.right.root);
-    this.restL = { x: -3.3, y: 0.35, z: 6.2, ry: 0.35 };
-    this.restR = { x: 3.4, y: 0.35, z: 6.3, ry: -0.3 };
+    // resting out beside the fan of cards, on the table, in view
+    this.restL = { x: -5.0, y: 0.35, z: 4.85, ry: 0.5 };
+    this.restR = { x: 5.05, y: 0.35, z: 4.95, ry: -0.45 };
     this.posR = { ...this.restR };
     this.posL = { ...this.restL };
     this.curl = 0;
     this.warm = 0;
     this.charmLight = lights.add({ x: 3.4, y: 0.6, z: 6, color: 0xffb860, radius: 1.4, intensity: 0.5, priority: 1 });
-  }
-
-  /** Phones look down from higher up: hands sit wider and the sleeves stay short, so they don't fill the screen. */
-  setLayout(portrait) {
-    if (this.portrait === portrait) return;
-    this.portrait = portrait;
-    const len = portrait ? 1.5 : 2.1;
-    for (const h of [this.left, this.right]) {
-      h.sleeve.scale.y = len;
-      h.sleeve.position.z = 0.5 + len / 2;
-    }
-    // portrait: either side of the fan at the near edge; landscape: out beside the fan, on the table, in view
-    this.restL = portrait ? { x: -3.55, y: 0.35, z: 6.6, ry: 0.35 } : { x: -5.0, y: 0.35, z: 4.85, ry: 0.5 };
-    this.restR = portrait ? { x: 3.65, y: 0.35, z: 6.7, ry: -0.3 } : { x: 5.05, y: 0.35, z: 4.95, ry: -0.45 };
-    this.posL = { ...this.restL };
-    if (!this.curl) this.posR = { ...this.restR };
   }
 
   _apply(h, p, t, idx) {

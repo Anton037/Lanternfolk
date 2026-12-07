@@ -275,22 +275,18 @@ body {
   padding: 5px 12px 6px;
   pointer-events: none;
 }
-/* tablets held upright: the how-to line sits centred under the numbers, one short line per step */
-@media (orientation: portrait) and (min-width: 701px) {
-  .hud-hint {
-    left: 50%;
-    transform: translateX(-50%);
-    width: auto;
-    max-width: 60vw;
-    text-align: center;
-  }
-}
 .hud-hint:empty {
   display: none;
 }
+/* phones on their side: a smaller how-to card under the numbers, clear of the Wayfarer */
 @media (max-height: 560px) {
   .hud-hint {
-    display: none;
+    top: calc(64px + var(--safe-t));
+    width: min(32vw, 250px);
+    font-size: 11.5px;
+    line-height: 1.3;
+    padding: 4px 9px 5px;
+    border-radius: 10px;
   }
 }
 .hud-actions {
@@ -949,6 +945,39 @@ body {
   margin: 0;
 }
 
+/* phones on their side: a smaller title and the buttons side by side, so everything fits without scrolling */
+@media (max-height: 560px) {
+  .page-title {
+    padding-top: calc(14px + var(--safe-t));
+  }
+  .page-title .page-inner {
+    gap: 8px;
+    padding: 8px 16px;
+  }
+  .title {
+    font-size: clamp(42px, 16vh, 76px);
+  }
+  .title-sub {
+    margin: -6px 0 6px;
+    font-size: 17px;
+  }
+  .title-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .title-buttons .btn {
+    font-size: 17px;
+    padding: 8px 16px;
+  }
+  .title-facts,
+  .title-version {
+    font-size: 13px;
+  }
+}
+
 /* satchel choice: each satchel a stitched pouch tag; one not yet open is pencilled in with how to open it */
 .satchel-row {
   display: flex;
@@ -1203,69 +1232,78 @@ body {
   place-content: center;
 }
 
-/* ---------- phones ---------- */
-@media (max-width: 700px) {
-  .hud-stat {
-    min-width: 48px;
-    padding: 3px 6px;
+/* ---------- held upright: Lanternfolk is played in landscape ---------- */
+.turn-device {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 42%, #3a2228, #140c10 72%);
+}
+.turn-card {
+  max-width: 320px;
+  text-align: center;
+  color: var(--ink);
+  background: linear-gradient(#f8eed6, #ead7ae);
+  border: 2px solid #8a6a3a;
+  border-radius: 16px;
+  padding: 26px 24px 22px;
+  box-shadow:
+    0 4px 0 #6a4a24,
+    0 18px 40px rgba(0, 0, 0, 0.5);
+}
+.turn-card h2 {
+  margin: 18px 0 8px;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+.turn-card p {
+  margin: 0;
+  font-family: Baskervville, serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+/* a little phone with a lantern flame inside, turning onto its side and back */
+.turn-phone {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 78px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: #2a1a20;
+  animation: turn-device 3.2s ease-in-out infinite;
+}
+.turn-flame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 20px;
+  margin: -10px 0 0 -7px;
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(circle at 50% 65%, #fff4c8 0 22%, #ffc060 45%, rgba(255, 160, 60, 0) 72%);
+  box-shadow: 0 0 18px rgba(255, 180, 80, 0.7);
+}
+@keyframes turn-device {
+  0%,
+  22% {
+    transform: rotate(0deg);
   }
-  .hud-stat b {
-    font-size: 19px;
+  48%,
+  78% {
+    transform: rotate(-90deg);
   }
-  .hud-stat span {
-    font-size: 11px;
+  100% {
+    transform: rotate(0deg);
   }
-  .hud-foe-name {
-    display: none;
-  }
-  /* portrait phones: the how-to line spans the top under both number bars, small, for the first turns only */
-  .hud-hint {
-    top: calc(118px + var(--safe-t));
-    right: calc(12px + env(safe-area-inset-right, 0px));
-    width: auto;
-    text-align: center;
-    font-size: 12.5px;
-    padding: 4px 10px;
-  }
-  .hud-bar {
-    left: 6px;
-    gap: 5px;
-  }
-  .hud-foe {
-    right: 6px;
-    left: auto;
-    top: calc(62px + var(--safe-t));
-  }
-  .hud-actions {
-    bottom: calc(12px + var(--safe-b));
-    right: 10px;
-  }
-  .card-reader {
-    width: 170px;
-    top: 30%;
-  }
-  .card-reader-text p {
-    font-size: 13px;
-  }
-  .page-inner {
-    padding: 18px 16px 20px;
-  }
-  .story-line {
-    font-size: 21px;
-  }
-  .thumb {
-    width: 98px;
-  }
-  .topbar {
-    gap: 8px;
-    font-size: 15px;
-    padding: 5px 6px 5px 12px;
-    max-width: 96vw;
-  }
-  .bar-land {
-    display: none;
-  }
-  .hud-caption b {
-    font-size: 30px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-phone {
+    animation: none;
+    transform: rotate(-90deg);
   }
 }

@@ -571,15 +571,17 @@ function blossomStag() {
   };
 }
 
-// SNOW RIDGE: the Ice Crystal is a person carved in ice-blue painted wood, whittled in crisp facets: a robe painted
-// with snowflakes, a shawl of real ice prisms, long crystal fingers spread on the table, a calm painted face under
-// a crown of icicles, and a cold heart glowing in a silver cage on its chest.
+// SNOW RIDGE: the Ice Crystal is a person carved in midnight-blue painted wood, whittled in crisp facets: a robe
+// painted with big snowflakes and frosted facet edges, a shawl of pale ice prisms, long crystal fingers spread round
+// a little lantern of ice on the table, a frost-white porcelain face under a crown of glowing icicles, and a cold
+// heart shining in a silver cage on its chest.
 function iceCrystal() {
-  const DEEP = 0x1f5a8e,
-    ICE = 0x5aaedc,
-    PALE = 0x86c4e6,
-    FROST = 0xd2eefc,
-    SILVER = 0xc2d6e0;
+  const DEEP = 0x173a66,
+    MID = 0x2e6fa8,
+    ICE = 0x4aa6dc,
+    PALE = 0x9fd6f2,
+    FROST = 0xeaf8ff,
+    SILVER = 0xa9c8e0;
   const shop = workshop(1024, { glow: 1.5, turn: -Math.PI / 2 });
   const group = new Node();
   const pose = {};
@@ -604,31 +606,50 @@ function iceCrystal() {
   robe.setColor(ICE);
   t.paintTurned(robe, 512, 256, (ctx, W, H) => {
     const gr = ctx.createLinearGradient(0, H, 0, 0);
-    gr.addColorStop(0, "#1f5a8e");
-    gr.addColorStop(0.55, "#5aaedc");
-    gr.addColorStop(1, "#bfe2f6");
+    gr.addColorStop(0, "#102a52");
+    gr.addColorStop(0.5, "#24609c");
+    gr.addColorStop(1, "#8cc6ec");
     ctx.fillStyle = gr;
     ctx.fillRect(0, 0, W, H);
     const Y = (y) => (1 - (y + 2.2) / 5.9) * H;
-    // painted snowflakes, a silver hem and a frost-white yoke
-    ctx.strokeStyle = "#e6f6ff";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 22; i++) {
-      const x = ((i * 0.377) % 1) * W,
-        y = Y(0.3 + ((i * 0.618) % 1) * 2.0),
-        r = 7 + (i % 3) * 2;
-      for (let k = 0; k < 3; k++) {
-        const a = (k / 3) * Math.PI;
+    // frost along every carved facet edge, so the robe reads as cut ice
+    ctx.strokeStyle = "rgba(214, 238, 255, 0.45)";
+    ctx.lineWidth = 3;
+    for (let k = 0; k < 8; k++) {
+      ctx.beginPath();
+      ctx.moveTo((k / 8) * W, Y(-2.2));
+      ctx.lineTo((k / 8) * W, Y(2.9));
+      ctx.stroke();
+    }
+    // big painted six-armed snowflakes, each arm with two little branches
+    ctx.strokeStyle = "#f2faff";
+    ctx.lineCap = "round";
+    for (let i = 0; i < 14; i++) {
+      const x = (((i * 0.377) % 1) + 0.5 / 8) * W,
+        y = Y(-1.6 + ((i * 0.618) % 1) * 3.8),
+        r = 11 + (i % 3) * 4;
+      ctx.lineWidth = 2.5;
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * TAU,
+          c = Math.cos(a),
+          sn = Math.sin(a);
         ctx.beginPath();
-        ctx.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r);
-        ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + c * r, y + sn * r);
+        for (const b of [-1, 1]) {
+          ctx.moveTo(x + c * r * 0.6, y + sn * r * 0.6);
+          ctx.lineTo(
+            x + c * r * 0.6 + Math.cos(a + b * 0.8) * r * 0.32,
+            y + sn * r * 0.6 + Math.sin(a + b * 0.8) * r * 0.32,
+          );
+        }
         ctx.stroke();
       }
     }
-    ctx.fillStyle = "#c2d6e0";
-    ctx.fillRect(0, Y(0.42), W, Y(0.2) - Y(0.42));
-    dotBand(ctx, W, Y(0.31), 40, 2.5, "#1f5a8e");
-    ctx.fillStyle = "#9fd0f0";
+    ctx.fillStyle = "#d0e2ec";
+    ctx.fillRect(0, Y(-1.95), W, Y(-2.2) - Y(-1.95));
+    dotBand(ctx, W, Y(-2.07), 40, 2.5, "#102a52");
+    ctx.fillStyle = "#a6d6f4";
     ctx.fillRect(0, 0, W, Y(2.9));
     dotBand(ctx, W, Y(2.9), 40, 3, "#ffffff");
   });
@@ -641,11 +662,11 @@ function iceCrystal() {
     const sh = [0.2, 3.0, s * 1.75],
       el = [1.0, 1.3, s * 2.15],
       wr = [2.3, 0.3, s * 1.75];
-    t.add("paint", tube([sh, el], 0.38, { segs: 6, steps: 3 }), ICE);
-    t.add("paint", tube([el, wr], 0.3, { segs: 6, steps: 3 }), PALE);
-    t.add("paint", place(knob(0.36, 0.36, 0.36, 8, 6), { x: el[0], y: el[1], z: el[2] }), PALE);
-    t.add("brass", band([1.95, 0.55, s * 1.83], [1.3, -1, s * 0.4], 0.3, 0.14), SILVER);
-    t.add("paint", place(knob(0.38, 0.16, 0.42, 8, 6), { x: 2.55, y: 0.2, z: s * 1.7 }), ICE);
+    t.add("paint", tube([sh, el], 0.38, { segs: 6, steps: 3 }), DEEP);
+    t.add("paint", tube([el, wr], 0.3, { segs: 6, steps: 3 }), MID);
+    t.add("paint", place(knob(0.36, 0.36, 0.36, 8, 6), { x: el[0], y: el[1], z: el[2] }), DEEP);
+    t.add("brass", band([1.95, 0.55, s * 1.83], [1.3, -1, s * 0.4], 0.3, 0.14), FROST);
+    t.add("paint", place(knob(0.38, 0.16, 0.42, 8, 6), { x: 2.55, y: 0.2, z: s * 1.7 }), PALE);
   }
   shop.dress(t, torso);
   // the shawl of frost prisms and the crystal fingers, in clear ice
@@ -653,7 +674,7 @@ function iceCrystal() {
   for (let i = 0; i < 9; i++) {
     const a = -Math.PI * 0.9 + (i / 8) * Math.PI * 0.8;
     const at = [0.2 - Math.sin(a) * 0.9, 3.0, -Math.cos(a) * 1.6];
-    prism(ice, at, 1.0 - Math.abs(i - 4) * 0.05, 0.17, i % 2 ? ICE : PALE, FROST, [
+    prism(ice, at, 1.0 - Math.abs(i - 4) * 0.05, 0.17, i % 2 ? ICE : PALE, 0xffffff, [
       -Math.sin(a) * 0.7,
       1,
       -Math.cos(a) * 1.4,
@@ -661,16 +682,52 @@ function iceCrystal() {
   }
   for (const s of [-1, 1])
     for (let f = 0; f < 4; f++)
-      prism(ice, [2.75, 0.1, s * (1.4 + f * 0.2)], 0.9 - Math.abs(f - 1.5) * 0.12, 0.08, f % 2 ? ICE : PALE, FROST, [
-        1,
-        -0.05,
-        s * (f - 1.5) * 0.12,
-      ]);
+      prism(
+        ice,
+        [2.75, 0.1, s * (1.4 + f * 0.2)],
+        0.9 - Math.abs(f - 1.5) * 0.12,
+        0.08,
+        f % 2 ? PALE : FROST,
+        0xffffff,
+        [1, -0.05, s * (f - 1.5) * 0.12],
+      );
+  // a little lantern of ice stands on the cloth between its hands: a silver foot and cap round a glowing crystal
+  ice.add(
+    "brass",
+    place(
+      turned(
+        [
+          [0.001, 0],
+          [0.42, 0],
+          [0.36, 0.1],
+          [0.22, 0.16],
+        ],
+        12,
+      ),
+      { x: 2.85, y: 0, z: 0 },
+    ),
+    SILVER,
+  );
+  prism(ice, [2.85, 0.12, 0], 1.0, 0.24, 0xc8ecff, 0xffffff, [0, 1, 0], "glow");
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * TAU + 0.4;
+    prism(
+      ice,
+      [2.85 + Math.cos(a) * 0.2, 0.12, Math.sin(a) * 0.2],
+      0.55,
+      0.11,
+      0xa8dcff,
+      0xffffff,
+      [Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4],
+      "glow",
+    );
+  }
+  ice.add("brass", place(torus(0.5, 0.12, 8, 20), { x: 2.85, y: 0.16, rx: Math.PI / 2, s: 0.62 }), SILVER);
   shop.dress(ice, torso);
   // the cold heart, held in a silver cage of wire
   const heart = node(0, 1.9, 1.05, torso);
   const hz = shop.toy();
-  prism(hz, [0, -0.45, 0], 0.9, 0.28, 0xffffff, 0xffffff, [0, 1, 0], "glow");
+  prism(hz, [0, -0.45, 0], 0.9, 0.28, 0xd8f2ff, 0xffffff, [0, 1, 0], "glow");
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + Math.PI / 4;
     hz.add(
@@ -691,50 +748,79 @@ function iceCrystal() {
   shop.dress(hz, heart);
   pose.heart = heart;
 
-  // the face: a smooth oval of pale painted wood, deep blue almond eyes, a frost brow; calm, never glowing
+  // the face: a frost-white oval of porcelain-smooth painted wood, wide deep-blue eyes with lashes and glints,
+  // lilac cheeks, frost curls for brows and a small calm smile
   const head = node(0, 4.6, 0.35, torso);
   const h = shop.toy();
-  const face = place(knob(0.68, 0.92, 0.75, 40, 28), {});
-  face.setColor(0xa8d4f0);
+  const face = place(knob(0.72, 0.96, 0.78, 40, 28), {});
+  face.setColor(0xb4d8f8);
   h.add(
     "paint",
-    h.paintFacing(face, [1, 0, 0], [-0.78, -0.95, 0.78, 0.95], 280, (ctx, W, H, toPx) => {
-      const k = 280;
-      let [x, y] = toPx(0, 0.42);
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.ellipse(x, y, 0.48 * k, 0.07 * k, 0, 0, TAU);
-      ctx.fill();
+    h.paintFacing(face, [1, 0, 0], [-0.8, -0.98, 0.8, 0.98], 320, (ctx, W, H, toPx) => {
+      const k = 320;
+      let x, y;
+      // cool frost-white ground, a little bluer at the edges so the face keeps its chill under the warm lamps
+      const bg = ctx.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, W * 0.6);
+      bg.addColorStop(0, "#cfe6ff");
+      bg.addColorStop(1, "#8ec0ec");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
       for (const s of [-1, 1]) {
+        // a frost curl above each eye
+        [x, y] = toPx(s * 0.36, 0.4);
+        ctx.strokeStyle = "#6aaee0";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x - s * 0.2 * k, y + 0.03 * k);
+        ctx.quadraticCurveTo(x, y - 0.08 * k, x + s * 0.16 * k, y - 0.01 * k);
+        ctx.arc(x + s * 0.16 * k, y + 0.04 * k, 0.05 * k, -Math.PI / 2, s > 0 ? Math.PI / 2 : -Math.PI * 1.5, s < 0);
+        ctx.stroke();
+        // the eye: deep blue almond, a bright iris, a dark pupil and two glints, lashes above
         [x, y] = toPx(s * 0.34, 0.12);
-        ctx.fillStyle = "#0e2f56";
+        ctx.fillStyle = "#0e2a50";
         ctx.beginPath();
-        ctx.moveTo(x - 0.16 * k, y);
-        ctx.quadraticCurveTo(x, y - 0.14 * k, x + 0.16 * k, y);
-        ctx.quadraticCurveTo(x, y + 0.12 * k, x - 0.16 * k, y);
+        ctx.moveTo(x - 0.2 * k, y);
+        ctx.quadraticCurveTo(x, y - 0.2 * k, x + 0.2 * k, y);
+        ctx.quadraticCurveTo(x, y + 0.16 * k, x - 0.2 * k, y);
         ctx.fill();
-        ctx.fillStyle = "#4a8ac8";
+        ctx.fillStyle = "#3f94e0";
         ctx.beginPath();
-        ctx.arc(x, y, 0.06 * k, 0, TAU);
+        ctx.arc(x, y - 0.005 * k, 0.085 * k, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "#0a1a34";
+        ctx.beginPath();
+        ctx.arc(x, y, 0.04 * k, 0, TAU);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.arc(x + 0.03 * k, y - 0.03 * k, 0.025 * k, 0, TAU);
+        ctx.arc(x + 0.035 * k, y - 0.04 * k, 0.026 * k, 0, TAU);
+        ctx.arc(x - 0.03 * k, y + 0.03 * k, 0.012 * k, 0, TAU);
         ctx.fill();
-        const g = ctx.createRadialGradient(x, y + 0.26 * k, 0, x, y + 0.26 * k, 0.13 * k);
-        g.addColorStop(0, "rgba(150,190,240,0.7)");
-        g.addColorStop(1, "rgba(150,190,240,0)");
+        ctx.strokeStyle = "#0e2a50";
+        ctx.lineWidth = 4;
+        for (let l = 0; l < 3; l++) {
+          const lx = x + s * (0.08 + l * 0.06) * k;
+          ctx.beginPath();
+          ctx.moveTo(lx, y - (0.1 - l * 0.025) * k);
+          ctx.lineTo(lx + s * 0.05 * k, y - (0.17 - l * 0.03) * k);
+          ctx.stroke();
+        }
+        // a lilac blush
+        const g = ctx.createRadialGradient(x + s * 0.02 * k, y + 0.27 * k, 0, x + s * 0.02 * k, y + 0.27 * k, 0.15 * k);
+        g.addColorStop(0, "rgba(190,160,240,0.75)");
+        g.addColorStop(1, "rgba(190,160,240,0)");
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(x, y + 0.26 * k, 0.13 * k, 0, TAU);
+        ctx.arc(x + s * 0.02 * k, y + 0.27 * k, 0.15 * k, 0, TAU);
         ctx.fill();
       }
-      ctx.strokeStyle = "#3a6a98";
-      ctx.lineWidth = 4;
-      [x, y] = toPx(0, -0.48);
+      ctx.strokeStyle = "#4a6aa8";
+      ctx.lineWidth = 5;
+      [x, y] = toPx(0, -0.46);
       ctx.beginPath();
-      ctx.moveTo(x - 0.14 * k, y);
-      ctx.quadraticCurveTo(x, y + 0.05 * k, x + 0.14 * k, y);
+      ctx.moveTo(x - 0.13 * k, y - 0.01 * k);
+      ctx.quadraticCurveTo(x, y + 0.07 * k, x + 0.13 * k, y - 0.01 * k);
       ctx.stroke();
     }),
     null,
@@ -750,25 +836,31 @@ function iceCrystal() {
         ],
         6,
       ),
-      { x: 0.68, y: -0.28, rz: 0.25 },
+      { x: 0.72, y: -0.28, rz: 0.25 },
     ),
-    PALE,
+    0xd8ecfa,
   );
   // a carved hood of deep blue framing the face, its rim painted with frost
-  const hood = place(knob(0.82, 1.14, 1.0, 10, 12), { x: -0.3, y: 0.02 });
+  const hood = place(knob(0.86, 1.18, 1.04, 10, 12), { x: -0.3, y: 0.02 });
   tint(hood, (x, y, z) => (x > 0.3 ? FROST : Math.abs(z) > 0.8 && y < -0.3 ? ICE : DEEP));
   h.add("paint", hood, null);
   h.add("brass", place(torus(0.5, 0.1, 8, 30), { y: -1.0, rx: Math.PI / 2, sx: 1.6, sy: 1.6, sz: 1.0 }), SILVER);
   shop.dress(h, head);
-  // a small crown of icicles
+  // a crown of icicles that glow faintly from within, the tallest over the brow
   const crown = shop.toy();
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * TAU;
-    prism(crown, [Math.cos(a) * 0.5, 0.72, Math.sin(a) * 0.6], 0.5 + (i % 2) * 0.4, 0.13, i % 2 ? PALE : ICE, FROST, [
-      Math.cos(a) * 0.3,
-      1,
-      Math.sin(a) * 0.35,
-    ]);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU;
+    const front = Math.cos(a);
+    prism(
+      crown,
+      [Math.cos(a) * 0.52, 0.74, Math.sin(a) * 0.64],
+      0.55 + Math.max(0, front) * 0.6 + (i % 2) * 0.25,
+      0.13,
+      i % 2 ? 0xbfe6ff : 0x8fd0ff,
+      0xffffff,
+      [Math.cos(a) * 0.3, 1, Math.sin(a) * 0.35],
+      "glow",
+    );
   }
   shop.dress(crown, head);
   pose.head = head;

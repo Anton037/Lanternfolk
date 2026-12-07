@@ -184,6 +184,19 @@ test("a won duel goes on to the reward pick, its caption and Take nothing in vie
   await context.close();
 });
 
+test("held upright, the game asks to be turned sideways and the table comes back when it is", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const { page, errors } = await open(context);
+  const card = page.locator(".turn-device");
+  await card.waitFor({ state: "visible", timeout: 60000 });
+  assert.match(await card.innerText(), /Turn your device sideways/);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await card.waitFor({ state: "hidden", timeout: 10000 });
+  await page.getByRole("button", { name: "Begin the journey" }).waitFor({ timeout: 60000 });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the game installs for offline play and opens without a network", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?offline");

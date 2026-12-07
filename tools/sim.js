@@ -1,11 +1,12 @@
 // Balance simulator: plays many duels with the simple autoplayer and reports win rates and length.
-// Usage: node tools/sim.js [games=400]
+// Usage: node tools/sim.js [games=400] [encounter id: only the lines for that duel]
 import { createDuel, takeEvents } from "../src/rules/duel.js";
 import { autoTurn, smartTurn } from "../src/rules/autoplay.js";
 import { ENCOUNTERS } from "../src/content/encounters.js";
 import { SATCHELS } from "../src/content/satchels.js";
 
 const games = Number(process.argv[2]) || 400;
+const only = process.argv[3] || null;
 const decks = {
   starter: SATCHELS.lamplighter.cards,
   nightOwl: SATCHELS.nightOwl.cards,
@@ -52,7 +53,7 @@ const plan = [
   ["ridgeBuilt", "ridgeElite"],
   ["ridgeBuilt", "iceCrystal"],
 ];
-for (const [deckName, enc] of plan) {
+for (const [deckName, enc] of plan.filter(([, e]) => !only || e === only)) {
   let wins = 0,
     turns = 0,
     hearthLost = 0;
