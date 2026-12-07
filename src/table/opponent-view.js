@@ -1,7 +1,7 @@
 // Who sits across the table. The Wayfarer: a hooded traveller whose face is never seen, its cloak
 // patched with cloth from every land, a lantern hanging at its side. It works the shadow puppets and
 // lays the land creatures' cards. For a Guardian duel the Guardian itself sits down at the table and
-// the Wayfarer steps back to stand at the tent flap with its lantern raised.
+// the Wayfarer steps back into the dark beside the table with its lantern raised.
 import { Node } from "../engine/scene.js";
 import { lathe, torus } from "../engine/geometry.js";
 import { buildGuardian } from "../art/guardians.js";
@@ -74,7 +74,7 @@ export class OpponentView {
     this.wayfarer = this.buildWayfarer();
     this.root.add(this.wayfarer.root);
     this.seatPos = { x: 0, y: 0, z: -10.4 };
-    this.flapPos = { x: -7.4, y: -0.4, z: -15.0 };
+    this.asidePos = { x: -7.4, y: -0.4, z: -15.0 };
     this.guardian = null;
     this.mode = "seat";
     this.placeWayfarer("seat", true);
@@ -266,7 +266,7 @@ export class OpponentView {
     );
     shop.dress(hr, cowl, { turn: 0 });
     // arms: wide travelling sleeves bent at the elbow, and carved gloved hands that work the puppet rods over
-    // the screen, lay the cards, and hold up its lantern at the flap
+    // the screen, lay the cards, and hold up its lantern when it stands aside
     const arms = [];
     for (const side of [-1, 1]) {
       const upper = group({}, root),
@@ -523,7 +523,7 @@ export class OpponentView {
 
   placeWayfarer(mode, instant = false) {
     const w = this.wayfarer;
-    const to = mode === "seat" ? this.seatPos : this.flapPos;
+    const to = mode === "seat" ? this.seatPos : this.asidePos;
     this.mode = mode;
     if (instant) {
       w.root.position.set(to.x, to.y, to.z);
@@ -567,10 +567,10 @@ export class OpponentView {
     this.phase = 1;
     if (!instant) {
       g.group.scale.set(0.01, 0.01, 0.01);
-      const p = this.placeWayfarer("flap");
+      const p = this.placeWayfarer("aside");
       await anim(1.4, (t) => g.group.scale.set(s * t, s * t, s * t), ease.back);
       await p;
-    } else this.placeWayfarer("flap", true);
+    } else this.placeWayfarer("aside", true);
   }
 
   setPhase(n) {
@@ -597,7 +597,7 @@ export class OpponentView {
     w.head.rotation.y = Math.sin(t * 0.31) * 0.18;
     w.head.rotation.x = 0.12 + Math.sin(t * 0.53) * 0.05 + (this.mode === "seat" ? 0.1 : 0);
     // arms: at the table its hands hold the puppet rods above the screen, one reaching out over it to raise
-    // a puppet or lay a card in a lane; at the flap one hand hangs by its side and the other holds up the lantern
+    // a puppet or lay a card in a lane; standing aside one hand hangs by its side and the other holds up the lantern
     const seated = this.mode === "seat";
     for (const a of w.arms) {
       const reaching = this.reach > 0 && a.side > 0 === this.reachLane >= 2;
@@ -646,7 +646,7 @@ export class OpponentView {
     w.light.y = lp.y + w.lantern.position.y + 0.5;
     w.light.z = lp.z + 0.6 - Math.sin(rotY) * 2.4;
     w.lantern.rotation.z = Math.sin(t * 0.8) * 0.05;
-    if (this.mode === "flap") w.lantern.position.set(1.7, 4.45 + Math.sin(t) * 0.05, 1.0);
+    if (this.mode === "aside") w.lantern.position.set(1.7, 4.45 + Math.sin(t) * 0.05, 1.0);
     else w.lantern.position.set(2.7, 1.9, 1.0);
     // the Guardian breathes, flinches, and grows into its later phase
     if (this.guardian) {

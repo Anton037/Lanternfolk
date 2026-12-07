@@ -1,4 +1,4 @@
-// The whole 3D room in one place: engine, scene, seated camera, lights, tent, board, opponent, the
+// The whole 3D room in one place: engine, scene, seated camera, lights, the night around the table, board, opponent, the
 // Keeper's hands, and the layer that holds every card. It also answers "what is under the pointer?".
 import { WebGL2Engine } from "../engine/webgl2.js";
 import { Scene, Node, Texture2D } from "../engine/scene.js";
@@ -37,6 +37,8 @@ export class TableScene {
     this.cards = new Set();
     this.night = 0;
     this.nightTarget = 0;
+    this.dawn = 0; // the dark lifting to morning (the dawn ending)
+    this.dawnTarget = 0;
     this.time = 0;
     this.look = { x: 0, y: 0 }; // pointer parallax: the Keeper's head moves a little
     this.lookNow = { x: 0, y: 0 };
@@ -62,7 +64,7 @@ export class TableScene {
     this.engine.textures.surface = tex;
   }
 
-  /** Dress the tent for a land (only when the land changes) and lay a fresh board on the table. */
+  /** Dress the room for a land (only when the land changes) and lay a fresh board on the table. */
   setLand(land) {
     if (this.room.land !== land) {
       this.room.build(land, this.scene);
@@ -72,7 +74,7 @@ export class TableScene {
     this.board.build(land);
   }
 
-  /** A Hushed duel dims the tent, darkens the puppet screen and lets a violet haze in at the flap. */
+  /** A Hushed duel dims the lantern, darkens the puppet screen and lets violet light and mist in from the dark. */
   setHushed(h) {
     this.room.hushTarget = h ? 1 : 0;
     this.board.hushTarget = h ? 1 : 0;
@@ -80,8 +82,8 @@ export class TableScene {
 
   /**
    * The ending, played on the table before the storybook closes: the lamps light one by one (two stay dark
-   * for the Long Hush), the Keeper's lantern flares, the Wayfarer rises and lifts its own lantern at the flap,
-   * and the tent turns to morning, to lantern-light, or to a violet hush.
+   * for the Long Hush), the Keeper's lantern flares, the Wayfarer rises and steps back into the dark with its own
+   * lantern raised, and the dark lifts to morning, stays a starry lantern-lit night, or turns to a violet hush.
    */
   async endingMoment(id, audio) {
     const B = this.board;
@@ -94,15 +96,17 @@ export class TableScene {
       await wait(0.4);
     }
     this.nightTarget = id === "dawn" ? 0 : 1;
+    this.dawnTarget = id === "dawn" ? 1 : 0;
     this.setHushed(id === "hush");
     B.lanternBoost = id === "hush" ? 0.3 : 1;
     if (id === "dawn") audio?.play("dawn");
-    this.opponent.placeWayfarer("flap");
+    this.opponent.placeWayfarer("aside");
     await wait(3.4);
   }
   /** Back to an ordinary evening at the table after an ending. */
   endingDone() {
     this.nightTarget = 0;
+    this.dawnTarget = 0;
     this.setHushed(false);
     this.board.lanternBoost = 0;
     this.opponent.placeWayfarer("seat", true);
@@ -201,7 +205,8 @@ export class TableScene {
     const t = this.time;
     stepTweens(dt);
     this.night = lerp(this.night, this.nightTarget, 1 - Math.exp(-dt * 1.2));
-    this.room.update(t, dt, this.scene, this.night, this.viewBlend);
+    this.dawn = lerp(this.dawn, this.dawnTarget, 1 - Math.exp(-dt * 0.6));
+    this.room.update(t, dt, this.scene, this.night, this.viewBlend, this.dawn);
     this.board.update(t, dt);
     this.opponent.update(t, dt);
     const warm = this.board.lamps.filter((l) => l.lit).length / 4;
@@ -216,7 +221,7 @@ export class TableScene {
         hush: this.room.hush,
       });
     this.fx.update(dt, this.camera);
-    this.lights.update(this.scene, t, dt, (1 - this.night * 0.35) * (1 - this.room.hush * 0.3));
+    this.lights.update(this.scene, t, dt, (1 - this.night * 0.2) * (1 - this.room.hush * 0.3));
     this.scene.time = t;
     // held upright, the turn-your-device page covers the table: nothing to draw, so the phone stays cool
     if (!this.upright) this.engine.render(this.scene, this.camera);

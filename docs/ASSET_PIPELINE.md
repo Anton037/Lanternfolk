@@ -1,7 +1,7 @@
 # Asset pipeline
 
 How Lanternfolk's textures, icons and sound banks are made and rebuilt. Models are not files: every figure, the
-Guardians, the Wayfarer, the Keeper's hands, the duel pieces and the tent's furniture are carved and hand-painted
+Guardians, the Wayfarer, the Keeper's hands, the duel pieces and the table and its lantern are carved and hand-painted
 wooden toys built in code with the toy kit (`src/art/toy-kit.js`: turned, cut and knob parts painted on a canvas
 sheet; see docs/DEVELOPMENT.md), and card faces are painted on a canvas at runtime (`src/table/card-face.js`). A new
 folk is a builder function in `src/table/folk/` keyed by its card's `model`; keep it about 1.1 units tall on its
@@ -48,7 +48,7 @@ Hand-made tiles work the same way: square, seamless `tools/texture-sources/<name
 | ------------------------------ | --------------------------------------------------------- | ------------------------------ |
 | `public/audio/foley.wav`       | 12 table foley transients, 22,050 Hz mono                 | `python3 tools/build-foley.py` |
 | `public/audio/instruments.mp3` | 16 sampled instruments and 14 percussion hits             | `node tools/pack-audio.mjs`    |
-| `public/audio/room.mp3`        | the tent's fire, a string pad, each land outside, accents | `node tools/pack-audio.mjs`    |
+| `public/audio/room.mp3`        | the lantern's flame, a string pad, each land's night air, accents | `node tools/pack-audio.mjs room` |
 
 Each bank has a generated region table in `src/sound/` (`foley-bank.js`, `instrument-bank.js`, `room-bank.js`); never
 edit those by hand. The banks hold exactly what `src/sound/audio.js` and `src/sound/music.js` play. Where every
@@ -68,7 +68,7 @@ recording came from is in `public/audio/SOURCES.md`.
 # a foley transient: 22,050 Hz mono WAV for tools/audio-sources/
 python3 tools/prep-audio.py --mode foley work/raw_bell.mp3 --out tools/audio-sources/brass_plate.wav
 
-# a seamless loop for the room (e.g. a new land outside the tent): 44,100 Hz mono, equal-power crossfade
+# a seamless loop for the room (e.g. a new land's night air): 44,100 Hz mono, equal-power crossfade
 python3 tools/prep-audio.py --mode loop work/wind_raw.wav --out work/new_land_base.wav --dur 17 --xfade 1.0 --rms 0.11
 
 # a single instrument note: 44,100 Hz mono WAV, with its detected pitch printed for the region's rootHz

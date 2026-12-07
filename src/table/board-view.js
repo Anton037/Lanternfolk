@@ -58,7 +58,7 @@ export const HEARTH_POS = { x: -6.6, z: 0.7 };
 
 const LAND_CLOTH = {
   blossomMeadow: {
-    cloth: 0xf0e2cc,
+    cloth: 0xb09478,
     stitch: 0xe58fb0,
     felt: 0x4f7a48,
     slotYou: 0x456c40,
@@ -68,7 +68,7 @@ const LAND_CLOTH = {
     lampRoof: "#a8433a",
   },
   snowRidge: {
-    cloth: 0x8fa3b8,
+    cloth: 0x7a8ca4,
     stitch: 0xf4f8ff,
     felt: 0x3e5872,
     slotYou: 0x37506a,
@@ -78,7 +78,7 @@ const LAND_CLOTH = {
     lampRoof: "#3d5f8f",
   },
   neutral: {
-    cloth: 0xd8c4a0,
+    cloth: 0xa08c70,
     stitch: 0xe9c873,
     felt: 0x3f5a48,
     slotYou: 0x37503f,

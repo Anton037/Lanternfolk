@@ -4,14 +4,13 @@
 // The banks hold exactly what is played here (tools/build-foley.py and tools/pack-audio.mjs).
 import { FOLEY_CLIPS } from "./foley-bank.js";
 import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "./instrument-bank.js";
-import { FIRE_LOOP, PAD_CLIP, OUTSIDE, ACCENTS } from "./room-bank.js";
+import { FIRE_LOOP, PAD_CLIP, NIGHT_AIR, ACCENTS } from "./room-bank.js";
 
 const BANKS = {
   foley: "audio/foley.wav",
   inst: "audio/instruments.mp3",
   room: "audio/room.mp3",
 };
-// what drifts in through the tent flap now and then, per land
 // which little voice each figure has (Audio.voice); anything unlisted squeaks like a small critter
 const VOICE_OF = {
   bumbleBee: "bee",
@@ -68,9 +67,12 @@ const VOICE_OF = {
   hedgehog: "snuffle",
   hedgehogElder: "snuffle",
 };
-const OUTSIDE_ACCENTS = { blossomMeadow: "bird", snowRidge: "gust" };
-// music sits about 5 dB above the room's ambience (the room bus is trimmed down a little)
-const MUSIC_TRIM = 1.8;
+// what comes out of the dark now and then, per land: a cricket in the Meadow, a gust on the Ridge
+const NIGHT_ACCENTS = { blossomMeadow: "cricket", snowRidge: "gust" };
+// the far-off chimes of other lanterns in the dark (MIDI notes, one or two at a time), per land
+const FAR_CHIMES = { blossomMeadow: [81, 84, 86, 88, 91], snowRidge: [79, 83, 86, 90, 93] };
+// music sits about 4 dB above the room's ambience (the room bus is trimmed down a little): hushed, like the dark
+const MUSIC_TRIM = 1.6;
 // how far (dB) and how long (s) the music steps back for the table's big moments
 const DUCK = {
   strike: [2.5, 0.4],
@@ -122,7 +124,7 @@ export class Audio {
       this.music = c.createGain();
       this.sfx = c.createGain();
       this.room = c.createGain();
-      // a small warm room: every bus sends a little into a soft convolution "tent" reverb
+      // a small warm space round the table: every bus sends a little into a soft convolution reverb
       this.verb = c.createConvolver();
       this.verb.buffer = this.makeImpulse(1.6, 2.6);
       this.verbSend = c.createGain();
@@ -187,7 +189,7 @@ export class Audio {
     this.night = !!night;
     this.toneMusic();
   }
-  /** A Hushed duel: the music draws back and dulls, as if heard through the tent cloth. */
+  /** A Hushed duel: the music draws back and dulls, as if heard from far off in the dark. */
   setHushed(hushed) {
     this.hushed = !!hushed;
     if (!this.ctx) return;
@@ -586,9 +588,9 @@ export class Audio {
     const l = this.loops.get(key);
     if (l && this.ctx) l.g.gain.setTargetAtTime(gain, this.ctx.currentTime, t / 3);
   }
-  /** A Guardian's second phase: its weather swells outside the flap. */
+  /** A Guardian's second phase: its weather swells out of the dark. */
   setStorm(on) {
-    this.loopGain("outside-weather", on ? 0.24 : 0.08, 2.5);
+    this.loopGain("air-weather", on ? 0.24 : 0.08, 2.5);
   }
   stopLoop(key, fade = 1) {
     const l = this.loops.get(key);
@@ -598,40 +600,60 @@ export class Audio {
     l.src.stop(c.currentTime + fade + 0.2);
     this.loops.delete(key);
   }
-  /** The land outside the tent flap (layered loops, plus a bird or a gust now and then) and the fire's crackle,
-   * which is loud by the campfire and a whisper at the table. */
+  /** The land's night air round the table (layered loops, a cricket or a gust out of the dark now and then, the
+   * far-off chime of another lantern) and the flame's crackle, loud by the hearth and a whisper at the table. */
   setRoom(land, { camp = false, guardian = false } = {}) {
     if (!this.ctx) return;
     this.land = land;
     const run = () => {
-      const out = OUTSIDE[land];
+      const air = NIGHT_AIR[land];
       // the land's weather (spring rain, blizzard) only blows in while a Guardian sits at the table
-      const layers = { base: 0.22, detail: 0.1, early: 0.07, weather: guardian ? 0.08 : 0 };
+      const layers = { base: 0.18, detail: 0.07, weather: guardian ? 0.08 : 0 };
       for (const [layer, gain] of Object.entries(layers)) {
-        if (out?.[layer] && gain > 0) this.loop("outside-" + layer, "room", out[layer], { gain });
-        else this.stopLoop("outside-" + layer);
+        if (air?.[layer] && gain > 0) this.loop("air-" + layer, "room", air[layer], { gain });
+        else this.stopLoop("air-" + layer);
       }
       this.loop("fire", "room", FIRE_LOOP, { gain: camp ? 0.5 : 0.09 });
       clearTimeout(this._accentTimer);
       const next = () => {
         this._accentTimer = setTimeout(
           () => {
-            const name = OUTSIDE_ACCENTS[this.land];
-            if (name && !this.muted && this.ctx?.state === "running")
-              this.accent(name, {
-                gain: 0.16 + Math.random() * 0.1,
-                pan: -0.7 + Math.random() * 0.3,
-                rate: 0.9 + Math.random() * 0.2,
-              });
+            if (!this.muted && this.ctx?.state === "running") {
+              const side = Math.random() < 0.5 ? -1 : 1;
+              if (Math.random() < 0.6) {
+                const name = NIGHT_ACCENTS[this.land];
+                if (name)
+                  this.accent(name, {
+                    gain: 0.14 + Math.random() * 0.1,
+                    pan: side * (0.5 + Math.random() * 0.4),
+                    rate: 0.9 + Math.random() * 0.2,
+                  });
+              } else this.farChime(side * (0.3 + Math.random() * 0.6));
+            }
             next();
           },
-          9000 + Math.random() * 14000,
+          7000 + Math.random() * 12000,
         );
       };
       next();
     };
     if (this.buffers.room) run();
     else this.ready?.then(run);
+  }
+  /** Somewhere far off in the dark another lantern's little chime rings, once or twice. */
+  farChime(pan = 0) {
+    if (!this.ctx) return;
+    const notes = FAR_CHIMES[this.land] || FAR_CHIMES.blossomMeadow;
+    const now = this.ctx.currentTime;
+    const n = 1 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < n; i++)
+      this.note("celesta", notes[Math.floor(Math.random() * notes.length)], {
+        gain: 0.035 + Math.random() * 0.02,
+        dur: 1.4,
+        when: now + i * (0.35 + Math.random() * 0.3),
+        pan,
+        dest: this.room,
+      });
   }
   accent(name, opts = {}) {
     this.clip("room", ACCENTS[name], { dest: this.room, ...opts });
@@ -701,6 +723,12 @@ export class Audio {
         this.noise({ dur: 0.18, freq: 500, q: 0.6, gain: 0.35, type: "lowpass", pan });
         this.noise({ dur: 1.1, freq: 5200, q: 0.4, gain: 0.06, sweep: 0.5, pan, when: now + 0.08, attack: 0.15 });
         this.note("bow", 50, { gain: 0.1, dur: 0.8, pan });
+        break;
+      case "kindle": // the hanging lantern catches and burns up: a soft rush of flame and a low warm chord
+        this.noise({ dur: 1.1, freq: 500, q: 0.4, gain: 0.16, sweep: 2.4, type: "lowpass" });
+        this.note("harp", 55, { gain: 0.08, dur: 1.4, when: now + 0.08 });
+        this.note("harp", 62, { gain: 0.07, dur: 1.4, when: now + 0.16 });
+        this.foley("brass_plate", { gain: 0.08, rate: 0.7, when: now + 0.05 });
         break;
       case "light": // match strike, a breath of flame, a little bell
         this.noise({ dur: 0.12, freq: 5000, q: 1.5, gain: 0.18, pan });

@@ -5,7 +5,7 @@ Converts any ffmpeg-readable input (.wav, .mp3, .ogg, .flac, .m4a) into the
 exact sample rate, channel layout, loudness, and loop structure expected by:
   - tools/build-foley.py   (--mode foley: 22,050 Hz mono 16-bit PCM WAV for the table foley bank)
   - tools/pack-audio.mjs   (--mode loop: 44,100 Hz mono seamless crossfaded loop for the room pack, e.g. the land
-                            outside the tent; --mode instrument: 44,100 Hz mono note + pitch estimate for the
+                            round the table; --mode instrument: 44,100 Hz mono note + pitch estimate for the
                             instrument pack)
 
 Examples:

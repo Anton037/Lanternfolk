@@ -1,4 +1,4 @@
-// The table renderer: one WebGL2 context drawing the tent scene with a sun shadow pass, the painterly cel
+// The table renderer: one WebGL2 context drawing the lantern-lit table with a sun shadow pass, the painterly cel
 // surface, glowing pieces and a bloom + tone-map post chain. Frame pacing steps the resolution down on slow devices.
 import { Color, Vec3, Mat4 } from "./math.js";
 import { _makeShadowFallbackTex, _initShadowTarget, _computeLightSpace } from "./shadow-pass.js";
@@ -245,8 +245,6 @@ const WebGL2Engine = class {
     this.postEnabled = opts.post !== false;
     // surface: the painterly brush/roughness atlas every cel surface samples (triplanar)
     this.textures = { surface: null };
-    // colour grade applied after tone mapping; the room sets one per land
-    this.grade = { shadow: [1, 1, 1], high: [1, 1, 1], sat: 1, con: 1, vignette: 1 };
 
     const gl = canvas.getContext("webgl2", {
       antialias: false,
@@ -604,12 +602,14 @@ const WebGL2Engine = class {
     u[53] = scene.fillDir.y;
     u[54] = scene.fillDir.z;
     u[55] = scene.fillIntensity;
-    put3(56, scene.fillColor, 0);
-    put3(60, scene.shadowTint, 0);
+    put3(56, scene.fillColor, scene.pool ? scene.pool.radius : 0);
+    put3(60, scene.shadowTint, scene.pool ? scene.pool.floor : 1);
     put3(64, scene.rimColor, 0);
     put3(68, scene.fogColor, scene.fogNear);
     u[72] = scene.fogFar;
-    u[73] = u[74] = u[75] = 0;
+    u[73] = scene.pool ? scene.pool.x : 0;
+    u[74] = scene.pool ? scene.pool.y : 0;
+    u[75] = scene.pool ? scene.pool.z : 0;
 
     let maxActive = 0;
     for (let i = 0; i < 16; i++) {
@@ -967,7 +967,7 @@ const WebGL2Engine = class {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, useBloom ? this.bloomA.tex : this.zeroTex);
       gl.uniform1f(comp.uniforms.uBloomStrength, useBloom ? scene.bloomStrength * bloomRange : 0);
-      const grade = this.grade;
+      const grade = scene.grade;
       gl.uniform3fv(comp.uniforms.uGradeShadow, grade.shadow);
       gl.uniform3fv(comp.uniforms.uGradeHigh, grade.high);
       gl.uniform2f(comp.uniforms.uGradeSatCon, grade.sat, grade.con);

@@ -1,6 +1,6 @@
 // Dressing carved toys for the scene: the materials of the whittler's finishes (painted wood with its paint
 // sheet, bare carved wood, brass, lit glass) and MeshNodes for a finished Toy. Everything carved in the game
-// (folk, Guardians, the Wayfarer, the Keeper's hands, the tent's props) is dressed here.
+// (folk, Guardians, the Wayfarer, the Keeper's hands, the table and its lantern) is dressed here.
 import { MeshNode, Texture2D } from "../engine/scene.js";
 import { worldMaterial, emissiveMaterial } from "./materials.js";
 import { place, PaintSheet, Toy } from "./toy-kit.js";
