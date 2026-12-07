@@ -1,5 +1,5 @@
 // Little portraits of the cards' figures for faces painted away from the table (the card reader, the peddler,
-// Old Moth's sewing stool, the pond, the deck list, the flames). Each model is rendered once, in the tent's warm
+// Old Moth's sewing stool, the pond, the deck list, the flames). Each model is rendered once, in the lantern's warm
 // light, on a small offscreen WebGL canvas with a transparent background, and kept as an image.
 import { WebGL2Engine } from "../engine/webgl2.js";
 import { Scene, Node, Texture2D } from "../engine/scene.js";

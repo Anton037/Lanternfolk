@@ -43,13 +43,16 @@ layout(std140) uniform FrameUniforms {
 #define uPointCount (int(uRimColorCount.w + 0.5))
 #define uFogColor (uFogColorNear.xyz)
 #define uFogRange (vec2(uFogColorNear.w, uFogFarPad.x))
+#define uPoolCenter (uFogFarPad.yzw)
+#define uPoolRadius (uFillColorPad.w)
+#define uPoolFloor (uShadowTintPad.w)
 `;
 
 const FOG_FN = `
 vec3 applyFog(vec3 col, vec3 worldPos) {
   float d = length(worldPos - uCamPos);
   float f = clamp((d - uFogRange.x) / max(uFogRange.y - uFogRange.x, 0.001), 0.0, 1.0);
-  // smooth ease: the table stays crisp while the tent walls and the land outside the flap soften into haze
+  // smooth ease: the table stays crisp while whatever stands out in the dark softens into it
   f = f * f * (3.0 - 2.0 * f);
   return mix(col, uFogColor, f);
 }
@@ -82,7 +85,7 @@ float sampleShadow(vec3 worldPos, vec3 worldNormal) {
 }
 `;
 
-// The tent is lit mostly by small flames (lamps, the Wick, the hanging lantern), so point lights carry the scene.
+// The table is lit mostly by small flames (lamps, the Wick, the hanging lantern), so point lights carry the scene.
 const POINT_LIGHT_FN = `
 vec3 evalPointLights(vec3 worldPos, vec3 N, vec3 albedo) {
   vec3 sum = vec3(0.0);

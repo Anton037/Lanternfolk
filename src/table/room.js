@@ -1,12 +1,16 @@
-// The tent around the table: canvas walls, posts, shelves with jars and books, a garland of fairy lights,
-// the hanging lantern, the table itself, and an open tent flap with the land outside (blossom orchard
-// or snowy pines, with drifting petals or snow). Each land dresses the tent its own way.
+// The night around the table. There are no walls: the table stands alone in the dark under its hanging lantern,
+// whose warm pool of light holds the cloth, the cards and the Wayfarer, and far off in the dark hang the lanterns
+// of other travellers, each over a little table of its own. Each land brings its own night: rose and gold
+// lanterns with blossom petals drifting down through the light in the Meadow, frost-blue lanterns and falling
+// snow on the Ridge. When the duel turns to night the pool draws in and the stars come out; at the dawn ending
+// the dark lifts to a soft morning glow; in a Hushed duel violet light rises out of the dark and the far
+// lanterns gutter.
 import { Node, mergeStaticNodes } from "../engine/scene.js";
 import { workshop, releaseCarving } from "../art/toy-dress.js";
 import { flatCut, smoothOutline, place as placeGeo } from "../art/toy-kit.js";
-import { carveRoom, carveLantern, carveMusicBox } from "./room-props.js";
+import { carveTableLegs, carveLantern } from "./room-props.js";
 import { Color, Vec3 } from "../engine/math.js";
-import { BEV, BOX, CYL, CYL8, SPH, SPH_LO, TOR, LANTERN, add, group, mat, glowMat, ownGlow, seeded } from "./kit.js";
+import { BEV, BOX, CYL, CYL8, SPH_LO, TOR, LANTERN, add, group, mat, glowMat, ownGlow, seeded } from "./kit.js";
 
 // a drifting blossom petal: a thin carved chip, lying flat
 const PETAL = placeGeo(
@@ -28,36 +32,52 @@ const PETAL = placeGeo(
 
 export const LAND_LOOK = {
   blossomMeadow: {
-    wallA: 0xd9c49a,
-    wallB: 0xb0506a,
-    rug: 0x7a3a4a,
-    sky: [0xffd9b0, 0x9fd0e8],
-    nightSky: [0x6a4a7a, 0x1c2450],
-    ground: 0x7fb85a,
-    garland: [0xffd07a, 0xffa4c4, 0xfff0b8],
-    fog: 0x2a1a22,
-    clear: 0x1a1016,
-    hemiSky: 0x8a7090,
-    fill: 0x6a78b8,
-    outsideLight: 0xffe0b0,
+    rug: 0x5a2a36,
+    rugRing: 0xc89a4a,
+    // the far lanterns: glass colour, and the faint glow on the little table under each
+    far: [0xffc070, 0xffa6bc, 0xffd890],
+    farTable: 0x4a2a18,
+    stars: 0xfff0d8,
+    clear: 0x040203,
+    fog: 0x050304,
+    dawn: 0x4a3036,
+    hemiSky: 0x5a4030,
+    sun: 0xffbe78,
+    fill: 0x6a5aa0,
+    hush: 0x9a6aff,
+    grade: { shadow: [0.98, 0.9, 0.92], high: [1.08, 1.0, 0.86], sat: 1.0, con: 1.12, vignette: 2.8 },
   },
   snowRidge: {
-    wallA: 0xc8d0da,
-    wallB: 0x4a6a8a,
-    rug: 0x3a4a6a,
-    sky: [0xc8d8f0, 0x6a88b8],
-    nightSky: [0x3a4a78, 0x0c1638],
-    ground: 0xe8f0f8,
-    garland: [0xbfe4ff, 0xfff0d0, 0xd8c8ff],
-    fog: 0x1a1e2a,
-    clear: 0x10141c,
-    hemiSky: 0x7a88a8,
+    rug: 0x26324a,
+    rugRing: 0xa8b8d0,
+    far: [0xa8d4ff, 0xfff0c8, 0xc8c0ff],
+    farTable: 0x1e2636,
+    stars: 0xd8e8ff,
+    clear: 0x020306,
+    fog: 0x030408,
+    dawn: 0x34404e,
+    hemiSky: 0x405070,
+    sun: 0xffc88a,
     fill: 0x7a9ad8,
-    outsideLight: 0xc8dcff,
+    hush: 0x9a7aff,
+    grade: { shadow: [0.9, 0.94, 1.08], high: [1.06, 1.0, 0.9], sat: 0.98, con: 1.12, vignette: 2.8 },
   },
 };
 
-const NIGHT_LIGHT = new Color(0x8ea4ff);
+// the lantern pool: the sun, sky and fill reach only as far as the hanging lantern's light falls (shaders.js)
+const POOL = { x: 0, y: 1.0, z: -1.8, radius: 12.5, floor: 0 };
+// where the far lanterns hang, out in the dark: x, y, z, size
+const FAR = [
+  [-14, 2.5, -21, 0.75],
+  [16, 5.5, -27, 0.85],
+  [-24, 7, -36, 1.0],
+  [7, 1.0, -40, 0.9],
+  [27, 1.5, -46, 1.0],
+  [-6, 9, -52, 1.1],
+];
+const KEY = 1.75;
+const PAGE_LIGHT = new Color(0xfff0dc);
+const BLOOM = 0.65;
 const _c = new Color();
 
 export class Room {
@@ -65,140 +85,63 @@ export class Room {
     this.root = new Node();
     this.lights = lights;
     this.drift = [];
-    this.garland = [];
+    this.far = [];
     this.hush = 0;
     this.hushTarget = 0;
   }
 
   build(land, scene) {
-    // the merged tent of the land before is never drawn again: give its GPU buffers back
+    // the room of the land before is never drawn again: give its GPU buffers back
     releaseCarving(this.root);
     this.root.clear();
     for (const l of this._lights || []) this.lights.remove(l);
     this._lights = [];
     this.drift = [];
-    this.garland = [];
+    this.far = [];
     this.land = land;
     const L = LAND_LOOK[land] || LAND_LOOK.blossomMeadow;
     this.look = L;
     const R = this.root;
     const rnd = seeded(land.length * 13 + 5);
-    // the carved props all share one paint sheet, dressed once everything is painted
-    const shop = workshop(1024, { glow: 1.6 });
+    const shop = workshop(512, { glow: 1.6 });
     const light = (o) => {
       const l = this.lights.add(o);
       this._lights.push(l);
       return l;
     };
 
+    this.clear = new Color(L.clear);
+    this.fog = new Color(L.fog);
+    this.dawnCol = new Color(L.dawn);
+    this.hushCol = new Color(L.hush);
     scene.clearColor = new Color(L.clear);
     scene.fogColor = new Color(L.fog);
-    scene.fogNear = 16;
-    scene.fogFar = 46;
-    scene.sunDir = new Vec3(0.25, 0.92, 0.3).normalize();
-    scene.sunColor = new Color(0xffd2a0);
-    scene.sunIntensity = 0.5;
+    scene.fogNear = 15;
+    scene.fogFar = 30;
+    scene.sunDir = new Vec3(0, 1, 0.18).normalize();
+    this.sunCol = new Color(L.sun);
+    scene.sunColor = new Color(L.sun);
+    scene.sunIntensity = 1.1;
     scene.hemiSky = new Color(L.hemiSky);
-    scene.hemiGround = new Color(0x2a1a14);
-    scene.hemiIntensity = 0.34;
+    scene.hemiGround = new Color(0x140c08);
+    scene.hemiIntensity = 0.06;
     scene.fillDir = new Vec3(-0.5, 0.4, -0.7).normalize();
     scene.fillColor = new Color(L.fill);
-    scene.fillIntensity = 0.2;
+    scene.fillIntensity = 0.04;
     scene.rimColor = new Color(0xffc890);
-    scene.shadowTint = new Color(0x2a1830);
-    scene.bloomStrength = 0.42;
+    scene.shadowTint = new Color(0x140c14);
+    scene.bloomStrength = BLOOM;
     scene.bloomThreshold = 1.05;
-    this.baseSun = 0.5;
-    this.baseHemi = 0.34;
+    scene.pool = { ...POOL };
+    scene.grade = { ...L.grade, shadow: [...L.grade.shadow], high: [...L.grade.high] };
+    this.baseSun = 1.1;
+    this.baseHemi = 0.06;
 
-    // ---------- floor and rug ----------
-    add(BOX, mat(0x3b261c, "wood"), { y: -4.6, sx: 60, sy: 0.4, sz: 60 }, R);
-    for (let i = -6; i <= 6; i++)
-      add(BOX, mat(i % 2 ? 0x34221a : 0x402a1e, "wood"), { x: i * 2.2, y: -4.38, sx: 2.1, sy: 0.04, sz: 40 }, R);
+    // ---------- a round rug under the table, just catching the spill of the lantern ----------
     add(CYL, mat(L.rug, "cloth"), { y: -4.33, z: -2, sx: 22, sy: 0.06, sz: 22 }, R);
-    add(TOR, mat(0xd7a64a, "cloth"), { y: -4.3, z: -2, sx: 20, sy: 0.3, sz: 20 }, R);
+    add(TOR, mat(L.rugRing, "cloth"), { y: -4.3, z: -2, sx: 20, sy: 0.3, sz: 20 }, R);
 
-    // ---------- tent walls: stripes, with an open flap on the back left ----------
-    const FLAP = [-9.6, -4.8];
-    for (let i = -5; i <= 5; i++) {
-      const x = i * 2.4;
-      if (x > FLAP[0] - 0.1 && x < FLAP[1] + 0.1) continue;
-      add(
-        BOX,
-        mat(i % 2 === 0 ? L.wallA : L.wallB, "cloth"),
-        { x, y: 3, z: -17, sx: 2.4, sy: 18, sz: 0.3, rx: -0.08 },
-        R,
-      );
-    }
-    // the flap: two canvas panels tied back with rope, a lintel above
-    add(BOX, mat(L.wallA, "cloth"), { x: -7.2, y: 9.6, z: -17.4, sx: 5.0, sy: 5, sz: 0.3, rx: -0.08 }, R);
-    add(
-      BOX,
-      mat(L.wallB, "cloth"),
-      { x: FLAP[0] - 0.4, y: 2.6, z: -16.6, sx: 1.2, sy: 13, sz: 0.25, ry: 0.5, rz: 0.08 },
-      R,
-    );
-    add(
-      BOX,
-      mat(L.wallB, "cloth"),
-      { x: FLAP[1] + 0.4, y: 2.6, z: -16.6, sx: 1.2, sy: 13, sz: 0.25, ry: -0.5, rz: -0.08 },
-      R,
-    );
-    for (const x of [FLAP[0] - 0.3, FLAP[1] + 0.3])
-      add(TOR, mat(0xc8a46a, "cloth"), { x, y: 3.2, z: -16.4, rx: Math.PI / 2, sx: 0.8, sy: 0.8, sz: 2 }, R);
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 7; i++)
-        add(
-          BOX,
-          mat(i % 2 === 0 ? L.wallA : L.wallB, "cloth"),
-          { x: side * 14, y: 3, z: -15 + i * 3.2, sx: 0.3, sy: 18, sz: 3.2, rz: side * 0.1 },
-          R,
-        );
-    }
-    // roof canvas sloping up to the ridge pole
-    add(CYL8, mat(0x5a3a24, "wood"), { y: 19, z: -8, rx: Math.PI / 2, sx: 0.5, sy: 18, sz: 0.5 }, R);
-
-    // ---------- outside, through the flap ----------
-    this.buildOutside(R, L, land, rnd, FLAP);
-    this.outsideLight = light({
-      x: -7.2,
-      y: 4,
-      z: -15.5,
-      color: L.outsideLight,
-      radius: 9,
-      intensity: 0.9,
-      priority: 1,
-    });
-    this.outsideDay = new Color(L.outsideLight);
-    // the Hush at the flap: a violet glow outside; its mist curls in over the floor and the cloth as particles
-    // (TableFx.ambient)
-    this.hazeLight = light({ x: -7.0, y: 1.5, z: -13.5, color: 0x9a6aff, radius: 10, intensity: 0, priority: 2 });
-
-    // the little music box on the shelf (it "plays" the land's tune)
-    this.musicBox = group({ x: 8.6, y: 4.1, z: -15.6 }, R);
-    this.musicLid = group({ y: 0.6, z: -0.4 }, this.musicBox);
-    this.musicLid.rotation.x = -0.9;
-    this.musicDancer = group({ y: 0.6 }, this.musicBox);
-    carveMusicBox(shop, this.musicBox, this.musicLid, this.musicDancer);
-
-    // ---------- fairy-light garland ----------
-    for (let i = 0; i <= 30; i++) {
-      const t = i / 30;
-      const x = -12 + t * 24;
-      const y = 10.6 - Math.sin(t * Math.PI) * 2.2 - Math.sin(t * Math.PI * 4) * 0.25;
-      this.garland.push(add(SPH_LO, glowMat(L.garland[i % 3], 2.2), { x, y, z: -13.5, s: 0.3 }, R));
-    }
-    light({ x: -6, y: 8.6, z: -13, color: L.garland[0], radius: 9, intensity: 0.8, priority: 1 });
-    light({ x: 6, y: 8.6, z: -13, color: L.garland[1], radius: 9, intensity: 0.7, priority: 1 });
-
-    // ---------- the carved props: posts, table legs, shelves, the land's dressing and the land outside ----------
-    const props = shop.toy();
-    carveRoom(props, land, rnd, FLAP);
-    shop.dress(props, R);
-    if (land === "snowRidge")
-      light({ x: -10.5, y: -2, z: -7.5, color: 0xff8a3a, radius: 6, intensity: 1.1, flicker: 0.2, priority: 1 });
-
-    // ---------- the table ----------
+    // ---------- the table: a thick board on four turned legs ----------
     const TABLE_W = 17,
       TABLE_D = 12.8;
     add(BEV, mat(0x7a4b2c, "wood"), { y: -0.45, z: -0.2, sx: TABLE_W, sy: 0.9, sz: TABLE_D }, R);
@@ -218,9 +161,59 @@ export class Room {
         R,
       );
     }
+    const legs = shop.toy();
+    carveTableLegs(legs);
+    shop.dress(legs, R);
+
+    // ---------- far off in the dark: other travellers' lanterns over little tables of their own ----------
+    // fog never touches them, so they stay small warm points however far away they hang; they sway on long chains
+    const cap = ownGlow(0x1e140c, 1, { fog: false });
+    for (const [x, y, z, s] of FAR) {
+      const k = this.far.length;
+      const g = group({ x, y, z }, R);
+      const rig = group({}, g);
+      const glass = ownGlow(L.far[k % L.far.length], 1.9, { fog: false });
+      add(LANTERN, glass, { sx: s, sy: s * 1.7, sz: s }, rig);
+      add(CYL8, cap, { y: s * 1.75, sx: s * 1.2, sy: s * 0.3, sz: s * 1.2 }, rig);
+      add(CYL8, cap, { y: s * 1.8 + 6, sx: 0.04, sy: 12, sz: 0.04 }, rig);
+      // the lit top of the little table below, and its dark edge
+      add(CYL, ownGlow(L.farTable, 1, { fog: false }), { y: -s * 1.4, sx: s * 3.4, sy: 0.08, sz: s * 3.4 }, g);
+      add(CYL, cap, { y: -s * 1.6, sx: s * 3.5, sy: 0.3, sz: s * 3.5 }, g);
+      this.far.push({ rig, glass, base: 1.9, ph: rnd() * 9, sp: 0.3 + rnd() * 0.3 });
+    }
+    // the stars come out over the dark at night
+    this.starMat = ownGlow(L.stars, 2.0, { additive: true, opacity: 0, fog: false });
+    for (let k = 0; k < 70; k++)
+      add(
+        SPH_LO,
+        this.starMat,
+        { x: -70 + rnd() * 140, y: 4 + rnd() * 40, z: -62 - rnd() * 10, s: 0.08 + rnd() * rnd() * 0.22 },
+        R,
+      );
+
+    // ---------- the land drifts down through the lantern's light: blossom petals or snow ----------
+    const snow = land === "snowRidge";
+    for (let k = 0; k < 30; k++) {
+      // snow is a softly lit bead; a petal is a little carved, painted chip of wood
+      const n = snow
+        ? add(SPH_LO, glowMat(0xf4f8ff, 0.55), { s: 0.11 }, R)
+        : add(PETAL, mat(0xffb6d0, "paint"), { s: 0.16 }, R);
+      this.drift.push({
+        n,
+        x0: (rnd() - 0.5) * 20,
+        z0: -11 + rnd() * 14,
+        ph: rnd() * 20,
+        sp: 0.45 + rnd() * 0.5,
+        top: 11,
+      });
+    }
+
+    // the Hush: a violet glow that rises out of the dark behind the Wayfarer; its mist curls in over the floor
+    // and round the cloth as particles (TableFx.ambient)
+    this.hazeLight = light({ x: 0, y: 2, z: -15, color: L.hush, radius: 14, intensity: 0, priority: 2 });
 
     // ---------- overhead lantern (key light) ----------
-    // hung on a chain from the ridge
+    // hung on a long chain that runs up into the dark
     this.overheadRig = group({}, R);
     this.overhead = add(
       LANTERN,
@@ -241,110 +234,83 @@ export class Room {
       y: 8.4,
       z: -0.8,
       color: 0xffcf8a,
-      radius: 16,
-      intensity: 1.45,
+      radius: 11,
+      intensity: KEY,
       flicker: 0.03,
       priority: 3,
     });
+    this.kindled = 1;
+    this.kindleTarget = 1;
 
-    // everything that never moves is baked into a few meshes (one per look), so a phone draws the tent cheaply
+    // everything that never moves is baked into a few meshes (one per look), so a phone draws the room cheaply
     mergeStaticNodes(
       R,
-      new Set([
-        ...this.drift.map((d) => d.n),
-        ...this.garland,
-        this.musicBox,
-        this.overheadRig,
-        ...this.sky.map((k) => k.mat),
-      ]),
+      new Set([...this.drift.map((d) => d.n), this.overheadRig, ...this.far.map((f) => f.rig.parent), this.starMat]),
     );
   }
 
-  buildOutside(R, L, land, rnd, FLAP) {
-    // sky card and ground far beyond the flap; the sky turns to dusk and night with the dial, when the moon
-    // and the stars come out over the land
-    const skyPart = (day, night, k, p) => {
-      const m = ownGlow(day, k, { fog: false });
-      add(BOX, m, p, R);
-      this.sky.push({ mat: m, day: new Color(day), night: new Color(night) });
-    };
-    this.sky = [];
-    skyPart(L.sky[1], L.nightSky[1], 0.85, { x: -7.2, y: 8, z: -32, sx: 30, sy: 26, sz: 0.2 });
-    skyPart(L.sky[0], L.nightSky[0], 0.95, { x: -7.2, y: -1, z: -31.8, sx: 30, sy: 6, sz: 0.2 });
-    this.starMat = ownGlow(0xfff6e0, 2.2, { additive: true, opacity: 0, fog: false });
-    for (let k = 0; k < 46; k++)
-      add(
-        SPH_LO,
-        this.starMat,
-        { x: -16 + rnd() * 17, y: 2.5 + rnd() * 15, z: -31.4, s: 0.05 + rnd() * rnd() * 0.16 },
-        R,
-      );
-    this.moonMat = ownGlow(0xfff2d0, 1.9, { transparent: true, opacity: 0, fog: false });
-    add(SPH, this.moonMat, { x: -9.8, y: 4.4, z: -31.2, s: 1.7 }, R);
-    this.moonHalo = ownGlow(0xc8d0ff, 0.5, { additive: true, opacity: 0, fog: false });
-    add(SPH, this.moonHalo, { x: -9.8, y: 4.4, z: -31.3, s: 3.4 }, R);
-    this.sky.push({ mat: this.starMat }, { mat: this.moonMat }, { mat: this.moonHalo });
-    add(
-      BOX,
-      mat(L.ground, land === "snowRidge" ? "stone" : "cloth"),
-      { x: -7.2, y: -4.5, z: -24, sx: 26, sy: 0.4, sz: 14 },
-      R,
-    );
-    // drifting petals / snow, just outside and a few that wander in
-    const col = land === "snowRidge" ? 0xffffff : 0xffb6d0;
-    for (let k = 0; k < 46; k++) {
-      const inside = k > 34;
-      // snow is a lit bead; a petal is a little carved, painted chip of wood
-      const n =
-        land === "snowRidge"
-          ? add(SPH_LO, glowMat(col, 0.9), { s: 0.12 }, R)
-          : add(PETAL, mat(col, "paint"), { s: 0.16 }, R);
-      this.drift.push({
-        n,
-        x0: inside ? (rnd() - 0.5) * 22 : FLAP[0] - 3 + rnd() * 9,
-        z0: inside ? -12 + rnd() * 10 : -18 - rnd() * 9,
-        ph: rnd() * 20,
-        sp: 0.5 + rnd() * 0.6,
-        top: inside ? 11 : 12,
-      });
-    }
+  /** The Keeper's lantern goes down to an ember (0) or burns up again (1); kindling takes a breath or two. */
+  kindle(on, instant = false) {
+    this.kindleTarget = on ? 1 : 0.18;
+    if (instant) this.kindled = this.kindleTarget;
   }
 
-  /** dim: 0 day .. 1 deep night (the room grows darker at night and only lamps keep the lanes bright) */
-  update(t, dt, scene, night = 0, reading = 0) {
+  /**
+   * night: 0 the duel's day .. 1 its night (the pool draws in, the stars come out); reading: bent over the map;
+   * dawn: 0 .. 1 the dark lifting to morning (the dawn ending).
+   */
+  update(t, dt, scene, night = 0, reading = 0, dawn = 0) {
     for (const d of this.drift) {
       const fall = ((t * d.sp + d.ph) % 16) / 16;
       d.n.position.set(d.x0 + Math.sin(t * 0.7 + d.ph) * 0.8, d.top - fall * 16, d.z0 + Math.cos(t * 0.5 + d.ph) * 0.5);
       d.n.rotation.set(t * 1.3 + d.ph, t * 0.8, 0);
     }
-    this.garland.forEach((g, i) => {
-      const k = 0.85 + 0.15 * Math.sin(t * 1.5 + i * 1.7);
-      g.scale.set(0.3 * k, 0.3 * k, 0.3 * k);
-    });
-    if (this.musicDancer) this.musicDancer.rotation.y = t * 1.6;
     this.hush += (this.hushTarget - this.hush) * (1 - Math.exp(-dt * 0.8));
+    this.kindled += (this.kindleTarget - this.kindled) * (1 - Math.exp(-dt * 2.2));
     const h = this.hush;
-    scene.sunIntensity = this.baseSun * (1 - night * 0.6) * (1 - h * 0.55);
-    scene.hemiIntensity = this.baseHemi * (1 - night * 0.45) * (1 - h * 0.35);
+    const lamp = this.kindled;
+    // the page wants a whiter light than the lantern's amber, so its painted land keeps its own colours
+    scene.sunColor.copy(this.sunCol).lerp(PAGE_LIGHT, reading * 0.6);
+    scene.sunIntensity = this.baseSun * (1 - night * 0.3) * (1 - h * 0.45) * (1 - reading * 0.55) * lamp;
+    scene.hemiIntensity = this.baseHemi * (1 - night * 0.3) + dawn * 0.16;
+    // the pool: tighter at night and in the Hush, wide open at dawn when the whole room is light
+    const pool = scene.pool;
+    if (pool) {
+      pool.radius = POOL.radius * (1 - night * 0.1) * (1 - h * 0.08) * (0.55 + lamp * 0.45) + dawn * 5;
+      pool.floor = dawn * 0.25;
+    }
     // bent over the storybook map, the lantern sits right above the pale page: soften it and the bloom so the
     // painted land and the ink keep their colour instead of washing out
-    if (this.keyLight) this.keyLight.target = (1.45 - night * 0.55) * (1 - h * 0.4) * (1 - reading * 0.5);
-    scene.bloomStrength = 0.42 * (1 - reading * 0.7);
-    // dusk outside the flap: the sky darkens, the moon rises, the stars come out and the light turns blue
-    for (const k of this.sky) if (k.day) k.mat.color.copy(k.day).lerp(k.night, night);
-    const stars = Math.max(0, Math.min(1, (night - 0.55) / 0.35));
-    if (this.starMat) {
-      this.starMat.opacity = stars * (0.85 + 0.15 * Math.sin(t * 1.7));
-      this.moonMat.opacity = stars;
-      this.moonHalo.opacity = stars * 0.35;
+    if (this.keyLight) this.keyLight.target = (KEY - night * 0.35) * (1 - h * 0.35) * (1 - reading * 0.45) * lamp;
+    scene.bloomStrength = BLOOM * (1 - reading * 0.7);
+    // the dark itself: a violet tinge in the Hush, a soft morning glow at dawn
+    _c.copy(this.clear)
+      .lerp(this.hushCol, h * 0.06)
+      .lerp(this.dawnCol, dawn);
+    scene.clearColor.copy(_c);
+    _c.copy(this.fog)
+      .lerp(this.hushCol, h * 0.08)
+      .lerp(this.dawnCol, dawn);
+    scene.fogColor.copy(_c);
+    // over the pale storybook page the warm grade eases off, so the painted land keeps its own colours
+    const G = this.look.grade,
+      g = scene.grade;
+    const ease = Math.max(reading * 0.85, dawn * 0.5);
+    for (let i = 0; i < 3; i++) {
+      g.shadow[i] = G.shadow[i] + (1 - G.shadow[i]) * ease;
+      g.high[i] = G.high[i] + (1 - G.high[i]) * ease;
     }
-    if (this.outsideLight) {
-      _c.copy(this.outsideDay).lerp(NIGHT_LIGHT, night);
-      this.outsideLight.r = _c.r;
-      this.outsideLight.g = _c.g;
-      this.outsideLight.b = _c.b;
-      this.outsideLight.target = 0.9 - night * 0.35;
+    g.con = G.con + (1 - G.con) * ease;
+    g.vignette = G.vignette * (1 - ease * 0.4);
+    // the far lanterns sway on their chains; the Hush makes them gutter, morning puts them out
+    for (const f of this.far) {
+      f.rig.rotation.z = Math.sin(t * f.sp + f.ph) * 0.06;
+      f.rig.rotation.x = Math.sin(t * f.sp * 0.7 + f.ph * 2) * 0.04;
+      const gutter = 1 - h * (0.55 + 0.25 * Math.sin(t * 3.1 + f.ph * 5));
+      f.glass.emissiveIntensity = f.base * gutter * (1 - dawn * 0.85) * (0.92 + 0.08 * Math.sin(t * 2.3 + f.ph));
     }
-    if (this.hazeLight) this.hazeLight.target = h * 1.1;
+    const stars = Math.max(0, Math.min(1, (night - 0.4) / 0.5)) * (1 - dawn);
+    if (this.starMat) this.starMat.opacity = stars * (0.8 + 0.2 * Math.sin(t * 1.7));
+    if (this.hazeLight) this.hazeLight.target = h * 1.3;
   }
 }

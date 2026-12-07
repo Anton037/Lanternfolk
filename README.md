@@ -1,6 +1,6 @@
 # Lanternfolk
 
-A cozy card journey by lamplight. Sit down at a lantern-lit table in a travelling tent, deal the folk of the land
+A cozy card journey by lamplight. Sit down at a table that stands alone in the night under its hanging lantern, deal the folk of the land
 against the cloaked **Wayfarer**, and walk the road from land to land to calm its Guardian. Plays in the browser on
 desktop (mouse and keyboard), tablets and phones held sideways (it is played in landscape: held upright, it asks you to
 turn the device), and works offline after the first load.
@@ -27,18 +27,23 @@ turn the device), and works offline after the first load.
   the table itself and changes the rules of its duel. Calm it, then kindle its land's lantern or take its flame for
   your deck. Your choices lead to one of three endings.
 - **Two lands so far:** Blossom Meadow (the Blossom Stag) and Snow Ridge (the Ice Crystal), each with its own folk,
-  tales, tent dressing, view through the tent flap, music and sounds. Night falls outside the flap with the dial:
-  the sky darkens, the moon and stars come out and fireflies drift in over the table.
+  tales, music and night around the table: rose and gold lanterns of far-off travellers and blossom petals drifting
+  down through the lamplight in the Meadow, frost-blue lanterns and falling snow on the Ridge, each with its own night
+  air (crickets, or gusts of wind) and far-off lantern chimes. When the dial turns to night the lantern's pool draws
+  in, the stars come out over the dark and fireflies wander in over the table.
+- **Lamplight.** Everything is dark but the table: the hanging lantern throws a warm pool of light over the cloth,
+  the cards and the Wayfarer, and the lamps, the Wick and the far lanterns glow out of the dark. The lantern sinks to
+  an ember and kindles up again as each duel begins.
 - **Whittled folk.** Everything on and around the table is a carved, hand-painted wooden toy: the folk on their
   painted stands, the Guardians, the Wayfarer in its patched cloak, the Keeper's hands in knitted gloves, the
-  toadstool lamps, the dial, the storybook and the tent's shelves of jars and keepsakes. The folk rock gently on their
+  toadstool lamps, the dial and the storybook. The folk rock gently on their
   stands, hop onto their cards with a clack and a wobble, rock back when struck in a spray of shavings and paint
   flecks, and clatter onto their sides when they fall.
 - **Little things.** Strikes throw blossom petals, snow or paper scraps and sparks, the Wick spits embers, every Glow
   flies from its lamp into the dish at dawn, a won duel sends fireflies up from the table, and each kind of folk has
   its own little voice. Big hits, a snuffed lamp and a Guardian's turn pull the music back for a breath so they
-  land. Every stop in the storybook opens under its own ink headpiece. Hushed duels dim the tent and send violet mist
-  creeping in at the flap and round the table. The Wayfarer never speaks: now and then it pushes a paper slip across the table.
+  land. Every stop in the storybook opens under its own ink headpiece. Hushed duels dim the lantern, make the far
+  lanterns gutter and send violet light and mist rising out of the dark round the table. The Wayfarer never speaks: now and then it pushes a paper slip across the table.
 
 ## Controls
 
@@ -88,7 +93,7 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 | `src/rules/`   | The duel as pure, deterministic rules, the Guardians' table rules and the Wayfarer's play     |
 | `src/content/` | Cards, charms, encounters, starting satchels, every story line and the music scores           |
 | `src/journey/` | The journey: land maps, stops, rewards and the save                                           |
-| `src/table/`   | The 3D tent and table: cards, board, lamps, dial, the Wayfarer, the Keeper's hands, the map   |
+| `src/table/`   | The 3D table in the dark: cards, board, lamps, dial, the Wayfarer, the Keeper's hands, the map |
 | `src/art/`     | The toy kit every carved, hand-painted wooden figure and prop is made with, and the Guardians |
 | `src/engine/`  | Custom WebGL2 renderer: painterly cel shading, sun shadows, glow, bloom and tone mapping      |
 | `src/sound/`   | Live chamber-instrument music, table foley and the room and land soundscape                   |

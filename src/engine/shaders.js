@@ -135,7 +135,7 @@ vec3 materialDetail(float kind, vec3 lp, vec3 ln, vec3 wp, vec3 base, out float 
     float g = 0.9 + rings * 0.07 + (streak - 0.5) * 0.16;
     return vec3(kind < 6.5 ? mix(1.0, g, 0.32) : g);
   }
-  // woven cloth: a fine weave and soft folds (table cloths, the tent, the Wayfarer's cloak, the Keeper's gloves)
+  // woven cloth: a fine weave and soft folds (table cloths, the rug, the Wayfarer's cloak, the Keeper's gloves)
   float weave = sin(lp.x * 140.0) * sin(lp.z * 140.0);
   float folds = sin(lp.x * 5.5 + matNoise(lp * 1.3) * 1.5) * 0.5 + 0.5;
   return vec3((0.88 + folds * 0.14) * (0.96 + weave * 0.04) * (0.94 + matNoise(lp * 9.0) * 0.08));
@@ -219,7 +219,13 @@ void main() {
   float rimMask = smoothstep(0.34, 0.74, fresnel) * smoothstep(0.06, 0.68, N.y);
   vec3 rim = uRimColor * rimMask * uRimStrength * 0.54;
 
-  vec3 lit = albedo * (keyLight + hemi + fill) * groundShade + spec + rim;
+  // the lantern's pool: the sun, sky and fill only reach as far as the hanging lantern's light falls
+  float pool = 1.0;
+  if (uPoolRadius > 0.0) {
+    vec3 dp = (vWorldPos - uPoolCenter) * vec3(1.0, 1.35, 1.0);
+    pool = mix(uPoolFloor, 1.0, 1.0 - smoothstep(uPoolRadius * 0.45, uPoolRadius, length(dp)));
+  }
+  vec3 lit = (albedo * (keyLight + hemi + fill) * groundShade + spec + rim) * pool;
   lit += evalPointLights(vWorldPos, N, albedo);
 
   float inkMask = (1.0 - smoothstep(0.05, 0.30, ndv)) * (1.0 - smoothstep(0.42, 0.80, max(N.y, 0.0)));
@@ -358,7 +364,7 @@ void main() {
   return { vs, fs };
 }
 
-// ---------- post: selective bloom, tone map and the tent's warm grade ----------
+// ---------- post: selective bloom, tone map and the room's warm grade ----------
 const FULLSCREEN_VS = `${HEADER}
 out vec2 vUv;
 void main() {
@@ -490,10 +496,10 @@ void main() {
   luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(luma), col, 1.08 * uGradeSatCon.x);
   col = max((col - 0.18) * uGradeSatCon.y + 0.18, vec3(0.0));
-  // lamplight falls off toward the corners of the tent: a soft warm vignette keeps the eye on the table
+  // the dark closes in at the corners: a warm vignette keeps the eye on the lantern-lit table
   vec2 q = vUv * 2.0 - 1.0;
   float rad2 = dot(q, q);
-  col *= clamp(1.0 - rad2 * 0.11 * uVignette, 0.7, 1.0);
+  col *= clamp(1.0 - rad2 * 0.11 * uVignette, max(0.0, 1.0 - 0.3 * uVignette), 1.0);
   col = mix(col, col * vec3(1.02, 0.97, 0.9), smoothstep(0.5, 1.7, rad2) * 0.25 * uVignette);
   col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
   fragColor = vec4(col, 1.0);

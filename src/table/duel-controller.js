@@ -89,6 +89,14 @@ export class DuelController {
     ts.setLand(opts.foe.land);
     ts.board.sync(st, true);
     ts.board.wickNow = 1;
+    // the Keeper's lantern sinks to an ember and kindles up again: the duel begins in its fresh light
+    if (!opts.resume) {
+      ts.room.kindle(false, true);
+      setTimeout(() => {
+        ts.room.kindle(true);
+        this.audio?.play("kindle");
+      }, 450);
+    }
     // the Wayfarer unfolds its puppet screen
     ts.board.screenUp = 1;
     this.audio?.play("puppet", { pan: 0 });
@@ -96,7 +104,8 @@ export class DuelController {
     this.music?.play(opts.foe.guardian ? "guardian_" + opts.foe.guardian : "battle_" + opts.foe.land);
     this.music?.setNight(isNight(st));
     this.audio?.setRoom(opts.foe.land, { guardian: !!opts.foe.guardian });
-    // a Hushed duel: the tent dims, violet haze gathers at the flap, the screen darkens and the music draws back
+    // a Hushed duel: the lantern dims, violet light and mist rise out of the dark, the screen darkens and the music
+    // draws back
     const hushed = opts.foe.kind === "elite";
     ts.setHushed(hushed);
     this.audio?.setHushed(hushed);

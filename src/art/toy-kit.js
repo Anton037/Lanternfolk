@@ -1,5 +1,5 @@
 // The whittler's bench: building blocks for Lanternfolk's carved and painted wooden toys (the folk on the cards,
-// the Guardians, the props in the tent). Shapes are turned on a lathe, cut flat from a board, or rounded like a
+// the Guardians, the table and its lantern). Shapes are turned on a lathe, cut flat from a board, or rounded like a
 // whittled knob; faces and folk patterns are painted onto a small canvas (a paint sheet) that the parts map into.
 //
 // A Toy collects parts by finish:

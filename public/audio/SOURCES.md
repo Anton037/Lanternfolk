@@ -30,19 +30,18 @@ Brake Drum, large ethnic drum (mallet and hand), gong, snare, high bongo, suspen
 
 ## 3. The room (`public/audio/room.mp3`)
 
-A 44,100 Hz mono MP3 with the fire in the tent's lantern stove, a sustained string pad, the land outside the tent
-flap (a long base loop, a detail loop of another length so the mix only repeats after minutes, an optional early
-layer and the Guardian's weather) and three short accents. Regions are in `src/sound/room-bank.js`;
+A 44,100 Hz mono MP3 with the hanging lantern's flame, a sustained string pad, each land's night air round the table
+(a long base loop, a detail loop of another length so the mix only repeats after minutes, and the Guardian's weather)
+and two short accents. Regions are in `src/sound/room-bank.js`;
 `node tools/pack-audio.mjs` repacks it.
 
 Sources (OpenGameArt.org unless noted):
 
 - **Fire**: `fire.wav` (Fireplace Sound Loop).
 - **String pad**: VSCO-2-CE `Strings/Cello Section/susvib` + `Strings/Viola Section/susvib`, a C3+G3 fifth.
-- **Blossom Meadow**: `park_ambience_wind.wav`, `park_ambience_river.wav` and `park_ambience_birds.wav` (Park
-  Ambiences); `amb_rain_loop_1.wav` (Rain Loop 1) for the Guardian's spring shower.
+- **Blossom Meadow**: `park_ambience_wind.wav` and `park_ambience_river.wav` (Park Ambiences); `amb_rain_loop_1.wav`
+  (Rain Loop 1) for the Guardian's spring shower.
 - **Snow Ridge**: `wind3.wav` and `wind5.wav` (wind1 pack); `storm_arwen_2022.mp3` for the blizzard.
-- **Accents**: `birds-isaiah658_0.ogg` (a songbird), `wind woosh loop.ogg` (a gust), `cricketsounds090613.wav`
-  (a cricket).
+- **Accents**: `wind woosh loop.ogg` (a gust), `cricketsounds090613.wav` (a cricket).
 
 New recordings can be prepared with `python3 tools/prep-audio.py` (see `docs/ASSET_PIPELINE.md`).

@@ -104,7 +104,7 @@ def load_material_map(name, kind, size):
 
 def make_surface_atlas():
     """3x2 seamless brushwork atlas (256x256 per tile, baked with a wrap gutter). Tile layout (col, row):
-      (0,0) metal (brass lamps, the dish, hinges)   (1,0) cloth (felt, the tent, cloaks, knitted gloves)
+      (0,0) metal (brass lamps, the dish, hinges)   (1,0) cloth (felt, the rug, cloaks, knitted gloves)
       (2,0) organic (the folk, wax, bark)           (0,1) paper (card faces, the storybook map, puppet screen)
       (1,1) wood and stone (the table, shelves)     (2,1) ice and crystal
     Each channel is rounded to 2/255 steps before lossless WebP encoding, which keeps the independent data

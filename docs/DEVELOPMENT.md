@@ -19,8 +19,9 @@ The code is layered so the game can be tested without a browser:
 - **`src/journey/`**: the journey (`run.js`: seeded land maps, stops, rewards, flames and endings) and the save
   (`save.js`).
 - **`src/table/`**: the 3D room. `table-scene.js` owns the engine, scene, seated camera and lights and answers "what is
-  under the pointer?" (the canvas rectangle is read once per frame, so the HUD tags never force a layout). `room.js` builds the tent for each land (static parts are merged into a few meshes; its
-  carved furniture, shelves, jars, lanterns and the land outside the flap are in `room-props.js`),
+  under the pointer?" (the canvas rectangle is read once per frame, so the HUD tags never force a layout). `room.js` builds the night around the table for each land (the lantern pool, the
+  far lanterns, the stars and the drifting petals or snow; static parts are merged into a few meshes, and the carved
+  table legs and the hanging lantern's frame are in `room-props.js`),
   `board-view.js` the lanes, lamps, dial, Wick and Hearth (carved in `board-props.js`; still pieces become one toy and
   the stitched board is merged, so a duel draws in about 300 calls), `card-view.js` + `card-face.js` the cards (faces painted
   on a canvas), `figures.js` the little folk standing on the cards (each one carved in `folk/`: `parts.js` holds the
@@ -33,9 +34,11 @@ The code is layered so the game can be tested without a browser:
   frame as camera-facing quads into two dynamic meshes (one added as light, one blended); `table-fx.js` turns duel
   moments into effects (each land throws its own flecks, knocked wooden folk shed shavings and paint flecks) and
   short real light flashes, and keeps the air alive
-  (lamplight dust, fireflies by night, Hush motes). The room's sky turns to night with the dial (`Room.update`). A Hushed duel dims the tent, lets
-  a violet haze in at the flap and darkens the puppet screen (`TableScene.setHushed`); `endingMoment` plays an ending
-  on the table before the storybook closes.
+  (lamplight dust, dust in the hanging lantern's light, fireflies by night, Hush motes). `Room.update` draws the
+  lantern pool in at night and brings out the stars, lifts the dark at the dawn ending (`TableScene.dawn`), eases the
+  grade over the storybook page and kindles the lantern as a duel begins (`Room.kindle`). A Hushed duel dims the
+  lantern, lets violet light and mist in from the dark and darkens the puppet screen (`TableScene.setHushed`);
+  `endingMoment` plays an ending on the table before the storybook closes.
 - **`src/art/`**: the whittler's bench. Everything you see is a carved, hand-painted wooden toy ("Whittled Folk"):
   `toy-kit.js` turns and cuts the parts (`turned` lathe pieces, `knob` heads and beads, `flatCut` extruded
   outlines, `tube` from `src/engine/sculpt.js`), places them, tints them and paints them on a shared canvas sheet
@@ -46,15 +49,18 @@ The code is layered so the game can be tested without a browser:
   map and its lantern pawn (`map-view.js`) are carved with the same kit.
 - **`src/engine/`**: the renderer. A geometry marked `dynamic` keeps its GPU buffers and only refreshes the vertices
   in use (`usedVertices`, drawn up to `drawCount`); the `particle` program draws every particle shape from its uv.
-  Merged static meshes (`mergeStaticNodes`) are owned by their root, and `Room.build` releases them when the tent is
+  Merged static meshes (`mergeStaticNodes`) are owned by their root, and `Room.build` releases them when the room is
   dressed for another land. One `std140` frame UBO, painterly cel shading that samples the surface atlas per
-  finish (`SURFACE_SPEC` in `webgl2.js`), rotated-Poisson PCF sun shadows fitted to the table (`scene.shadowBox`; the
+  finish (`SURFACE_SPEC` in `webgl2.js`), the lantern pool (`scene.pool`: the sun, sky and
+  fill reach only as far as the hanging lantern's light, so everything beyond falls into the dark), rotated-Poisson
+  PCF sun shadows fitted to the table (`scene.shadowBox`; the
   engine picks 1024² on phones and 2048² on desktop), up to 16 point lights from the light rig, MSAA where both attachments
-  support it, Kawase bloom for glowing pieces, ACES tone mapping with a grade, contrast-adaptive sharpening, and
+  support it, Kawase bloom for glowing pieces, ACES tone mapping with a grade and vignette (`scene.grade`), contrast-adaptive sharpening, and
   context-loss recovery. `sculpt.js` sweeps smooth tubes along a curve (tails, wire, antlers, stems) for the toy kit. `post-pipeline.js` also holds the adaptive pacing: when frames run late for a while the
   resolution steps down (and on weak devices shadow size and MSAA after it), and back up when frames are on time.
-- **`src/sound/`**: `audio.js` (buses and the mix: music about 5 dB over the room, make-up gain and a limiter for
-  about -20 LUFS; the three banks, table sound effects, the room fire, the land outside the flap and its weather,
+- **`src/sound/`**: `audio.js` (buses and the mix: music about 4 dB over the room, make-up gain and a limiter for
+  about -20 LUFS; the three banks, table sound effects, the lantern's flame, each land's night air with a cricket or a gust and the
+  far-off chimes of other lanterns now and then, and its weather,
   which only blows during a Guardian duel and swells in its second phase; a Hushed duel pulls the music back, and big
   table moments duck it for a breath through the `DUCK` table) and
   `music.js` (a look-ahead scheduler that plays the scores live on the sampled instruments in the form A B A' C, with

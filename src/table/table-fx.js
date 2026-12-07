@@ -427,15 +427,38 @@ export class TableFx {
         flutter: 0.15,
         soft: 0.8,
       });
-      if (hush > 0.2 && Math.random() < hush)
+      // dust turning slowly in the hanging lantern's light above the table
+      if (Math.random() < 0.6)
         this.p.emit({
           add: true,
-          x: -7 + rnd(3),
+          x: rnd(3.6),
+          y: 2.2 + Math.random() * 5,
+          z: -1.6 + rnd(2.6),
+          vx: rnd(0.06),
+          vy: rnd(0.05),
+          vz: rnd(0.06),
+          life: 7 + Math.random() * 4,
+          size: 0.05 + Math.random() * 0.04,
+          color: 0xffe2b0,
+          bright: 1.4,
+          alpha: 0.55,
+          shape: SHAPE.glow,
+          drag: 0.3,
+          flutter: 0.2,
+          twinkle: 1.2,
+          fadeIn: 1.5,
+        });
+      // when the Hush listens, violet motes drift in out of the dark behind the screen
+      if (hush > 0.2 && Math.random() < hush) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        this.p.emit({
+          add: true,
+          x: side * (5 + Math.random() * 4),
           y: 0.5 + Math.random() * 3,
-          z: -10 + rnd(3),
-          vx: 0.5 + Math.random() * 0.4,
+          z: -11 + rnd(3),
+          vx: -side * (0.3 + Math.random() * 0.3),
           vy: rnd(0.1),
-          vz: 1 + Math.random() * 0.6,
+          vz: 0.8 + Math.random() * 0.6,
           life: 6,
           size: 0.2,
           color: 0xa88aff,
@@ -445,28 +468,30 @@ export class TableFx {
           drag: 0.1,
           flutter: 0.6,
           twinkle: 3,
+          fadeIn: 1,
         });
+      }
     }
-    // a Hushed duel: violet mist creeps in at the flap, rolls low over the floor and curls up round the sides of the
+    // a Hushed duel: violet mist rolls in out of the dark behind the Wayfarer and curls up round the sides of the
     // table, never over the lanes, so it never hides a card
     if (hush > 0.05) {
       this.mistT -= dt;
       if (this.mistT <= 0) {
         this.mistT = 0.16 / Math.max(0.3, this.p.quality * hush);
-        const atFlap = Math.random() < 0.5;
+        const behind = Math.random() < 0.5;
         const side = Math.random() < 0.5 ? -1 : 1;
         this.p.emit({
-          x: atFlap ? -7.0 + rnd(2.2) : side * (6.4 + Math.random() * 0.8),
-          y: atFlap ? -0.6 + Math.random() * 1.2 : 0.1 + Math.random() * 0.3,
-          z: atFlap ? -11.5 + rnd(1.5) : rnd(3.2),
-          vx: atFlap ? 0.35 + Math.random() * 0.35 : -side * (0.06 + Math.random() * 0.08),
-          vy: atFlap ? rnd(0.04) : 0.05 + Math.random() * 0.07,
-          vz: atFlap ? 0.45 + Math.random() * 0.3 : rnd(0.1),
+          x: behind ? rnd(7) : side * (6.4 + Math.random() * 0.8),
+          y: behind ? -0.6 + Math.random() * 1.2 : 0.1 + Math.random() * 0.3,
+          z: behind ? -11.5 + rnd(1.5) : rnd(3.2),
+          vx: behind ? rnd(0.2) : -side * (0.06 + Math.random() * 0.08),
+          vy: behind ? rnd(0.04) : 0.05 + Math.random() * 0.07,
+          vz: behind ? 0.35 + Math.random() * 0.25 : rnd(0.1),
           life: 6 + Math.random() * 3,
-          size: atFlap ? 1.0 + Math.random() * 0.7 : 0.6 + Math.random() * 0.4,
+          size: behind ? 1.0 + Math.random() * 0.7 : 0.6 + Math.random() * 0.4,
           grow: 1.8,
           color: pick([0x9a84d0, 0xa892dc, 0x7c68b4]),
-          alpha: (atFlap ? 0.14 : 0.2) * hush,
+          alpha: (behind ? 0.14 : 0.2) * hush,
           shape: SHAPE.puff,
           drag: 0.15,
           spin: rnd(0.4),
@@ -480,15 +505,16 @@ export class TableFx {
       this.fireflyT -= dt;
       if (this.fireflyT <= 0) {
         this.fireflyT = (0.9 + Math.random() * 0.8) / Math.max(0.3, this.p.quality);
-        // fireflies wander in through the flap and over the table
+        // fireflies (on the Ridge, frost sprites) wander in out of the dark from either side and over the table
+        const side = Math.random() < 0.5 ? -1 : 1;
         this.p.emit({
           add: true,
-          x: -7.5 + rnd(2),
+          x: side * (9 + Math.random() * 3),
           y: 1 + Math.random() * 3,
-          z: -11 + rnd(2),
-          vx: 0.5 + Math.random() * 0.6,
+          z: -6 + rnd(5),
+          vx: -side * (0.5 + Math.random() * 0.6),
           vy: rnd(0.1),
-          vz: 0.7 + Math.random() * 0.6,
+          vz: rnd(0.4),
           life: 9 + Math.random() * 4,
           size: 0.16,
           color: this.land === "snowRidge" ? 0xc8e4ff : 0xd8ff8a,
@@ -497,6 +523,7 @@ export class TableFx {
           drag: 0.05,
           flutter: 1.6,
           twinkle: 2.5 + Math.random() * 2,
+          fadeIn: 1.2,
         });
       }
     }

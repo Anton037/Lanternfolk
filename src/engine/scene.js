@@ -24,6 +24,10 @@ export class Scene extends Node {
     this.time = 0;
     this.bloomStrength = 0.26;
     this.bloomThreshold = 1.28;
+    // colour grade applied after tone mapping (the room sets one per land)
+    this.grade = { shadow: [1, 1, 1], high: [1, 1, 1], sat: 1, con: 1, vignette: 1 };
+    // the lantern pool: when set ({x, y, z, radius, floor}), sun, sky and fill fade out beyond radius to floor
+    this.pool = null;
     // the world-space box the sun's shadow map covers (the table, the folk on it and the opponent's seat)
     this.shadowBox = { min: [-10, -0.5, -12], max: [10, 9, 8] };
     this.pointLights = Array.from({ length: 16 }, () => ({
