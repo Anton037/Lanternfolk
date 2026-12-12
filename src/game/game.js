@@ -1,0 +1,225 @@
+// One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
+// and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
+import { parseLevel, cellAt } from "./world.js";
+import { makeHero, updateHero, hurtHero, C } from "./hero.js";
+import { makeFoe, foeChars, updateFoes, updateShots, hurtFoe } from "./foes.js";
+import { BOSSES } from "./bosses.js";
+
+export const STEP = 1 / 120;
+
+export function createGame(def, { unlocks = {}, forms = null } = {}) {
+  const L = parseLevel(def);
+  const G = {
+    def,
+    L,
+    t: 0,
+    hitstop: 0,
+    events: [],
+    state: "play",
+    stateT: 0,
+    unlocks: { dash: false, ...unlocks },
+    forms: forms || def.forms || ["fox", "crane", "hare"],
+    stats: {
+      time: 0,
+      glimmers: 0,
+      glimmerTotal: 0,
+      page: false,
+      hits: 0,
+      deaths: 0,
+      parries: 0,
+      chain: 0,
+      best: 0,
+      foes: 0,
+    },
+    foes: [],
+    shots: [],
+    glimmers: [],
+    marks: [],
+    platforms: [],
+    signs: [],
+    finish: null,
+    page: null,
+    checkpoint: null,
+    boss: null,
+    door: null,
+    wind: 0,
+    extraSolid: null,
+  };
+  G.emit = (type, data = {}) => G.events.push({ type, ...data });
+
+  const start = L.ents.find((e) => e.ch === "P") || { x: 2, y: 2 };
+  for (const e of L.ents) {
+    if (e.ch === "g") G.glimmers.push({ x: e.x, y: e.y + 0.5, taken: false });
+    else if (e.ch === "L") G.page = { x: e.x, y: e.y + 0.6, taken: false };
+    else if (e.ch === "K") G.marks.push({ x: e.x, y: e.y, on: false });
+    else if (e.ch === "F") G.finish = { x: e.x, y: e.y };
+    else if (e.ch === "o")
+      G.platforms.push({
+        x0: e.cx - 0.15,
+        x1: e.cx + 1.15,
+        y: e.y + 0.75,
+        baseY: e.y + 0.75,
+        load: 0,
+        dx: 0,
+        lily: true,
+      });
+    else if (e.ch >= "1" && e.ch <= "9") G.signs.push({ x: e.x, y: e.y, ...(def.signs?.[e.ch] || { text: ["?"] }) });
+    else if (e.ch === "D") G.door = { x: e.cx, y: e.cy, closed: false, trigger: e.x + 2 };
+  }
+  G.stats.glimmerTotal = G.glimmers.length;
+  G.start = { x: start.x, y: start.y };
+  G.checkpoint = { x: start.x, y: start.y };
+  G.hero = makeHero(start.x, start.y, G.forms[0]);
+  G.extraSolid = (cx, cy) => G.door && G.door.closed && cx === G.door.x && cy >= G.door.y && cy < G.door.y + 6;
+
+  function spawnFoes() {
+    G.foes = L.ents.filter((e) => foeChars.includes(e.ch)).map((e, i) => makeFoe(e, i));
+  }
+  spawnFoes();
+
+  G.die = () => {
+    if (G.state !== "play") return;
+    G.state = "dead";
+    G.stateT = 0;
+    G.stats.deaths++;
+    G.stats.chain = 0;
+    G.emit("die", { x: G.hero.x, y: G.hero.y });
+  };
+  G.respawn = () => {
+    const cp = G.checkpoint;
+    const form = G.hero.form;
+    G.hero = makeHero(cp.x, cp.y, G.forms.includes(form) ? form : G.forms[0]);
+    G.shots = [];
+    spawnFoes();
+    for (const p of G.platforms) p.y = p.baseY;
+    if (G.boss) {
+      G.boss = null;
+      if (G.door) G.door.closed = false;
+    }
+    G.state = "play";
+    G.emit("respawn", { x: cp.x, y: cp.y });
+  };
+  G.pit = () => {
+    const h = G.hero;
+    if (G.state !== "play") return;
+    G.emit("pit", { x: h.x, y: Math.max(0, h.y) });
+    if (!hurtHero(G, 1, null, { pit: true })) return;
+    if (G.state !== "play") return;
+    h.x = h.safe.x;
+    h.y = h.safe.y;
+    h.vx = h.vy = 0;
+    h.inv = 0.8;
+    h.dive = h.dash = null;
+    h.stomp = false;
+  };
+  G.stompLand = (h) => {
+    G.emit("stomp", { x: h.x, y: h.y });
+    // cracked paper under (or beside) the hare's feet gives way
+    const y = Math.floor(h.y - 0.5);
+    let broke = false;
+    for (const cx of [Math.floor(h.x - h.w / 2 + 0.05), Math.floor(h.x), Math.floor(h.x + h.w / 2 - 0.05)]) {
+      if (cellAt(L, cx, y) !== "C") continue;
+      // the whole crack run breaks together
+      let a = cx,
+        b = cx;
+      while (cellAt(L, a - 1, y) === "C") a--;
+      while (cellAt(L, b + 1, y) === "C") b++;
+      for (let x = a; x <= b; x++) L.broken.add(y * L.w + x);
+      G.emit("crack", { x0: a, x1: b + 1, y });
+      broke = true;
+    }
+    if (broke) {
+      h.ground = null;
+      h.vy = -6;
+    }
+    for (const e of G.foes)
+      if (!e.dead && Math.abs(e.x - h.x) < 2.6 && Math.abs(e.y - h.y) < 1.6 && e.kind !== "icicle")
+        hurtFoe(G, e, 3, "stomp");
+    if (G.boss && G.boss.stomped) G.boss.stomped(h);
+  };
+
+  G.step = (dt, inp) => {
+    G.events.length = G.events.length > 200 ? 0 : G.events.length;
+    if (G.hitstop > 0) {
+      G.hitstop -= dt;
+      return;
+    }
+    G.t += dt;
+    G.stateT += dt;
+    if (G.state === "dead") {
+      if (G.stateT > 0.85) G.respawn();
+      return;
+    }
+    if (G.state === "done" || G.state === "won") {
+      G.hero.vx *= Math.pow(0.02, dt);
+      return;
+    }
+    G.stats.time += dt;
+    // weather: a level's gusts
+    G.wind = (def.wind ? def.wind(G.t, G.hero.x) : 0) + (G.boss && !G.boss.dead ? G.boss.wind : 0);
+    // lily pads sink while stood on and float back up
+    for (const p of G.platforms) {
+      if (!p.lily) {
+        p.vy = 0;
+        continue;
+      }
+      const was = p.y;
+      if (p.load > 0) {
+        p.load -= dt;
+        p.y = Math.max(p.baseY - 1.3, p.y - 0.75 * dt);
+      } else p.y = Math.min(p.baseY, p.y + 0.9 * dt);
+      p.vy = (p.y - was) / dt;
+    }
+    updateHero(G, dt, inp);
+    if (G.state !== "play") return;
+    const h = G.hero;
+    for (const p of G.platforms)
+      if (
+        p.load > 0 &&
+        Math.abs(h.y - p.y) < 0.05 + Math.abs(p.vy) * dt * 2 &&
+        h.x > p.x0 - 0.3 &&
+        h.x < p.x1 + 0.3 &&
+        h.vy <= 0
+      )
+        h.y = p.y;
+    updateFoes(G, dt);
+    updateShots(G, dt);
+    // boss
+    if (G.door && !G.door.closed && !G.boss && def.boss && h.x > G.door.trigger) {
+      G.door.closed = true;
+      G.boss = BOSSES[def.boss](G);
+      G.emit("bossStart", { boss: def.boss });
+    }
+    if (G.boss) G.boss.update(dt);
+    if (G.state !== "play") return;
+    // pickups
+    const hx = h.x,
+      hy = h.y + h.h / 2;
+    for (const g of G.glimmers)
+      if (!g.taken && Math.abs(g.x - hx) < 0.75 && Math.abs(g.y - hy) < 0.95) {
+        g.taken = true;
+        G.stats.glimmers++;
+        G.emit("glimmer", { x: g.x, y: g.y, n: G.stats.glimmers });
+      }
+    if (G.page && !G.page.taken && Math.abs(G.page.x - hx) < 0.8 && Math.abs(G.page.y - hy) < 1.1) {
+      G.page.taken = true;
+      G.stats.page = true;
+      G.emit("lostPage", { x: G.page.x, y: G.page.y });
+    }
+    for (const m of G.marks)
+      if (!m.on && hx > m.x - 0.3 && Math.abs(h.y - m.y) < 4) {
+        m.on = true;
+        G.checkpoint = { x: m.x, y: m.y };
+        h.hp = h.maxHp;
+        G.emit("mark", { x: m.x, y: m.y });
+      }
+    if (G.finish && Math.abs(G.finish.x - hx) < 0.9 && Math.abs(G.finish.y - h.y) < 2) {
+      G.state = "done";
+      G.stateT = 0;
+      G.emit("finish", { x: G.finish.x, y: G.finish.y });
+    }
+  };
+  return G;
+}
+
+export { C };

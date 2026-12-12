@@ -1,0 +1,492 @@
+// One page being played: the game, its diorama, the camera, and the feedback every game event gets (effects,
+// sound, shake, vibration and the HUD).
+import { createGame, STEP } from "./game/game.js";
+import { createLevelView } from "./render/levelView.js";
+import { damp, clamp } from "./render/origami.js";
+
+const FORM_COLORS = {
+  fox: ["#f39a4a", "#de7430", "#fff1dc"],
+  crane: ["#8fd0c9", "#fbf6ea", "#64b3ae"],
+  hare: ["#d9c8ea", "#bba5d3", "#fbf3ff"],
+};
+const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
+
+export function createPlay(app, def, { unlocks, forms } = {}) {
+  const { stage, views, fx, sfx, hud } = app;
+  const G = createGame(def, { unlocks, forms });
+  const level = createLevelView(stage, G, def.theme || "pond");
+  stage.scene.add(level.root);
+  const T = level.theme;
+  const snow = def.theme === "snow";
+  stage.view.bounds = { x0: 0, x1: G.L.w, y0: -1.4, y1: G.L.h + 5 };
+  stage.view.zoom = 1;
+  stage.view.x = stage.view.tx = G.hero.x + 2;
+  stage.view.y = stage.view.ty = G.hero.y + 1.8;
+  const cam = { look: 2, ty: G.hero.y + 1.8, zoom: 1 };
+  let acc = 0,
+    stepPhase = 0,
+    ambT = 0,
+    shakeT = 0;
+
+  const vibrate = (ms) => app.save.settings.vibrate && navigator.vibrate && navigator.vibrate(ms);
+  const shake = (k) => (stage.view.shake = Math.max(stage.view.shake, k * 10));
+  const kick = (dx, dy) => {
+    stage.view.kick.x += dx;
+    stage.view.kick.y += dy;
+  };
+
+  // the Heron's arena floor is pond shallows (see the level view)
+  const inShallows = (x, y) =>
+    !snow && def.arena && x > def.arena.x0 - 1 && x < def.arena.x1 + 1 && Math.abs(y - def.arena.floor) < 0.3;
+  let lastGlance = -9;
+  function onEvent(e) {
+    const h = G.hero;
+    views.hero.onEvent(e);
+    sfx.play(e.type, e);
+    switch (e.type) {
+      case "jump":
+        fx.scraps(e.x, e.y + 0.05, {
+          n: 5,
+          colors: [T.cap, T.capDark],
+          speed: 2.5,
+          up: 1,
+          size: 0.1,
+          life: 0.5,
+          grav: 8,
+        });
+        break;
+      case "bigJump":
+        fx.scraps(e.x, e.y + 0.05, {
+          n: 14,
+          colors: [T.cap, T.capDark, "#ffffff"],
+          speed: 5,
+          up: 2,
+          size: 0.13,
+          life: 0.7,
+        });
+        fx.ring(e.x, e.y + 0.05, { color: "#ffffff", r1: 1.8, flat: true, life: 0.35, opacity: 0.6 });
+        break;
+      case "land":
+        if (inShallows(e.x, e.y)) (level.splashRing(e.x, 0.1), level.splashRing(e.x - 0.3, -0.4));
+        if (e.v > 12)
+          fx.scraps(e.x, e.y + 0.05, {
+            n: Math.min(14, Math.round(e.v / 3)),
+            colors: [T.cap, T.capDark],
+            speed: 3.5,
+            up: 1.5,
+            size: 0.11,
+            life: 0.55,
+            spread: 1.2,
+            dir: Math.PI / 2,
+          });
+        if (e.v > 24) shake(0.25);
+        break;
+      case "refold":
+        fx.scraps(e.x, e.y, { n: 16, colors: FORM_COLORS[e.form], speed: 6, up: 2, size: 0.16, life: 0.8 });
+        fx.burst(e.x, e.y, { color: "#fff2d0", size: 2.2, life: 0.25, opacity: 0.8 });
+        hud.forms(G);
+        break;
+      case "slash":
+        fx.slash(e.n, h.x, h.y + 0.55, h.face, {
+          follow: h,
+          scale: e.n === 3 ? 1.25 : 1.05,
+          color: e.n === 3 ? "#ffe6a0" : "#fff4d4",
+        });
+        kick(h.face * 0.04, 0);
+        break;
+      case "dash":
+        fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#ffd98a" });
+        fx.scraps(h.x, h.y + 0.5, {
+          n: 8,
+          colors: FORM_COLORS.fox,
+          speed: 3,
+          size: 0.1,
+          life: 0.4,
+          dir: h.face > 0 ? Math.PI : 0,
+          spread: 0.8,
+        });
+        break;
+      case "flap":
+        fx.slash("flap", h.x, h.y + 0.4, h.face, { scale: 1.1, color: "#e9fbff" });
+        fx.scraps(h.x, h.y + 0.2, {
+          n: 6,
+          colors: ["#fbf6ea", "#8fd0c9"],
+          speed: 3,
+          up: 0,
+          size: 0.1,
+          life: 0.6,
+          grav: 3,
+          dir: -Math.PI / 2,
+          spread: 2,
+        });
+        break;
+      case "kick":
+        fx.slash("kick", h.x + h.face * 0.2, h.y + 0.35, h.face, { scale: 1.0, color: "#f4e8ff" });
+        break;
+      case "pogo":
+        fx.ring(e.x, e.y, { color: "#e9fbff", r1: 1.4, life: 0.25 });
+        break;
+      case "stomp":
+        fx.ring(e.x, e.y + 0.05, { color: "#ffffff", r0: 0.4, r1: 3.2, flat: true, life: 0.4, opacity: 0.8 });
+        fx.scraps(e.x, e.y + 0.1, {
+          n: 22,
+          colors: [T.cap, T.capDark, T.earth],
+          speed: 7,
+          up: 3,
+          size: 0.15,
+          life: 0.9,
+          dir: Math.PI / 2,
+          spread: 2.4,
+        });
+        shake(0.6);
+        kick(0, -0.12);
+        vibrate(30);
+        break;
+      case "crack":
+        for (let x = e.x0; x < e.x1; x += 0.5)
+          fx.scraps(x, e.y + 0.6, {
+            n: 3,
+            colors: [T.crack, "#f3e3c4", T.earthSide],
+            speed: 4,
+            up: 2,
+            size: 0.22,
+            life: 1.2,
+          });
+        shake(0.5);
+        break;
+      case "parry": {
+        fx.burst(e.x, e.y, { color: "#ffd76a", size: 4.5, life: 0.35 });
+        fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 2.6, life: 0.3 });
+        fx.scraps(e.x, e.y, {
+          n: 14,
+          colors: ["#ffd25e", "#fff3d8", "#f6c96a"],
+          speed: 8,
+          up: 1,
+          size: 0.13,
+          life: 0.7,
+        });
+        fx.word(e.x, e.y + 0.9, e.chain > 1 ? `Parry ×${e.chain}` : "Parry!", e.chain > 2 ? "big" : "gold");
+        shake(0.35);
+        vibrate(25);
+        hud.chain(G.stats.chain);
+        break;
+      }
+      case "hurt":
+        fx.burst(e.x, e.y, { color: "#ff8a7a", size: 2.6, life: 0.25 });
+        fx.scraps(e.x, e.y, { n: 10, colors: FORM_COLORS[h.form], speed: 6, up: 2, size: 0.13, life: 0.7 });
+        shake(0.7);
+        vibrate(60);
+        hud.hearts(G, true);
+        hud.chain(0);
+        break;
+      case "die":
+        fx.scraps(e.x, e.y + 0.5, { n: 30, colors: FORM_COLORS[h.form], speed: 7, up: 3, size: 0.16, life: 1.2 });
+        vibrate(120);
+        break;
+      case "respawn":
+        fx.ring(e.x, e.y + 0.5, { color: "#fff2d0", r1: 2, life: 0.4 });
+        fx.scraps(e.x, e.y + 0.5, { n: 12, colors: FORM_COLORS[G.hero.form], speed: 3, up: 3, size: 0.13, life: 0.7 });
+        hud.hearts(G);
+        hud.forms(G);
+        app.onRespawn?.(G);
+        break;
+      case "pit":
+        fx.scraps(e.x, e.y + 0.3, {
+          n: 16,
+          colors: INK_BITS,
+          speed: 5,
+          up: 5,
+          size: 0.14,
+          life: 0.9,
+          dir: Math.PI / 2,
+          spread: 1.4,
+        });
+        break;
+      case "glimmer":
+        fx.burst(e.x, e.y, { color: "#ffd76a", size: 1.6, life: 0.25 });
+        fx.scraps(e.x, e.y, { n: 6, colors: ["#ffd25e", "#fff3d8"], speed: 3, up: 1, size: 0.08, life: 0.5, grav: 2 });
+        hud.glimmers(G, true);
+        break;
+      case "lostPage":
+        fx.burst(e.x, e.y, { color: "#fff6dc", size: 5, life: 0.6 });
+        fx.scraps(e.x, e.y, { n: 24, colors: ["#fff6dc", "#ffd25e"], speed: 5, up: 3, size: 0.14, life: 1.4, grav: 4 });
+        fx.word(e.x, e.y + 1, "A lost page!", "big");
+        hud.page(G);
+        vibrate(40);
+        break;
+      case "mark":
+        fx.burst(e.x, e.y + 1.4, { color: "#ffd76a", size: 3, life: 0.5 });
+        fx.ring(e.x, e.y + 1.4, { color: "#ffe9a8", r1: 2.2, life: 0.4 });
+        fx.word(e.x, e.y + 2.6, "Page marked", "gold");
+        hud.hearts(G);
+        break;
+      case "finish":
+        fx.burst(e.x, e.y + 1.5, { color: "#ffd76a", size: 7, life: 0.9 });
+        fx.scraps(e.x, e.y + 1.5, {
+          n: 30,
+          colors: ["#ffd25e", "#fff3d8", "#f39a4a", "#8fd0c9"],
+          speed: 7,
+          up: 5,
+          size: 0.15,
+          life: 1.6,
+          grav: 6,
+        });
+        break;
+      case "spit":
+        fx.scraps(e.x, e.y, {
+          n: 4,
+          colors: e.kind === "gold" ? ["#ffd25e", "#2b2140"] : ["#7a3cff", "#2b2140"],
+          speed: 3,
+          size: 0.08,
+          life: 0.4,
+        });
+        break;
+      case "shatter":
+        fx.scraps(e.x, e.y + 0.2, {
+          n: 14,
+          colors: ["#dff6ff", "#a9daf2", "#ffffff"],
+          speed: 6,
+          up: 3,
+          size: 0.13,
+          life: 0.8,
+        });
+        break;
+      case "hitFoe":
+        fx.scraps(e.x, e.y, { n: 8, colors: INK_BITS, speed: 6, up: 2, size: 0.12, life: 0.6 });
+        fx.burst(e.x, e.y, { color: "#ffffff", size: 1.6, life: 0.12 });
+        shake(0.15);
+        break;
+      case "foeDown":
+        fx.scraps(e.x, e.y, { n: 18, colors: INK_BITS, speed: 7, up: 3, size: 0.15, life: 0.9 });
+        fx.ring(e.x, e.y, { color: "#b277ff", r1: 1.8, life: 0.3, opacity: 0.6 });
+        break;
+      case "splat":
+        if (Math.abs(e.x - stage.view.x) < stage.halfW() + 2)
+          fx.scraps(e.x, e.y, {
+            n: 5,
+            colors: e.kind === "gold" ? ["#ffd25e", "#2b2140"] : INK_BITS,
+            speed: 3,
+            size: 0.08,
+            life: 0.4,
+          });
+        break;
+      case "hitBoss":
+        fx.scraps(e.x, e.y, { n: 10, colors: INK_BITS, speed: 7, up: 2, size: 0.15, life: 0.7 });
+        fx.burst(e.x, e.y, { color: e.folded ? "#ffd76a" : "#ffffff", size: 2.4, life: 0.15 });
+        if (e.folded) fx.word(e.x, e.y + 1, "×2", "gold");
+        else if (e.glance && G.t - lastGlance > 2.5) {
+          // tell the player why the blow was weak, but not on every swing
+          lastGlance = G.t;
+          fx.word(e.x, e.y + 1.2, "Glances off!", "violet");
+        }
+        shake(e.how === "reflect" || e.how === "parry" ? 0.5 : 0.25);
+        hud.boss(G);
+        break;
+      case "crease":
+        fx.ring(e.x, e.y, { color: "#ffd76a", r1: 3, life: 0.4 });
+        fx.word(e.x, e.y + 1.4, `Crease ${e.n} of 5`, "gold");
+        hud.boss(G);
+        break;
+      case "foldOver":
+        fx.burst(e.x, e.y + 2, { color: "#ffd76a", size: 8, life: 0.6 });
+        fx.word(e.x, e.y + 4, "Folded over!", "big");
+        shake(1);
+        vibrate(80);
+        hud.boss(G);
+        break;
+      case "bossStart":
+        app.onBossStart?.(G);
+        break;
+      case "bossFight":
+        hud.boss(G, true);
+        break;
+      case "bossPhase":
+        shake(0.8);
+        app.music.setPhase(2);
+        fx.burst(G.boss.x, G.boss.y + 3, { color: "#b277ff", size: 9, life: 0.8 });
+        hud.boss(G);
+        break;
+      case "bossDown":
+        shake(1.2);
+        vibrate(150);
+        fx.burst(e.x, e.y + 3, { color: "#fff6dc", size: 14, life: 1.2 });
+        fx.scraps(e.x, e.y + 3, {
+          n: 60,
+          colors: INK_BITS.concat(["#fff6dc", "#ffd25e"]),
+          speed: 10,
+          up: 4,
+          size: 0.18,
+          life: 1.8,
+        });
+        hud.boss(G);
+        break;
+      case "bossLand":
+        shake(0.7);
+        if (inShallows(e.x, e.y))
+          (level.splashRing(e.x, -0.3), level.splashRing(e.x + 0.6, 0.2), level.splashRing(e.x - 0.6, -0.6));
+        fx.ring(e.x, e.y + 0.05, {
+          color: e.snow ? "#ffffff" : "#b9a6e0",
+          r0: 0.6,
+          r1: 4.5,
+          flat: true,
+          life: 0.5,
+          opacity: 0.7,
+        });
+        fx.scraps(e.x, e.y + 0.2, {
+          n: 18,
+          colors: e.snow ? ["#ffffff", "#dfe7f2"] : INK_BITS,
+          speed: 6,
+          up: 3,
+          size: 0.15,
+          life: 0.9,
+          dir: Math.PI / 2,
+          spread: 2.6,
+        });
+        break;
+      case "gustFast":
+        fx.word(G.hero.x, G.hero.y + 2.2, "Gust!", "violet");
+        break;
+    }
+  }
+
+  function camera(dt) {
+    const h = G.hero,
+      b = G.boss,
+      v = stage.view;
+    if (b && G.def.arena) {
+      // a boss fight: frame the hero and the whole boss (a perched owl too) with a margin, zooming out as needed
+      const A = G.def.arena;
+      const top = b.y + (b.id === "owl" ? 3.4 : 5.8);
+      const x0 = Math.min(h.x, b.x) - 4.5,
+        x1 = Math.max(h.x, b.x) + 4.5;
+      const y0 = A.floor - 1.2,
+        y1 = Math.max(top, h.y + 2.4) + 1.3;
+      const VH = stage.viewH,
+        aspect = stage.camera.aspect;
+      const want = clamp(Math.min((VH * aspect) / (x1 - x0), VH / (y1 - y0)), 0.55, 0.92);
+      cam.zoom = damp(cam.zoom, want, 3, dt);
+      v.zoom = cam.zoom;
+      const hh = VH / 2 / cam.zoom;
+      v.tx = (x0 + x1) / 2;
+      v.ty = Math.max(A.floor - 1.3 + hh, Math.min((y0 + y1) / 2, y1 - hh + 0.4));
+      v.bounds = { x0: A.x0 - 3, x1: A.x1 + 3, y0: -1.4, y1: G.L.h + 8 };
+      return;
+    }
+    cam.zoom = damp(cam.zoom, 1, 3, dt);
+    v.zoom = cam.zoom;
+    cam.look = damp(cam.look, h.face * 2.1 + clamp(h.vx * 0.1, -1, 1), 2.2, dt);
+    v.tx = h.x + cam.look;
+    // vertical: settle on the ground, follow quickly when falling far or climbing out of frame
+    if (h.ground) cam.ty = h.y + 1.8;
+    else if (h.y < cam.ty - 3.2) cam.ty = h.y + 3.2;
+    else if (h.y > cam.ty + 1.6) cam.ty = h.y - 1.6;
+    v.ty = cam.ty + clamp(h.vy, -30, 0) * 0.04;
+  }
+
+  function ambient(dt) {
+    ambT += dt;
+    const v = stage.view,
+      hw = stage.halfW();
+    // snow drifting down, petals and pollen over the pond
+    const rate = snow ? 9 : 2.2;
+    while (ambT > 1 / rate) {
+      ambT -= 1 / rate;
+      const x = v.x + (Math.random() * 2 - 1) * (hw + 2);
+      if (snow)
+        fx.scraps(x, v.y + 7, {
+          n: 1,
+          colors: ["#ffffff", "#eef4ff"],
+          speed: 0.5,
+          up: -1.2,
+          size: 0.07,
+          life: 7,
+          grav: 0.4,
+          drag: 0.6,
+          flutter: 1.2,
+          z: -1 + Math.random() * 3,
+        });
+      else
+        fx.scraps(x, v.y + 6, {
+          n: 1,
+          colors: ["#ffd6e4", "#fff3c4", "#f6b7c9"],
+          speed: 0.6,
+          up: -0.6,
+          size: 0.09,
+          life: 8,
+          grav: 0.25,
+          drag: 0.5,
+          flutter: 1.6,
+          z: -1.5 + Math.random() * 3,
+        });
+    }
+    // wind: snow streams sideways with every gust
+    const w = G.wind;
+    if (Math.abs(w) > 3) {
+      shakeT += dt * Math.abs(w) * 0.5;
+      while (shakeT > 1) {
+        shakeT -= 1;
+        fx.scraps(v.x - Math.sign(w) * (hw + 1), v.y + (Math.random() * 2 - 1) * 5, {
+          n: 1,
+          colors: snow ? ["#ffffff", "#e4ecf7"] : ["#fff3c4"],
+          speed: Math.abs(w) * 0.9,
+          dir: w < 0 ? Math.PI : 0,
+          spread: 0.2,
+          up: 0,
+          size: 0.08,
+          life: 2,
+          grav: 0.3,
+          drag: 0.1,
+        });
+      }
+    }
+    app.audio.loopGain("amb-weather", Math.min(0.3, Math.abs(w) / 80), 0.5);
+  }
+
+  function update(dt, t, read) {
+    acc += dt;
+    let steps = 0;
+    while (acc >= STEP && steps < 12) {
+      acc -= STEP;
+      steps++;
+      G.step(STEP, read());
+    }
+    if (steps >= 12) acc = 0;
+    for (const e of G.events) onEvent(e);
+    G.events.length = 0;
+    // footsteps from the run cycle
+    const h = G.hero;
+    if (h.ground && Math.abs(h.vx) > 1 && G.state === "play") {
+      const k = Math.floor(h.runPhase * 2);
+      if (k !== stepPhase) {
+        stepPhase = k;
+        const wet = inShallows(h.x, h.y);
+        sfx.step(wet ? "water" : h.ground === "I" || snow ? "snow" : h.ground);
+        if (wet) level.splashRing(h.x, 0.1);
+        if (Math.random() < 0.5)
+          fx.scraps(h.x - h.face * 0.2, h.y + 0.05, {
+            n: 1,
+            colors: [T.cap, T.capDark],
+            speed: 1.2,
+            up: 0.8,
+            size: 0.07,
+            life: 0.35,
+            grav: 6,
+          });
+      }
+    }
+    camera(dt);
+    ambient(dt);
+    views.hero.update(G, dt, t);
+    views.foes.update(G, dt, t);
+    views.boss.update(G, dt, t);
+    level.update(dt, t);
+    hud.tick(G, dt);
+  }
+
+  function dispose() {
+    level.dispose?.();
+    stage.scene.remove(level.root);
+    fx.clear();
+  }
+  return { G, level, update, dispose, def };
+}

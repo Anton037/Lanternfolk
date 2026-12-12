@@ -1,4 +1,4 @@
-// One test entry point: the rules and journey unit tests, plus the browser test that plays the built game.
+// One test entry point: the rules, pages and Guardian unit tests, plus the browser test that plays the built game.
 import fs from "node:fs";
 import path from "node:path";
 import { runNode } from "./process.js";
@@ -33,6 +33,6 @@ if (files.some((f) => isBrowser(path.basename(f))) && !args.includes("--no-build
   const code = await run(["build.js", "--test"], 30000);
   if (code) process.exit(code);
 }
-const timeoutMs = args.includes("--unit") ? 60000 : 360000;
+const timeoutMs = args.includes("--unit") ? 150000 : 420000;
 process.exitCode = await run(["--test", "--test-concurrency=1", ...files], timeoutMs);
 console.log(`Test run: ${((performance.now() - start) / 1000).toFixed(1)} s`);

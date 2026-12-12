@@ -1,60 +1,54 @@
 # Lanternfolk
 
-A cozy card journey by lamplight. Sit down at a lantern-lit table in a travelling tent, deal the folk of the land
-against the cloaked **Wayfarer**, and walk the road from land to land to calm its Guardian. Plays in the browser on
-desktop (mouse and keyboard), tablets and phones held sideways (it is played in landscape: held upright, it asks you to
-turn the device), and works offline after the first load.
+A folded-paper platformer in a pop-up storybook. The Hush has spilled its ink across the pages, and you are Kit, a
+paper fox with a lantern spark in your chest. Refold between **Fox**, **Crane** and **Hare** in the middle of a move,
+parry gold ink back with your paper fan, slip into the page to let violet ink pass, and free the inked Guardians so
+their pages turn back to paper. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
+phones and tablets held sideways (held upright, it asks you to turn the device), and works offline after the first
+load. Nothing is ever sent anywhere: progress stays on the device.
 
 [Play Lanternfolk](https://anton037.github.io/Lanternfolk/)
 
 ## The game
 
-- **The table.** Four lanes. A lamp burns behind each of your lanes: lit lamps give **Glow** at dawn, and an unblocked
-  hit snuffs the lamp in its lane before it can reach your **Hearth**. Your folk strike the lane straight ahead; a hit
-  on an empty lane burns down the Wayfarer's **Wick**. The Wayfarer works paper shadow puppets above its row, so you
-  can see what it will play next turn. Before you end the turn, small paper tags over the lamps and the Wick tell
-  what the coming strikes will do (a lamp snuffed, Hearth lost, the Wick burned down), and the lantern button shows
-  whose turn it is.
-- **Day and night.** A brass dial turns every three turns. Moonlit folk grow bold at night, and some lights grow shy.
-- **Costs.** Cards cost Glow, snuff your own lamps, or ask you to give up pages from your hand.
-- **Charms.** 20 charms (Old Moth sews them onto your cards) change how a card fights.
-- **Satchels.** Every journey starts from a satchel of ten folk. The Lamplighter's is always there; the Night Owl's
-  opens when you calm a Guardian and the Beekeeper's when you reach the end of a journey.
-- **The Almanac.** On the title: every folk you have met, land by land, the Guardians you calmed and the endings you
-  found (with a hint for the ones still hidden).
-- **The journey.** Each land is a branching map in the storybook: duels, Hushed duels, visitors, hearths, Old Moth's
-  sewing stool, a reflecting pond and short tales with choices, ending at the land's Guardian. A Guardian sits down at
-  the table itself and changes the rules of its duel. Calm it, then kindle its land's lantern or take its flame for
-  your deck. Your choices lead to one of three endings.
-- **Two lands so far:** Blossom Meadow (the Blossom Stag) and Snow Ridge (the Ice Crystal), each with its own folk,
-  tales, tent dressing, view through the tent flap, music and sounds. Night falls outside the flap with the dial:
-  the sky darkens, the moon and stars come out and fireflies drift in over the table.
-- **Whittled folk.** Everything on and around the table is a carved, hand-painted wooden toy: the folk on their
-  painted stands, the Guardians, the Wayfarer in its patched cloak, the Keeper's hands in knitted gloves, the
-  toadstool lamps, the dial, the storybook and the tent's shelves of jars and keepsakes. The folk rock gently on their
-  stands, hop onto their cards with a clack and a wobble, rock back when struck in a spray of shavings and paint
-  flecks, and clatter onto their sides when they fall.
-- **Little things.** Strikes throw blossom petals, snow or paper scraps and sparks, the Wick spits embers, every Glow
-  flies from its lamp into the dish at dawn, a won duel sends fireflies up from the table, and each kind of folk has
-  its own little voice. Big hits, a snuffed lamp and a Guardian's turn pull the music back for a breath so they
-  land. Every stop in the storybook opens under its own ink headpiece. Hushed duels dim the tent and send violet mist
-  creeping in at the flap and round the table. The Wayfarer never speaks: now and then it pushes a paper slip across the table.
+- **Three folds.** The **Fox** runs fast and strikes a three-hit slash combo (after the Heron, it also dashes in the
+  air, and a dash that hits can dash again). The **Crane** is light: hold Jump to glide, ride the warm air over the
+  pond, and dive in the air to bounce off whatever it hits. The **Hare** crouches to charge a high leap and stomps
+  through cracked paper. You can refold at any moment, mid-jump included, and you keep your speed.
+- **Gold and violet.** Gold ink glints before it strikes: open the fan just in time and it flies back at whoever sent
+  it, and a parry in time resets the fan at once, so parries chain. Violet ink can't be parried: jump it, or slip flat
+  into the page and let it pass through you.
+- **Guardians.** Each chapter ends in a Guardian fight. Every parried blow folds a gold crease into the Guardian; five
+  creases fold it over, stunned and open to double damage. The **Ink Heron** stalks the dusk shallows of Lantern
+  Pond: gold jabs, volleys, a rolling ink wave, a stamp if you loiter underfoot, and ink rain and dives once it is
+  hurt. The **Frost Owl** keeps to two pine branches above Snow Ridge: gold feather volleys that ride its gusts, fast
+  ice shards, a marked talon dive, and frost-stiff feathers that turn blades half aside (its own reflected feathers,
+  and blows while it is grounded or folded, land in full).
+- **Two chapters.** Lantern Pond (the Reed Path, the Ink Pond, the Heron's Pond) and Snow Ridge (Windy Steps, Icicle
+  Cliffs, the Owl's Summit), each with its own ink creatures, music, ambience and light. Every page hides glimmers
+  and one lost page.
+- **Grades.** Pages keep your best time, glimmers and lost page. A Guardian fight is graded Perfect Fold, Crisp Edge,
+  Creased or Crumpled from the hits you took, your deaths and your time, and you can save a paper postcard of it to
+  share.
+- **The look.** Everything is cut paper and card: the ground is thick card with grass or snow folded over its edge,
+  props fold up out of the page as you come near, clouds hang on threads, and the hero, the ink creatures and the
+  Guardians are origami puppets that run, glide, crumple and refold. When a Guardian is freed its ink drains back to
+  paper and the page's light returns.
 
 ## Controls
 
-| Action                   | Touch                          | Mouse and keyboard                    |
-| ------------------------ | ------------------------------ | ------------------------------------- |
-| Play a card              | Drag it onto one of your lanes | Drag it onto one of your lanes        |
-| Read a card              | Tap it                         | Point at it                           |
-| Relight a dark lamp      | Tap the lamp (2 Glow)          | Click the lamp (2 Glow)               |
-| End the turn             | Tap your lantern               | Click your lantern, `Enter` / `Space` |
-| Cancel a choice          | Tap Cancel                     | Cancel, `Esc`                         |
-| Turn a page of the book  | Tap the page                   | Click, `Enter` / `Space`              |
-| Look at a map stop       | Tap it once (tap again to go)  | Point at it, click to go              |
-| Settings or leave a duel | The ☰ button at the top       | The ☰ button at the top              |
+| Action       | Touch                 | Keyboard and mouse        |
+| ------------ | --------------------- | ------------------------- |
+| Move         | The left pad          | `A` `D` / arrows          |
+| Jump, glide  | The big button (hold) | `Space` / `W` / up (hold) |
+| Crouch, drop | Pull the pad down     | `S` / down                |
+| Act (strike) | Act                   | `J` / `X` / left click    |
+| Parry        | Parry                 | `K` / `C` / right click   |
+| Slip         | Slip                  | `L` / `Shift` / `Z`       |
+| Refold       | Tap a form at the top | `1` `2` `3`, or `Q` / `E` |
+| Pause        | The pause button      | `Esc` / `P`               |
 
-Settings has volume sliders (music, sounds, the room and the land outside), mute, fast animations and the
-performance overlay.
+Settings has music and sound volume, vibration (Android) and the performance overlay.
 
 ## Development
 
@@ -69,44 +63,42 @@ npm run serve
 The server prints its address. `npm run dev` watches the sources, assets and package metadata and serves `dist/` on
 `http://localhost:8124`. Serve the game over HTTP(S) so the service worker, saves and assets behave correctly.
 
-| Command             | Purpose                                                                    |
-| ------------------- | -------------------------------------------------------------------------- |
-| `npm run check`     | Formatting, lint, build and every test                                     |
-| `npm test`          | The unit tests and the browser test                                        |
-| `npm run test:unit` | Duel rules, Guardian rules, journey, rewards, saves and the carved figures |
-| `npm run e2e`       | Plays the built game in Chromium: journey, a duel and offline install      |
-| `npm run sim`       | Plays hundreds of duels with the autoplayer and prints win rates           |
+| Command             | Purpose                                                                         |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `npm run check`     | Formatting, lint, build and every test                                          |
+| `npm test`          | The unit tests and the browser test                                             |
+| `npm run test:unit` | The core rules, saves, every page's reachability and the Guardians' balance     |
+| `npm run e2e`       | Plays the built game in Chromium: title to results, a Guardian, offline install |
+| `npm run reach`     | Searches every page for unreachable glimmers, lost pages or finishes            |
+| `npm run bossbot`   | A skilled bot fights a Guardian many times: `npm run bossbot -- owl 20 0.9`     |
 
 [Development](docs/DEVELOPMENT.md) covers the code and the release process.
 [Testing](docs/TESTING.md) lists the tests and what they cover.
-[Asset pipeline](docs/ASSET_PIPELINE.md) explains how textures, icons and the sound banks are rebuilt.
+[Asset pipeline](docs/ASSET_PIPELINE.md) explains how the icons and the sound banks are rebuilt.
 
 ## Project structure
 
-| Path           | Contents                                                                                      |
-| -------------- | --------------------------------------------------------------------------------------------- |
-| `src/rules/`   | The duel as pure, deterministic rules, the Guardians' table rules and the Wayfarer's play     |
-| `src/content/` | Cards, charms, encounters, starting satchels, every story line and the music scores           |
-| `src/journey/` | The journey: land maps, stops, rewards and the save                                           |
-| `src/table/`   | The 3D tent and table: cards, board, lamps, dial, the Wayfarer, the Keeper's hands, the map   |
-| `src/art/`     | The toy kit every carved, hand-painted wooden figure and prop is made with, and the Guardians |
-| `src/engine/`  | Custom WebGL2 renderer: painterly cel shading, sun shadows, glow, bloom and tone mapping      |
-| `src/sound/`   | Live chamber-instrument music, table foley and the room and land soundscape                   |
-| `src/ui/`      | Story pages, choices, settings, the duel HUD and the performance overlay                      |
-| `public/`      | Fonts, the surface texture atlas, the three CC0 sound banks, app icons and notices            |
-| `tests/`       | Node unit tests and the browser test                                                          |
-| `tools/`       | Build support, the duel simulator and asset scripts                                           |
+| Path          | Contents                                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `src/game/`   | The game as pure logic (runs in Node too): the hero and its forms, the world, ink creatures, the Guardians |
+| `src/levels/` | The pages of both chapters, drawn with a small level kit                                                   |
+| `src/render/` | The three.js paper diorama: stage and lighting moods, the level, origami puppets, effects                  |
+| `src/audio/`  | The sound engine, live chamber-instrument music, sound effects and land ambience                           |
+| `src/ui/`     | Screens (title, book, story, results, settings), the HUD, touch controls and the postcard                  |
+| `public/`     | Fonts, the three CC0 sound banks, app icons and notices                                                    |
+| `tests/`      | Node unit tests and the browser test                                                                       |
+| `tools/`      | Build support, the reachability search, the Guardian bot and asset scripts                                 |
 
-`src/main.js` walks the Keeper from the title through the story, maps, stops and duels. `build.js` bundles the game
-into `dist/`, and `src/sw.js` installs it for offline play and updates. GitHub Actions tests pull requests and
-publishes `main` on GitHub Pages.
+`src/main.js` runs the title, the book, the story and the pages; `src/play.js` plays one page and turns its events
+into effects, sound and vibration. `build.js` bundles the game into `dist/`, and `src/sw.js` installs it for offline
+play and updates. GitHub Actions tests pull requests and publishes `main` on GitHub Pages.
 
 ## Saves
 
-The journey saves after every step, including a duel in progress, and picks up where it stopped. Saves stay in the
-browser (`localStorage`). Players coming from Riftline (this game before 7.0) keep their sound settings.
+Progress (opened pages, bests, the Fox's dash) and settings are kept in the browser (`localStorage`) after every
+page. Lanternfolk 8.0 is a new game: it starts its own save.
 
 ## Asset credits
 
-[Third-party notices](public/THIRD-PARTY-NOTICES.txt) cover the bundled fonts, CC0 recordings and CC0 textures.
+[Third-party notices](public/THIRD-PARTY-NOTICES.txt) cover three.js, the bundled fonts and the CC0 recordings.
 [Audio sources](public/audio/SOURCES.md) list where every sound came from and how the banks are rebuilt.

@@ -1,0 +1,644 @@
+// The two chapter bosses. Each adds its own rule to parry-gold / dodge-violet:
+//  - the Ink Heron: parry its gold-glinting beak jab to crease it; five creases fold it over.
+//  - the Frost Owl: gusts change how fast its curling feathers fly, so the parry timing moves; parried feathers
+//    crease it.
+import { overlap, boxOf } from "./world.js";
+import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
+import { tryParry, shoot } from "./foes.js";
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+function baseBoss(G, o) {
+  const b = {
+    hp: o.hp,
+    maxHp: o.hp,
+    phase: 1,
+    state: "intro",
+    t: 0,
+    mode: "idle",
+    mt: 0,
+    crease: 0,
+    fold: 0,
+    last: null,
+    flash: -9,
+    wind: 0,
+    dead: false,
+    aimH: 2.5,
+    ...o,
+  };
+  b.hurt = (n, how, glance = false) => {
+    if (b.dead || b.state !== "fight") return;
+    const mult = b.fold > 0 ? 2 : 1;
+    b.hp -= n * mult;
+    b.flash = G.t;
+    G.stats.bossDmg = (G.stats.bossDmg || 0) + n * mult;
+    G.hitstop = Math.max(G.hitstop, how === "reflect" || how === "stomp" || how === "parry" ? 0.07 : 0.04);
+    G.emit("hitBoss", { x: b.x, y: b.y + b.aimH, how, folded: b.fold > 0, glance });
+    if (b.phase === 1 && b.hp <= b.maxHp / 2) {
+      b.phase = 2;
+      b.mode = "rise";
+      b.mt = 0;
+      b.fold = 0;
+      G.shots = G.shots.filter((s) => s.owner === "hero");
+      b.onPhase2?.();
+      G.emit("bossPhase", { boss: b.id });
+    }
+    if (b.hp <= 0) {
+      b.dead = true;
+      b.hp = 0;
+      b.wind = 0;
+      G.state = "won";
+      G.stateT = 0;
+      G.shots = [];
+      G.emit("bossDown", { boss: b.id, x: b.x, y: b.y });
+    }
+  };
+  b.addCrease = () => {
+    b.crease++;
+    G.emit("crease", { n: b.crease, x: b.x, y: b.y + b.aimH });
+    if (b.crease >= 5) {
+      b.crease = 0;
+      b.fold = 3.4;
+      b.mode = "folded";
+      b.mt = 0;
+      b.onFold?.();
+      G.emit("foldOver", { x: b.x, y: b.y });
+    }
+  };
+  b.pick = (pool) => {
+    const opts = pool.filter((m) => m !== b.last);
+    const m = opts[Math.floor(Math.random() * opts.length)];
+    b.last = m;
+    b.mode = m;
+    b.mt = 0;
+    b.n = 0;
+    return m;
+  };
+  b.takeShot = (s) => {
+    if (b.dead || b.state !== "fight") return false;
+    const bb = b.hitBox();
+    if (s.x > bb.x0 && s.x < bb.x1 && s.y > bb.y0 && s.y < bb.y1) {
+      b.hurt(5, "reflect");
+      b.onReflect?.(s);
+      return true;
+    }
+    return false;
+  };
+  b.introTick = (dt, len = 1.8) => {
+    if (b.state !== "intro") return false;
+    b.intro = Math.min(1, (b.intro || 0) + dt / len);
+    if (b.intro >= 1) {
+      b.state = "fight";
+      b.mode = "idle";
+      b.mt = 0;
+      G.emit("bossFight", { boss: b.id });
+    }
+    return true;
+  };
+  return b;
+}
+
+// ---------------------------------------------------------------- the Ink Heron
+export function heron(G) {
+  const A = G.def.arena;
+  const b = baseBoss(G, {
+    id: "heron",
+    name: "The Ink Heron",
+    hp: 240,
+    x: A.x1 - 6,
+    y: A.floor,
+    face: -1,
+    head: { x: 0, y: 0 },
+    aimH: 4.2,
+    under: 0,
+  });
+  const h = () => G.hero;
+  // its body sits high on long legs: jump to strike it, or catch it staggered or folded over, when it comes low
+  b.hitBox = () =>
+    b.mode === "dive"
+      ? { x0: b.x - 2, x1: b.x + 2, y0: b.diveY - 1.5, y1: b.diveY + 1.2 }
+      : b.mode === "folded"
+        ? { x0: b.x - 1.8, x1: b.x + 1.8, y0: b.y, y1: b.y + 3 }
+        : { x0: b.x - 1.5, x1: b.x + 1.5, y0: b.y + (b.mode === "recoil" ? 1.4 : 2.6), y1: b.y + 5.8 };
+  b.onPhase2 = () => {
+    for (const p of A.plats2)
+      G.platforms.push({ x0: p[0], x1: p[0] + p[2], y: p[1], baseY: p[1], load: 0, dx: 0, boss: true, rise: 0 });
+  };
+  b.update = (dt) => {
+    b.t += dt;
+    if (b.introTick(dt)) return;
+    if (b.dead) return;
+    b.mt += dt;
+    if (b.fold > 0) b.fold -= dt;
+    const H = h(),
+      hc = heroCentre(H);
+    const fast = b.phase === 2 ? 0.8 : 1;
+    if (b.mode !== "dive") b.face = H.x < b.x ? -1 : 1;
+    const neck = { x: b.x + b.face * 0.85, y: b.y + 5.1 };
+    const rest = { x: neck.x + b.face * 1.0, y: neck.y + 1.75 };
+    const body = b.mode === "dive" ? null : { x0: b.x - 1.35, x1: b.x + 1.35, y0: b.y + 2.8, y1: b.y + 5.6 };
+    b.box = b.hitBox();
+    if (body && b.mode !== "folded" && overlap(boxOf(H), body)) hurtHero(G, 1, b);
+    heroHits(G, b, (d, how) => b.hurt(d, how));
+    switch (b.mode) {
+      case "idle":
+        b.head = { x: rest.x, y: rest.y + Math.sin(b.t * 2) * 0.15 };
+        if (Math.abs(H.x - b.x) > 10) b.x += Math.sign(H.x - b.x) * 1.6 * dt;
+        b.x = Math.max(A.x0 + 3, Math.min(A.x1 - 3, b.x));
+        // loitering under its body gets you stamped on
+        b.under = Math.abs(H.x - b.x) < 1.7 ? b.under + dt : 0;
+        if (b.under > 0.45) {
+          b.pick(["stamp"]);
+          b.under = 0;
+        } else if (b.mt > (b.phase === 1 ? 0.85 : 0.5))
+          b.pick(
+            b.phase === 1
+              ? ["jab", "volley", "sweep", "jab", "volley"]
+              : ["jab", "volley", "sweep", "rain", "dive", "volley", "jab"],
+          );
+        break;
+      case "stamp": {
+        // a foot rises with a violet glint and slams down; then the heron hops away from you
+        b.head = { x: rest.x - b.face * 0.4, y: rest.y - 0.3 };
+        const wind = 0.5 * fast;
+        b.glint = b.mt < wind ? "violet" : null;
+        b.stampK = Math.min(1, b.mt / wind);
+        if (b.mt >= wind && !b.stamped) {
+          b.stamped = true;
+          G.emit("bossLand", { x: b.x, y: b.y });
+          if (overlap(boxOf(H), { x0: b.x - 1.9, x1: b.x + 1.9, y0: b.y, y1: b.y + 1.3 })) hurtHero(G, 1, b);
+        }
+        if (b.mt > wind + 0.25) {
+          if (!b.hopP) b.hopP = { from: b.x, to: Math.max(A.x0 + 3, Math.min(A.x1 - 3, b.x + (H.x < b.x ? 5 : -5))) };
+          const k = Math.min(1, (b.mt - wind - 0.25) / 0.5);
+          b.x = lerp(b.hopP.from, b.hopP.to, ease(k));
+          b.hop = Math.sin(k * Math.PI);
+          if (k >= 1) {
+            b.mode = "idle";
+            b.mt = 0;
+            b.hopP = null;
+            b.stamped = false;
+            b.hop = 0;
+            b.stampK = 0;
+          }
+        }
+        break;
+      }
+      case "jab": {
+        const wind = 0.68 * fast;
+        if (b.mt < wind) {
+          b.head = { x: rest.x - b.face * 1.25, y: rest.y + 0.75 };
+          b.aim = { x: hc.x, y: hc.y };
+          b.glint = b.mt > wind - 0.32 ? "gold" : null;
+        } else {
+          const k = Math.min(1, (b.mt - wind) / 0.12);
+          const dx = b.aim.x - rest.x,
+            dy = b.aim.y - rest.y,
+            d = Math.hypot(dx, dy) || 1;
+          const reach = Math.min(d + 0.8, 12);
+          b.head = { x: rest.x + (dx / d) * reach * k, y: rest.y + (dy / d) * reach * k };
+          b.glint = null;
+          if (!b.jabDone && k > 0.5) {
+            if (tryParry(G, b.head.x, b.head.y, 1.9)) {
+              b.jabDone = true;
+              b.mode = "recoil";
+              b.mt = 0;
+              b.hurt(4, "parry");
+              b.addCrease();
+              break;
+            }
+            if (Math.hypot(b.head.x - hc.x, b.head.y - hc.y) < 1.0 && hurtHero(G, 1, b.head)) b.jabDone = true;
+          }
+          if (b.mt > wind + 0.45) {
+            b.mode = "idle";
+            b.mt = 0;
+            b.jabDone = false;
+          }
+        }
+        break;
+      }
+      case "recoil":
+        b.head = { x: rest.x - b.face * 1.75, y: rest.y + 1 + Math.sin(b.mt * 30) * 0.15 };
+        b.jabDone = false;
+        if (b.mt > 0.9 && b.mode === "recoil") {
+          b.mode = "idle";
+          b.mt = 0;
+        }
+        break;
+      case "volley": {
+        const n = b.phase === 1 ? 3 : 5,
+          gap = 0.5 * fast;
+        b.head = { x: rest.x, y: rest.y - 0.25 };
+        const due = 0.55 + b.n * gap;
+        const violet = b.phase === 2 && (b.n === 2 || b.n === 4);
+        b.glint = b.mt > due - 0.3 && b.n < n ? (violet ? "violet" : "gold") : null;
+        if (b.n < n && b.mt >= due) {
+          const dx = hc.x - b.head.x,
+            dy = hc.y - b.head.y,
+            d = Math.hypot(dx, dy) || 1;
+          const sp = b.phase === 1 ? 10 : 11.8;
+          shoot(G, {
+            x: b.head.x,
+            y: b.head.y,
+            vx: (dx / d) * sp,
+            vy: (dy / d) * sp,
+            kind: violet ? "violet" : "gold",
+            src: b,
+            r: 0.32,
+          });
+          G.emit("spit", { x: b.head.x, y: b.head.y, kind: violet ? "violet" : "gold", big: true });
+          b.n++;
+        }
+        if (b.n >= n && b.mt > due + 0.4) {
+          b.mode = "idle";
+          b.mt = 0;
+        }
+        break;
+      }
+      case "sweep": {
+        // a wave of ink brushed along the floor: only its crest hurts, so one well-timed jump clears it
+        const wind = 0.75 * fast;
+        b.head = { x: rest.x, y: rest.y };
+        if (b.mt < wind) b.sweep = { k: 0, wind: b.mt / wind };
+        else {
+          const k = Math.min(1, (b.mt - wind) / 0.75);
+          b.sweep = { k, wind: 1 };
+          const front = b.x + b.face * (1 + 16 * k);
+          const box = {
+            x0: Math.min(front, front - b.face * 2.75),
+            x1: Math.max(front, front - b.face * 2.75),
+            y0: b.y,
+            y1: b.y + 1.1,
+          };
+          if (!b.sweepHit && k < 1 && overlap(boxOf(H), box) && hurtHero(G, 1, b)) b.sweepHit = true;
+          if (b.mt > wind + 0.85) {
+            b.mode = "idle";
+            b.mt = 0;
+            b.sweep = null;
+            b.sweepHit = false;
+          }
+        }
+        break;
+      }
+      case "rain": {
+        if (!b.cols) {
+          b.cols = [];
+          const n = 7;
+          const safe = Math.floor(Math.random() * n);
+          const span = A.x1 - A.x0 - 3;
+          for (let i = 0; i < n; i++)
+            if (i !== safe && i !== (safe + 1) % n)
+              b.cols.push(A.x0 + 1.5 + (i + 0.25 + Math.random() * 0.5) * (span / n));
+          b.cols.push(hc.x);
+        }
+        b.head = { x: rest.x, y: rest.y + 1 };
+        if (b.mt > 0.9 && !b.rained) {
+          b.rained = true;
+          for (const x of b.cols)
+            shoot(G, { x, y: A.floor + 14, vx: 0, vy: -6.5, grav: 22, r: 0.34, kind: "violet", life: 3, ghost: true });
+          G.emit("rain", {});
+        }
+        if (b.mt > 1.9) {
+          b.mode = "idle";
+          b.mt = 0;
+          b.cols = null;
+          b.rained = false;
+        }
+        break;
+      }
+      case "dive": {
+        if (!b.diveP) {
+          b.diveY = Math.max(A.floor + 0.8, Math.min(A.floor + 5, hc.y + 0.2));
+          b.diveP = { from: b.x, to: b.x < (A.x0 + A.x1) / 2 ? A.x1 - 2.5 : A.x0 + 2.5 };
+        }
+        const wind = 0.85;
+        if (b.mt < wind) b.lift = Math.min(1, b.mt / wind);
+        else {
+          const k = Math.min(1, (b.mt - wind) / 0.55);
+          b.x = lerp(b.diveP.from, b.diveP.to, ease(k));
+          b.face = Math.sign(b.diveP.to - b.diveP.from) || 1;
+          const hb = { x0: b.x - 2, x1: b.x + 2, y0: b.diveY - 1.4, y1: b.diveY + 0.6 };
+          if (!b.diveHit && overlap(boxOf(H), hb) && hurtHero(G, 1, b)) b.diveHit = true;
+          if (k >= 1) {
+            b.mode = "idle";
+            b.mt = 0;
+            b.diveP = null;
+            b.lift = 0;
+            b.diveHit = false;
+            G.emit("bossLand", { x: b.x, y: b.y });
+          }
+        }
+        b.head = { x: b.x + b.face * 2.2, y: (b.diveY || b.y + 5) + 0.2 };
+        break;
+      }
+      case "rise":
+        b.head = { x: rest.x, y: rest.y + 1.5 };
+        if (b.mt > 1.5) {
+          b.mode = "idle";
+          b.mt = 0;
+        }
+        break;
+      case "folded":
+        b.head = { x: b.x + b.face * 1.5, y: b.y + 1.2 };
+        if (b.fold <= 0) {
+          b.mode = "idle";
+          b.mt = 0;
+        }
+        break;
+    }
+  };
+  return b;
+}
+
+// ---------------------------------------------------------------- the Frost Owl
+export function owl(G) {
+  const A = G.def.arena;
+  const perches = A.perches; // [[x, y], ...] high points the owl lands on
+  const b = baseBoss(G, {
+    id: "owl",
+    name: "The Frost Owl",
+    hp: 200,
+    x: perches[1][0],
+    y: perches[1][1],
+    face: -1,
+    perch: 1,
+    aimH: 1.5,
+    gustMul: 1,
+    gust: null,
+  });
+  const h = () => G.hero;
+  b.hitBox = () =>
+    b.mode === "folded"
+      ? { x0: b.x - 1.6, x1: b.x + 1.6, y0: b.y, y1: b.y + 2.4 }
+      : { x0: b.x - 1.3, x1: b.x + 1.3, y0: b.y + 0.2, y1: b.y + 3 };
+  b.onReflect = () => b.addCrease();
+  b.onFold = () => {
+    // the owl drops to the snow, stunned
+    b.foldFrom = { x: b.x, y: b.y };
+    b.wind = 0;
+    b.gust = null;
+    b.gustMul = 1;
+  };
+  b.onPhase2 = () => {
+    for (const p of A.plats2)
+      G.platforms.push({ x0: p[0], x1: p[0] + p[2], y: p[1], baseY: p[1], load: 0, dx: 0, boss: true, rise: 0 });
+  };
+  const featherMul = () => b.gustMul;
+  function featherVolley(n, spread, sp) {
+    const H = h(),
+      hc = heroCentre(H);
+    const ox = b.x + b.face * 0.9,
+      oy = b.y + 2.1;
+    const base = Math.atan2(hc.y - oy, hc.x - ox);
+    for (let i = 0; i < n; i++) {
+      const off = (i - (n - 1) / 2) * spread;
+      const a = base + off;
+      // feathers curl back toward the line to the hero
+      shoot(G, {
+        x: ox,
+        y: oy,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        kind: "gold",
+        feather: true,
+        src: b,
+        r: 0.3,
+        curve: -off * 1.5,
+        speedMul: featherMul,
+        life: 4.5,
+      });
+    }
+    G.emit("feathers", { x: ox, y: oy, n });
+  }
+  b.update = (dt) => {
+    b.t += dt;
+    if (b.introTick(dt, 2.0)) return;
+    if (b.dead) return;
+    b.mt += dt;
+    if (b.fold > 0) b.fold -= dt;
+    const H = h(),
+      hc = heroCentre(H);
+    const fast = b.phase === 2 ? 0.82 : 1;
+    if (b.mode !== "dive") b.face = H.x < b.x ? -1 : 1;
+    b.box = b.hitBox();
+    // gusts: a stretch of slow air, then a rush; every feather in flight follows it
+    if (b.gust) {
+      b.gust.t += dt;
+      const g = b.gust;
+      if (g.t < g.slowAt) b.gustMul = 1;
+      else if (g.t < g.fastAt) b.gustMul = 0.4;
+      else if (g.t < g.fastAt + 0.9) b.gustMul = 1.75;
+      else {
+        b.gustMul = 1;
+        b.gust = null;
+      }
+      if (g.t >= g.slowAt && !g.slowSaid) {
+        g.slowSaid = true;
+        G.emit("gustSlow", {});
+      }
+      if (g.t >= g.fastAt && !g.fastSaid) {
+        g.fastSaid = true;
+        G.emit("gustFast", { dir: b.face });
+      }
+    }
+    // perched up high it can only be touched on purpose: brushing its feathers while it sits or flies is harmless,
+    // only its dives and its shots hurt. Its frost-stiff feathers turn a blade half aside: it takes full damage only
+    // from its own reflected feathers, or while it is grounded after a dive or folded in the snow.
+    heroHits(G, b, (d, how) => {
+      const open = how === "reflect" || b.fold > 0 || b.landed || b.mode === "folded";
+      b.hurt(open ? d : d * 0.5, how, !open);
+    });
+    // climb onto its branch and it takes off for the other perch at once
+    const onBranch = H.ground && b.y > A.floor + 1 && Math.abs(H.y - b.y) < 1 && Math.abs(H.x - b.x) < 3.2;
+    if (onBranch && (b.mode === "idle" || b.mode === "feathers" || b.mode === "bolt") && !b.fired) b.pick(["hop"]);
+    switch (b.mode) {
+      case "idle":
+        if (b.mt > (b.phase === 1 ? 0.65 : 0.45))
+          b.pick(
+            b.phase === 1
+              ? ["feathers", "feathers", "dive", "gale", "hop"]
+              : ["feathers", "bolt", "dive", "gale", "feathers", "hop", "bolt"],
+          );
+        break;
+      case "hop": {
+        // fly to the other perch
+        if (!b.hopP) {
+          b.perch = 1 - b.perch;
+          b.hopP = { fx: b.x, fy: b.y, tx: perches[b.perch][0], ty: perches[b.perch][1] };
+        }
+        const k = Math.min(1, b.mt / 0.9);
+        b.x = lerp(b.hopP.fx, b.hopP.tx, ease(k));
+        b.y = lerp(b.hopP.fy, b.hopP.ty, ease(k)) + Math.sin(k * Math.PI) * 3;
+        b.flying = k < 1;
+        if (k >= 1) {
+          b.hopP = null;
+          b.mode = "idle";
+          b.mt = 0;
+        }
+        break;
+      }
+      case "feathers": {
+        const n = b.phase === 1 ? 3 : 5;
+        if (b.mt < 0.6 * fast) b.glint = "gold";
+        else if (!b.fired) {
+          b.fired = true;
+          b.glint = null;
+          featherVolley(n, b.phase === 1 ? 0.28 : 0.22, 7.5);
+          // the gust: slow air, then a rush, at a different moment each time
+          const slowAt = 0.25 + Math.random() * 0.25;
+          b.gust = { t: 0, slowAt, fastAt: slowAt + 0.35 + Math.random() * 0.3 };
+        }
+        if (b.mt > 0.6 * fast + 1.4) {
+          b.fired = false;
+          b.mode = "idle";
+          b.mt = 0;
+        }
+        break;
+      }
+      case "bolt": {
+        // phase 2: a fast straight ice shard, glinting gold
+        if (b.mt < 0.45) b.glint = "gold";
+        else if (b.n < 3 && b.mt > 0.45 + b.n * 0.42) {
+          b.glint = b.n < 2 ? "gold" : null;
+          const ox = b.x + b.face * 0.9,
+            oy = b.y + 2.1;
+          const d = Math.hypot(hc.x - ox, hc.y - oy) || 1;
+          shoot(G, {
+            x: ox,
+            y: oy,
+            vx: ((hc.x - ox) / d) * 15,
+            vy: ((hc.y - oy) / d) * 15,
+            kind: "gold",
+            shard: true,
+            src: b,
+            r: 0.26,
+          });
+          G.emit("spit", { x: ox, y: oy, kind: "gold", shard: true });
+          b.n++;
+        }
+        if (b.n >= 3 && b.mt > 2.0) {
+          b.mode = "idle";
+          b.mt = 0;
+        }
+        break;
+      }
+      case "dive": {
+        // talons first, straight at where you stand: violet, slip through or get out of the way
+        const wind = 0.75 * fast;
+        if (!b.diveP) {
+          b.diveP = { fx: b.x, fy: b.y, tx: hc.x, ty: A.floor };
+          G.emit("owlScreech", { x: b.x, y: b.y });
+        }
+        // it keeps its eyes on you through the wind-up and only commits at the last moment
+        if (b.mt < wind - 0.26) b.diveP.tx = Math.max(A.x0 + 2, Math.min(A.x1 - 2, hc.x));
+        b.glint = b.mt < wind ? "violet" : null;
+        if (b.mt >= wind && b.mt < wind + 0.3) {
+          // glide over to above the spot it picked...
+          const k = (b.mt - wind) / 0.3;
+          b.x = lerp(b.diveP.fx, b.diveP.tx, ease(k));
+          b.y = lerp(b.diveP.fy, b.diveP.ty + 4.5, k);
+          b.flying = true;
+        } else if (b.mt >= wind + 0.3 && b.mt < wind + 0.45) {
+          // ...then drop straight down on it, talons first
+          const k = (b.mt - wind - 0.3) / 0.15;
+          b.x = b.diveP.tx;
+          b.y = lerp(b.diveP.ty + 4.5, b.diveP.ty, k * k);
+          const box = { x0: b.x - 1.25, x1: b.x + 1.25, y0: b.y, y1: b.y + 2.2 };
+          if (!b.diveHit && overlap(boxOf(H), box) && hurtHero(G, 1, b)) b.diveHit = true;
+        } else if (b.mt >= wind + 0.45 && !b.landed) {
+          b.landed = true;
+          b.flying = false;
+          b.x = b.diveP.tx;
+          b.y = A.floor;
+          G.emit("bossLand", { x: b.x, y: b.y, snow: true });
+        }
+        // on the ground for a moment: open to blades and kicks
+        if (b.landed && b.mt > wind + 0.45 + (b.phase === 1 ? 1.5 : 1.0)) {
+          b.landed = false;
+          b.diveHit = false;
+          b.diveP = null;
+          b.perch = b.x < (A.x0 + A.x1) / 2 ? 0 : 1;
+          b.mode = "hopBack";
+          b.mt = 0;
+        }
+        break;
+      }
+      case "hopBack": {
+        if (!b.hopP) b.hopP = { fx: b.x, fy: b.y, tx: perches[b.perch][0], ty: perches[b.perch][1] };
+        const k = Math.min(1, b.mt / 0.7);
+        b.x = lerp(b.hopP.fx, b.hopP.tx, ease(k));
+        b.y = lerp(b.hopP.fy, b.hopP.ty, ease(k));
+        b.flying = k < 1;
+        if (k >= 1) {
+          b.hopP = null;
+          b.mode = "idle";
+          b.mt = 0;
+        }
+        break;
+      }
+      case "gale": {
+        // the owl beats its wings: wind shoves you toward the frost at the edge, and snow pellets ride it
+        const dir = b.face;
+        const len = b.phase === 1 ? 2.2 : 2.8;
+        if (b.mt < 0.6) {
+          b.wind = 0;
+          b.glint = "violet";
+        } else if (b.mt < 0.6 + len) {
+          b.glint = null;
+          b.wind = dir * (b.phase === 1 ? 26 : 32);
+          b.pellet = (b.pellet || 0) - dt;
+          if (b.pellet <= 0) {
+            b.pellet = b.phase === 1 ? 0.55 : 0.4;
+            const low = Math.random() < 0.5;
+            shoot(G, {
+              x: dir > 0 ? A.x0 + 0.5 : A.x1 - 0.5,
+              y: A.floor + (low ? 0.45 : 1.5 + Math.random() * 1.2),
+              vx: dir * 9,
+              vy: 0,
+              kind: "violet",
+              pellet: true,
+              r: 0.24,
+              life: 4,
+              ghost: true,
+            });
+          }
+        } else {
+          b.wind = 0;
+          b.mode = "idle";
+          b.mt = 0;
+        }
+        break;
+      }
+      case "rise":
+        b.glint = null;
+        b.wind = 0;
+        if (b.mt > 1.5) {
+          b.mode = "idle";
+          b.mt = 0;
+        }
+        break;
+      case "folded":
+        b.glint = null;
+        if (b.mt < 0.4) {
+          b.x = lerp(b.foldFrom.x, b.foldFrom.x, b.mt / 0.4);
+          b.y = lerp(b.foldFrom.y, A.floor, Math.min(1, b.mt / 0.4));
+        } else b.y = A.floor;
+        if (b.fold <= 0) {
+          b.perch = b.x < (A.x0 + A.x1) / 2 ? 0 : 1;
+          b.mode = "hopBack";
+          b.mt = 0;
+        }
+        break;
+    }
+  };
+  b.stomped = (H) => {
+    if (b.mode === "folded" || b.landed) {
+      if (Math.abs(H.x - b.x) < 2.6) b.hurt(4, "stomp");
+    }
+  };
+  return b;
+}
+
+export const BOSSES = { heron, owl };
+export { C };

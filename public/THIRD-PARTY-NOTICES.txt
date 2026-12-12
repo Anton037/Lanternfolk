@@ -1,5 +1,29 @@
-Lanternfolk includes third-party fonts, CC0 sound recordings, and CC0 surface
-material maps.
+Lanternfolk includes three.js (MIT), third-party fonts (SIL Open Font License)
+and CC0 sound recordings.
+
+===============================================================================
+three.js (https://threejs.org/), bundled into game-v*.js.
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
 ===============================================================================
 fonts/im-fell-english-latin-400-*.woff2, from Fontsource (@fontsource/im-fell-english).
@@ -22,22 +46,14 @@ License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 ===============================================================================
 Selected chamber orchestra and percussion recordings from Versilian Studios
 Chamber Orchestra 2: Community Edition (VSCO-2-CE), recorded by Sam Gossner &
-Simon Dalzell, edited and included in audio/instruments.mp3, audio/room.mp3
-and audio/foley.wav.
+Simon Dalzell, edited and included in audio/instruments.mp3 and
+audio/foley.wav.
 Source: https://github.com/sgossner/VSCO-2-CE
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 
 ===============================================================================
-Ambient field recordings (Fireplace Sound Loop, Park Ambiences wind, river and
-birds, Rain Loop 1, wind1 pack, Storm Arwen 2022 wind, songbird, wind woosh
-loop and crickets) sourced from OpenGameArt.org, edited and included in
-audio/room.mp3.
+Ambient field recordings (Park Ambiences wind, river and birds, Rain Loop 1,
+wind1 pack, Storm Arwen 2022 wind, songbird, wind woosh loop and crickets)
+sourced from OpenGameArt.org, edited and included in audio/room.mp3.
 Source: https://opengameart.org/
-License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
-
-===============================================================================
-Selected seamless PBR material maps (ash_veneer, bark_bluegum, blue_metal_plate,
-clay_plaster, marble_01) from Poly Haven, downsampled and blended into
-textures/surface-atlas.webp.
-Source: https://polyhaven.com/textures
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
