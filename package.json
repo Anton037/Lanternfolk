@@ -1,9 +1,9 @@
 {
   "name": "lanternfolk",
-  "version": "7.1.1",
+  "version": "8.0.0",
   "private": true,
   "type": "module",
-  "description": "Lanternfolk: a cozy card journey by lamplight, played at a 3D lantern-lit table (custom WebGL2 engine, live chamber-instrument score, spatial WebAudio).",
+  "description": "Lanternfolk: a folded-paper platformer in a pop-up storybook. Refold between Fox, Crane and Hare, parry gold ink, slip past violet and free the inked Guardians (three.js diorama, live chamber-instrument score).",
   "homepage": "https://anton037.github.io/Lanternfolk/",
   "repository": {
     "type": "git",
@@ -20,7 +20,11 @@
     "lint": "eslint .",
     "test:unit": "node tools/test.js --unit",
     "e2e": "node tools/test.js --browser",
-    "sim": "node tools/sim.js"
+    "reach": "node tools/reach.mjs",
+    "bossbot": "node tools/bossbot.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
@@ -41,6 +45,6 @@
     }
   },
   "lanternfolk": {
-    "build": "r7101a1207a-r1"
+    "build": "r8000a1212a-r1"
   }
 }

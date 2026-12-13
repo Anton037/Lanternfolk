@@ -8,13 +8,13 @@
     <title>Lanternfolk</title>
     <meta
       name="description"
-      content="Lanternfolk: a cozy card journey by lamplight. Sit at a lantern-lit table, lay the little folk of the lands on paper cards, and calm the wild Guardians."
+      content="Lanternfolk: a folded-paper platformer. Refold between Fox, Crane and Hare, parry gold ink, slip past violet, and free the pop-up book's inked Guardians."
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Lanternfolk" />
-    <meta name="theme-color" content="#1a1016" />
+    <meta name="theme-color" content="#1a1420" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -24,22 +24,40 @@
     <link rel="stylesheet" href="__LF_STYLE_FILE__" />
   </head>
   <body>
-    <canvas id="gl"></canvas>
-    <div id="boot" class="boot">
-      <span class="lf-lantern"></span>
-      <p>Lighting the lamps…</p>
+    <noscript><p class="nojs">Lanternfolk needs JavaScript to unfold its pages.</p></noscript>
+    <canvas id="view"></canvas>
+    <div id="fxLayer" class="layer"></div>
+    <div id="hud" class="layer hidden">
+      <div class="hud-left">
+        <div id="hearts"></div>
+        <div id="forms"></div>
+      </div>
+      <div class="hud-right">
+        <div id="glimmers"><span class="star">✦</span><span id="glimN">0</span><span class="of">/<span id="glimT">0</span></span></div>
+        <div id="pageIcon" title="Lost page"></div>
+        <button id="pauseBtn" class="ui round" aria-label="Pause">❚❚</button>
+      </div>
+      <div id="bossBar" class="hidden">
+        <div id="bossName"></div>
+        <div class="bar"><div id="bossHp"></div><div id="bossHpLag"></div></div>
+        <div id="creases"></div>
+      </div>
+      <div id="chain" class="hidden"></div>
+      <div id="perf" class="hidden"></div>
+      <div id="toast" class="hidden"></div>
     </div>
-    <noscript><p class="nojs">Lanternfolk needs JavaScript to light its lamps.</p></noscript>
-    <div id="bar" class="topbar" hidden>
-      <span id="bar-land" class="bar-land"></span>
-      <span id="bar-hearth" class="bar-stat"></span>
-      <span id="bar-glim" class="bar-stat"></span>
-      <button id="bar-deck" class="btn btn-small" type="button">Deck</button>
-      <button id="bar-settings" class="btn btn-small" type="button" aria-label="Settings">⚙</button>
+    <div id="touch" class="layer hidden">
+      <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
+      <div id="tforms"></div>
+      <div id="tbtns">
+        <button class="tb" data-a="parry" id="tParry"><span>Parry</span></button>
+        <button class="tb" data-a="dodge" id="tSlip"><span>Slip</span></button>
+        <button class="tb" data-a="act" id="tAct"><span>Act</span></button>
+        <button class="tb big" data-a="jump" id="tJump"><span>Jump</span></button>
+      </div>
     </div>
-    <div id="hud" class="hud" hidden></div>
-    <div id="pages" class="pages"></div>
-    <div id="perf" class="perf" hidden></div>
+    <div id="screens" class="layer"></div>
+    <div id="turn" class="layer"><div class="turn-card"><div class="turn-icon">⟲</div><p>Turn your device sideways to play.</p></div></div>
     <script src="__LF_GAME_FILE__" defer></script>
   </body>
 </html>

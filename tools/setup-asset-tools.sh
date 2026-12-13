@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the tools Lanternfolk's asset scripts need: ffmpeg (tools/pack-audio.mjs, tools/prep-audio.py)
-# and Python with Pillow and NumPy (tools/build-art.py, tools/build-foley.py, tools/fetch-cc0-texture.py).
+# and Python with Pillow and NumPy (tools/build-icons.py, tools/build-foley.py).
 # Idempotent: safe to re-run in any fresh Debian/Ubuntu environment.
 #
 # Usage:

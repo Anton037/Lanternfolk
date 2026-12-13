@@ -1,0 +1,341 @@
+// The Hush's ink creatures that walk, spit, swoop and fall across the pages, and every shot of ink in flight.
+import { move, overlap, boxOf, floorBelow, isSolid, cellAt } from "./world.js";
+import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
+
+const KINDS = { b: "blot", s: "spitter", v: "spitterV", r: "crow", i: "icicle", n: "puff", f: "frostblot" };
+export const foeChars = Object.keys(KINDS);
+
+export function makeFoe(e, i) {
+  const kind = KINDS[e.ch];
+  const base = {
+    kind,
+    id: i,
+    x: e.x,
+    y: e.y,
+    vx: 0,
+    vy: 0,
+    w: 0.9,
+    h: 0.8,
+    face: -1,
+    hp: 2,
+    dead: false,
+    deadT: 0,
+    t: Math.random() * 2,
+    cd: 1.2 + (i % 4) * 0.35,
+    wind: 0,
+    flash: -9,
+    home: { x: e.x, y: e.y },
+  };
+  switch (kind) {
+    case "blot":
+      return { ...base, speed: 1.7 };
+    case "frostblot":
+      return { ...base, speed: 2.6, hp: 3, w: 1.0, h: 0.85 };
+    case "spitter":
+    case "spitterV":
+      return { ...base, w: 0.9, h: 1.3, hp: 2, violet: kind === "spitterV" };
+    case "crow":
+      return { ...base, y: e.y + 0.4, w: 0.9, h: 0.7, hp: 1, mode: "hover", home: { x: e.x, y: e.y + 0.4 } };
+    case "icicle": {
+      return { ...base, w: 0.5, h: 1.2, hp: 1, mode: "hang", y: e.y - 0.2, home: { x: e.x, y: e.y - 0.2 } };
+    }
+    case "puff":
+      return { ...base, w: 1.1, h: 1.0, hp: 2 };
+  }
+  return base;
+}
+
+export function hurtFoe(G, e, n, how) {
+  if (e.dead) return;
+  e.hp -= n;
+  e.flash = G.t;
+  e.vx = (e.x > G.hero.x ? 1 : -1) * 4;
+  G.hitstop = Math.max(G.hitstop, 0.045);
+  G.emit("hitFoe", { x: e.x, y: e.y + e.h / 2, kind: e.kind, how });
+  if (e.hp <= 0) {
+    e.dead = true;
+    e.deadT = G.t;
+    G.stats.foes++;
+    G.emit("foeDown", { x: e.x, y: e.y + e.h / 2, kind: e.kind });
+  }
+}
+
+/** The fan meets something at (x, y): a perfect parry if the fan is in its window and close enough. */
+export function tryParry(G, x, y, reach = 1.45) {
+  const h = G.hero;
+  if (!h.parry || h.parry.t > C.parryWin) return false;
+  const c = heroCentre(h);
+  if (Math.hypot(x - c.x, y - c.y) > reach) return false;
+  h.parry = null;
+  h.parryCd = 0;
+  h.inv = Math.max(h.inv, 0.22);
+  G.stats.parries++;
+  G.stats.chain++;
+  G.stats.best = Math.max(G.stats.best, G.stats.chain);
+  G.hitstop = Math.max(G.hitstop, 0.085);
+  G.emit("parry", { x, y, chain: G.stats.chain });
+  return true;
+}
+
+export function shoot(G, s) {
+  G.shots.push({ r: 0.3, life: 5, owner: "foe", grav: 0, ...s, born: G.t });
+}
+
+export function updateFoes(G, dt) {
+  const h = G.hero,
+    L = G.L,
+    hb = boxOf(h);
+  const hc = heroCentre(h);
+  for (const e of G.foes) {
+    e.box = boxOf(e);
+    if (e.dead) continue;
+    e.t += dt;
+    const dx = hc.x - e.x,
+      dy = hc.y - (e.y + e.h / 2);
+    switch (e.kind) {
+      case "blot":
+      case "frostblot": {
+        if (Math.abs(e.vx) > e.speed + 0.1) e.vx *= Math.pow(0.02, dt);
+        else {
+          const ahead = e.x + e.face * (e.w / 2 + 0.1);
+          const wall = isSolid(L, Math.floor(ahead), Math.floor(e.y + 0.3));
+          const edge = !floorBelow(L, ahead, e.y + 0.01, 1);
+          if (wall || edge) e.face *= -1;
+          e.vx = e.face * e.speed;
+        }
+        e.vy -= C.G * dt;
+        move(L, e, dt, { platforms: G.platforms });
+        break;
+      }
+      case "spitter":
+      case "spitterV": {
+        e.face = dx < 0 ? -1 : 1;
+        const near = Math.abs(dx) < 12 && Math.abs(dy) < 7;
+        if (e.wind > 0) {
+          e.wind += dt;
+          if (e.wind > 0.62) {
+            e.wind = 0;
+            e.cd = 2.3 + Math.random() * 0.5;
+            const sx = e.x + e.face * 0.45,
+              sy = e.y + 0.95;
+            const d = Math.hypot(hc.x - sx, hc.y - sy) || 1;
+            const sp = e.violet ? 6.5 : 7.5;
+            shoot(G, {
+              x: sx,
+              y: sy,
+              vx: ((hc.x - sx) / d) * sp,
+              vy: ((hc.y - sy) / d) * sp,
+              kind: e.violet ? "violet" : "gold",
+              src: e,
+            });
+            G.emit("spit", { x: sx, y: sy, kind: e.violet ? "violet" : "gold" });
+          }
+        } else if (near) {
+          e.cd -= dt;
+          if (e.cd <= 0) {
+            e.wind = 0.001;
+            G.emit("windup", { x: e.x, y: e.y + 1, kind: e.violet ? "violet" : "gold" });
+          }
+        }
+        break;
+      }
+      case "crow": {
+        if (e.mode === "hover") {
+          e.x = e.home.x + Math.sin(e.t * 1.3) * 0.8;
+          e.y = e.home.y + Math.sin(e.t * 2.6) * 0.3;
+          e.face = dx < 0 ? -1 : 1;
+          e.cd -= dt;
+          if (Math.abs(dx) < 8.5 && Math.abs(dy) < 6 && e.cd <= 0) {
+            e.mode = "aim";
+            e.mt = 0;
+            G.emit("crowCaw", { x: e.x, y: e.y });
+          }
+        } else if (e.mode === "aim") {
+          e.mt += dt;
+          e.aim = { x: hc.x, y: hc.y };
+          if (e.mt > 0.75) {
+            const d = Math.hypot(e.aim.x - e.x, e.aim.y - e.y) || 1;
+            e.vx = ((e.aim.x - e.x) / d) * 14;
+            e.vy = ((e.aim.y - e.y) / d) * 14;
+            e.face = e.vx < 0 ? -1 : 1;
+            e.mode = "swoop";
+            e.mt = 0;
+            G.emit("swoop", { x: e.x, y: e.y });
+          }
+        } else if (e.mode === "swoop") {
+          e.mt += dt;
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          // a swooping crow glints gold: a perfect parry knocks it out of the air
+          if (tryParry(G, e.x, e.y + 0.35, 1.5)) {
+            e.mode = "stunned";
+            e.mt = 0;
+            e.vy = 4;
+            e.vx = -e.vx * 0.3;
+            hurtFoe(G, e, 1, "parry");
+            continue;
+          }
+          if (overlap(hb, e.box)) hurtHero(G, 1, e);
+          if (e.mt > 1.1 || isSolid(L, Math.floor(e.x), Math.floor(e.y))) {
+            e.mode = "return";
+            e.mt = 0;
+          }
+        } else if (e.mode === "return") {
+          const d = Math.hypot(e.home.x - e.x, e.home.y - e.y);
+          if (d < 0.2) {
+            e.mode = "hover";
+            e.cd = 1.4;
+          } else {
+            e.x += ((e.home.x - e.x) / d) * Math.min(d, 6 * dt);
+            e.y += ((e.home.y - e.y) / d) * Math.min(d, 6 * dt);
+            e.face = e.home.x < e.x ? -1 : 1;
+          }
+        }
+        break;
+      }
+      case "icicle": {
+        if (e.mode === "hang") {
+          if (Math.abs(dx) < 1.6 && hc.y < e.y && e.y - hc.y < 12) {
+            e.mode = "shake";
+            e.mt = 0;
+            G.emit("icicleShake", { x: e.x, y: e.y });
+          }
+        } else if (e.mode === "shake") {
+          e.mt += dt;
+          if (e.mt > 0.42) {
+            e.mode = "fall";
+            e.vy = 0;
+          }
+        } else if (e.mode === "fall") {
+          e.vy -= C.G * 0.8 * dt;
+          e.y += e.vy * dt;
+          if (overlap(hb, boxOf(e))) hurtHero(G, 1, e);
+          const c = cellAt(L, Math.floor(e.x), Math.floor(e.y));
+          if (c === "#" || c === "I" || c === "R" || c === "C" || c === "=" || e.y < -2) {
+            e.mode = "gone";
+            e.mt = 0;
+            G.emit("shatter", { x: e.x, y: Math.ceil(e.y) });
+          }
+        } else if (e.mode === "gone") {
+          e.mt += dt;
+          if (e.mt > 3.5) {
+            e.mode = "hang";
+            e.x = e.home.x;
+            e.y = e.home.y;
+            G.emit("icicleGrow", { x: e.x, y: e.y });
+          }
+        }
+        e.box = boxOf(e);
+        continue; // icicles can't be hit
+      }
+      case "puff": {
+        e.face = dx < 0 ? -1 : 1;
+        const near = Math.abs(dx) < 13 && Math.abs(dy) < 5;
+        if (e.wind > 0) {
+          e.wind += dt;
+          if (e.wind > 0.55) {
+            e.wind = 0;
+            e.cd = 2.6 + Math.random() * 0.6;
+            shoot(G, {
+              x: e.x + e.face * 0.7,
+              y: e.y + 0.35,
+              vx: e.face * 5.2,
+              vy: 0,
+              r: 0.35,
+              kind: "violet",
+              roll: true,
+              src: e,
+              life: 6,
+            });
+            G.emit("puffThrow", { x: e.x, y: e.y });
+          }
+        } else if (near) {
+          e.cd -= dt;
+          if (e.cd <= 0) e.wind = 0.001;
+        }
+        e.vy -= C.G * dt;
+        e.vx *= Math.pow(0.01, dt);
+        move(L, e, dt);
+        break;
+      }
+    }
+    e.box = boxOf(e);
+    // hero attacks
+    heroHits(G, e, (dmg, how) => hurtFoe(G, e, dmg, how));
+    // touching an ink creature hurts (a slip passes under it)
+    if (!e.dead && e.kind !== "crow" && overlap(hb, e.box)) {
+      if (h.stomp || (h.vy < -4 && h.y > e.y + e.h * 0.5 && h.form === "hare")) continue;
+      hurtHero(G, 1, e);
+    }
+  }
+}
+
+export function updateShots(G, dt) {
+  const h = G.hero,
+    L = G.L,
+    hc = heroCentre(h);
+  for (const s of G.shots) {
+    s.life -= dt;
+    const sp = s.speedMul ? s.speedMul(G, s) : 1;
+    if (s.grav) s.vy -= s.grav * dt;
+    if (s.curve) {
+      // feathers curl: their velocity turns a little each moment
+      const a = s.curve * dt * sp;
+      const vx = s.vx * Math.cos(a) - s.vy * Math.sin(a);
+      s.vy = s.vx * Math.sin(a) + s.vy * Math.cos(a);
+      s.vx = vx;
+    }
+    s.x += s.vx * dt * sp;
+    s.y += s.vy * dt * sp;
+    if (s.roll) {
+      // a rolling snowball follows the ground
+      const below = cellAt(L, Math.floor(s.x), Math.floor(s.y - s.r - 0.05));
+      if (below === " " || below === "w") s.vy -= C.G * 0.7 * dt;
+      else {
+        s.vy = 0;
+        s.y = Math.floor(s.y - s.r - 0.05) + 1 + s.r;
+      }
+      s.spin = (s.spin || 0) - (s.vx * dt) / s.r;
+    }
+    if (s.owner === "foe") {
+      if (s.kind === "gold" && tryParry(G, s.x, s.y)) {
+        s.owner = "hero";
+        const src = s.src && !s.src.dead ? s.src : null;
+        const tgt = src
+          ? { x: src.x, y: (src.y || 0) + (src.aimH ?? (src.h || 1) / 2) }
+          : { x: s.x - s.vx, y: s.y - s.vy };
+        const d = Math.hypot(tgt.x - s.x, tgt.y - s.y) || 1;
+        s.vx = ((tgt.x - s.x) / d) * 24;
+        s.vy = ((tgt.y - s.y) / d) * 24;
+        s.curve = 0;
+        s.speedMul = null;
+        s.life = 2;
+        s.reflected = true;
+        continue;
+      }
+      if (Math.hypot(s.x - hc.x, s.y - hc.y) < s.r + 0.38 && hurtHero(G, s.dmg || 1, s)) s.life = 0;
+    } else {
+      for (const e of G.foes)
+        if (
+          !e.dead &&
+          e.box &&
+          s.x > e.box.x0 - 0.2 &&
+          s.x < e.box.x1 + 0.2 &&
+          s.y > e.box.y0 - 0.2 &&
+          s.y < e.box.y1 + 0.2 &&
+          e.kind !== "icicle"
+        ) {
+          hurtFoe(G, e, 3, "reflect");
+          s.life = 0;
+        }
+      if (G.boss && G.boss.takeShot && G.boss.takeShot(s)) s.life = 0;
+    }
+    // ink splashes against the scenery
+    const c = cellAt(L, Math.floor(s.x), Math.floor(s.y));
+    if ((c === "#" || c === "R" || c === "I" || c === "C") && !s.ghost) {
+      s.life = 0;
+      G.emit("splat", { x: s.x, y: s.y, kind: s.kind });
+    }
+  }
+  G.shots = G.shots.filter((s) => s.life > 0 && s.x > -3 && s.x < L.w + 3 && s.y > -4 && s.y < L.h + 8);
+}

@@ -1,0 +1,167 @@
+// Plays the built game (work/test-dist, built by `npm test` / `npm run e2e`) in Chromium, served under a sub-path
+// like GitHub Pages: a fresh start from the title through the prologue and the book into the first page, a run and
+// a jump, the page finished into its results card, a Guardian fight starting, the turn-your-device card, and the
+// offline install. Any page error or console error fails.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright";
+import { serve } from "../tools/serve.js";
+import { launchOptions } from "../tools/browser.js";
+
+const DIST = path.resolve("work/test-dist");
+const BASE = "/any-folder/";
+const VIEW = { width: 800, height: 450 };
+let server, url, browser;
+
+before(async () => {
+  assert.ok(fs.existsSync(path.join(DIST, "index.html")), "build first: node build.js --test");
+  ({ server, url } = await serve(DIST, 0, { base: BASE }));
+  browser = await chromium.launch(launchOptions());
+});
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+async function open(context, query = "") {
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errors.push(`console: ${m.text()}`));
+  // quiet: the test never needs to hear the game
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("lanternfolk.pages.v1"))
+      localStorage.setItem("lanternfolk.pages.v1", JSON.stringify({ settings: { music: 0, sfx: 0 } }));
+  });
+  await page.goto(url + query);
+  return { page, errors };
+}
+
+const game = (page, fn, arg) => page.evaluate(fn, arg);
+const mode = (page) => game(page, () => window.__lanternfolk?.mode);
+/** Click the screen's button with this value (story cards, the book, results) once it is there. */
+async function press(page, value, timeout = 30000) {
+  const button = page.locator(`#screens button[data-v="${value}"]`).first();
+  await button.waitFor({ timeout });
+  // buttons fold in with an animation: click where they end up
+  await page.waitForTimeout(450);
+  const box = await button.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+/** Turn story cards until the book (or play) shows. */
+async function turnPages(page, until, timeout = 60000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if (await until()) return;
+    if (await page.locator('#screens button[data-v="next"]').count()) await press(page, "next").catch(() => {});
+    else await page.waitForTimeout(300);
+  }
+  throw new Error("story cards did not lead on");
+}
+
+test("a fresh start reaches the first page, runs and jumps, and finishes it into the results", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context);
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  assert.equal(await page.locator(".title h1").textContent(), "Lanternfolk");
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Enter");
+  await turnPages(page, async () => (await page.locator('#screens button[data-v="1-1"]').count()) > 0);
+  // only the first page is open in a new book
+  assert.equal(await page.locator('#screens button[data-v="1-2"]').isDisabled(), true);
+  await press(page, "1-1");
+  await turnPages(page, async () => (await mode(page)) === "play");
+  const x0 = await game(page, () => window.__lanternfolk.play.G.hero.x);
+  // run right and jump, as a player holding the keys would (the game steps headless so slow software GL is fine)
+  await game(page, () => {
+    window.__hold = true;
+    const t0 = window.__lanternfolk.play.G.t;
+    window.__lanternfolk.advance(1.5, (G) => {
+      const t = G.t - t0;
+      return { x: 1, jump: t > 0.8 && t < 0.85, jumpHeld: t > 0.8 && t < 1.1 };
+    });
+  });
+  const after = await game(page, () => {
+    const G = window.__lanternfolk.play.G;
+    return { x: G.hero.x, hp: G.hero.hp, state: G.state };
+  });
+  assert.ok(after.x > x0 + 4, `the hero ran from ${x0} to ${after.x}`);
+  assert.equal(after.state, "play");
+  // carry the hero to the finish lantern and let the page close
+  await game(page, () => {
+    const G = window.__lanternfolk.play.G;
+    G.hero.x = G.finish.x - 0.4;
+    G.hero.y = G.finish.y;
+    G.hero.vx = G.hero.vy = 0;
+    window.__hold = false;
+  });
+  await page.locator('#screens button[data-v="next"]').waitFor({ timeout: 60000 });
+  assert.match(await page.locator("#screens").textContent(), /The Reed Path/);
+  const save = await game(page, () => JSON.parse(localStorage.getItem("lanternfolk.pages.v1")));
+  assert.ok(save.unlocked.includes("1-2"), "the next page opened");
+  assert.ok(save.best["1-1"].time > 0, "the time was kept");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a Guardian wakes when the hero walks into its arena", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=2-B&skip&unlock=all");
+  await page.waitForFunction(() => window.__lanternfolk?.mode === "play", null, { timeout: 60000 });
+  const boss = await game(page, () => {
+    window.__hold = true;
+    window.__lanternfolk.advance(6, (G) => ({ x: G.hero.x < 20 ? 1 : 0 }));
+    const G = window.__lanternfolk.play.G;
+    return G.boss && { id: G.boss.id, state: G.boss.state, door: G.door.closed };
+  });
+  assert.deepEqual(boss, { id: "owl", state: "fight", door: true });
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator("#bossName").textContent(), "The Frost Owl");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("held upright, the game asks to be turned sideways", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+  const { page, errors } = await open(context);
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  assert.equal(await page.locator("#turn").isVisible(), true);
+  await page.setViewportSize({ width: 780, height: 390 });
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator("#turn").isVisible(), false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the game installs for offline play and opens without a network", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?offline");
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  const installed = async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    return !!reg?.active && (await caches.keys()).some((k) => k.startsWith("lanternfolk:"));
+  };
+  for (let i = 0; i < 120 && !(await game(page, installed)); i++) await page.waitForTimeout(500);
+  assert.ok(await game(page, installed), "the service worker installed the game");
+  // every precached file is there, including the sound banks and the fonts
+  const cached = await game(page, async () => {
+    const keys = await caches.keys();
+    const c = await caches.open(keys.find((k) => k.startsWith("lanternfolk:")));
+    return (await c.keys()).map((r) => new URL(r.url).pathname);
+  });
+  for (const f of [
+    "audio/foley.wav",
+    "audio/instruments.mp3",
+    "audio/room.mp3",
+    "fonts/fredoka-latin-600-normal.woff2",
+    "index.html",
+  ])
+    assert.ok(cached.includes(BASE + f), `${f} is cached (${cached.join(", ")})`);
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  assert.deepEqual(errors, []);
+  await context.close();
+});

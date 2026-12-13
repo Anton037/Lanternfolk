@@ -30,7 +30,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Check the rules and saves
+      - name: Check the rules, pages and Guardians
         run: npm run test:unit
       - name: Build the deployment
         run: npm run build

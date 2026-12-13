@@ -1,0 +1,662 @@
+// The Hush's creatures as folded ink-paper puppets (blots, spitters, crows, icicles, snow puffs), and every shot in
+// flight. Gold always means "parry me", violet always means "get out of the way".
+import * as THREE from "three";
+import { part, creatureMat, damp, clamp } from "./origami.js";
+import { paperMat, glow, ellipsePts } from "./paper.js";
+
+const INK = { l: "#3a2d57", m: "#271d3e", d: "#160f26", gloss: "#5b4a86" };
+const FROST = { l: "#4f6c9e", m: "#36507c", d: "#22355a", ice: "#cfeefc", iceD: "#9fd3ee" };
+export const GOLD = "#ffc94d";
+export const VIOLET = "#b277ff";
+
+/** Facets of a dome cut into wedges, lit from the top left. */
+function dome(rx, ry, cols, { y0 = 0, n = 6 } = {}) {
+  const f = [];
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI,
+      a1 = ((i + 1) / n) * Math.PI;
+    f.push({
+      p: [
+        [0, y0 + ry * 0.25],
+        [Math.cos(a0) * rx, y0 + Math.sin(a0) * ry],
+        [Math.cos(a1) * rx, y0 + Math.sin(a1) * ry],
+      ],
+      c: cols[(i + (i > n / 2 ? 1 : 0)) % cols.length],
+    });
+  }
+  f.push({
+    p: [
+      [-rx, y0],
+      [rx, y0],
+      [0, y0 + ry * 0.25],
+    ],
+    c: cols[cols.length - 1],
+  });
+  return f;
+}
+
+/** A pair of paper eyes that look toward a point. */
+function eyes(parent, positions, size = 0.085) {
+  const white = paperMat("#fbf5e8", { bump: 0.2 });
+  const pupilM = paperMat("#1a1222", { bump: 0 });
+  const list = positions.map(([x, y, z = 0.12]) => {
+    const g = new THREE.Group();
+    const w = new THREE.Mesh(new THREE.CircleGeometry(size, 12), white);
+    w.scale.y = 1.25;
+    const p = new THREE.Mesh(new THREE.CircleGeometry(size * 0.5, 10), pupilM);
+    p.position.z = 0.005;
+    g.add(w, p);
+    g.position.set(x, y, z);
+    parent.add(g);
+    return { g, w, p };
+  });
+  return {
+    list,
+    look(dx, dy, blink) {
+      for (const e of list) {
+        const d = Math.hypot(dx, dy) || 1;
+        e.p.position.x = (dx / d) * 0.035;
+        e.p.position.y = (dy / d) * 0.04;
+        e.g.scale.y = blink ? 0.12 : 1;
+      }
+    },
+    tint(hex) {
+      for (const e of list) e.p.material = paperMat(hex, { bump: 0, emissive: hex, emissiveIntensity: 0.9 });
+    },
+  };
+}
+
+function buildBlot(frost) {
+  const P = frost ? FROST : INK;
+  const mat = creatureMat({ rough: 0.35 });
+  const root = new THREE.Group();
+  const body = part(
+    [
+      ...dome(0.5, 0.62, [P.l, P.m, P.l, P.m, P.d, P.d]),
+      {
+        p: [
+          [-0.36, 0.0],
+          [-0.26, -0.13],
+          [-0.18, 0.0],
+        ],
+        c: P.d,
+      },
+      {
+        p: [
+          [0.08, 0],
+          [0.16, -0.1],
+          [0.24, 0],
+        ],
+        c: P.d,
+      },
+      {
+        p: [
+          [0.22, 0.42],
+          [0.3, 0.38],
+          [0.2, 0.5],
+        ],
+        c: P.gloss || "#7a96c8",
+      },
+    ],
+    mat,
+    { py: 0.05, depth: 0.5 },
+  );
+  root.add(body);
+  if (frost) {
+    const spikes = part(
+      [
+        {
+          p: [
+            [-0.3, 0.42],
+            [-0.16, 0.5],
+            [-0.3, 0.82],
+          ],
+          c: P.ice,
+        },
+        {
+          p: [
+            [-0.08, 0.56],
+            [0.08, 0.56],
+            [0.0, 1.0],
+          ],
+          c: P.ice,
+        },
+        {
+          p: [
+            [0.0, 0.56],
+            [0.08, 0.56],
+            [0.0, 1.0],
+          ],
+          c: P.iceD,
+        },
+        {
+          p: [
+            [0.16, 0.5],
+            [0.3, 0.42],
+            [0.32, 0.78],
+          ],
+          c: P.iceD,
+        },
+      ],
+      mat,
+      { pz: 0.05 },
+    );
+    body.add(spikes);
+  }
+  const E = eyes(body, [
+    [0.12, 0.34, 0.28],
+    [-0.1, 0.36, 0.28],
+  ]);
+  return { root, body, E, mat };
+}
+
+function buildSpitter(violet) {
+  const mat = creatureMat({ rough: 0.4 });
+  const root = new THREE.Group();
+  const lipC = violet ? VIOLET : GOLD;
+  const stem = part(
+    [
+      {
+        p: [
+          [-0.07, 0],
+          [0.07, 0],
+          [0.05, 0.75],
+          [-0.05, 0.75],
+        ],
+        c: "#2f3b2a",
+      },
+      {
+        p: [
+          [0.03, 0.25],
+          [0.3, 0.38],
+          [0.04, 0.34],
+        ],
+        c: "#3d5236",
+      },
+      {
+        p: [
+          [-0.03, 0.12],
+          [-0.32, 0.2],
+          [-0.04, 0.24],
+        ],
+        c: "#2f3b2a",
+      },
+    ],
+    mat,
+  );
+  root.add(stem);
+  const head = new THREE.Group();
+  head.position.set(0, 0.98, 0);
+  root.add(head);
+  const bulb = part(
+    [
+      { p: ellipsePts(0, 0, 0.42, 0.38, 8), c: INK.m },
+      {
+        p: [
+          [-0.3, 0.26],
+          [0.0, 0.38],
+          [0.1, 0.1],
+          [-0.2, 0.05],
+        ],
+        c: INK.l,
+      },
+      {
+        p: [
+          [-0.42, 0],
+          [-0.2, 0.05],
+          [0.1, 0.1],
+          [0.3, -0.27],
+          [0, -0.38],
+        ],
+        c: INK.d,
+      },
+    ],
+    mat,
+    { depth: 0.5 },
+  );
+  head.add(bulb);
+  const lipMat = paperMat(lipC, { emissive: lipC, emissiveIntensity: 0.25 });
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.05, 6, 12), lipMat);
+  lip.position.set(0.36, -0.02, 0.0);
+  lip.rotation.y = Math.PI / 2;
+  head.add(lip);
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), paperMat("#0b0712", { bump: 0 }));
+  mouth.position.set(0.38, -0.02, 0);
+  mouth.rotation.y = Math.PI / 2;
+  head.add(mouth);
+  const E = eyes(
+    head,
+    [
+      [0.12, 0.18, 0.27],
+      [-0.08, 0.2, 0.27],
+    ],
+    0.075,
+  );
+  const g = glow(lipC, 1.6, 0);
+  g.position.set(0.4, 0, 0.3);
+  head.add(g);
+  return { root, head, lip, lipMat, glow: g, E, mat, stem };
+}
+
+function buildCrow() {
+  const mat = creatureMat({ rough: 0.55 });
+  const root = new THREE.Group();
+  const body = part(
+    [
+      {
+        p: [
+          [-0.45, 0.05],
+          [0.0, -0.12],
+          [0.2, 0.18],
+          [-0.1, 0.25],
+        ],
+        c: "#2a2433",
+      },
+      {
+        p: [
+          [-0.45, 0.05],
+          [-0.1, 0.25],
+          [-0.7, 0.22],
+        ],
+        c: "#1b1722",
+      },
+      {
+        p: [
+          [0.0, -0.12],
+          [0.34, 0.08],
+          [0.2, 0.18],
+        ],
+        c: "#352e40",
+      },
+    ],
+    mat,
+    { py: 0.3 },
+  );
+  root.add(body);
+  const head = part(
+    [
+      {
+        p: [
+          [-0.06, -0.08],
+          [0.16, -0.06],
+          [0.14, 0.14],
+          [-0.04, 0.12],
+        ],
+        c: "#2a2433",
+      },
+      {
+        p: [
+          [0.14, -0.02],
+          [0.4, -0.06],
+          [0.14, 0.08],
+        ],
+        c: "#d9a441",
+      },
+    ],
+    mat,
+    { px: 0.26, py: 0.22, pz: 0.02 },
+  );
+  body.add(head);
+  const eyeM = paperMat("#ffd86b", { emissive: "#ffb21f", emissiveIntensity: 0.4, bump: 0 });
+  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.035, 8), eyeM);
+  eye.position.set(0.08, 0.05, 0.06);
+  head.add(eye);
+  const wing = (far) =>
+    part(
+      [
+        {
+          p: [
+            [-0.1, 0],
+            [0.18, 0.0],
+            [-0.2, 0.62],
+          ],
+          c: far ? "#15111b" : "#3a3346",
+        },
+        {
+          p: [
+            [0.18, 0],
+            [-0.2, 0.62],
+            [0.05, 0.4],
+          ],
+          c: far ? "#1b1722" : "#2a2433",
+        },
+      ],
+      mat,
+      { px: 0.0, py: 0.12, pz: far ? -0.1 : 0.1 },
+    );
+  const wn = wing(false),
+    wf = wing(true);
+  body.add(wn, wf);
+  const g = glow(GOLD, 1.8, 0);
+  g.position.set(0.2, 0.35, 0.3);
+  root.add(g);
+  return { root, body, head, wn, wf, eyeM, glow: g, mat };
+}
+
+function buildIcicle() {
+  const mat = creatureMat({ rough: 0.3 });
+  const root = new THREE.Group();
+  const P = FROST;
+  const body = part(
+    [
+      {
+        p: [
+          [-0.26, 1.2],
+          [0.0, 1.2],
+          [0.0, 0.0],
+        ],
+        c: P.ice,
+      },
+      {
+        p: [
+          [0.0, 1.2],
+          [0.26, 1.2],
+          [0.0, 0.0],
+        ],
+        c: P.iceD,
+      },
+      {
+        p: [
+          [-0.14, 1.2],
+          [0.0, 1.2],
+          [-0.04, 0.5],
+        ],
+        c: "#ffffff",
+      },
+    ],
+    mat,
+    { depth: 0.3 },
+  );
+  root.add(body);
+  mat.emissive = new THREE.Color("#3d8fc4");
+  mat.emissiveIntensity = 0.18;
+  return { root, body, mat };
+}
+
+function buildPuff() {
+  const mat = creatureMat({ rough: 0.9 });
+  const root = new THREE.Group();
+  const body = part(
+    [
+      { p: ellipsePts(0, 0.45, 0.55, 0.42, 9), c: "#eef3fb" },
+      { p: ellipsePts(-0.36, 0.3, 0.3, 0.26, 7), c: "#dfe7f3" },
+      { p: ellipsePts(0.38, 0.32, 0.28, 0.25, 7), c: "#e6edf7" },
+      { p: ellipsePts(-0.08, 0.78, 0.3, 0.22, 7), c: "#ffffff" },
+      { p: ellipsePts(0.25, 0.25, 0.08, 0.05, 6), c: "#b9c8f2" },
+      { p: ellipsePts(-0.2, 0.25, 0.08, 0.05, 6), c: "#b9c8f2" },
+    ],
+    mat,
+    { depth: 0.6 },
+  );
+  root.add(body);
+  const E = eyes(
+    body,
+    [
+      [0.14, 0.46, 0.36],
+      [-0.12, 0.48, 0.36],
+    ],
+    0.07,
+  );
+  E.tint("#7a4fd0");
+  return { root, body, E, mat };
+}
+
+const BUILD = {
+  blot: () => buildBlot(false),
+  frostblot: () => buildBlot(true),
+  spitter: () => buildSpitter(false),
+  spitterV: () => buildSpitter(true),
+  crow: buildCrow,
+  icicle: buildIcicle,
+  puff: buildPuff,
+};
+
+// ---------- shots ----------
+function buildShot(kind) {
+  const g = new THREE.Group();
+  let core;
+  if (kind === "feather") {
+    const shape = [
+      [-0.42, 0],
+      [-0.2, 0.08],
+      [0.25, 0.07],
+      [0.42, 0],
+      [0.25, -0.07],
+      [-0.2, -0.08],
+    ];
+    core = part(
+      [
+        { p: shape, c: "#fdf7e6" },
+        {
+          p: [
+            [-0.42, 0],
+            [0.42, 0],
+            [0.25, -0.07],
+            [-0.2, -0.08],
+          ],
+          c: "#f0d48a",
+        },
+        {
+          p: [
+            [-0.46, -0.01],
+            [0.3, -0.01],
+            [0.3, 0.01],
+            [-0.46, 0.01],
+          ],
+          c: "#b88a2c",
+        },
+      ],
+      creatureMat({ emissive: "#5a4210" }),
+      { depth: 0.02 },
+    );
+  } else if (kind === "shard") {
+    core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.22, 0),
+      paperMat("#dff6ff", { emissive: "#ffd36a", emissiveIntensity: 0.45, rough: 0.3, flat: true }),
+    );
+    core.scale.set(2.0, 0.6, 0.6);
+  } else if (kind === "snow") {
+    core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.36, 1),
+      paperMat("#f5f8ff", { flat: true, emissive: "#8a5ad8", emissiveIntensity: 0.12 }),
+    );
+  } else if (kind === "pellet") {
+    core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.2, 0),
+      paperMat("#eef2ff", { flat: true, emissive: "#9c6af0", emissiveIntensity: 0.3 }),
+    );
+  } else {
+    const gold = kind === "gold";
+    core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.3, 0),
+      paperMat(gold ? "#ffd25e" : "#5a2c99", {
+        flat: true,
+        emissive: gold ? "#ff9d1f" : "#7a3cff",
+        emissiveIntensity: gold ? 0.75 : 0.55,
+        rough: 0.35,
+      }),
+    );
+  }
+  g.add(core);
+  const col = kind === "violet" || kind === "snow" || kind === "pellet" ? VIOLET : GOLD;
+  const halo = glow(col, kind === "pellet" ? 0.9 : 1.5, 0.75);
+  g.add(halo);
+  const trail = [];
+  for (let i = 0; i < 4; i++) {
+    const s = glow(col, 0.7 - i * 0.12, 0.45 - i * 0.09);
+    trail.push(s);
+  }
+  return { g, core, halo, trail, kind, col };
+}
+
+export function createFoesView(stage) {
+  const root = new THREE.Group();
+  stage.scene.add(root);
+  let views = [],
+    bound = null;
+  const shotPool = {}; // kind -> []
+  const live = new Map(); // shot -> view
+  const shotKind = (s) => (s.feather ? "feather" : s.shard ? "shard" : s.roll ? "snow" : s.pellet ? "pellet" : s.kind);
+
+  function bind(G) {
+    if (bound === G.foes) return;
+    // the same creatures come back after a respawn: reuse the puppets by index
+    G.foes.forEach((e, i) => {
+      if (!views[i] || views[i].kind !== e.kind) {
+        if (views[i]) root.remove(views[i].root);
+        views[i] = { kind: e.kind, ...BUILD[e.kind](), sq: 1, blink: Math.random() * 3, grow: 1 };
+        root.add(views[i].root);
+      }
+      views[i].root.visible = true;
+    });
+    for (let i = G.foes.length; i < views.length; i++) root.remove(views[i].root);
+    views.length = G.foes.length;
+    bound = G.foes;
+  }
+
+  function update(G, dt, t) {
+    bind(G);
+    const hx = G.hero.x,
+      hy = G.hero.y + 0.6;
+    const hw = stage.halfW() + 4;
+    G.foes.forEach((e, i) => {
+      const v = views[i];
+      const R = v.root;
+      if (Math.abs(e.x - stage.view.x) > hw) {
+        R.visible = false;
+        return;
+      }
+      // dying: a splash, then the ink sinks into the page
+      if (e.dead) {
+        const k = clamp((G.t - e.deadT) / 0.45, 0, 1);
+        R.visible = k < 1;
+        R.scale.set(1 + k * 0.6, Math.max(0.01, 1 - k), 1);
+        R.position.set(e.x, e.y, 0);
+        v.mat.emissive.setRGB(0.6 * (1 - k), 0.6 * (1 - k), 0.6 * (1 - k));
+        return;
+      }
+      R.visible = true;
+      const flash = clamp(1 - (G.t - e.flash) / 0.12, 0, 1);
+      v.mat.emissive.setRGB(flash, flash * 0.95, flash * 0.85);
+      v.blink -= dt;
+      if (v.blink < 0) v.blink = 2 + Math.random() * 3;
+      const blink = v.blink < 0.1;
+      const lookX = (hx - e.x) * (e.face || 1),
+        lookY = hy - (e.y + e.h * 0.6);
+      R.position.set(e.x, e.y, 0);
+      R.rotation.y = damp(R.rotation.y, e.face > 0 ? 0 : Math.PI, 14, dt);
+      switch (e.kind) {
+        case "blot":
+        case "frostblot": {
+          const ph = t * (e.kind === "frostblot" ? 9 : 7) + e.id;
+          v.body.scale.set(1 + Math.sin(ph) * 0.06, 1 - Math.sin(ph) * 0.07, 1);
+          v.body.rotation.z = -0.08 + Math.sin(ph * 0.5) * 0.04;
+          v.E.look(lookX, lookY, blink);
+          break;
+        }
+        case "spitter":
+        case "spitterV": {
+          const w = e.wind > 0 ? clamp(e.wind / 0.62, 0, 1) : 0;
+          v.head.scale.setScalar(1 + w * 0.32 + Math.sin(t * 2 + e.id) * 0.02);
+          const ang = Math.atan2(hy - (e.y + 1), Math.abs(hx - e.x));
+          v.head.rotation.z = damp(v.head.rotation.z, clamp(ang, -0.7, 0.7), 8, dt);
+          v.lipMat.emissiveIntensity = 0.25 + w * 1.2;
+          v.glow.material.opacity = w * 0.9;
+          v.stem.rotation.z = Math.sin(t * 1.4 + e.id) * 0.05;
+          v.E.look(1, lookY, blink);
+          break;
+        }
+        case "crow": {
+          let flap = Math.sin(t * 14 + e.id) * 0.9;
+          let glint = 0;
+          if (e.mode === "aim") {
+            glint = clamp(e.mt / 0.75, 0, 1);
+            R.position.x += Math.sin(t * 60) * 0.03 * glint;
+            flap = Math.sin(t * 22) * 1.1;
+          } else if (e.mode === "swoop") {
+            flap = 1.2;
+            glint = 1;
+            v.body.rotation.z = Math.atan2(e.vy, Math.abs(e.vx));
+          } else if (e.mode === "stunned") {
+            v.body.rotation.z += dt * 12;
+            flap = 0.3;
+          } else v.body.rotation.z = damp(v.body.rotation.z, 0, 8, dt);
+          v.wn.rotation.z = -0.4 + flap * 0.6;
+          v.wf.rotation.z = -0.4 + flap * 0.55;
+          v.wn.rotation.x = 0.5;
+          v.wf.rotation.x = -0.5;
+          v.eyeM.emissiveIntensity = 0.4 + glint * 1.5;
+          v.glow.material.opacity = glint * 0.85;
+          v.glow.scale.setScalar(1.4 + Math.sin(t * 30) * 0.2);
+          break;
+        }
+        case "icicle": {
+          R.rotation.y = 0;
+          if (e.mode === "gone") {
+            R.visible = false;
+            v.grow = 0;
+          } else {
+            v.grow = Math.min(1, v.grow + dt * 2.5);
+            R.scale.set(1, v.grow, 1);
+            R.position.y = e.y + 1.2 * (1 - v.grow);
+            if (e.mode === "shake") R.position.x += Math.sin(t * 80) * 0.05;
+            v.mat.emissiveIntensity = e.mode === "shake" ? 0.5 : 0.18;
+          }
+          break;
+        }
+        case "puff": {
+          const w = e.wind > 0 ? clamp(e.wind / 0.55, 0, 1) : 0;
+          v.body.scale.set(
+            1 + w * 0.22 + Math.sin(t * 2.5 + e.id) * 0.03,
+            1 + w * 0.18 - Math.sin(t * 2.5 + e.id) * 0.03,
+            1,
+          );
+          R.position.y = e.y + Math.sin(t * 2 + e.id) * 0.06;
+          v.E.look(lookX, lookY, blink);
+          break;
+        }
+      }
+    });
+
+    // shots
+    for (const [s, sv] of live)
+      if (!G.shots.includes(s)) {
+        sv.g.visible = false;
+        sv.trail.forEach((p) => (p.visible = false));
+        shotPool[sv.kind].push(sv);
+        live.delete(s);
+      }
+    for (const s of G.shots) {
+      let sv = live.get(s);
+      if (!sv) {
+        const k = shotKind(s);
+        shotPool[k] ||= [];
+        sv = shotPool[k].pop() || buildShot(k);
+        if (!sv.g.parent) {
+          root.add(sv.g);
+          sv.trail.forEach((p) => root.add(p));
+        }
+        sv.hist = [];
+        sv.g.visible = true;
+        live.set(s, sv);
+      }
+      sv.g.position.set(s.x, s.y, 0.2);
+      const reflected = s.owner === "hero";
+      if (sv.kind === "feather" || sv.kind === "shard") sv.g.rotation.z = Math.atan2(s.vy, s.vx);
+      else if (sv.kind === "snow") sv.core.rotation.z = s.spin || 0;
+      else sv.core.rotation.set(t * 5, t * 7, 0);
+      const pulse = 1 + Math.sin(t * 18 + s.born * 7) * 0.12;
+      sv.halo.scale.setScalar((reflected ? 2.4 : sv.kind === "pellet" ? 0.9 : 1.5) * pulse);
+      sv.halo.material.color.set(reflected ? "#fff2b0" : sv.col);
+      sv.hist.unshift([s.x, s.y]);
+      if (sv.hist.length > 12) sv.hist.pop();
+      sv.trail.forEach((p, i) => {
+        const hp = sv.hist[Math.min(sv.hist.length - 1, (i + 1) * 2)];
+        p.visible = true;
+        p.position.set(hp[0], hp[1], 0.15);
+        p.material.color.set(reflected ? "#fff2b0" : sv.col);
+      });
+    }
+  }
+  return { root, update };
+}

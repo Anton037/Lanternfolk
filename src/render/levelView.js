@@ -1,0 +1,1591 @@
+// Builds a level's paper diorama: card ground cut from the grid, grass or snow caps, ink pools, ledges, brambles,
+// updrafts, layered hills and hanging clouds behind, and props that fold up out of the page as you come near.
+import * as THREE from "three";
+import {
+  paperMat,
+  wobble,
+  shapeOf,
+  planarUV,
+  card,
+  sheet,
+  ellipsePts,
+  rectPts,
+  rng,
+  glow,
+  textTexture,
+  grain,
+} from "./paper.js";
+import { cellAt } from "../game/world.js";
+
+const THEMES = {
+  pond: {
+    earth: "#c99d68",
+    earthSide: "#a8794a",
+    cap: "#7fae58",
+    capDark: "#5e8c44",
+    rock: "#9a8f86",
+    ice: "#bfe3f2",
+    hills: [
+      ["#8fb873", -7],
+      ["#a9c88e", -15],
+      ["#c6cbe0", -28],
+      ["#d9d2e8", -46],
+    ],
+    ledge: "#d8b479",
+    ledgeSide: "#b08a52",
+    ink: "#1d1628",
+    bramble: "#5a2f3a",
+    crack: "#d6b07c",
+    clouds: "#fbf5e6",
+    sun: "#f7d27a",
+  },
+  snow: {
+    earth: "#a99a8a",
+    earthSide: "#877869",
+    cap: "#f6f8fc",
+    capDark: "#dfe7f2",
+    rock: "#8f96a6",
+    ice: "#b9e2f4",
+    hills: [
+      ["#c9d6e6", -7],
+      ["#b2c3da", -15],
+      ["#9fb1cf", -28],
+      ["#c3cde2", -46],
+    ],
+    ledge: "#c9b08a",
+    ledgeSide: "#9f8662",
+    ink: "#1b2133",
+    bramble: "#7aa6c8",
+    crack: "#d8ccbc",
+    clouds: "#ffffff",
+    sun: "#fff4d8",
+  },
+};
+export const Z = { back: -2.2, front: 1.1 }; // the card ground's depth
+
+// ---------- the earth texture: layered strata, pebbles and roots, tinted by the material colour ----------
+const earthTexes = {};
+function earthTexture(kind) {
+  if (earthTexes[kind]) return earthTexes[kind];
+  const N = 512;
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const g = c.getContext("2d");
+  g.drawImage(grain().image, 0, 0, N, N);
+  const r = rng(kind === "snow" ? 11 : 5);
+  // Everything is drawn nine times, shifted by a whole tile, so the texture repeats without seams.
+  const wrapped = (draw) => {
+    for (const ox of [-N, 0, N])
+      for (const oy of [-N, 0, N]) {
+        g.save();
+        g.translate(ox, oy);
+        draw();
+        g.restore();
+      }
+  };
+  const TAU = Math.PI * 2;
+  // strata: soft darker bands whose wavy edges use whole periods across the tile
+  for (let i = 0; i < 6; i++) {
+    const y0 = (i / 6) * N + r() * 30,
+      k1 = 1 + Math.floor(r() * 3),
+      k2 = 2 + Math.floor(r() * 3),
+      th = 26 + r() * 18,
+      a = 0.05 + r() * 0.06;
+    wrapped(() => {
+      g.fillStyle = `rgba(90,60,30,${a})`;
+      g.beginPath();
+      g.moveTo(0, y0);
+      for (let x = 0; x <= N; x += 8) g.lineTo(x, y0 + Math.sin((x / N) * TAU * k1 + i) * 6);
+      for (let x = N; x >= 0; x -= 8) g.lineTo(x, y0 + th + Math.sin((x / N) * TAU * k2 + i * 2) * 8);
+      g.closePath();
+      g.fill();
+    });
+  }
+  // pebbles
+  for (let i = 0; i < 40; i++) {
+    const x = r() * N,
+      y = r() * N,
+      rx = 3 + r() * 7,
+      ry = rx * (0.6 + r() * 0.3),
+      rot = r() * 3,
+      a = 0.12 + r() * 0.12;
+    wrapped(() => {
+      g.fillStyle = `rgba(${kind === "snow" ? "70,80,100" : "80,55,30"},${a})`;
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "rgba(255,255,255,.12)";
+      g.beginPath();
+      g.ellipse(x - rx * 0.25, y - rx * 0.2, rx * 0.4, rx * 0.25, 0, 0, Math.PI * 2);
+      g.fill();
+    });
+  }
+  // roots
+  for (let i = 0; i < 9; i++) {
+    const w = 1 + r() * 2,
+      pts = [[r() * N, r() * N]];
+    for (let k = 0; k < 6; k++) pts.push([pts[k][0] + (r() - 0.5) * 40, pts[k][1] + 10 + r() * 20]);
+    wrapped(() => {
+      g.strokeStyle = kind === "snow" ? "rgba(60,70,90,.12)" : "rgba(70,45,20,.16)";
+      g.lineWidth = w;
+      g.beginPath();
+      pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.stroke();
+    });
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  earthTexes[kind] = t;
+  return t;
+}
+
+// ---------- tracing the outline of a set of cells into loops of points ----------
+// The page carries on past the level's ends and below its floor, so the camera never sees the card stop.
+const PADX = 18,
+  PADY = 9;
+const padCell = (L, x, y) => (y >= L.h ? " " : cellAt(L, Math.max(0, Math.min(L.w - 1, x)), Math.max(0, y)));
+function traceLoops(L, test) {
+  // directed boundary edges with the filled side on the left (counter-clockwise around filled cells)
+  const edges = new Map();
+  const key = (x, y) => (x + 64) * 4096 + (y + 64);
+  const add = (x0, y0, x1, y1) => {
+    const k = key(x0, y0);
+    if (!edges.has(k)) edges.set(k, []);
+    edges.get(k).push([x1, y1]);
+  };
+  const f = (x, y) => x >= -PADX && x < L.w + PADX && y >= -PADY && y < L.h && test(padCell(L, x, y), x, y);
+  for (let y = -PADY; y < L.h; y++)
+    for (let x = -PADX; x < L.w + PADX; x++) {
+      if (!f(x, y)) continue;
+      if (!f(x, y - 1)) add(x, y, x + 1, y);
+      if (!f(x + 1, y)) add(x + 1, y, x + 1, y + 1);
+      if (!f(x, y + 1)) add(x + 1, y + 1, x, y + 1);
+      if (!f(x - 1, y)) add(x, y + 1, x, y);
+    }
+  const loops = [];
+  while (edges.size) {
+    const [k0] = edges.entries().next().value;
+    let x = Math.floor(k0 / 4096) - 64,
+      y = (k0 % 4096) - 64;
+    const sx = x,
+      sy = y;
+    const pts = [];
+    let px = null,
+      py = null;
+    let guard = 0;
+    do {
+      const k = key(x, y);
+      const outs = edges.get(k);
+      if (!outs) break;
+      let pick = 0;
+      if (outs.length > 1 && px !== null) {
+        // at a pinch point keep turning left so loops don't cross
+        const dx = x - px,
+          dy = y - py;
+        let best = -9;
+        outs.forEach(([nx, ny], i) => {
+          const ex = nx - x,
+            ey = ny - y;
+          const cross = dx * ey - dy * ex;
+          const score = cross > 0 ? 2 : cross === 0 ? 1 : 0;
+          if (score > best) ((best = score), (pick = i));
+        });
+      }
+      const [nx, ny] = outs.splice(pick, 1)[0];
+      if (!outs.length) edges.delete(k);
+      pts.push([x, y]);
+      px = x;
+      py = y;
+      x = nx;
+      y = ny;
+    } while ((x !== sx || y !== sy) && ++guard < 100000);
+    // drop points in the middle of straight runs
+    const simple = pts.filter((p, i) => {
+      const a = pts[(i - 1 + pts.length) % pts.length],
+        b = pts[(i + 1) % pts.length];
+      return (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]) !== 0;
+    });
+    if (simple.length >= 3) loops.push(simple);
+  }
+  return loops;
+}
+function signedArea(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i],
+      q = pts[(i + 1) % pts.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  return a / 2;
+}
+/** Outer loops (counter-clockwise) become shapes; clockwise loops become holes in the shape that holds them. */
+function loopsToShapes(loops, seed) {
+  const outers = [],
+    holes = [];
+  loops.forEach((l, i) =>
+    (signedArea(l) > 0 ? outers : holes).push(wobble(l, { seed: seed + i, amp: 0.045, step: 0.4 })),
+  );
+  const shapes = outers.map((o) => shapeOf(o));
+  const inside = (pt, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i],
+        b = poly[j];
+      if (a[1] > pt[1] !== b[1] > pt[1] && pt[0] < ((b[0] - a[0]) * (pt[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+    }
+    return c;
+  };
+  for (const h of holes) {
+    const i = outers.findIndex((o) => inside(h[0], o));
+    if (i >= 0) shapes[i].holes.push(shapeOf(h));
+  }
+  return shapes;
+}
+
+function earthUV(geo, scale) {
+  planarUV(geo, scale);
+  return geo;
+}
+
+// ---------- props: little pop-up pieces that stand on the ground ----------
+function makeProp(kind, T, r, s = 1) {
+  const g = new THREE.Group();
+  const add = (m) => (g.add(m), m);
+  const shade = (hex, k) => "#" + new THREE.Color(hex).multiplyScalar(k).getHexString();
+  switch (kind) {
+    case "tree": {
+      const h = (2.6 + r() * 1.6) * s;
+      add(card(rectPts(-0.12, 0, 0.24, h * 0.55), "#7a5232", { depth: 0.05, seed: r() * 99 }));
+      const cols = ["#5f9148", "#6fa354", "#4f8040", "#7aa95a"];
+      const n = 2 + Math.floor(r() * 2);
+      for (let i = 0; i < n; i++) {
+        const rr = (0.9 + r() * 0.5) * s;
+        const m = add(
+          card(
+            ellipsePts((r() - 0.5) * 0.7, h * 0.55 + rr * 0.6 + i * 0.35, rr, rr * 0.85, 18),
+            cols[Math.floor(r() * cols.length)],
+            { depth: 0.05, seed: r() * 99, amp: 0.06 },
+          ),
+        );
+        m.position.z = 0.06 * (i + 1);
+      }
+      break;
+    }
+    case "pine": {
+      const h = (2.4 + r() * 1.8) * s;
+      add(card(rectPts(-0.1, 0, 0.2, h * 0.3), "#6a4a30", { depth: 0.05, seed: r() * 99 }));
+      for (let i = 0; i < 3; i++) {
+        const w = (1.1 - i * 0.28) * s,
+          y = h * 0.22 + i * h * 0.24;
+        const m = add(
+          card(
+            [
+              [-w, y],
+              [w, y],
+              [0, y + h * 0.42],
+            ],
+            i % 2 ? "#4d7a64" : "#3f6b58",
+            { depth: 0.05, seed: r() * 99 },
+          ),
+        );
+        m.position.z = 0.06 * i;
+        const cap = add(
+          card(
+            [
+              [-w * 0.55, y + h * 0.18],
+              [w * 0.55, y + h * 0.18],
+              [0, y + h * 0.42],
+            ],
+            T.cap,
+            { depth: 0.05, seed: r() * 99 },
+          ),
+        );
+        cap.position.z = 0.06 * i + 0.05;
+      }
+      break;
+    }
+    case "reeds": {
+      const n = 3 + Math.floor(r() * 4);
+      for (let i = 0; i < n; i++) {
+        const x = (r() - 0.5) * 0.8,
+          h = (0.9 + r() * 1.4) * s,
+          lean = (r() - 0.5) * 0.35;
+        add(
+          sheet(
+            [
+              [x - 0.05, 0],
+              [x + 0.05, 0],
+              [x + lean + 0.01, h],
+            ],
+            r() < 0.5 ? "#557d3c" : "#6a8f45",
+            { amp: 0 },
+          ),
+        ).position.z = r() * 0.1;
+        if (r() < 0.45)
+          add(
+            card(rectPts(x + lean * 0.8 - 0.07, h * 0.7, 0.14, 0.42), "#6b4126", { depth: 0.05, amp: 0.01 }),
+          ).position.z = 0.06;
+      }
+      break;
+    }
+    case "flowers": {
+      const n = 2 + Math.floor(r() * 3);
+      const pal =
+        T.cap === "#f6f8fc" ? ["#c9d8f0", "#e9eef8", "#a9c2e8"] : ["#f3c34a", "#e88aa0", "#fbf5e6", "#c9a8ff"];
+      for (let i = 0; i < n; i++) {
+        const x = (r() - 0.5) * 0.9,
+          h = (0.35 + r() * 0.45) * s;
+        add(sheet(rectPts(x - 0.02, 0, 0.04, h), "#4f7a3a", { amp: 0 }));
+        const col = pal[Math.floor(r() * pal.length)];
+        const pet = add(sheet(ellipsePts(x, h, 0.13 * s, 0.13 * s, 10), col, { amp: 0.015 }));
+        pet.position.z = 0.02;
+        add(sheet(ellipsePts(x, h, 0.05 * s, 0.05 * s, 8), "#f6d36b", { amp: 0 })).position.z = 0.03;
+      }
+      break;
+    }
+    case "bush": {
+      const w = (0.7 + r() * 0.5) * s;
+      const col = T.cap === "#f6f8fc" ? "#7f9fa8" : "#6c9c50";
+      add(card(ellipsePts(0, w * 0.55, w, w * 0.6, 16), shade(col, 0.85), { depth: 0.05, seed: r() * 99, amp: 0.05 }));
+      add(
+        card(ellipsePts(w * 0.35, w * 0.6, w * 0.6, w * 0.5, 14), col, { depth: 0.05, seed: r() * 99, amp: 0.05 }),
+      ).position.z = 0.06;
+      if (T.cap === "#f6f8fc")
+        add(card(ellipsePts(0.1, w * 0.95, w * 0.7, w * 0.22, 14), T.cap, { depth: 0.05, amp: 0.03 })).position.z = 0.1;
+      break;
+    }
+    case "rock": {
+      const w = (0.4 + r() * 0.4) * s;
+      add(
+        card(
+          [
+            [-w, 0],
+            [w, 0],
+            [w * 0.7, w * 0.8],
+            [-w * 0.2, w * 1.05],
+            [-w * 0.8, w * 0.6],
+          ],
+          T.rock,
+          { depth: 0.12, seed: r() * 99 },
+        ),
+      );
+      if (T.cap === "#f6f8fc")
+        add(
+          card(
+            [
+              [-w * 0.55, w * 0.85],
+              [w * 0.6, w * 0.82],
+              [-w * 0.15, w * 1.1],
+            ],
+            T.cap,
+            { depth: 0.05 },
+          ),
+        ).position.z = 0.13;
+      break;
+    }
+    case "lantern": {
+      const h = 2.4 * s;
+      add(card(rectPts(-0.06, 0, 0.12, h), "#5a3a26", { depth: 0.08 }));
+      add(card(rectPts(-0.06, h - 0.1, 0.55, 0.1), "#5a3a26", { depth: 0.08 }));
+      const lamp = add(
+        card(
+          [
+            [0.25, h - 0.75],
+            [0.6, h - 0.75],
+            [0.66, h - 0.42],
+            [0.42, h - 0.18],
+            [0.19, h - 0.42],
+          ],
+          "#ffd27a",
+          { depth: 0.12, mat: paperMat("#ffd27a", { emissive: "#ffb347", emissiveIntensity: 1.6 }) },
+        ),
+      );
+      lamp.castShadow = false;
+      const gl = glow("#ffc56b", 2.6, 0.55);
+      gl.position.set(0.42, h - 0.48, 0.3);
+      g.add(gl);
+      g.userData.glow = gl;
+      break;
+    }
+    case "crystal": {
+      const n = 2 + Math.floor(r() * 2);
+      for (let i = 0; i < n; i++) {
+        const x = (r() - 0.5) * 0.6,
+          h = (0.5 + r() * 0.7) * s,
+          w = 0.14 + r() * 0.1;
+        add(
+          card(
+            [
+              [x - w, 0],
+              [x + w, 0],
+              [x + w * 0.6, h * 0.8],
+              [x, h],
+              [x - w * 0.6, h * 0.8],
+            ],
+            i % 2 ? "#cdeefc" : "#a9daf2",
+            {
+              depth: 0.05,
+              mat: paperMat(i % 2 ? "#cdeefc" : "#a9daf2", {
+                emissive: "#7fc8ef",
+                emissiveIntensity: 0.25,
+                rough: 0.5,
+              }),
+            },
+          ),
+        ).position.z = i * 0.05;
+      }
+      break;
+    }
+    case "tuft": {
+      // a low fan of cut grass blades (or frosted blades in the snow)
+      const snowy = T.cap === "#f6f8fc";
+      const n = 4 + Math.floor(r() * 3);
+      for (let i = 0; i < n; i++) {
+        const a = (i / (n - 1) - 0.5) * 1.1,
+          h = (0.32 + r() * 0.28) * s;
+        const x = Math.sin(a) * h,
+          y = Math.cos(a) * h;
+        const col = snowy ? (i % 2 ? "#9fb6b0" : "#c9d9de") : i % 2 ? "#6a9a48" : "#86b55c";
+        add(
+          sheet(
+            [
+              [-0.05, 0],
+              [0.05, 0],
+              [x, y],
+            ],
+            col,
+            { amp: 0 },
+          ),
+        ).position.z = (i % 3) * 0.02;
+      }
+      break;
+    }
+    case "cattails": {
+      for (let i = 0; i < 2; i++) {
+        const x = (i - 0.5) * 0.35,
+          h = (1.6 + r() * 0.8) * s;
+        add(
+          sheet(
+            [
+              [x - 0.035, 0],
+              [x + 0.035, 0],
+              [x + 0.02, h + 0.4],
+              [x - 0.02, h + 0.4],
+            ],
+            "#4f6d38",
+            { amp: 0 },
+          ),
+        );
+        add(card(rectPts(x - 0.09, h - 0.2, 0.18, 0.55), "#5c3a24", { depth: 0.08, amp: 0.012 })).position.z = 0.02;
+      }
+      break;
+    }
+  }
+  return g;
+}
+
+// ---------- ink: marbled swirls drawn once into a tile that repeats without seams ----------
+const inkTexes = {};
+function marbledInk(snow, water = false) {
+  const key = water ? "water" : snow ? "snow" : "pond";
+  if (inkTexes[key]) return inkTexes[key];
+  const N = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const g = c.getContext("2d");
+  g.fillStyle = water ? "#c9d6ea" : snow ? "#1d2742" : "#221735";
+  g.fillRect(0, 0, N, N);
+  const r = rng(water ? 37 : snow ? 31 : 29);
+  const cols = water
+    ? ["rgba(255,255,255,", "rgba(120,150,200,", "rgba(230,215,255,"]
+    : snow
+      ? ["rgba(120,160,230,", "rgba(200,220,255,", "rgba(70,100,170,"]
+      : ["rgba(150,100,230,", "rgba(230,190,255,", "rgba(90,60,160,"];
+  for (let i = 0; i < 7; i++) {
+    const cx = r() * N,
+      cy = r() * N,
+      rings = 3 + Math.floor(r() * 4),
+      base = 10 + r() * 16,
+      sq = 0.45 + r() * 0.3;
+    const col = cols[i % cols.length],
+      a = 0.16 + r() * 0.16,
+      ph = r() * 6;
+    for (const ox of [-N, 0, N])
+      for (const oy of [-N, 0, N])
+        for (let k = 0; k < rings; k++) {
+          const rr = base + k * (7 + r() * 0.0);
+          g.strokeStyle = col + a + ")";
+          g.lineWidth = 1.4 + (k % 2);
+          g.beginPath();
+          for (let s2 = 0; s2 <= 48; s2++) {
+            const an = (s2 / 48) * Math.PI * 2;
+            const wob = 1 + Math.sin(an * 3 + ph + k) * 0.12;
+            const px = cx + ox + Math.cos(an) * rr * wob,
+              py = cy + oy + Math.sin(an) * rr * wob * sq;
+            s2 ? g.lineTo(px, py) : g.moveTo(px, py);
+          }
+          g.stroke();
+        }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  inkTexes[key] = t;
+  return t;
+}
+/** A folded paper boat carrying a glowing lantern: floats on the Lantern Pond's ink. */
+function makeFloatLantern(r) {
+  const g = new THREE.Group();
+  const boat = card(
+    [
+      [-0.42, 0.12],
+      [0.42, 0.12],
+      [0.28, -0.08],
+      [-0.28, -0.08],
+    ],
+    "#f3e6c8",
+    { depth: 0.36, amp: 0, cast: false },
+  );
+  boat.position.z = -0.18;
+  g.add(boat);
+  g.add(
+    card(
+      [
+        [-0.42, 0.12],
+        [0, 0.12],
+        [-0.1, 0.32],
+      ],
+      "#e8d6b0",
+      { depth: 0.02, amp: 0, cast: false },
+    ),
+  ).position.z = 0.19;
+  const col = ["#ffcf6b", "#ff9fb0", "#ffd9a0"][Math.floor(r() * 3)];
+  const lamp = card(
+    [
+      [-0.16, 0.14],
+      [0.16, 0.14],
+      [0.2, 0.42],
+      [0.1, 0.56],
+      [-0.1, 0.56],
+      [-0.2, 0.42],
+    ],
+    col,
+    { depth: 0.2, amp: 0, cast: false, mat: paperMat(col, { emissive: "#ffae4a", emissiveIntensity: 1.5 }) },
+  );
+  lamp.position.z = -0.1;
+  g.add(lamp);
+  const gl = glow("#ffc070", 1.8, 0.5);
+  gl.position.set(0, 0.38, 0.15);
+  g.add(gl);
+  const refl = glow("#ffb050", 1.4, 0.28);
+  refl.scale.set(1.6, 0.35, 1);
+  refl.position.set(0, 0.01, 0.15);
+  g.add(refl);
+  return g;
+}
+/** A flat chunk of ice drifting on the Snow Ridge's frozen ink. */
+function makeFloe(r) {
+  const g = new THREE.Group();
+  const w = 0.5 + r() * 0.35;
+  const pts = [
+    [-w, 0.06],
+    [-w * 0.6, 0.12],
+    [w * 0.4, 0.1],
+    [w, 0.04],
+    [w * 0.8, -0.05],
+    [-w * 0.8, -0.05],
+  ];
+  const m = card(pts, "#e6f3fb", {
+    depth: 0.5,
+    amp: 0,
+    cast: false,
+    mat: paperMat("#e6f3fb", { emissive: "#9fd0f0", emissiveIntensity: 0.2, rough: 0.4 }),
+  });
+  m.position.z = -0.25;
+  g.add(m);
+  return g;
+}
+
+export function createLevelView(stage, G, themeName = "pond") {
+  const T = THEMES[themeName];
+  const L = G.L;
+  const root = new THREE.Group();
+  stage.scene.add(root);
+  const r = rng(L.w * 13 + L.h);
+  const pops = []; // { obj, x, p, s }
+  const anims = []; // per-frame functions
+  const snow = themeName === "snow";
+
+  // ---------- ground ----------
+  const groundGroups = [
+    { test: (c) => c === "#", color: T.earth, side: T.earthSide, tex: "earth" },
+    { test: (c) => c === "R", color: T.rock, side: "#7a8090", tex: "rock" },
+    { test: (c) => c === "I", color: T.ice, side: "#8ec8e2", tex: "ice" },
+  ];
+  for (const gg of groundGroups) {
+    const loops = traceLoops(L, gg.test);
+    if (!loops.length) continue;
+    const shapes = loopsToShapes(loops, gg.color.length * 7);
+    const geo = new THREE.ExtrudeGeometry(shapes, { depth: Z.front - Z.back, bevelEnabled: false, curveSegments: 2 });
+    earthUV(geo, gg.tex === "ice" ? 0.2 : 0.125);
+    const front = new THREE.MeshStandardMaterial({
+      color: gg.color,
+      map: earthTexture(snow ? "snow" : "pond"),
+      bumpMap: grain(),
+      bumpScale: 0.9,
+      roughness: gg.tex === "ice" ? 0.35 : 0.95,
+    });
+    if (gg.tex === "ice") ((front.emissive = new THREE.Color("#4aa0d0")), (front.emissiveIntensity = 0.12));
+    const m = new THREE.Mesh(geo, [front, paperMat(gg.side)]);
+    m.position.z = Z.back;
+    m.castShadow = m.receiveShadow = true;
+    root.add(m);
+  }
+
+  // ---------- caps: zigzag grass or drippy snow on every top surface of earth ----------
+  const tops = [];
+  for (let y = 0; y < L.h; y++) {
+    let x0 = null;
+    for (let x = -PADX; x <= L.w + PADX; x++) {
+      const c = padCell(L, x, y),
+        up = padCell(L, x, y + 1);
+      const top = x < L.w + PADX && c === "#" && !(up === "#" || up === "R" || up === "I" || up === "C");
+      if (top && x0 === null) x0 = x;
+      if (!top && x0 !== null) {
+        tops.push({ x0, x1: x, y: y + 1 });
+        x0 = null;
+      }
+    }
+  }
+  for (const t of tops) {
+    const pts = [];
+    const ex0 = t.x0 - (padCell(L, t.x0 - 1, t.y - 1) === "#" ? 0 : 0.08),
+      ex1 = t.x1 + (padCell(L, t.x1, t.y - 1) === "#" ? 0 : 0.08);
+    pts.push([ex0, t.y + 0.1]);
+    pts.push([ex1, t.y + 0.1]);
+    // the hanging edge
+    const step = snow ? 0.5 : 0.22;
+    for (let x = ex1, i = 0; x >= ex0 - 0.001; x -= step, i++) {
+      const xx = Math.max(ex0, x);
+      if (snow) {
+        const drip = r() < 0.35 ? 0.25 + r() * 0.35 : 0.12 + r() * 0.08;
+        pts.push([xx, t.y - drip]);
+        pts.push([Math.max(ex0, xx - step * 0.5), t.y - 0.1 - r() * 0.05]);
+      } else pts.push([xx, t.y - (i % 2 ? 0.34 + r() * 0.08 : 0.12)]);
+    }
+    const geo = new THREE.ExtrudeGeometry(shapeOf(pts), {
+      depth: Z.front - Z.back + 0.16,
+      bevelEnabled: false,
+      curveSegments: 2,
+    });
+    planarUV(geo, 0.5);
+    const capM = paperMat(T.cap);
+    const m = new THREE.Mesh(geo, [capM, paperMat(snow ? "#eef3fa" : T.capDark)]);
+    m.position.z = Z.back - 0.08;
+    m.castShadow = m.receiveShadow = true;
+    root.add(m);
+  }
+
+  // ---------- cracked paper: breakable runs ----------
+  const cracks = [];
+  for (let y = 0; y < L.h; y++)
+    for (let x = 0; x < L.w; x++) {
+      if (L.cells[y * L.w + x] !== "C" || (x > 0 && L.cells[y * L.w + x - 1] === "C")) continue;
+      let x1 = x;
+      while (x1 < L.w && L.cells[y * L.w + x1] === "C") x1++;
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x, 0.9, Z.front - Z.back), [
+        paperMat(T.crack),
+        paperMat(T.crack),
+        paperMat(T.crack),
+        paperMat(T.crack),
+        paperMat(T.crack),
+        paperMat(T.crack),
+      ]);
+      planarUV(m.geometry, 0.4);
+      m.position.set((x + x1) / 2, y + 0.55, (Z.front + Z.back) / 2);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+      // the crack itself: a dark jagged line cut across the front and top
+      const pts = [];
+      const n = Math.max(3, (x1 - x) * 3);
+      for (let i = 0; i <= n; i++)
+        pts.push([x + ((x1 - x) * i) / n, y + 0.55 + (i % 2 ? 0.28 : -0.22) * (0.6 + r() * 0.5)]);
+      const line = [...pts.map((p) => [p[0], p[1] + 0.05]), ...pts.reverse().map((p) => [p[0], p[1] - 0.05])];
+      const cl = sheet(line, "#3a2414", { amp: 0, cast: false });
+      cl.position.z = Z.front + 0.01;
+      g.add(cl);
+      root.add(g);
+      cracks.push({ x0: x, x1, y, g });
+    }
+
+  // ---------- ink pools: glossy marbled ink with a paper lip, and little things floating on it ----------
+  const inkTex = marbledInk(snow);
+  const inkMat = new THREE.MeshStandardMaterial({
+    color: T.ink,
+    roughness: 0.25,
+    metalness: 0.05,
+    emissive: new THREE.Color(snow ? "#24355e" : "#2a1747"),
+    emissiveIntensity: 0.45,
+  });
+  const pools = [];
+  for (let x = 0; x < L.w; x++) {
+    if (cellAt(L, x, 0) !== "w" || cellAt(L, x - 1, 0) === "w") continue;
+    let x1 = x;
+    while (cellAt(L, x1, 0) === "w") x1++;
+    let top = 0;
+    while (cellAt(L, x, top) === "w") top++;
+    const w = x1 - x + 0.2,
+      d = Z.front - Z.back - 0.1,
+      ty = top - 0.25;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, ty + 3, d), inkMat);
+    body.position.set((x + x1) / 2, (ty - 3) / 2, (Z.front + Z.back) / 2);
+    root.add(body);
+    // the surface: marbled swirls that drift slowly, with a soft sheen from the sky
+    const tex = inkTex.clone();
+    tex.repeat.set(w / 5, d / 5);
+    tex.needsUpdate = true;
+    const surfMat = new THREE.MeshStandardMaterial({
+      color: "#ffffff",
+      map: tex,
+      roughness: 0.12,
+      metalness: 0.15,
+      emissive: snow ? "#3b5a96" : "#4a2a7a",
+      emissiveMap: tex,
+      emissiveIntensity: 0.55,
+    });
+    const surf = new THREE.Mesh(new THREE.PlaneGeometry(w, d), surfMat);
+    surf.rotation.x = -Math.PI / 2;
+    surf.position.set((x + x1) / 2, ty + 0.01, (Z.front + Z.back) / 2);
+    surf.receiveShadow = true;
+    root.add(surf);
+    const ph0 = r() * 10;
+    anims.push((t) => {
+      tex.offset.x = (t * 0.012 + ph0) % 1;
+      tex.offset.y = Math.sin(t * 0.2 + ph0) * 0.03;
+    });
+    // a wavy paper lip along the front edge, so the pool reads as cut into the page
+    const lip = [];
+    for (let k = 0; k <= Math.ceil(w * 3); k++)
+      lip.push([x - 0.1 + (k / Math.ceil(w * 3)) * w, ty + 0.06 + Math.sin(k * 1.9 + x) * 0.05]);
+    const lipPts = [...lip, [x1 + 0.1, ty - 0.35], [x - 0.1, ty - 0.35]];
+    const lipM = card(lipPts, snow ? "#2b3a5e" : "#3a2856", {
+      depth: 0.05,
+      amp: 0,
+      cast: false,
+      mat: paperMat(snow ? "#2b3a5e" : "#3a2856", { emissive: snow ? "#5a7cc0" : "#7a4cc0", emissiveIntensity: 0.25 }),
+    });
+    lipM.position.z = Z.front - 0.02;
+    root.add(lipM);
+    // drifting rings where the ink stirs
+    for (let i = 0; i < Math.max(2, Math.floor((x1 - x) / 2.5)); i++) {
+      const rip = new THREE.Mesh(
+        new THREE.RingGeometry(0.25, 0.32, 24),
+        new THREE.MeshBasicMaterial({
+          color: snow ? "#9ab8e8" : "#c8b0ff",
+          transparent: true,
+          opacity: 0.0,
+          depthWrite: false,
+        }),
+      );
+      rip.rotation.x = -Math.PI / 2;
+      rip.position.set(x + r() * (x1 - x), ty + 0.02, Z.back + 0.3 + r() * (Z.front - Z.back - 0.6));
+      const ph = r() * 3;
+      anims.push((t) => {
+        const k = (t * 0.35 + ph) % 1;
+        rip.scale.setScalar(0.4 + k * 2.4);
+        rip.material.opacity = Math.sin(k * Math.PI) * 0.4;
+      });
+      root.add(rip);
+    }
+    // floating paper lanterns on the pond, little ice floes up on the ridge: they bob and drift to and fro
+    for (let i = 0; i < Math.max(1, Math.floor((x1 - x) / 4.5)); i++) {
+      const f = snow ? makeFloe(r) : makeFloatLantern(r);
+      const fx = x + 0.8 + ((i + 0.5) / Math.max(1, Math.floor((x1 - x) / 4.5))) * (x1 - x - 1.6),
+        fz = Z.back + 0.35 + r() * 0.5;
+      f.position.set(fx, ty, fz);
+      root.add(f);
+      const ph = r() * 6,
+        amp = Math.min(1.2, (x1 - x) * 0.12);
+      anims.push((t) => {
+        f.position.x = fx + Math.sin(t * 0.25 + ph) * amp;
+        f.position.y = ty + Math.sin(t * 1.6 + ph) * 0.04;
+        f.rotation.z = Math.sin(t * 1.3 + ph) * 0.06;
+        f.rotation.y = Math.sin(t * 0.4 + ph) * 0.25;
+      });
+    }
+    pools.push({ x0: x, x1, top });
+    x = x1;
+  }
+
+  // an old pine whose long bough is the owl's perch: the trunk stands at the arena's outer side
+  function perchTree(x0, x1, y, side) {
+    const g = new THREE.Group();
+    const floor = G.def.arena.floor;
+    const tx = side < 0 ? x0 - 0.2 : x1 + 0.2;
+    const bark = "#5e4634",
+      barkDark = "#46332a";
+    g.add(
+      card(
+        wobble(
+          [
+            [tx - 0.45, floor],
+            [tx + 0.45, floor],
+            [tx + 0.32, y + 4],
+            [tx - 0.3, y + 4],
+          ],
+          { seed: x0, amp: 0.06, step: 0.5 },
+        ),
+        bark,
+        { depth: 0.5, amp: 0 },
+      ),
+    ).position.z = -1.5;
+    // the bough: a tapering beam with a ridge of snow, wide enough to stand on
+    const far = side < 0 ? x1 + 0.1 : x0 - 0.1;
+    const bough = card(
+      wobble(
+        [
+          [tx, y + 0.55],
+          [far, y + 0.78],
+          [far, y + 0.98],
+          [tx, y + 1.08],
+        ],
+        { seed: y, amp: 0.03, step: 0.4 },
+      ),
+      barkDark,
+      { depth: 1.4, amp: 0 },
+    );
+    bough.material = [paperMat(bark), paperMat(barkDark)];
+    bough.position.z = -0.9;
+    g.add(bough);
+    const snowCap = card(
+      wobble(
+        [
+          [tx, y + 1.0],
+          [far, y + 0.94],
+          [far - side * 0.4, y + 1.12],
+          [tx, y + 1.22],
+        ],
+        { seed: y + 3, amp: 0.03, step: 0.3 },
+      ),
+      T.cap,
+      { depth: 1.45, amp: 0 },
+    );
+    snowCap.position.z = -0.92;
+    g.add(snowCap);
+    // pine boughs layered behind and above
+    for (let i = 0; i < 4; i++) {
+      const w = 2.2 - i * 0.4,
+        by = y + 1.6 + i * 1.1;
+      g.add(
+        card(
+          [
+            [tx - w, by],
+            [tx + w, by],
+            [tx, by + 1.7],
+          ],
+          i % 2 ? "#3f6b58" : "#36604f",
+          { depth: 0.08, seed: i + x0 },
+        ),
+      ).position.z = -1.9 - i * 0.02;
+      g.add(
+        card(
+          [
+            [tx - w * 0.55, by + 0.7],
+            [tx + w * 0.55, by + 0.7],
+            [tx, by + 1.7],
+          ],
+          T.cap,
+          { depth: 0.05, seed: i },
+        ),
+      ).position.z = -1.82 - i * 0.02;
+    }
+    // a couple of twigs with icicles under the bough
+    for (let k = 0; k < 3; k++) {
+      const ix = tx + (far - tx) * (0.3 + k * 0.25);
+      const ic = card(
+        [
+          [ix - 0.06, y + 0.62],
+          [ix + 0.06, y + 0.62],
+          [ix, y + 0.1 - k * 0.1],
+        ],
+        "#cdeefc",
+        { depth: 0.05, amp: 0 },
+      );
+      ic.position.z = -0.2;
+      g.add(ic);
+    }
+    return g;
+  }
+  // the Heron's arena floor is pond shallows: a skin of water over the page that rings when anything steps in it
+  const A = G.def.arena;
+  const shallows = [];
+  if (A && !snow) {
+    const w = A.x1 - A.x0 + 2,
+      d = Z.front - Z.back + 0.2;
+    const wt = marbledInk(false, true);
+    const wtex = wt.clone();
+    wtex.repeat.set(w / 6, d / 6);
+    wtex.needsUpdate = true;
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshStandardMaterial({
+        color: "#9fb8d8",
+        map: wtex,
+        transparent: true,
+        opacity: 0.55,
+        roughness: 0.08,
+        metalness: 0.1,
+        emissive: "#5a6aa8",
+        emissiveIntensity: 0.25,
+        depthWrite: false,
+      }),
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.set((A.x0 + A.x1) / 2, A.floor + 0.14, (Z.front + Z.back) / 2);
+    water.receiveShadow = true;
+    water.renderOrder = 2;
+    root.add(water);
+    anims.push((t) => (wtex.offset.x = (t * 0.008) % 1));
+    // lily pads and a few lotus buds at the back of the shallows
+    for (let i = 0; i < 9; i++) {
+      const lx = A.x0 + 1 + r() * (A.x1 - A.x0 - 2),
+        lz = Z.back + 0.25 + r() * 0.6,
+        rr = 0.35 + r() * 0.3;
+      const pad = sheet(ellipsePts(0, 0, rr, rr, 14), i % 2 ? "#5e8c44" : "#7fae58", { amp: 0.02 });
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(lx, A.floor + 0.16, lz);
+      root.add(pad);
+      if (r() < 0.4) {
+        const bud = card(
+          [
+            [-0.12, 0],
+            [0.12, 0],
+            [0.16, 0.2],
+            [0, 0.42],
+            [-0.16, 0.2],
+          ],
+          "#f4b8c8",
+          { depth: 0.06, amp: 0, cast: false },
+        );
+        bud.position.set(lx, A.floor + 0.16, lz);
+        root.add(bud);
+      }
+    }
+    // rings spread wherever the hero or the heron sets a foot down
+    const ringMat = new THREE.MeshBasicMaterial({ color: "#e6f0ff", transparent: true, opacity: 0, depthWrite: false });
+    for (let i = 0; i < 8; i++) {
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.48, 28), ringMat.clone());
+      m.rotation.x = -Math.PI / 2;
+      m.visible = false;
+      root.add(m);
+      shallows.push({ m, k: 1 });
+    }
+  }
+  let ringI = 0;
+  function splashRing(x, z = 0) {
+    if (!shallows.length) return;
+    const s = shallows[ringI++ % shallows.length];
+    s.k = 0;
+    s.m.position.set(x, A.floor + 0.16, z);
+    s.m.visible = true;
+  }
+  anims.push(() => {
+    for (const s of shallows) {
+      if (s.k >= 1) continue;
+      s.k = Math.min(1, s.k + 0.018);
+      s.m.scale.setScalar(0.5 + s.k * 3.2);
+      s.m.material.opacity = (1 - s.k) * 0.6;
+      if (s.k >= 1) s.m.visible = false;
+    }
+  });
+
+  // ---------- one-way ledges: card planks on posts, or hung on threads ----------
+  for (let y = 0; y < L.h; y++)
+    for (let x = 0; x < L.w; x++) {
+      if (cellAt(L, x, y) !== "=" || cellAt(L, x - 1, y) === "=") continue;
+      let x1 = x;
+      while (cellAt(L, x1, y) === "=") x1++;
+      const perch = G.def.arena?.perches?.find(([px, py]) => px > x && px < x1 && Math.abs(py - (y + 1)) < 0.5);
+      if (perch) {
+        root.add(perchTree(x, x1, y, perch[0] < (G.def.arena.x0 + G.def.arena.x1) / 2 ? -1 : 1));
+        x = x1;
+        continue;
+      }
+      const plank = card(
+        wobble(rectPts(x - 0.08, y + 0.62, x1 - x + 0.16, 0.38), { seed: x + y, amp: 0.03, step: 0.4 }),
+        T.ledge,
+        { depth: 1.8, amp: 0, mat: paperMat(T.ledge) },
+      );
+      plank.material = [paperMat(T.ledge), paperMat(T.ledgeSide)];
+      plank.position.z = -0.9;
+      root.add(plank);
+      // supports: posts down to the ground if it is close, threads up otherwise
+      let below = 0;
+      while (below < 9 && cellAt(L, x, y - below - 1) === " ") below++;
+      const posts = [x + 0.25, x1 - 0.25];
+      for (const px of posts) {
+        if (below < 9 && cellAt(L, Math.floor(px), y - below - 1) !== "w") {
+          const post = card(rectPts(px - 0.07, y - below, 0.14, below + 0.65), "#8b6a3e", { depth: 0.1 });
+          post.position.z = -0.75;
+          root.add(post);
+        } else {
+          const th = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.012, 0.012, 14, 3),
+            new THREE.MeshBasicMaterial({ color: "#6a5540" }),
+          );
+          th.position.set(px, y + 1 + 7, -0.4);
+          root.add(th);
+        }
+      }
+      x = x1;
+    }
+
+  // ---------- brambles / frost spikes ----------
+  for (let y = 0; y < L.h; y++)
+    for (let x = 0; x < L.w; x++) {
+      if (cellAt(L, x, y) !== "x") continue;
+      const g = new THREE.Group();
+      for (let i = 0; i < 5; i++) {
+        const bx = x + 0.1 + r() * 0.8,
+          h = 0.55 + r() * 0.45;
+        const col = snow ? (i % 2 ? "#cfeaf8" : "#9fd0ec") : i % 2 ? T.bramble : "#3e1f28";
+        const m = card(
+          [
+            [bx - 0.16, y],
+            [bx + 0.16, y],
+            [bx + (r() - 0.5) * 0.2, y + h],
+          ],
+          col,
+          { depth: 0.06, amp: 0 },
+        );
+        m.position.z = -0.6 + i * 0.3;
+        g.add(m);
+      }
+      if (!snow) {
+        const vine = card(
+          wobble(
+            [
+              [x - 0.05, y + 0.25],
+              [x + 1.05, y + 0.35],
+              [x + 1.05, y + 0.45],
+              [x - 0.05, y + 0.35],
+            ],
+            { seed: x, amp: 0.03 },
+          ),
+          "#4a2430",
+          { depth: 0.05, amp: 0 },
+        );
+        vine.position.z = 0.7;
+        g.add(vine);
+      }
+      root.add(g);
+    }
+
+  // ---------- updrafts: warm air rising in glowing motes ----------
+  const drafts = [];
+  for (let x = 0; x < L.w; x++) {
+    if (cellAt(L, x, 2) !== "^" || cellAt(L, x - 1, 2) === "^") continue;
+    let x1 = x;
+    while (cellAt(L, x1, 2) === "^") x1++;
+    let y1 = 2;
+    while (cellAt(L, x, y1) === "^") y1++;
+    const col = snow ? "#cfe6ff" : "#ffd59a";
+    const motes = [];
+    for (let i = 0; i < (x1 - x) * 6; i++) {
+      const s = glow(col, 0.35 + r() * 0.3, 0.7);
+      s.userData = { x: x + r() * (x1 - x), ph: r(), z: -0.8 + r() * 1.6 };
+      root.add(s);
+      motes.push(s);
+    }
+    // paper streamers
+    for (let i = 0; i < x1 - x + 1; i++) {
+      const strip = sheet(rectPts(-0.04, 0, 0.08, 1.4), snow ? "#e8f3ff" : "#ffe7b8", { amp: 0, cast: false });
+      strip.userData = { x: x + 0.2 + r() * (x1 - x - 0.4), ph: r(), z: -0.5 + r() };
+      root.add(strip);
+      motes.push(strip);
+    }
+    const y0 = 2;
+    anims.push((t) => {
+      for (const s of motes) {
+        const k = (t * 0.32 + s.userData.ph) % 1;
+        s.position.set(s.userData.x + Math.sin(t * 2 + s.userData.ph * 9) * 0.15, y0 + k * (y1 - y0 + 1), s.userData.z);
+        if (s.isSprite) s.material.opacity = Math.sin(k * Math.PI) * 0.75;
+        else s.rotation.z = Math.sin(t * 3 + s.userData.ph * 6) * 0.4;
+      }
+    });
+    drafts.push({ x0: x, x1, y1 });
+    x = x1;
+  }
+
+  // ---------- the backdrop: layered hills and far mountains, clouds on threads, a paper sun or moon ----------
+  const span = [-60, L.w + 60];
+  T.hills.forEach(([col, z], li) => {
+    const base = -6;
+    const amp = [1.6, 2.6, 4.5, 7][li],
+      h = [5.5, 8, 11, 16][li],
+      freq = [0.09, 0.06, 0.035, 0.02][li];
+    const pts = [[span[0], base]];
+    for (let x = span[0]; x <= span[1]; x += 1.5) {
+      const y =
+        h +
+        Math.sin(x * freq + li * 2) * amp +
+        Math.sin(x * freq * 2.7 + li) * amp * 0.35 +
+        (li >= 2 ? Math.max(0, Math.sin(x * freq * 0.5 + li)) * amp : 0);
+      pts.push([x, y]);
+    }
+    pts.push([span[1], base]);
+    const m = card(pts, col, { depth: 0.3, seed: li + 1, amp: 0.05, step: 1.2, cast: false, receive: false });
+    m.position.z = z;
+    root.add(m);
+    // far mountains get snow caps in the snow land
+    if (snow && li >= 2) {
+      const caps = [];
+      for (let i = 1; i < pts.length - 1; i++) caps.push([pts[i][0], pts[i][1] - 1.2 - (li - 1)]);
+      const capPts = [...pts.slice(1, -1), ...caps.reverse()];
+      const cm = card(capPts, "#f4f7fb", { depth: 0.31, amp: 0.05, step: 1.2, cast: false });
+      cm.position.z = z + 0.01;
+      root.add(cm);
+    }
+    // a scatter of tiny trees on the nearer hills
+    if (li < 2)
+      for (let x = span[0]; x < span[1]; x += 3 + r() * 5) {
+        const p = makeProp(snow ? "pine" : r() < 0.5 ? "tree" : "bush", T, r, 0.55 + li * 0.2);
+        const y = h + Math.sin(x * freq + li * 2) * amp + Math.sin(x * freq * 2.7 + li) * amp * 0.35 - 0.4;
+        p.position.set(x, y, z + 0.35);
+        p.traverse((o) => (o.castShadow = false));
+        root.add(p);
+      }
+  });
+  for (let i = 0; i < Math.floor(L.w / 14) + 6; i++) {
+    const x = -20 + i * 14 + r() * 8,
+      y = L.h + 2 + r() * 6,
+      z = -10 - r() * 14,
+      s = 1.4 + r() * 1.4;
+    const g = new THREE.Group();
+    const pts = [];
+    for (let k = 0; k <= 16; k++) {
+      const a = Math.PI * (k / 16);
+      pts.push([
+        -Math.cos(a) * 2.2 * s,
+        Math.sin(a) * (0.6 + 0.5 * Math.sin(k * 1.7 + i)) * s + (k > 3 && k < 13 ? 0.3 * s : 0),
+      ]);
+    }
+    const cl = card(pts, T.clouds, { depth: 0.12, seed: i, amp: 0.06 });
+    g.add(cl);
+    const th = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.02, 30, 3),
+      new THREE.MeshBasicMaterial({ color: "#7a6a58" }),
+    );
+    th.position.set(0, 15 + 0.8 * s, 0);
+    g.add(th);
+    g.position.set(x, y, z);
+    const ph = r() * 6;
+    anims.push((t) => (g.position.y = y + Math.sin(t * 0.6 + ph) * 0.25));
+    root.add(g);
+  }
+  // the sun or moon follows the lighting mood: a paper sun by day, a low orange one at dusk, a cratered moon and
+  // twinkling paper stars at night
+  const orb = new THREE.Group();
+  const orbMat = new THREE.MeshStandardMaterial({
+    color: T.sun,
+    emissive: T.sun,
+    emissiveIntensity: 0.35,
+    roughness: 0.9,
+    map: grain(),
+    fog: false,
+  });
+  orb.add(card(ellipsePts(0, 0, 4, 4, 40), T.sun, { depth: 0.2, cast: false, receive: false, mat: orbMat }));
+  const craterMat = new THREE.MeshBasicMaterial({
+    color: "#b9c4dc",
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    fog: false,
+  });
+  for (const [cx, cy, cr] of [
+    [-1.2, 1.1, 0.9],
+    [1.4, -0.6, 0.7],
+    [0.2, -1.8, 0.5],
+    [-1.8, -1.0, 0.4],
+  ]) {
+    const cm = new THREE.Mesh(new THREE.CircleGeometry(cr, 18), craterMat);
+    cm.position.set(cx, cy, 0.22);
+    orb.add(cm);
+  }
+  const orbGlow = glow(T.sun, 22, 0.35);
+  orbGlow.position.z = -0.5;
+  orbGlow.material.fog = false;
+  orb.add(orbGlow);
+  orb.position.set(L.w * 0.6, L.h + 9, -60);
+  root.add(orb);
+  const starMatSky = new THREE.SpriteMaterial({
+    map: orbGlow.material.map,
+    color: "#fff6dc",
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+  });
+  const skyStars = [];
+  for (let i = 0; i < 70; i++) {
+    const st = new THREE.Sprite(starMatSky);
+    const sz = 0.5 + r() * 0.9;
+    st.scale.set(sz, sz, 1);
+    st.position.set(-40 + r() * (L.w + 80), L.h - 2 + r() * 26, -55 - r() * 4);
+    root.add(st);
+    skyStars.push({ st, ph: r() * 6, sz });
+  }
+  let lastMood = null;
+  anims.push((t) => {
+    const M = stage.mood;
+    if (M && M !== lastMood && M.orb) {
+      lastMood = M;
+      orbMat.color.set(M.orb[0]);
+      orbMat.emissive.set(M.orb[0]);
+      orbMat.emissiveIntensity = M.orb[1];
+      orbGlow.material.color.set(M.orb[0]);
+      orbGlow.material.opacity = 0.2 + M.orb[1] * 0.25;
+      craterMat.opacity = Math.max(0, (M.orb[2] - 0.6) / 0.4) * 0.55; // craters only on a night moon
+      starMatSky.opacity = M.orb[2];
+      orb.position.y = L.h + M.orb[3];
+    }
+    if (starMatSky.opacity > 0.01)
+      for (const s of skyStars) s.st.scale.setScalar(s.sz * (0.75 + 0.25 * Math.sin(t * 1.7 + s.ph)));
+  });
+
+  // ---------- props along the surfaces ----------
+  const kindsBack = snow
+    ? ["pine", "pine", "rock", "bush", "crystal", "flowers"]
+    : ["tree", "reeds", "bush", "flowers", "cattails", "reeds", "tree", "rock"];
+  // the row in front of the play line stays low, so nothing ever hides the hero
+  const kindsFront = snow ? ["rock", "flowers", "tuft"] : ["flowers", "flowers", "tuft", "rock"];
+  const blocked = (x, y) => L.ents.some((e) => Math.abs(e.x - x) < 1.2 && Math.abs(e.y - y) < 1);
+  const inArena = (x) => A && x > A.x0 - 2 && x < A.x1 + 2; // the fight's floor stays open: the boss needs the room
+  const nearSign = (x, y, d) => G.signs.some((s) => Math.abs(s.x - x) < d && Math.abs(s.y - y) < 2);
+  function placeProp(kind, x, y, z, s) {
+    const p = makeProp(kind, T, r, s);
+    p.position.set(x, y, z);
+    root.add(p);
+    pops.push({ obj: p, x, p: 0, v: 0, s });
+    return p;
+  }
+  for (const t of tops) {
+    if (t.y < 1) continue;
+    for (let x = t.x0 + 0.4; x < t.x1 - 0.4; x += 0.9 + r() * 1.6) {
+      const k = kindsBack[Math.floor(r() * kindsBack.length)];
+      if ((k === "tree" || k === "pine") && (t.x1 - t.x0 < 4 || r() < 0.4 || nearSign(x, t.y, 4) || inArena(x)))
+        continue;
+      placeProp(k, x, t.y, Z.back + 0.3 + r() * 0.5, k === "tree" || k === "pine" ? 1 : 0.9 + r() * 0.3);
+    }
+    for (let x = t.x0 + 0.5; x < t.x1 - 0.5; x += 2.5 + r() * 4) {
+      if (blocked(x, t.y)) continue;
+      placeProp(kindsFront[Math.floor(r() * kindsFront.length)], x, t.y, Z.front - 0.15, 0.55 + r() * 0.2);
+    }
+    if (t.x1 - t.x0 > 10 && r() < 0.6) placeProp("lantern", t.x0 + 2 + r() * (t.x1 - t.x0 - 4), t.y, Z.back + 0.5, 1);
+  }
+  // ---------- signs ----------
+  const touchUI = matchMedia("(pointer: coarse)").matches;
+  for (const s of G.signs) {
+    const g = new THREE.Group();
+    const lines = (touchUI && s.touch) || s.text;
+    const { tex, aspect } = textTexture(lines, { w: 640, font: "600 46px Fredoka, system-ui" });
+    const h = 0.42 * lines.length + 0.3,
+      w = h * aspect;
+    g.add(card(rectPts(-0.07, 0, 0.14, 2.0), "#7a5232", { depth: 0.08 }));
+    const board = card(wobble(rectPts(-w / 2, 1.9, w, h), { seed: s.x, amp: 0.04 }), "#f6ecd6", {
+      depth: 0.06,
+      amp: 0,
+    });
+    g.add(board);
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(w * 0.96, h * 0.92),
+      new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.95 }),
+    );
+    face.position.set(0, 1.9 + h / 2, 0.07);
+    g.add(face);
+    g.position.set(s.x, s.y, Z.back + 1.05);
+    root.add(g);
+    pops.push({ obj: g, x: s.x, p: 0, v: 0, s: 1 });
+  }
+
+  // ---------- pickups, page marks, the finish lantern, lily pads ----------
+  const starPts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + Math.PI / 2,
+      rr = i % 2 ? 0.14 : 0.32;
+    starPts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+  }
+  const starGeo = new THREE.ExtrudeGeometry(shapeOf(starPts), {
+    depth: 0.08,
+    bevelEnabled: true,
+    bevelThickness: 0.04,
+    bevelSize: 0.03,
+    bevelSegments: 1,
+  });
+  starGeo.center();
+  const starMat = paperMat("#ffcf5a", { emissive: "#ffb21f", emissiveIntensity: 0.55, rough: 0.55 });
+  const glimmers = G.glimmers.map((gm, i) => {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(starGeo, starMat);
+    m.castShadow = true;
+    g.add(m);
+    const gl = glow("#ffd36a", 1.1, 0.5);
+    g.add(gl);
+    g.position.set(gm.x, gm.y, 0);
+    root.add(g);
+    anims.push((t) => {
+      if (gm.taken) {
+        g.visible = false;
+        return;
+      }
+      m.rotation.y = Math.sin(t * 1.8 + i) * 0.9;
+      g.position.y = gm.y + Math.sin(t * 2.5 + i) * 0.08;
+    });
+    return g;
+  });
+  let pageObj = null;
+  if (G.page) {
+    const g = new THREE.Group();
+    const m = card(
+      wobble(
+        [
+          [-0.4, -0.5],
+          [0.42, -0.46],
+          [0.36, 0.5],
+          [-0.1, 0.55],
+          [-0.44, 0.42],
+        ],
+        { seed: 3, amp: 0.05 },
+      ),
+      "#fbf3df",
+      { depth: 0.03, amp: 0 },
+    );
+    g.add(m);
+    const lines = sheet(rectPts(-0.25, 0.15, 0.5, 0.05), "#8a6a4a", { amp: 0 });
+    lines.position.z = 0.04;
+    g.add(lines);
+    const l2 = lines.clone();
+    l2.position.y = -0.18;
+    g.add(l2);
+    g.add(glow("#fff1c0", 2.2, 0.6));
+    g.position.set(G.page.x, G.page.y, 0);
+    root.add(g);
+    anims.push((t) => {
+      g.visible = !G.page.taken;
+      g.rotation.y = Math.sin(t * 1.5) * 0.6;
+      g.rotation.z = Math.sin(t * 1.1) * 0.1;
+      g.position.y = G.page.y + Math.sin(t * 2) * 0.15;
+    });
+    pageObj = g;
+  }
+  const marks = G.marks.map((mk) => {
+    const g = new THREE.Group();
+    g.add(card(rectPts(-0.06, 0, 0.12, 2.4), "#6a4a30", { depth: 0.08 }));
+    const ribbon = new THREE.Group();
+    const rib = card(
+      [
+        [0, 0],
+        [0.7, 0],
+        [0.7, -1.1],
+        [0.35, -0.85],
+        [0, -1.1],
+      ],
+      "#b04a4a",
+      { depth: 0.03, amp: 0.01 },
+    );
+    ribbon.add(rib);
+    ribbon.position.set(0.06, 2.35, 0.02);
+    g.add(ribbon);
+    const gl = glow("#ffe3a8", 2.4, 0);
+    gl.position.set(0.35, 1.9, 0.3);
+    g.add(gl);
+    g.position.set(mk.x, mk.y, Z.back + 0.7);
+    root.add(g);
+    anims.push((t) => {
+      rib.material[0].color?.set?.(mk.on ? "#e0a93a" : "#b04a4a");
+      ribbon.rotation.y = Math.sin(t * 2 + mk.x) * (mk.on ? 0.5 : 0.2);
+      gl.material.opacity += ((mk.on ? 0.55 : 0) - gl.material.opacity) * 0.1;
+    });
+    pops.push({ obj: g, x: mk.x, p: 0, v: 0, s: 1 });
+    return g;
+  });
+  // each mark owns its ribbon colour
+  marks.forEach((g) =>
+    g.traverse((o) => o.isMesh && Array.isArray(o.material) && (o.material = o.material.map((mm) => mm.clone()))),
+  );
+  let finishObj = null;
+  if (G.finish) {
+    const g = new THREE.Group();
+    g.add(card(rectPts(-0.12, 0, 0.24, 3.2), "#5a3a26", { depth: 0.12 }));
+    g.add(card(rectPts(-0.12, 3.1, 1.0, 0.16), "#5a3a26", { depth: 0.12 }));
+    const lampMat = paperMat("#ffe6a8", { emissive: "#ffb347", emissiveIntensity: 0.3 }).clone();
+    const lamp = card(
+      [
+        [0.4, 2.0],
+        [1.0, 2.0],
+        [1.12, 2.5],
+        [0.7, 2.95],
+        [0.28, 2.5],
+      ],
+      "#ffe6a8",
+      { depth: 0.3, mat: lampMat },
+    );
+    lamp.position.z = -0.1;
+    g.add(lamp);
+    const gl = glow("#ffc56b", 3.5, 0.25);
+    gl.position.set(0.7, 2.45, 0.4);
+    g.add(gl);
+    g.position.set(G.finish.x - 0.5, G.finish.y, Z.back + 1.0);
+    root.add(g);
+    finishObj = { g, lampMat, gl, lit: 0 };
+    anims.push((t) => {
+      const target = G.state === "done" ? 1 : 0;
+      finishObj.lit += (target - finishObj.lit) * 0.05;
+      lampMat.emissiveIntensity = 0.3 + finishObj.lit * 2.4 + Math.sin(t * 3) * 0.08;
+      gl.material.opacity = 0.25 + finishObj.lit * 0.6;
+      gl.scale.setScalar(3.5 + finishObj.lit * 2);
+    });
+    pops.push({ obj: g, x: G.finish.x, p: 0, v: 0, s: 1 });
+  }
+  const pads = G.platforms
+    .filter((p) => p.lily)
+    .map((p, i) => {
+      const g = new THREE.Group();
+      const pts = [];
+      for (let k = 0; k <= 26; k++) {
+        const a = 0.25 + (k / 26) * (Math.PI * 2 - 0.5);
+        pts.push([Math.cos(a) * 0.75, Math.sin(a) * 0.75]);
+      }
+      pts.push([0, 0]);
+      const geo = new THREE.ExtrudeGeometry(shapeOf(pts), { depth: 0.08, bevelEnabled: false });
+      planarUV(geo);
+      const m = new THREE.Mesh(geo, [paperMat("#6fa354"), paperMat("#4f8040")]);
+      m.rotation.x = -Math.PI / 2;
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+      if (i % 2 === 0) {
+        const fl = makeProp("flowers", T, r, 0.7);
+        fl.position.set(0.25, 0.05, 0);
+        g.add(fl);
+      }
+      root.add(g);
+      anims.push((t) => {
+        g.position.set((p.x0 + p.x1) / 2, p.y - 0.06 + Math.sin(t * 1.8 + i) * 0.02, -0.2);
+        g.rotation.z = Math.sin(t * 1.3 + i) * 0.03;
+      });
+      return g;
+    });
+
+  // ---------- the boss door: a wall of reeds (or ice) that springs up behind you ----------
+  let door = null;
+  if (G.door) {
+    const g = new THREE.Group();
+    for (let i = 0; i < 7; i++) {
+      const h = 5.5 + r() * 1.5;
+      const m = card(
+        [
+          [-0.25, 0],
+          [0.25, 0],
+          [0.05 + (r() - 0.5) * 0.3, h],
+        ],
+        snow ? "#bfe3f2" : "#4f6d38",
+        { depth: 0.06 },
+      );
+      m.position.set((r() - 0.5) * 0.8, 0, -1.6 + i * 0.45);
+      g.add(m);
+    }
+    g.position.set(G.door.x + 0.5, G.door.y, 0);
+    g.scale.y = 0.001;
+    root.add(g);
+    door = g;
+    anims.push(() => {
+      const target = G.door.closed ? 1 : 0.001;
+      g.scale.y += (target - g.scale.y) * 0.15;
+      g.visible = g.scale.y > 0.01;
+    });
+  }
+
+  // ---------- the arena's phase-two platforms fold up out of the pond ----------
+  const bossPlats = new Map();
+  function syncBossPlats() {
+    for (const p of G.platforms)
+      if (p.boss && !bossPlats.has(p)) {
+        const g = new THREE.Group();
+        const plank = card(
+          wobble(rectPts(p.x0 - 0.1, -0.38, p.x1 - p.x0 + 0.2, 0.42), { seed: p.x0, amp: 0.03 }),
+          snow ? "#d6e6f4" : "#c9b0e8",
+          { depth: 1.6, amp: 0 },
+        );
+        plank.material = [paperMat(snow ? "#d6e6f4" : "#c9b0e8"), paperMat(snow ? "#a9c2dc" : "#9c82c4")];
+        plank.position.z = -0.8;
+        g.add(plank);
+        for (const px of [p.x0 + 0.3, p.x1 - 0.3]) {
+          const post = card(rectPts(px - 0.07, -20, 0.14, 19.7), snow ? "#8fa6bf" : "#7a5ea6", { depth: 0.1 });
+          post.position.z = -0.7;
+          g.add(post);
+        }
+        g.position.y = p.y;
+        root.add(g);
+        bossPlats.set(p, { g, k: 0 });
+      }
+    for (const [p, o] of bossPlats) {
+      if (!G.platforms.includes(p)) {
+        root.remove(o.g);
+        bossPlats.delete(p);
+        continue;
+      }
+      o.k = Math.min(1, o.k + 0.03);
+      const e = 1 + 2.4 * Math.pow(o.k - 1, 3) + 1.4 * Math.pow(o.k - 1, 2);
+      o.g.scale.y = Math.max(0.01, e);
+      o.g.position.y = p.y;
+    }
+  }
+
+  function update(dt, t) {
+    const cx = stage.view.x,
+      hw = stage.halfW() + 3;
+    for (const p of pops) {
+      const inView = Math.abs(p.x - cx) < hw;
+      const target = inView ? 1 : 0;
+      // a springy fold-up: overshoots a little, as a pop-up piece does when the page opens
+      p.v += ((target - p.p) * 140 - p.v * 13) * dt;
+      p.p += p.v * dt;
+      if (p.p < 0.001 && !inView) {
+        p.p = 0;
+        p.v = 0;
+      }
+      p.obj.visible = p.p > 0.01;
+      p.obj.rotation.x = -(1 - Math.min(1.15, p.p)) * Math.PI * 0.5;
+    }
+    for (const a of anims) a(t);
+    for (const c of cracks) c.g.visible = !L.broken.has(c.y * L.w + c.x0);
+    syncBossPlats();
+  }
+  function dispose() {
+    stage.scene.remove(root);
+    root.traverse((o) => {
+      if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
+    });
+  }
+  return {
+    root,
+    update,
+    dispose,
+    splashRing,
+    cracks,
+    pools,
+    drafts,
+    glimmers,
+    marks,
+    door,
+    finish: finishObj,
+    page: pageObj,
+    theme: T,
+    pads,
+  };
+}

@@ -1,0 +1,172 @@
+// A skilled bot fights each boss many times through the real game logic: it parries gold just in time (with a
+// little human error), slips or jumps violet, jumps the Heron's wave, finds a dry spot in the rain, and strikes
+// when it's safe. Reports wins, fight times and hits taken, so the bosses stay hard but fair.
+// Usage: node tools/bossbot.mjs [heron|owl] [fights] [skill 0..1]
+import { createGame, STEP } from "../src/game/game.js";
+import { heroCentre } from "../src/game/hero.js";
+import { CHAPTER1 } from "../src/levels/ch1.js";
+import { CHAPTER2 } from "../src/levels/ch2.js";
+
+import { pathToFileURL } from "node:url";
+
+const base = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+
+function brain(G, mem) {
+  const SKILL = mem.skill;
+  const h = G.hero,
+    b = G.boss,
+    hc = heroCentre(h);
+  const inp = { ...base };
+  if (!b || b.state !== "fight") {
+    inp.x = h.x < G.def.arena.x0 + 6 ? 1 : 0;
+    return inp;
+  }
+  const miss = () => Math.random() > SKILL;
+  // ---- gold: parry when it's about to arrive
+  let parry = false,
+    dodge = false,
+    jump = false;
+  for (const s of G.shots) {
+    if (s.owner !== "foe") continue;
+    const dx = s.x - hc.x,
+      dy = s.y - hc.y,
+      d = Math.hypot(dx, dy);
+    const sp = Math.hypot(s.vx, s.vy) * (s.speedMul ? s.speedMul(G, s) : 1) || 1;
+    const closing = -(dx * s.vx + dy * s.vy) / (d || 1);
+    if (closing <= 0) continue;
+    const tti = (d - 0.6) / sp;
+    if (s.kind === "gold" && tti < 0.07 && d < 1.45 && !mem.parried.has(s)) {
+      mem.parried.add(s);
+      if (!miss()) parry = true;
+    }
+    if (s.kind === "violet" && tti < 0.16 && d < 3) {
+      if (Math.abs(s.vy) > Math.abs(s.vx))
+        dodge = true; // falling from above: slip sideways out
+      else if (s.y < hc.y + 0.3 && !miss()) jump = true;
+      else dodge = true;
+    }
+  }
+  // the heron's jab
+  if (b.id === "heron" && b.mode === "jab" && b.mt > 0.68 * (b.phase === 2 ? 0.8 : 1) && !mem.jab) {
+    if (Math.hypot(b.head.x - hc.x, b.head.y - hc.y) < 2.6) {
+      mem.jab = true;
+      if (!miss()) parry = true;
+    }
+  }
+  if (b.mode !== "jab") mem.jab = false;
+  // the wave: jump the crest
+  if (b.sweep && b.sweep.wind >= 1 && b.sweep.k < 1) {
+    const front = b.x + b.face * (1 + 16 * b.sweep.k);
+    if (Math.abs(front - h.x) < 2.2 && h.ground) jump = true;
+  }
+  // dives: slip through as it arrives
+  if (b.mode === "dive" && b.id === "heron" && b.mt > 0.85 && Math.abs(b.x - h.x) < 3) dodge = true;
+
+  // the rain: stand where no column falls
+  let goal = null;
+  if (b.mode === "rain" && b.cols) {
+    const bad = (x) => b.cols.some((c) => Math.abs(c - x) < 0.9);
+    if (bad(h.x)) {
+      let best = null;
+      for (let x = G.def.arena.x0 + 1; x < G.def.arena.x1 - 1; x += 0.25)
+        if (!bad(x) && (best === null || Math.abs(x - h.x) < Math.abs(best - h.x))) best = x;
+      goal = best;
+    }
+  }
+  // gale: crouch as the hare to hold ground
+  if (b.id === "owl" && b.mode === "gale" && b.mt > 0.5 && G.forms.includes("hare") && h.form !== "hare")
+    inp.form = "hare";
+  if (b.id === "owl" && b.mode !== "gale" && h.form === "hare" && !(b.landed || b.mode === "folded")) inp.form = "fox";
+  // ---- otherwise: close in and strike
+  const bb = b.hitBox();
+  const near = h.x > bb.x0 - 2.5 && h.x < bb.x1 + 2.5 && bb.y0 < h.y + 5;
+  if (goal !== null) inp.x = goal > h.x ? 1 : -1;
+  else if (!near) {
+    const tx = b.x - b.face * 0 + (h.x < b.x ? -1.6 : 1.6);
+    inp.x = Math.abs(tx - h.x) > 0.4 ? Math.sign(tx - h.x) : 0;
+  } else {
+    // keep a step off its body (the heron stamps whoever loiters underneath), jump and strike high
+    const off = h.x - b.x;
+    const want = Math.sign(off || -1) * 2.4;
+    inp.x = Math.abs(off - want) > 0.5 ? Math.sign(want - off) : 0;
+    h.face = b.x > h.x ? 1 : -1;
+    const high = bb.y0 > h.y + 1.2;
+    if (high) {
+      if (h.ground && Math.random() < 0.2) {
+        inp.jump = true;
+        inp.jumpHeld = true;
+      } else if (!h.ground && h.vy < 4) {
+        inp.jumpHeld = true;
+        if (Math.random() < 0.35) inp.act = true;
+      }
+    } else if (Math.random() < 0.3) inp.act = true;
+  }
+  if (b.mode === "stamp" && Math.abs(h.x - b.x) < 2.3) {
+    inp.x = h.x < b.x ? -1 : 1;
+  }
+  // the owl's dive: get clear of where it will land once it commits
+  if (b.id === "owl" && b.mode === "dive" && b.diveP && !b.landed) {
+    const wind = 0.75 * (b.phase === 2 ? 0.82 : 1);
+    if (b.mt > wind - 0.26 + 0.12 && Math.abs(b.diveP.tx - h.x) < 2.6) inp.x = h.x < b.diveP.tx ? -1 : 1;
+  }
+  if (b.id === "owl" && b.mode === "gale" && h.form === "hare") inp.down = true;
+  if (parry) inp.parry = true;
+  if (dodge) {
+    inp.dodge = true;
+    inp.x = h.x < b.x ? -1 : 1;
+  }
+  if (jump) {
+    inp.jump = true;
+    inp.jumpHeld = true;
+  }
+  return inp;
+}
+
+/**
+ * Fight one boss `n` times with a bot of the given skill (0..1: how often it reacts in time).
+ * `passive` makes a bot that only walks in and strikes, never parrying or dodging.
+ */
+export function fights(which, n, skill = 0.85, { passive = false, log = false } = {}) {
+  const def = which === "heron" ? CHAPTER1.levels[2] : CHAPTER2.levels[2];
+  let wins = 0;
+  const why = {};
+  const times = [],
+    hitsL = [],
+    parriesL = [];
+  for (let f = 0; f < n; f++) {
+    const G = createGame(def, { unlocks: { dash: which === "owl" } });
+    const mem = { parried: new WeakSet(), jab: false, skill, passive };
+    let hits = 0;
+    for (let i = 0; i < 300 / STEP; i++) {
+      const inp = brain(G, mem);
+      if (passive) inp.parry = inp.dodge = false;
+      G.step(STEP, inp);
+      for (const e of G.events)
+        if (e.type === "hurt") {
+          hits++;
+          const k = G.boss ? G.boss.mode + (G.shots.length ? "+shots" : "") : "none";
+          why[k] = (why[k] || 0) + 1;
+        }
+      G.events.length = 0;
+      if (G.state === "won" || G.state === "dead") break;
+    }
+    if (G.state === "won") {
+      wins++;
+      times.push(G.stats.time);
+    }
+    hitsL.push(hits);
+    if (log) console.log(G.state, G.stats.time.toFixed(1), "boss hp", G.boss?.hp);
+    parriesL.push(G.stats.parries);
+  }
+  const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+  return { which, wins, n, time: avg(times), hits: avg(hitsL), parries: avg(parriesL), hurtBy: why };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [which = "heron", n = "20", skill = "0.85"] = process.argv.slice(2);
+  const r = fights(which, Number(n), Number(skill), { log: !!process.env.V });
+  console.log(JSON.stringify(r.hurtBy));
+  console.log(
+    `${which}: ${r.wins}/${r.n} wins (no deaths allowed), time ${r.time.toFixed(1)}s, hits ${r.hits.toFixed(1)}, parries ${r.parries.toFixed(1)}, skill ${skill}`,
+  );
+}

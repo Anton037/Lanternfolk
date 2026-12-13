@@ -2,79 +2,63 @@
 
 ## How the game is put together
 
-Lanternfolk is plain ES modules with no runtime dependencies: a custom WebGL2 (`#version 300 es`) renderer, WebAudio,
-and a little DOM for pages and the duel HUD. `build.js` bundles everything from `src/main.js` into one file with
+Lanternfolk is plain ES modules with one runtime dependency, [three.js](https://threejs.org/) (MIT), plus WebAudio
+and a little DOM for the HUD and the screens. `build.js` bundles everything from `src/main.js` into one file with
 esbuild and copies `public/` into `dist/`. `npm run dev` rebuilds on every change and serves `dist/`.
 
-The code is layered so the game can be tested without a browser:
+The code is layered so the game can be played without a browser:
 
-- **`src/rules/`**: the duel as pure, deterministic rules (`duel.js`). The state is plain JSON, so a duel in progress
-  saves as it is. Every change is pushed onto `state.events`, which the table drains and plays back as animation and
-  sound. `guardian-rules.js` holds each Guardian's table rule, `ai.js` the Wayfarer's puppet planning, `forecast.js`
-  plays the end of the turn on a copy of the state so the table can show what it will do, `rng.js` the
-  seeded random numbers and `autoplay.js` a greedy Keeper for the simulator and tests.
-- **`src/content/`**: data only. Cards (`cards.js`), charms, encounters, the starting satchels (and when each opens),
-  every story line with
-  a stable id (`story.js`, ready for a recorded narrator) and the music scores (`music.js`).
-- **`src/journey/`**: the journey (`run.js`: seeded land maps, stops, rewards, flames and endings) and the save
-  (`save.js`).
-- **`src/table/`**: the 3D room. `table-scene.js` owns the engine, scene, seated camera and lights and answers "what is
-  under the pointer?" (the canvas rectangle is read once per frame, so the HUD tags never force a layout). `room.js` builds the tent for each land (static parts are merged into a few meshes; its
-  carved furniture, shelves, jars, lanterns and the land outside the flap are in `room-props.js`),
-  `board-view.js` the lanes, lamps, dial, Wick and Hearth (carved in `board-props.js`; still pieces become one toy and
-  the stitched board is merged, so a duel draws in about 300 calls), `card-view.js` + `card-face.js` the cards (faces painted
-  on a canvas), `figures.js` the little folk standing on the cards (each one carved in `folk/`: `parts.js` holds the
-  shared stands, heads, ears and archetype bodies, `keeper.js`, `meadow.js` and `ridge.js` the folk of each deck), `figure-portraits.js` a small offscreen studio
-  that renders each figure once into the art window of painted card faces (reader, shops, rewards), `opponent-view.js`
-  the Wayfarer (who works the puppet rods, lays cards and pushes paper slips across) and where the Guardians sit,
-  `hands-view.js` the Keeper's hands, `map-view.js` the storybook map with its stop tags and `duel-controller.js` the
-  input, the duel menu, the once-only table lines, the strike and heart tags beside board cards and the playback of
-  duel events. `particles.js` keeps the petals, snow, sparks, motes, dust and smoke on the CPU and writes them each
-  frame as camera-facing quads into two dynamic meshes (one added as light, one blended); `table-fx.js` turns duel
-  moments into effects (each land throws its own flecks, knocked wooden folk shed shavings and paint flecks) and
-  short real light flashes, and keeps the air alive
-  (lamplight dust, fireflies by night, Hush motes). The room's sky turns to night with the dial (`Room.update`). A Hushed duel dims the tent, lets
-  a violet haze in at the flap and darkens the puppet screen (`TableScene.setHushed`); `endingMoment` plays an ending
-  on the table before the storybook closes.
-- **`src/art/`**: the whittler's bench. Everything you see is a carved, hand-painted wooden toy ("Whittled Folk"):
-  `toy-kit.js` turns and cuts the parts (`turned` lathe pieces, `knob` heads and beads, `flatCut` extruded
-  outlines, `tube` from `src/engine/sculpt.js`), places them, tints them and paints them on a shared canvas sheet
-  (`paintTurned`, `paintCut`, `paintFacing`); `toy-dress.js` gives a finished toy its four finishes (painted wood,
-  bare carved wood, brass, lit glass) and a `workshop` lets many moving parts share one sheet. `guardians.js` carves
-  the Blossom Stag and the Ice Crystal, each with its idle life and a second-phase change; `materials.js` holds the
-  material helpers. The Keeper's knitted hands (`hands-view.js`), the Wayfarer (`opponent-view.js`), the storybook
-  map and its lantern pawn (`map-view.js`) are carved with the same kit.
-- **`src/engine/`**: the renderer. A geometry marked `dynamic` keeps its GPU buffers and only refreshes the vertices
-  in use (`usedVertices`, drawn up to `drawCount`); the `particle` program draws every particle shape from its uv.
-  Merged static meshes (`mergeStaticNodes`) are owned by their root, and `Room.build` releases them when the tent is
-  dressed for another land. One `std140` frame UBO, painterly cel shading that samples the surface atlas per
-  finish (`SURFACE_SPEC` in `webgl2.js`), rotated-Poisson PCF sun shadows fitted to the table (`scene.shadowBox`; the
-  engine picks 1024² on phones and 2048² on desktop), up to 16 point lights from the light rig, MSAA where both attachments
-  support it, Kawase bloom for glowing pieces, ACES tone mapping with a grade, contrast-adaptive sharpening, and
-  context-loss recovery. `sculpt.js` sweeps smooth tubes along a curve (tails, wire, antlers, stems) for the toy kit. `post-pipeline.js` also holds the adaptive pacing: when frames run late for a while the
-  resolution steps down (and on weak devices shadow size and MSAA after it), and back up when frames are on time.
-- **`src/sound/`**: `audio.js` (buses and the mix: music about 5 dB over the room, make-up gain and a limiter for
-  about -20 LUFS; the three banks, table sound effects, the room fire, the land outside the flap and its weather,
-  which only blows during a Guardian duel and swells in its second phase; a Hushed duel pulls the music back, and big
-  table moments duck it for a breath through the `DUCK` table) and
-  `music.js` (a look-ahead scheduler that plays the scores live on the sampled instruments in the form A B A' C, with
-  night arrangements, a Guardian's second-phase layers and crossfades; each land has its own road and campfire
-  tunes; the duel scores sit lower, under the table sounds). The `*-bank.js` modules are generated region tables for the banks.
-- **`src/ui/`**: storybook pages and choices (`screens.js`, with the ink headpieces of `vignettes.js`), the duel HUD, card reader, Old Moth's tips and the
-  Wayfarer's paper slips (`hud.js`), the performance overlay and the turn-your-device card shown when a screen is held
-  upright (`orientation.js`: the game is played in landscape).
+- **`src/game/`**: the game as pure logic, stepped at a fixed 120 Hz (`STEP` in `game.js`). `createGame(def)` builds
+  one page: the hero, the ink creatures, shots, glimmers, page marks, moving pads, the boss and the events the picture
+  and the sound read (`G.events`, drained every frame). `world.js` is the level grid and the box-against-grid
+  collision every body uses; `hero.js` the three forms (`C` holds every movement and timing constant), refolding,
+  the fan parry, the slip, attacks and `heroHits` (what the hero's strikes hit); `foes.js` the ink creatures, `shoot`,
+  shots and `tryParry`; `bosses.js` the Ink Heron and the Frost Owl, each a small state machine of moves (`b.mode`)
+  with its tells (`b.glint` gold or violet), creases and the fold-over. Nothing here touches three.js or the DOM, so
+  `tools/reach.mjs`, `tools/bossbot.mjs` and the unit tests play the real game in Node.
+- **`src/levels/`**: the pages. `build.js` is a tiny drawing kit (`page(w, h).ground(...).ink(...).ledge(...)`) that
+  turns calls into the text grid the game reads; `ch1.js` and `ch2.js` draw the six pages. Grid legend: `#` ground,
+  `C` cracked paper (the Hare's stomp breaks it), `I` ice, `R` rock, `=` one-way ledge, `w` ink, `x` brambles or frost
+  spikes, `^` warm air (updrafts); entities: `P` start, `F` finish lantern, `D` the arena gate, `g` glimmer, `L` lost
+  page, `K` page mark (checkpoint), `o` lily pad, and the creatures `b` blot, `f` frost blot, `s` / `v` gold / violet
+  spitter, `r` crow, `i` icicle, `n` puff. A level def also carries its `forms`, `theme` (`pond` or `snow`), `dusk`,
+  signs, wind gusts and, for a boss page, the `arena`.
+- **`src/render/`**: the paper diorama in three.js. `stage.js` owns the renderer, the camera that looks into the
+  page (`view`: follow, zoom, bounds, shake), the desk-lamp sun with shadows and the lighting `MOODS` (day and dusk or
+  night per land, each with its sun or moon); it adapts the resolution to hold the frame rate on phones. `paper.js`
+  holds the paper materials and helpers (`card`, `sheet`, cut-paper outlines, glow sprites, sign text);
+  `levelView.js` builds a page: card ground extruded from the grid with grass or snow folded over its edges, marbled
+  ink pools with floating lanterns or ice, ledges, hills, clouds on threads, the sky orb and stars, props that fold up
+  as you near them, the Heron's shallows and the Owl's pine perches. `origami.js` merges folded facets into one mesh
+  per puppet part (vertex colours, pale cut edges); `hero.js` animates Kit's three forms from the game state (run
+  cycles, glide, crouch-charge, the fan, the slip, the refold, hurt and crumple); `foes.js` the ink creatures and shot
+  trails; `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper);
+  `fx.js` instanced paper scraps, rings, bursts, slash crescents and word pops.
+- **`src/audio/`**: `audio.js` (buses, reverb, limiter, the three banks, one-shots, noise and tones, loops and each
+  land's ambience with accents), `music.js` (a look-ahead scheduler that plays `songs.js` live on the sampled
+  instruments in the form A B A' C, with a Guardian's second-phase layers) and `sfx.js` (a recipe per game event,
+  layered from the banks and synthesized noise, plus footsteps). The `*-bank.js` modules are generated region tables.
+- **`src/ui/`**: `screens.js` (title, Old Moth's story cards, the book of chapters, results, pause, settings),
+  `hud.js` (hearts, forms, glimmers, the boss bar with creases, parry chains, toasts, the performance overlay),
+  `touch.js` (the floating pad and buttons) and `postcard.js` (the shareable grade card).
+- **`src/play.js`** plays one page: the fixed-step loop, the camera rules (look-ahead, falls, boss framing), weather
+  and petals, and the feedback for every game event (effects, sound, shake, hit-stop and vibration). **`src/main.js`**
+  runs the title, the book, the story, the pages and the results, and keeps the save (`src/save.js`, local only).
 
-Keep gameplay randomness in the seeded rules and journey. Cosmetic randomness (sway, flicker, drift) belongs in the
-table and sound code.
+Gameplay randomness lives in `src/game/` (the bosses pick moves at random); cosmetic randomness (flutter, sway,
+sound variation) belongs in the render and audio code.
 
-## Testing a duel directly
+## Testing a page directly
 
-Add `?duel=<encounter id>` to the address (for example `http://localhost:8124/?duel=blossomStag`) to sit straight
-down at that duel with the starting deck. It plays on a scratch save in memory (your settings are borrowed, nothing is
-written back), so testing never touches a real journey. Encounter ids are in `src/content/encounters.js`. In the
-browser console,
-`window.__lanternfolk` exposes the save, the table, the map, the duel in progress and the audio for inspection.
-`npm run sim` plays hundreds of duels with the autoplayer and prints win rates per encounter and deck.
+Add `?lv=<page id>` to the address (for example `http://localhost:8124/?lv=1-B&skip&unlock=all`) to start straight
+on that page. `skip` marks the story cards as read, `unlock=all` opens every page in the book. In the browser
+console, `window.__lanternfolk` exposes the app, the save, the page in play (`play.G` is the game state) and
+`advance(seconds, input)`, which steps the game without waiting for frames (set `window.__hold = true` first to stop
+the frame loop from stepping it too).
+
+`npm run reach` searches every page for a finish, glimmers or a lost page the hero can't reach (no enemies or wind).
+`npm run bossbot -- heron 20 0.9` lets a skilled bot fight a Guardian 20 times and prints wins, fight time, hits
+taken, parries and what hurt it; `skill` (0 to 1) is how often it reacts in time.
 
 ## Verification
 

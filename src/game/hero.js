@@ -1,0 +1,393 @@
+// The paper hero: three forms it refolds between mid-move, the fan parry, the slip into the page, and every attack.
+import { move, touching, overlap, boxOf } from "./world.js";
+
+const FORMS = {
+  fox: { name: "Fox", w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70 },
+  crane: { name: "Crane", w: 0.72, h: 1.0, run: 7.2, jump: 16.5, accel: 55 },
+  hare: { name: "Hare", w: 0.7, h: 1.1, run: 7, jump: 18, accel: 60 },
+};
+const ORDER = ["fox", "crane", "hare"];
+export const C = {
+  G: 52,
+  fallMax: 27,
+  shortHop: 2.1, // gravity multiplier while rising without jump held
+  coyote: 0.1,
+  buffer: 0.13,
+  glideFall: 2.2,
+  updraft: 15,
+  parryWin: 0.16, // the perfect window
+  parryLen: 0.34, // how long the fan stays open
+  parryWhiffCd: 0.22, // a missed parry can't be mashed
+  slipLen: 0.28,
+  slipSpeed: 11,
+  slipCd: 0.38,
+  hareChargeMax: 0.55,
+  hareJumpMax: 29,
+  stomp: 36,
+  diveVx: 12,
+  diveVy: 19,
+  dashSpeed: 21,
+  dashLen: 0.17,
+  invHurt: 1.0,
+  maxHp: 5,
+};
+
+export function makeHero(x, y, form = "fox") {
+  const f = FORMS[form];
+  return {
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    w: f.w,
+    h: f.h,
+    form,
+    face: 1,
+    ground: null,
+    groundCell: null,
+    onIce: false,
+    coyote: 0,
+    buffer: 0,
+    charge: 0,
+    airDodge: true,
+    dashUsed: false,
+    atk: null,
+    chain: 0,
+    chainT: 0,
+    parry: null,
+    parryCd: 0,
+    dodge: null,
+    dodgeCd: 0,
+    inv: 0,
+    hp: C.maxHp,
+    maxHp: C.maxHp,
+    refold: 0,
+    refoldFrom: null,
+    safe: { x, y },
+    dive: null,
+    stomp: false,
+    big: false,
+    gliding: false,
+    drop: 0,
+    dash: null,
+    // for the puppet animations
+    runPhase: 0,
+    landT: 0,
+    hurtT: 0,
+    jumpT: 0,
+    airT: 0,
+    lastAct: 0,
+  };
+}
+
+export const heroCentre = (h) => ({ x: h.x + h.face * 0.15, y: h.y + h.h * 0.5 });
+
+/** The hit box of the attack that is live right now, or null. */
+function attackBox(h) {
+  const a = h.atk;
+  if (h.dash)
+    return {
+      x0: Math.min(h.x, h.x + h.face * 1.2) - 0.4,
+      x1: Math.max(h.x, h.x + h.face * 1.2) + 0.4,
+      y0: h.y,
+      y1: h.y + h.h,
+      dmg: 3,
+      kind: "dash",
+    };
+  if (h.dive) return { x0: h.x - 0.55, x1: h.x + 0.55, y0: h.y - 0.35, y1: h.y + 0.6, dmg: 4, kind: "dive" };
+  if (!a || a.t < a.active[0] || a.t > a.active[1]) return null;
+  if (a.kind === "slash") {
+    const w = a.n === 3 ? 2.1 : 1.75;
+    const x0 = h.face > 0 ? h.x - 0.2 : h.x - w + 0.2;
+    return { x0, x1: x0 + w, y0: h.y - 0.25, y1: h.y + 1.45, dmg: a.n === 3 ? 3 : 2, kind: "slash" };
+  }
+  if (a.kind === "flap") {
+    const x0 = h.face > 0 ? h.x - 0.3 : h.x - 1.6;
+    return { x0, x1: x0 + 1.9, y0: h.y - 0.2, y1: h.y + 1.4, dmg: 1, kind: "flap" };
+  }
+  if (a.kind === "kick") {
+    const x0 = h.face > 0 ? h.x : h.x - 1.6;
+    return { x0, x1: x0 + 1.6, y0: h.y, y1: h.y + 0.9, dmg: 2, kind: "kick" };
+  }
+  return null;
+}
+
+export function refold(G, to) {
+  const h = G.hero;
+  if (!to || to === h.form || G.state !== "play") return;
+  const f = FORMS[to];
+  // keep the feet where they are; don't refold into a ceiling
+  h.refoldFrom = h.form;
+  h.form = to;
+  h.w = f.w;
+  h.h = f.h;
+  h.refold = 0.16;
+  h.atk = null;
+  h.dive = null;
+  h.stomp = false;
+  h.dash = null;
+  h.charge = 0;
+  h.big = false;
+  if (!h.ground && h.vy < 0) h.vy *= 0.5; // a refold in the air catches you for a moment
+  G.emit("refold", { x: h.x, y: h.y + h.h / 2, form: to });
+}
+
+export function hurtHero(G, n, from, { pit = false } = {}) {
+  const h = G.hero;
+  if (G.state !== "play") return false;
+  if (!pit && (h.inv > 0 || h.dodge)) return false;
+  h.hp -= n;
+  h.inv = C.invHurt;
+  h.hurtT = 0.35;
+  h.atk = h.dive = h.dash = null;
+  h.stomp = false;
+  if (!pit) {
+    h.vx = (from && from.x > h.x ? -1 : 1) * 7;
+    h.vy = 10;
+  }
+  G.stats.hits++;
+  G.stats.chain = 0;
+  G.emit("hurt", { x: h.x, y: h.y + h.h / 2 });
+  if (h.hp <= 0) G.die();
+  return true;
+}
+
+export function updateHero(G, dt, inp) {
+  const h = G.hero;
+  const L = G.L;
+  let f = FORMS[h.form];
+  h.inv = Math.max(0, h.inv - dt);
+  h.parryCd = Math.max(0, h.parryCd - dt);
+  h.dodgeCd = Math.max(0, h.dodgeCd - dt);
+  h.refold = Math.max(0, h.refold - dt);
+  h.chainT = Math.max(0, h.chainT - dt);
+  h.hurtT = Math.max(0, h.hurtT - dt);
+  h.landT = Math.max(0, h.landT - dt);
+  h.drop = Math.max(0, h.drop - dt);
+
+  // refold
+  if (inp.form) {
+    let to = inp.form;
+    if (to === "next" || to === "prev") to = ORDER[(ORDER.indexOf(h.form) + (to === "next" ? 1 : 2)) % 3];
+    if (G.forms.includes(to)) refold(G, to);
+    f = FORMS[h.form];
+  }
+
+  // parry: the paper fan snaps open; a perfect window, then it closes
+  if (inp.parry && !h.parry && h.parryCd <= 0 && !h.dodge) {
+    h.parry = { t: 0 };
+    G.emit("fan", { x: h.x, y: h.y });
+  }
+  if (h.parry) {
+    h.parry.t += dt;
+    if (h.parry.t > C.parryLen) {
+      h.parry = null;
+      h.parryCd = C.parryWhiffCd;
+    }
+  }
+
+  // slip: fold flat into the page and slide through whatever is coming
+  if (inp.dodge && !h.dodge && h.dodgeCd <= 0 && (h.ground || h.airDodge)) {
+    h.dodge = { t: 0, dir: inp.x || h.face };
+    if (!h.ground) h.airDodge = false;
+    h.atk = h.dive = h.dash = h.parry = null;
+    h.stomp = false;
+    h.charge = 0;
+    G.emit("slip", { x: h.x, y: h.y });
+  }
+  if (h.dodge) {
+    h.dodge.t += dt;
+    h.vx = h.dodge.dir * C.slipSpeed;
+    h.vy = 0;
+    if (h.dodge.t > C.slipLen) {
+      h.dodge = null;
+      h.dodgeCd = C.slipCd;
+      h.vx *= 0.45;
+    }
+  }
+
+  // attacks
+  if (inp.act && !h.dodge && (!h.atk || h.atk.t > h.atk.cancel) && !h.dash) {
+    h.lastAct = G.t;
+    if (h.form === "fox") {
+      if (!h.ground && G.unlocks.dash && !h.dashUsed) {
+        h.dash = { t: 0, hit: new Set() };
+        h.dashUsed = true;
+        h.atk = null;
+        if (inp.x) h.face = inp.x;
+        G.emit("dash", { x: h.x, y: h.y + 0.5, face: h.face });
+      } else {
+        h.chain = h.chainT > 0 ? (h.chain % 3) + 1 : 1;
+        h.atk = {
+          kind: "slash",
+          n: h.chain,
+          t: 0,
+          active: [0.03, 0.12],
+          dur: h.chain === 3 ? 0.34 : 0.24,
+          cancel: 0.13,
+          hit: new Set(),
+        };
+        h.chainT = 0.42;
+        G.emit("slash", { x: h.x, y: h.y + 0.6, n: h.chain, face: h.face });
+      }
+    } else if (h.form === "crane") {
+      if (!h.ground) {
+        h.dive = { t: 0, hit: new Set() };
+        h.vx = h.face * C.diveVx;
+        h.vy = -C.diveVy;
+        G.emit("dive", { x: h.x, y: h.y });
+      } else {
+        h.atk = { kind: "flap", t: 0, active: [0.02, 0.14], dur: 0.26, cancel: 0.2, hit: new Set() };
+        h.vy = 9.5;
+        h.ground = null;
+        G.emit("flap", { x: h.x, y: h.y });
+      }
+    } else if (h.form === "hare") {
+      if (!h.ground) {
+        h.stomp = true;
+        h.vy = -C.stomp;
+        h.vx *= 0.3;
+        G.emit("stompStart", { x: h.x, y: h.y });
+      } else {
+        h.atk = { kind: "kick", t: 0, active: [0.05, 0.14], dur: 0.28, cancel: 0.2, hit: new Set() };
+        G.emit("kick", { x: h.x, y: h.y, face: h.face });
+      }
+    }
+  }
+  if (h.atk) {
+    h.atk.t += dt;
+    if (h.atk.t > h.atk.dur) h.atk = null;
+  }
+  if (h.dash) {
+    h.dash.t += dt;
+    h.vx = h.face * C.dashSpeed;
+    h.vy = 0;
+    if (h.dash.t > C.dashLen) {
+      h.dash = null;
+      h.vx = h.face * f.run;
+    }
+  }
+
+  // movement
+  if (!h.dodge && !h.dash) {
+    const crouch = h.form === "hare" && h.ground && inp.down;
+    const busy = h.ground && h.atk && h.atk.kind !== "flap";
+    let target = crouch ? 0 : inp.x * f.run * (h.parry && h.parry.t > C.parryWin ? 0.55 : 1);
+    if (busy) target *= 0.3;
+    // wind: the hare is heavy and digs in (crouching, it barely moves); the crane's spread wings catch it
+    const heft = h.form === "hare" ? (crouch ? 0.04 : 0.33) : h.form === "crane" ? 1.2 : 1;
+    if (G.wind) target += G.wind * heft * (h.gliding ? 0.42 : 0.3);
+    if (h.dive) target = h.vx;
+    const accel = h.ground ? (h.onIce ? 9 : f.accel) : f.accel * 0.55;
+    const dv = target - h.vx;
+    h.vx += Math.sign(dv) * Math.min(Math.abs(dv), accel * dt);
+    if (inp.x && !h.dive && !(h.atk && h.ground)) h.face = inp.x;
+    if (crouch) h.charge = Math.min(C.hareChargeMax, h.charge + dt);
+    else if (h.ground) h.charge = Math.max(0, h.charge - dt * 3);
+    h.buffer = inp.jump ? C.buffer : Math.max(0, h.buffer - dt);
+    h.coyote = h.ground ? C.coyote : Math.max(0, h.coyote - dt);
+    if (inp.down && inp.jump && h.form !== "hare" && h.ground === "=") {
+      h.drop = 0.25;
+      h.buffer = 0;
+    }
+    if (h.buffer > 0 && h.coyote > 0) {
+      let v = f.jump;
+      h.big = false;
+      if (h.form === "hare" && h.charge > 0.08) {
+        v = f.jump + (C.hareJumpMax - f.jump) * Math.min(1, h.charge / C.hareChargeMax);
+        h.big = true;
+        G.emit("bigJump", { x: h.x, y: h.y, k: h.charge / C.hareChargeMax });
+      } else G.emit("jump", { x: h.x, y: h.y });
+      h.vy = v;
+      h.charge = 0;
+      h.ground = null;
+      h.coyote = 0;
+      h.buffer = 0;
+      h.jumpT = G.t;
+    }
+    let g = C.G;
+    h.gliding = h.form === "crane" && inp.jumpHeld && h.vy < 0 && !h.dive;
+    if (h.vy <= 0) h.big = false;
+    if (!inp.jumpHeld && h.vy > 6 && !h.stomp && !h.big) g *= C.shortHop;
+    if (h.dive) {
+      h.dive.t += dt;
+      if (h.dive.t > 0.55) h.dive = null;
+    }
+    if (!h.stomp && !h.dive) h.vy -= g * dt;
+    // updrafts lift a gliding crane high; everyone else feels a little of it
+    const cells = touching(L, h, ["^"]);
+    if (cells.has("^")) {
+      // a crane with its wings open rides the warm air up; everyone else only feels a little lift
+      const riding = h.form === "crane" && inp.jumpHeld && !h.dive;
+      if (riding) {
+        h.gliding = true;
+        h.vy = Math.min(9, h.vy + (g + C.updraft * 2) * dt);
+      } else h.vy = Math.min(4, h.vy + C.updraft * dt);
+    }
+    if (h.gliding) h.vy = Math.max(h.vy, -C.glideFall);
+    h.vy = Math.max(h.vy, h.stomp ? -C.stomp : h.dive ? -C.diveVy : -C.fallMax);
+  }
+
+  // move
+  const wasGround = h.ground;
+  const fallV = h.vy;
+  const hit = move(L, h, dt, { dropping: h.drop > 0, extraSolid: G.extraSolid, platforms: G.platforms });
+  h.ground = hit.ground;
+  h.groundCell = hit.groundCell;
+  h.onIce = hit.ground === "I";
+  if (hit.platform) {
+    hit.platform.load = 0.25;
+    h.x += hit.platform.dx || 0;
+  }
+  if (h.ground) {
+    h.airDodge = true;
+    h.dashUsed = false;
+    h.airT = 0;
+    if (!wasGround) {
+      h.landT = 0.18;
+      G.emit("land", { x: h.x, y: h.y, v: -fallV, kind: h.ground });
+    }
+    if (h.dive) h.dive = null;
+    if (h.stomp) {
+      h.stomp = false;
+      G.stompLand(h);
+    }
+    if (h.ground !== "C" && h.ground !== "=" && !hit.platform && !G.boss) h.safe = { x: h.x, y: h.y };
+  } else h.airT += dt;
+  if (h.dodge && (hit.wallL || hit.wallR)) h.vx = 0;
+
+  // hazards
+  const t = touching(L, h, ["w", "x"]);
+  if (t.has("w") || h.y < -2) G.pit();
+  else if (t.has("x") && h.inv <= 0 && !h.dodge) {
+    hurtHero(G, 1, { x: h.x - h.face });
+    h.vy = 13;
+  }
+  h.x = Math.max(0.4, Math.min(L.w - 0.4, h.x));
+  if (h.ground && Math.abs(h.vx) > 0.5) h.runPhase += (dt * Math.abs(h.vx)) / f.run;
+}
+
+/** The hero's own attacks against anything with a box and a hurt(). */
+export function heroHits(G, target, hurt) {
+  const h = G.hero;
+  const ab = attackBox(h);
+  if (!ab) return false;
+  const tb = target.box;
+  if (!tb || !overlap(ab, tb)) return false;
+  const tag = h.dash || h.dive || h.atk;
+  if (!tag || tag.hit.has(target)) return false;
+  tag.hit.add(target);
+  hurt(ab.dmg, ab.kind);
+  if (h.dive) {
+    // pogo: bounce off whatever the dive hit
+    h.dive = null;
+    h.vy = 15;
+    h.airDodge = true;
+    h.dashUsed = false;
+    G.emit("pogo", { x: h.x, y: h.y });
+  }
+  if (h.dash) h.dashUsed = false; // a dash that connects can be chained
+  return true;
+}
+
+export { boxOf };
