@@ -1,6 +1,6 @@
 {
   "name": "lanternfolk",
-  "version": "8.0.0",
+  "version": "8.0.1",
   "private": true,
   "type": "module",
   "description": "Lanternfolk: a folded-paper platformer in a pop-up storybook. Refold between Fox, Crane and Hare, parry gold ink, slip past violet and free the inked Guardians (three.js diorama, live chamber-instrument score).",
@@ -45,6 +45,6 @@
     }
   },
   "lanternfolk": {
-    "build": "r8000a1212a-r1"
+    "build": "r8001a1213a-r1"
   }
 }

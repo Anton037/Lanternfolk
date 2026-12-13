@@ -8,19 +8,52 @@ const DEFAULT = {
   settings: { music: 0.7, sfx: 0.9, vibrate: true, perf: false },
 };
 
-export function loadSave() {
+// The saves of the card game this was before 8.0 (Lanternfolk 7, and Riftline before it): only the player's sound
+// settings and the performance overlay carry over, once; then the old saves are removed, since nothing reads them.
+const OLD_KEYS = ["lanternfolk.save.v1", "riftline.save.v1"];
+const unit = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
+
+function fromOldGame(storage) {
+  let settings = null;
+  for (const key of OLD_KEYS) {
+    try {
+      const old = JSON.parse(storage.getItem(key) || "null")?.settings;
+      if (!settings && old && typeof old === "object") {
+        const master = old.muted ? 0 : unit(old.master, 1);
+        settings = {
+          music: Math.round(unit(old.music, DEFAULT.settings.music) * master * 100) / 100,
+          sfx: Math.round(unit(old.sfx, DEFAULT.settings.sfx) * master * 100) / 100,
+          perf: old.performanceOverlay === true,
+        };
+      }
+    } catch {
+      /* a broken old save carries nothing */
+    }
+    storage.removeItem(key);
+  }
+  return settings;
+}
+
+export function loadSave(storage) {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (raw && typeof raw === "object")
+    storage ??= globalThis.localStorage; // reading it can throw where storage is blocked
+    const raw = JSON.parse(storage.getItem(KEY) || "null");
+    if (raw && typeof raw === "object") {
+      for (const key of OLD_KEYS) storage.removeItem(key);
       return { ...DEFAULT, ...raw, settings: { ...DEFAULT.settings, ...(raw.settings || {}) } };
+    }
+    const fresh = structuredClone(DEFAULT);
+    const carried = fromOldGame(storage);
+    if (carried) Object.assign(fresh.settings, carried);
+    return fresh;
   } catch {
-    /* a broken save starts fresh */
+    /* no storage, or a broken save: start fresh */
   }
   return structuredClone(DEFAULT);
 }
-export function writeSave(s) {
+export function writeSave(s, storage) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    (storage ?? globalThis.localStorage).setItem(KEY, JSON.stringify(s));
   } catch {
     /* private mode: progress lasts for this visit */
   }

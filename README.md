@@ -96,7 +96,9 @@ play and updates. GitHub Actions tests pull requests and publishes `main` on Git
 ## Saves
 
 Progress (opened pages, bests, the Fox's dash) and settings are kept in the browser (`localStorage`) after every
-page. Lanternfolk 8.0 is a new game: it starts its own save.
+page. Lanternfolk 8 is a new game with its own save: a player of the card game it replaced (Lanternfolk 7, or Riftline
+before it) keeps their music and sound volume and the performance overlay setting once, and the old saves are then
+removed.
 
 ## Asset credits
 

@@ -29,9 +29,9 @@ function meta() {
   const version = pkg.version,
     build = pkg.lanternfolk && pkg.lanternfolk.build;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`package.json version "${version}" is not x.y.z`);
-  // the version digits run together: r7000 for 7.0.0, r7100 for 7.10.0
+  // the version digits run together: r8000 for 8.0.0, r8100 for 8.10.0
   if (!/^r\d{3,4}a\d{4}[a-z]-r\d+$/.test(build || ""))
-    throw new Error(`package.json lanternfolk.build "${build}" does not look like r7000a1205a-r1`);
+    throw new Error(`package.json lanternfolk.build "${build}" does not look like r8000a1212a-r1`);
   return { version, build, dashed: version.replace(/\./g, "-") };
 }
 

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
 import { shoot } from "../src/game/foes.js";
 import { heroCentre } from "../src/game/hero.js";
-import { grade, record } from "../src/save.js";
+import { grade, record, loadSave } from "../src/save.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 
 const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
@@ -75,4 +75,27 @@ test("grades and personal bests", () => {
   assert.equal(fresh.grade, true);
   const none = record(save, "1-B", { time: 60, grade: "Crumpled", total: 0 });
   assert.deepEqual(none, {});
+});
+
+/** A localStorage stand-in for Node. */
+const store = (items = {}) => ({
+  items,
+  getItem: (k) => (k in items ? items[k] : null),
+  setItem: (k, v) => (items[k] = String(v)),
+  removeItem: (k) => delete items[k],
+});
+
+test("a player of the old card game keeps their sound settings once, and the old saves are removed", () => {
+  const old = { settings: { master: 0.5, music: 0.8, sfx: 1, muted: false, performanceOverlay: true }, meta: {} };
+  const s = store({ "lanternfolk.save.v1": JSON.stringify(old), "riftline.save.v1": "{}" });
+  const save = loadSave(s);
+  assert.deepEqual(save.settings, { music: 0.4, sfx: 0.5, vibrate: true, perf: true });
+  assert.deepEqual(save.unlocked, ["1-1"]);
+  assert.deepEqual(Object.keys(s.items), []);
+  // a muted old game stays quiet; a broken old save carries nothing
+  assert.equal(
+    loadSave(store({ "lanternfolk.save.v1": JSON.stringify({ settings: { muted: true } }) })).settings.music,
+    0,
+  );
+  assert.equal(loadSave(store({ "riftline.save.v1": "{oops" })).settings.music, 0.7);
 });

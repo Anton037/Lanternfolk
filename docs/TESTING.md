@@ -16,7 +16,7 @@ It stops the whole process tree on timeout.
 
 - **Rules** (`tests/rules.test.mjs`): a parry in its window reflects gold ink and the shot becomes the hero's; gold
   ink that isn't parried hurts; violet ink can't be parried, but a slip lets it pass; refolding mid-jump keeps the
-  hero's speed; Guardian grades and personal bests (only better times and grades replace old ones).
+  hero's speed; Guardian grades and personal bests (only better times and grades replace old ones); a player of the old card game keeps their volumes and overlay setting once, and its saves are removed.
 - **Pages** (`tests/levels.test.mjs`): every page can be finished, and every glimmer and lost page can be reached by
   some form, found by `tools/reach.mjs` (a search over standing spots that tries walks, jumps, glides, charged leaps,
   stomps, dashes and refolds in the air through the real physics); every page has one start, one finish lantern or
