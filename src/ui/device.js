@@ -7,9 +7,11 @@
 const root = document.documentElement;
 const canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-/** Running as an installed app (it has no browser bars to hide). */
-export const installed = () =>
+// Running as an installed app (it has no browser bars to hide). Read once at start: later, the page's own full
+// screen also counts as display-mode fullscreen.
+const APP =
   matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
+const installed = () => APP;
 
 export function createDevice({ coarse, settings, onLeave }) {
   let offer = null; // the browser's deferred install prompt
