@@ -89,7 +89,7 @@ test("a player of the old card game keeps their sound settings once, and the old
   const old = { settings: { master: 0.5, music: 0.8, sfx: 1, muted: false, performanceOverlay: true }, meta: {} };
   const s = store({ "lanternfolk.save.v1": JSON.stringify(old), "riftline.save.v1": "{}" });
   const save = loadSave(s);
-  assert.deepEqual(save.settings, { music: 0.4, sfx: 0.5, vibrate: true, perf: true });
+  assert.deepEqual(save.settings, { music: 0.4, sfx: 0.5, vibrate: true, perf: true, fullscreen: true });
   assert.deepEqual(save.unlocked, ["1-1"]);
   assert.deepEqual(Object.keys(s.items), []);
   // a muted old game stays quiet; a broken old save carries nothing

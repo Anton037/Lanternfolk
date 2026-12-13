@@ -22,16 +22,20 @@ Python environment.
 `public/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (the fox inside the maskable safe circle),
 `apple-touch-icon.png` and `favicon-48.png`. The facets are listed in the script.
 
+`public/share.jpg` (1200 x 630) is the picture chat apps show for a shared link (the `og:image` in
+`src/index.html`): a screenshot of the title screen over the first page, with the "press any key" line and the
+version hidden. Retake it when the look of the title changes.
+
 ## 3. Sound banks
 
 | Bank                           | What it holds                                                | Rebuilt by                     |
 | ------------------------------ | ------------------------------------------------------------ | ------------------------------ |
 | `public/audio/foley.wav`       | 11 foley transients, 22,050 Hz mono                          | `python3 tools/build-foley.py` |
 | `public/audio/instruments.mp3` | 16 sampled instruments and 14 percussion hits                | `node tools/pack-audio.mjs`    |
-| `public/audio/room.mp3`        | each land's ambience (layered loops and weather) and accents | `node tools/pack-audio.mjs`    |
+| `public/audio/ambience.mp3`    | each land's ambience (layered loops and weather) and accents | `node tools/pack-audio.mjs`    |
 
-Each bank has a generated region table in `src/audio/` (`foley-bank.js`, `instrument-bank.js`, `room-bank.js`); never
-edit those by hand. The banks hold what `src/audio/sfx.js`, `src/audio/music.js` and the land ambience play. Where
+Each bank has a generated region table in `src/audio/` (`foley-bank.js`, `instrument-bank.js`, `ambience-bank.js`);
+never edit those by hand. The banks hold what `src/audio/sfx.js`, `src/audio/music.js` and the land ambience play. Where
 every recording came from is in `public/audio/SOURCES.md`.
 
 - **Foley**: the clip list is `CLIP_NAMES` in `tools/build-foley.py` (with what each clip is used for); each clip is a

@@ -3,7 +3,7 @@
 //  - the Frost Owl: gusts change how fast its curling feathers fly, so the parry timing moves; parried feathers
 //    crease it.
 import { overlap, boxOf } from "./world.js";
-import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
+import { hurtHero, heroHits, heroCentre } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -641,4 +641,3 @@ export function owl(G) {
 }
 
 export const BOSSES = { heron, owl };
-export { C };

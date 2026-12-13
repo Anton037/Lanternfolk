@@ -3,7 +3,7 @@
 //                   -> dist/game-v<version>-<content hash>.js  (one file, bundled and minified by esbuild)
 //   src/styles/main.css -> dist/styles-v<version>-<content hash>.css
 //   src/index.html, src/sw.js, src/build-info.json -> dist/ (placeholders filled in)
-//   public/*          -> dist/ (icons, fonts, textures, audio, manifest; copied as they are)
+//   public/*          -> dist/ (icons, fonts, audio, manifest; copied as they are)
 // Every URL is relative, so dist/ works under any path (anton037.github.io/Lanternfolk/, a local server, ...).
 // Version and build id live only in package.json ("version", "lanternfolk.build"). The sources use
 // the placeholders __LF_VERSION__, __LF_BUILD__, __LF_VERSION_DASHED__, __LF_ASSETS__ and

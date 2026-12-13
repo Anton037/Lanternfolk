@@ -4,8 +4,9 @@ A folded-paper platformer in a pop-up storybook. The Hush has spilled its ink ac
 paper fox with a lantern spark in your chest. Refold between **Fox**, **Crane** and **Hare** in the middle of a move,
 parry gold ink back with your paper fan, slip into the page to let violet ink pass, and free the inked Guardians so
 their pages turn back to paper. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
-phones and tablets held sideways (held upright, it asks you to turn the device), and works offline after the first
-load. Nothing is ever sent anywhere: progress stays on the device.
+phones and tablets held sideways (held upright, it asks you to turn the device). On a phone the first tap goes full
+screen and locks to landscape, and on Android the book offers to install it as an app that opens full screen. Works
+offline after the first load. Nothing is ever sent anywhere: progress stays on the device.
 
 [Play Lanternfolk](https://anton037.github.io/Lanternfolk/)
 
@@ -48,7 +49,7 @@ load. Nothing is ever sent anywhere: progress stays on the device.
 | Refold       | Tap a form at the top | `1` `2` `3`, or `Q` / `E` |
 | Pause        | The pause button      | `Esc` / `P`               |
 
-Settings has music and sound volume, vibration (Android) and the performance overlay.
+Settings has music and sound volume, vibration (Android), full screen and the performance overlay.
 
 ## Development
 
@@ -68,7 +69,7 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 | `npm run check`     | Formatting, lint, build and every test                                          |
 | `npm test`          | The unit tests and the browser test                                             |
 | `npm run test:unit` | The core rules, saves, every page's reachability and the Guardians' balance     |
-| `npm run e2e`       | Plays the built game in Chromium: title to results, a Guardian, offline install |
+| `npm run e2e`       | Plays the built game in Chromium: title to results, a Guardian, phone, offline  |
 | `npm run reach`     | Searches every page for unreachable glimmers, lost pages or finishes            |
 | `npm run bossbot`   | A skilled bot fights a Guardian many times: `npm run bossbot -- owl 20 0.9`     |
 
@@ -84,7 +85,7 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 | `src/levels/` | The pages of both chapters, drawn with a small level kit                                                   |
 | `src/render/` | The three.js paper diorama: stage and lighting moods, the level, origami puppets, effects                  |
 | `src/audio/`  | The sound engine, live chamber-instrument music, sound effects and land ambience                           |
-| `src/ui/`     | Screens (title, book, story, results, settings), the HUD, touch controls and the postcard                  |
+| `src/ui/`     | Screens (title, book, story, results, settings), the HUD, touch controls, full screen and the postcard     |
 | `public/`     | Fonts, the three CC0 sound banks, app icons and notices                                                    |
 | `tests/`      | Node unit tests and the browser test                                                                       |
 | `tools/`      | Build support, the reachability search, the Guardian bot and asset scripts                                 |

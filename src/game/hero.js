@@ -1,5 +1,5 @@
 // The paper hero: three forms it refolds between mid-move, the fan parry, the slip into the page, and every attack.
-import { move, touching, overlap, boxOf } from "./world.js";
+import { move, touching, overlap } from "./world.js";
 
 const FORMS = {
   fox: { name: "Fox", w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70 },
@@ -389,5 +389,3 @@ export function heroHits(G, target, hurt) {
   if (h.dash) h.dashUsed = false; // a dash that connects can be chained
   return true;
 }
-
-export { boxOf };

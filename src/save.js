@@ -5,7 +5,7 @@ const DEFAULT = {
   seen: {},
   best: {},
   dash: false,
-  settings: { music: 0.7, sfx: 0.9, vibrate: true, perf: false },
+  settings: { music: 0.7, sfx: 0.9, vibrate: true, perf: false, fullscreen: true },
 };
 
 // The saves of the card game this was before 8.0 (Lanternfolk 7, and Riftline before it): only the player's sound

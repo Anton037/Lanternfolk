@@ -1,7 +1,7 @@
 // One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
 import { parseLevel, cellAt } from "./world.js";
-import { makeHero, updateHero, hurtHero, C } from "./hero.js";
+import { makeHero, updateHero, hurtHero } from "./hero.js";
 import { makeFoe, foeChars, updateFoes, updateShots, hurtFoe } from "./foes.js";
 import { BOSSES } from "./bosses.js";
 
@@ -221,5 +221,3 @@ export function createGame(def, { unlocks = {}, forms = null } = {}) {
   };
   return G;
 }
-
-export { C };

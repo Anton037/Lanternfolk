@@ -1,4 +1,4 @@
-// The stage: renderer, the camera that looks into the pop-up page, the desk lamp's light and shadows, and the
+// The stage: renderer, the camera that looks into the pop-up page, the sun or moon's light and shadows, and the
 // per-land lighting moods. Picture quality adapts to keep the frame rate smooth on phones.
 import * as THREE from "three";
 
