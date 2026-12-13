@@ -1,7 +1,7 @@
 // Plays the built game (work/test-dist, built by `npm test` / `npm run e2e`) in Chromium, served under a sub-path
 // like GitHub Pages: a fresh start from the title through the prologue and the book into the first page, a run and
-// a jump, the page finished into its results card, a Guardian fight starting, the turn-your-device card, and the
-// offline install. Any page error or console error fails.
+// a jump, the page finished into its results card, a Guardian fight starting, the turn-your-device card, phone full
+// screen and the install offer, and the offline install. Any page error or console error fails.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -135,6 +135,68 @@ test("held upright, the game asks to be turned sideways", async () => {
   await context.close();
 });
 
+test("on a phone the first tap goes full screen, leaving it pauses, and the book offers installing", async () => {
+  const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
+  const { page, errors } = await open(context, "?skip");
+  const full = () => game(page, () => !!document.fullscreenElement);
+  const tap = async (value) => {
+    // a closing card fades out for a moment beside the new one: use the newest
+    const button = page.locator(`#screens button[data-v="${value}"]`).last();
+    await button.waitFor({ timeout: 30000 });
+    await page.waitForTimeout(450);
+    const box = await button.boundingBox();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(400);
+  assert.equal(await full(), false);
+  await page.touchscreen.tap(390, 200);
+  await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 5000 });
+
+  // the browser's install offer turns up while the book is open: the book shows an Install button for it
+  await page.locator('#screens button[data-v="1-1"]').last().waitFor({ timeout: 30000 });
+  assert.equal(await page.locator('#screens button[data-v="install"]').last().isVisible(), false);
+  await game(page, () => {
+    const e = new Event("beforeinstallprompt", { cancelable: true });
+    e.prompt = () => (window.__prompted = true);
+    e.userChoice = Promise.resolve({ outcome: "accepted" });
+    dispatchEvent(e);
+  });
+  await tap("install");
+  await page.waitForFunction(() => window.__prompted === true, null, { timeout: 5000 });
+  await page.locator('#screens button[data-v="1-1"]').last().waitFor({ timeout: 30000 });
+  assert.equal(await page.locator('#screens button[data-v="install"]').last().isVisible(), false);
+
+  // Android's back gesture leaves full screen: the page pauses, and the tap on Resume goes full screen again
+  await tap("1-1");
+  await page.waitForFunction(() => window.__lanternfolk?.mode === "play", null, { timeout: 60000 });
+  assert.equal(await full(), true);
+  await game(page, () => document.exitFullscreen());
+  await page.waitForFunction(() => window.__lanternfolk?.mode === "paused", null, { timeout: 5000 });
+  await tap("resume");
+  await page.waitForFunction(() => window.__lanternfolk?.mode === "play" && !!document.fullscreenElement, null, {
+    timeout: 5000,
+  });
+
+  // switched off in the settings, full screen ends and a tap no longer brings it back
+  await page.locator("#pauseBtn").tap();
+  await tap("settings");
+  await page.locator("#sFull").waitFor();
+  await page.waitForTimeout(450);
+  await page.locator("#sFull").tap();
+  await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5000 });
+  await tap("back");
+  await tap("resume");
+  await page.waitForTimeout(400);
+  assert.equal(await full(), false);
+  assert.equal(
+    await game(page, () => JSON.parse(localStorage.getItem("lanternfolk.pages.v1")).settings.fullscreen),
+    false,
+  );
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the game installs for offline play and opens without a network", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?offline");
@@ -154,7 +216,7 @@ test("the game installs for offline play and opens without a network", async () 
   for (const f of [
     "audio/foley.wav",
     "audio/instruments.mp3",
-    "audio/room.mp3",
+    "audio/ambience.mp3",
     "fonts/fredoka-latin-600-normal.woff2",
     "index.html",
   ])

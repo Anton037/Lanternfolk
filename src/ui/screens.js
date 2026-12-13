@@ -92,7 +92,7 @@ export function createScreens(sfx) {
       }
     },
 
-    book(chapters, save) {
+    book(chapters, save, device) {
       const html = chapters
         .map((ch, ci) => {
           const open = ch.levels.some((l) => save.unlocked.includes(l.id));
@@ -113,12 +113,17 @@ export function createScreens(sfx) {
         })
         .join("");
       const el = mount(
-        `<div><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button></div></div>`,
+        `<div><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button><button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div>`,
       );
+      // the browser offers installing when it likes, maybe after the book opened
+      const inst = el.querySelector('[data-v="install"]');
+      const offer = () => (inst.hidden = inst.disabled = !device?.canInstall());
+      offer();
+      const stop = device?.onInstallChange(offer);
       // focus the newest open page
       const open = [...el.querySelectorAll("button.lv:not(:disabled)")];
       setTimeout(() => open[open.length - 1]?.focus({ preventScroll: true }), 30);
-      return choose(el, sfx);
+      return choose(el, sfx).finally(() => stop?.());
     },
 
     results(def, r, fresh, { last }) {
@@ -152,13 +157,17 @@ export function createScreens(sfx) {
       return choose(el, sfx);
     },
 
-    settings(save, apply) {
+    settings(save, apply, device) {
       const s = save.settings;
+      // phones follow the setting on every tap; elsewhere the box just shows and switches full screen now
+      const coarse = matchMedia("(pointer: coarse)").matches;
+      const full = device?.canFull() ? (coarse ? s.fullscreen : device.isFull()) : null;
       const el = mount(`<div class="card"><h2>Settings</h2>
         <div class="set">
           <label for="sMusic">Music</label><input id="sMusic" type="range" min="0" max="1" step="0.05" value="${s.music}">
           <label for="sSfx">Sounds</label><input id="sSfx" type="range" min="0" max="1" step="0.05" value="${s.sfx}">
           <label for="sVib">Vibration (Android)</label><input id="sVib" type="checkbox" ${s.vibrate ? "checked" : ""}>
+          ${full === null ? "" : `<label for="sFull">Full screen</label><input id="sFull" type="checkbox" ${full ? "checked" : ""}>`}
           <label for="sPerf">Performance overlay</label><input id="sPerf" type="checkbox" ${s.perf ? "checked" : ""}>
         </div>
         ${
@@ -170,12 +179,13 @@ export function createScreens(sfx) {
       const bind = (id, key, num = true) =>
         el.querySelector(id).addEventListener("input", (e) => {
           s[key] = num ? Number(e.target.value) : e.target.checked;
-          apply();
+          apply(key);
         });
       bind("#sMusic", "music");
       bind("#sSfx", "sfx");
       bind("#sVib", "vibrate", false);
       bind("#sPerf", "perf", false);
+      if (full !== null) bind("#sFull", "fullscreen", false);
       return choose(el, sfx);
     },
 

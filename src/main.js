@@ -12,6 +12,7 @@ import { Music } from "./audio/music.js";
 import { createHud } from "./ui/hud.js";
 import { createTouch } from "./ui/touch.js";
 import { createScreens } from "./ui/screens.js";
+import { createDevice } from "./ui/device.js";
 import { makePostcard } from "./ui/postcard.js";
 import { createPlay } from "./play.js";
 import { isSolid } from "./game/world.js";
@@ -58,10 +59,13 @@ async function boot() {
   const touch = createTouch(input);
   let touchUI = matchMedia("(pointer: coarse)").matches;
 
-  const applySettings = () => {
+  // full screen, landscape lock, a screen that stays awake and the install offer (phones)
+  const device = createDevice({ coarse: () => touchUI, settings: save.settings, onLeave: () => touchUI && pause() });
+  const applySettings = (changed) => {
     audio.volumes.music = save.settings.music;
     audio.volumes.sfx = save.settings.sfx;
     audio.applyVolumes();
+    if (changed === "fullscreen") device.apply();
     writeSave(save);
   };
   applySettings();
@@ -99,7 +103,7 @@ async function boot() {
       pan = 30;
       menuTy = null;
     }
-    audio.setLand(def.theme, { weather: def.theme === "snow" ? 0.05 : 0 });
+    audio.setLand(def.theme, { weather: def.theme === "snow" ? 0.05 : 0, dusk: !!def.dusk });
     return play;
   }
   function backdrop() {
@@ -108,6 +112,7 @@ async function boot() {
     mode = "menu";
     app.hud.show(false);
     touch.show(false);
+    device.awake(false);
     music.play("title");
   }
 
@@ -135,6 +140,7 @@ async function boot() {
     music.setPhase(1);
     app.hud.show(true);
     touch.show(touchUI);
+    device.awake(true);
     input.clear();
     mode = "play";
     busy = false;
@@ -144,8 +150,9 @@ async function boot() {
   async function menu() {
     backdrop();
     for (;;) {
-      const v = await screens.book(CHAPTERS, save);
-      if (v === "settings") await screens.settings(save, applySettings);
+      const v = await screens.book(CHAPTERS, save, device);
+      if (v === "settings") await screens.settings(save, applySettings, device);
+      else if (v === "install") await device.install();
       else if (v === "story") await screens.story(STORY.prologue);
       else return start(v);
     }
@@ -159,7 +166,7 @@ async function boot() {
     for (;;) {
       const v = await screens.pause();
       if (v === "settings") {
-        await screens.settings(save, applySettings);
+        await screens.settings(save, applySettings, device);
         continue;
       }
       audio.muffle(false);
@@ -294,6 +301,7 @@ async function boot() {
     version: __LF_VERSION__,
     build: __LF_BUILD__,
     app,
+    device,
     start,
     LEVELS,
     save,

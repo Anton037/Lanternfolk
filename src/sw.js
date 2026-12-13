@@ -4,7 +4,7 @@ const SCOPE = self.registration.scope;
 const HOME = new URL('index.html', SCOPE).href;
 const PREFIX = `lanternfolk:${encodeURIComponent(SCOPE)}:`;
 const CACHE = PREFIX + 'v__LF_VERSION_DASHED__-__LF_BUILD__-__LF_ASSETS__';
-const FILES = ["index.html","__LF_GAME_FILE__","__LF_STYLE_FILE__","manifest.webmanifest","audio/foley.wav","audio/instruments.mp3","audio/room.mp3","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/im-fell-english-latin-400-normal.woff2","fonts/im-fell-english-latin-400-italic.woff2","fonts/fredoka-latin-500-normal.woff2","fonts/fredoka-latin-600-normal.woff2"];
+const FILES = ["index.html","__LF_GAME_FILE__","__LF_STYLE_FILE__","manifest.webmanifest","audio/foley.wav","audio/instruments.mp3","audio/ambience.mp3","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/im-fell-english-latin-400-normal.woff2","fonts/im-fell-english-latin-400-italic.woff2","fonts/fredoka-latin-500-normal.woff2","fonts/fredoka-latin-600-normal.woff2"];
 const INFO = new URL('build-info.json', SCOPE).href;
 const INSTALLED = new URL('.lanternfolk-installed', SCOPE).href;
 const pageUrl = (url) => url.split(/[?#]/, 1)[0];

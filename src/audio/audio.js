@@ -3,11 +3,11 @@
 // recipes built from recorded transients, tuned instrument notes and shaped noise (paper is mostly noise).
 import { FOLEY_CLIPS } from "./foley-bank.js";
 import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "./instrument-bank.js";
-import { OUTSIDE, ACCENTS } from "./room-bank.js";
+import { AMBIENCE, ACCENTS } from "./ambience-bank.js";
 
-const BANKS = { foley: "audio/foley.wav", inst: "audio/instruments.mp3", room: "audio/room.mp3" };
+const BANKS = { foley: "audio/foley.wav", inst: "audio/instruments.mp3", ambience: "audio/ambience.mp3" };
 const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
-const LAND_AMBIENCE = { pond: "blossomMeadow", snow: "snowRidge" };
+const LAND_AMBIENCE = { pond: "lanternPond", snow: "snowRidge" };
 const LAND_ACCENT = { pond: "bird", snow: "gust" };
 
 export class Audio {
@@ -277,11 +277,11 @@ export class Audio {
 
   // ---------- the land's ambience ----------
   loop(key, region, { gain = 0.3, rate = 1, fade = 1.5 } = {}) {
-    if (!this.ctx || !this.buffers.room || !region) return;
+    if (!this.ctx || !this.buffers.ambience || !region) return;
     this.stopLoop(key, fade);
     const c = this.ctx;
     const src = c.createBufferSource();
-    src.buffer = this.buffers.room;
+    src.buffer = this.buffers.ambience;
     src.loop = true;
     src.loopStart = region.start + 0.05;
     src.loopEnd = region.start + region.duration - 0.05;
@@ -304,18 +304,20 @@ export class Audio {
     l.src.stop(this.ctx.currentTime + fade + 0.2);
     this.loops.delete(key);
   }
-  /** The land's air: layered loops of different lengths, a bird or a gust now and then, and its weather. */
-  setLand(theme, { weather = 0 } = {}) {
+  /** The land's air: layered loops of different lengths, a bird or a gust now and then, and its weather. At dusk
+   *  the pond's birds go quiet and a cricket sings instead. */
+  setLand(theme, { weather = 0, dusk = false } = {}) {
     if (!this.ctx) return;
     const go = () => {
-      const out = OUTSIDE[LAND_AMBIENCE[theme]];
+      const out = AMBIENCE[LAND_AMBIENCE[theme]];
       if (!out) {
         for (const k of ["base", "detail", "early", "weather"]) this.stopLoop("amb-" + k);
         clearTimeout(this._accent);
         return;
       }
-      if (this.land !== theme) {
-        const layers = { base: 0.26, detail: 0.12, early: 0.08, weather };
+      const key = theme + (dusk ? "-dusk" : "");
+      if (this.land !== key) {
+        const layers = { base: 0.26, detail: 0.12, early: dusk ? 0 : 0.08, weather };
         for (const [k, gn] of Object.entries(layers)) {
           if (out[k] && gn > 0) this.loop("amb-" + k, out[k], { gain: gn });
           else this.stopLoop("amb-" + k);
@@ -324,13 +326,14 @@ export class Audio {
         if (weather > 0 && !this.loops.has("amb-weather")) this.loop("amb-weather", out.weather, { gain: weather });
         else this.loopGain("amb-weather", weather, 2);
       }
-      this.land = theme;
+      this.land = key;
+      const accent = ACCENTS[dusk && theme === "pond" ? "cricket" : LAND_ACCENT[theme]];
       clearTimeout(this._accent);
       const next = () => {
         this._accent = setTimeout(
           () => {
             if (this.ctx?.state === "running")
-              this.clip("room", ACCENTS[LAND_ACCENT[theme]], {
+              this.clip("ambience", accent, {
                 dest: this.amb,
                 gain: 0.18 + Math.random() * 0.1,
                 pan: -0.7 + Math.random() * 1.4,
@@ -343,7 +346,7 @@ export class Audio {
       };
       next();
     };
-    if (this.buffers.room) go();
+    if (this.buffers.ambience) go();
     else this.ready?.then(go);
   }
 }

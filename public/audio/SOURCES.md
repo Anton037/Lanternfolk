@@ -29,19 +29,19 @@ Rosewood Marimba, Glockenspiel, Xylophone, Upright Piano, French Horn, Cello and
 Oboe, Bassoon, Trumpet, Tuba, Solo Violin and Violin Pizzicato; Timpani, Tumba, Conga, Maraca, Claves, Tambourine,
 Brake Drum, large ethnic drum (mallet and hand), gong, snare, high bongo, suspended-cymbal roll and triangle.
 
-## 3. The lands (`public/audio/room.mp3`)
+## 3. The lands (`public/audio/ambience.mp3`)
 
 A 44,100 Hz mono MP3 with each land's ambience (a long base loop, a detail loop of another length so the mix only
 repeats after minutes, an optional early layer and the land's weather) and three short accents. Lantern Pond uses
-the meadow loops, Snow Ridge the ridge winds. Regions are in `src/audio/room-bank.js`; `node tools/pack-audio.mjs`
-repacks it.
+the park loops (wind, river and birds), Snow Ridge the ridge winds. Regions are in `src/audio/ambience-bank.js`;
+`node tools/pack-audio.mjs` repacks it.
 
 Sources (OpenGameArt.org unless noted):
 
-- **Lantern Pond** (the `blossomMeadow` region): `park_ambience_wind.wav`, `park_ambience_river.wav` and
+- **Lantern Pond** (the `lanternPond` region): `park_ambience_wind.wav`, `park_ambience_river.wav` and
   `park_ambience_birds.wav` (Park Ambiences); `amb_rain_loop_1.wav` (Rain Loop 1) for the weather layer.
 - **Snow Ridge** (`snowRidge`): `wind3.wav` and `wind5.wav` (wind1 pack); `storm_arwen_2022.mp3` for the gusts.
 - **Accents**: `birds-isaiah658_0.ogg` (a songbird), `wind woosh loop.ogg` (a gust), `cricketsounds090613.wav`
-  (a cricket).
+  (a cricket, at dusk on the pond, where the birds go quiet).
 
 New recordings can be prepared with `python3 tools/prep-audio.py` (see `docs/ASSET_PIPELINE.md`).

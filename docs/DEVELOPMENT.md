@@ -24,7 +24,7 @@ The code is layered so the game can be played without a browser:
   spitter, `r` crow, `i` icicle, `n` puff. A level def also carries its `forms`, `theme` (`pond` or `snow`), `dusk`,
   signs, wind gusts and, for a boss page, the `arena`.
 - **`src/render/`**: the paper diorama in three.js. `stage.js` owns the renderer, the camera that looks into the
-  page (`view`: follow, zoom, bounds, shake), the desk-lamp sun with shadows and the lighting `MOODS` (day and dusk or
+  page (`view`: follow, zoom, bounds, shake), the sun or moon light with shadows and the lighting `MOODS` (day and dusk or
   night per land, each with its sun or moon); it adapts the resolution to hold the frame rate on phones. `paper.js`
   holds the paper materials and helpers (`card`, `sheet`, cut-paper outlines, glow sprites, sign text);
   `levelView.js` builds a page: card ground extruded from the grid with grass or snow folded over its edges, marbled
@@ -40,7 +40,9 @@ The code is layered so the game can be played without a browser:
   layered from the banks and synthesized noise, plus footsteps). The `*-bank.js` modules are generated region tables.
 - **`src/ui/`**: `screens.js` (title, Old Moth's story cards, the book of chapters, results, pause, settings),
   `hud.js` (hearts, forms, glimmers, the boss bar with creases, parry chains, toasts, the performance overlay),
-  `touch.js` (the floating pad and buttons) and `postcard.js` (the shareable grade card).
+  `touch.js` (the floating pad and buttons), `device.js` (phones: full screen and the landscape lock on a tap, the
+  screen kept awake during a page, the browser's install offer for the book's Install button) and `postcard.js` (the
+  shareable grade card).
 - **`src/play.js`** plays one page: the fixed-step loop, the camera rules (look-ahead, falls, boss framing), weather
   and petals, and the feedback for every game event (effects, sound, shake, hit-stop and vibration). **`src/main.js`**
   runs the title, the book, the story, the pages and the results, and keeps the save (`src/save.js`, local only).
