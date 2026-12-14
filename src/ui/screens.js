@@ -219,6 +219,34 @@ export function createScreens(sfx) {
       return choose(el, sfx);
     },
 
+    /** Turn the page: a paper sheet sweeps across the screen, `swap` changes the scene behind it, and it sweeps on. */
+    turn(swap) {
+      let el = document.getElementById("pageTurn");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "pageTurn";
+        el.innerHTML = '<div class="sheet"></div>';
+        document.body.appendChild(el);
+      }
+      sfx.play("page");
+      el.className = "in";
+      return new Promise((resolve) =>
+        setTimeout(async () => {
+          await swap();
+          // let the new scene draw once behind the sheet before it moves on
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              el.className = "out";
+              setTimeout(() => {
+                el.className = "";
+                resolve();
+              }, 430);
+            }),
+          );
+        }, 330),
+      );
+    },
+
     /** A freed Guardian picked in the book: fight it from the start, or practise its second half. */
     rematch(def) {
       const el = mount(

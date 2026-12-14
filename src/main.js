@@ -72,6 +72,7 @@ async function boot() {
   applySettings();
 
   let play = null,
+    opened = false,
     mode = "menu",
     busy = false,
     pan = 0,
@@ -147,7 +148,10 @@ async function boot() {
     if (id === "2-1" && first("hare")) await screens.story(STORY.hare);
     if (id === "2-B" && first("owlIntro")) await screens.story(STORY.owlIntro);
     writeSave(save);
-    open(def, { practice });
+    // the page turns over to the new one (straight in when the game opens on a page)
+    if (opened || !q.get("lv")) await screens.turn(() => open(def, { practice }));
+    else open(def, { practice });
+    opened = true;
     music.play(def.theme === "snow" ? "snow" : "pond");
     music.setPhase(1);
     app.hud.show(true);
@@ -156,11 +160,14 @@ async function boot() {
     input.clear();
     mode = "play";
     busy = false;
-    sfx.play("page");
   }
 
   async function menu() {
-    backdrop();
+    if (mode !== "menu") {
+      busy = true;
+      await screens.turn(backdrop);
+      busy = false;
+    } else backdrop();
     for (;;) {
       const v = await screens.book(CHAPTERS, save, device);
       if (v === "settings") await screens.settings(save, applySettings, device);
