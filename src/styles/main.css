@@ -61,6 +61,24 @@ button { font: inherit; color: inherit; }
 #toast { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: var(--paper); padding: 10px 20px; border-radius: 12px; font-weight: 600; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; text-align: center; max-width: 80vw; }
 @keyframes toastIn { from { transform: translate(-50%, -12px) rotate(-2deg); opacity: 0; } }
 
+/* a hit: torn ink flashes along the side it came from */
+#hitEdge { opacity: 0; }
+#hitEdge.left, #hitEdge.right, #hitEdge.below { animation: hitEdge .55s ease-out; }
+#hitEdge.left { background: radial-gradient(ellipse 22% 70% at 0% 50%, rgba(186,40,52,.55), rgba(120,20,40,.18) 60%, transparent 100%); }
+#hitEdge.right { background: radial-gradient(ellipse 22% 70% at 100% 50%, rgba(186,40,52,.55), rgba(120,20,40,.18) 60%, transparent 100%); }
+#hitEdge.below { background: radial-gradient(ellipse 70% 26% at 50% 100%, rgba(70,30,110,.6), rgba(40,20,70,.2) 60%, transparent 100%); }
+@keyframes hitEdge { 0% { opacity: 1; } 100% { opacity: 0; } }
+/* the last heart beats */
+#hearts.last .heart:first-child { animation: lastHeart .9s ease-in-out infinite; }
+@keyframes lastHeart { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
+/* ink on its way from off screen: a glint at the edge it will come from */
+.edgeMark { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; will-change: transform; pointer-events: none; }
+.edgeMark::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; }
+.edgeMark.gold { background: radial-gradient(circle, rgba(255,214,110,.75), rgba(255,200,80,0) 70%); }
+.edgeMark.gold::before { background: #ffd66e; box-shadow: 0 0 6px #ffc94d; }
+.edgeMark.violet { background: radial-gradient(circle, rgba(190,140,255,.75), rgba(170,110,255,0) 70%); }
+.edgeMark.violet::before { background: #c9a2ff; box-shadow: 0 0 6px #b277ff; }
+
 /* words that pop off the page */
 .pop { position: absolute; left: 0; top: 0; font-weight: 600; font-size: 20px; color: var(--paper); text-shadow: 0 2px 0 rgba(40,20,30,.8), 0 0 8px rgba(0,0,0,.4); white-space: nowrap; will-change: transform; }
 .pop.gold { color: var(--gold); font-size: 26px; }
@@ -127,12 +145,20 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .lv { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-top: 8px; }
 .lv .nm { flex: 1; }
 .lv .meta { font-size: 13px; opacity: .75; font-weight: 500; white-space: nowrap; }
+.chapter .tally { display: flex; gap: 14px; font-size: 13px; font-weight: 600; color: var(--ink-soft); margin: -2px 0 4px; }
+.lv.next { box-shadow: 0 0 0 2px var(--gold), 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); }
+.lv .pg { color: #8a6416; }
+.pinfo { font-size: 15px; color: var(--ink-soft); margin: 2px 0 6px; line-height: 1.55; }
 .grade { display: inline-block; padding: 1px 8px; border-radius: 8px; background: var(--ink); color: var(--gold); font-size: 12px; }
 
 /* results */
 .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 24px; font-size: 18px; margin: 12px 0; }
 .stats .v { font-weight: 600; text-align: right; }
-.big-grade { font-family: "IM Fell English", serif; font-size: 40px; color: #b8860b; text-align: center; margin: 4px 0; }
+.big-grade { font-family: "IM Fell English", serif; font-size: 40px; color: #b8860b; text-align: center; margin: 4px 0; opacity: 0; }
+/* the grade is stamped on in ink once the numbers have counted up */
+.big-grade.stamped { opacity: 1; animation: stamp .42s cubic-bezier(.2,1.6,.4,1); }
+@keyframes stamp { 0% { opacity: 0; transform: scale(2.2) rotate(-9deg); filter: blur(2px); } 60% { opacity: 1; transform: scale(.94) rotate(-3deg); filter: none; } 100% { transform: scale(1) rotate(-3deg); } }
+.big-grade.stamped { transform: rotate(-3deg); }
 .new { color: var(--red); font-size: 13px; font-weight: 600; margin-left: 6px; }
 
 /* settings */

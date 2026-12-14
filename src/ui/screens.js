@@ -93,6 +93,11 @@ export function createScreens(sfx) {
     },
 
     book(chapters, save, device) {
+      const hasPage = (l) => l.map.some((r) => r.includes("L"));
+      const all = chapters.flatMap((c) => c.levels);
+      // the page to carry on with: the first open page not yet finished, else the newest open one
+      const open1 = all.filter((l) => save.unlocked.includes(l.id));
+      const next = open1.find((l) => !save.best[l.id]) || open1[open1.length - 1];
       const html = chapters
         .map((ch, ci) => {
           const open = ch.levels.some((l) => save.unlocked.includes(l.id));
@@ -104,12 +109,22 @@ export function createScreens(sfx) {
               if (b) {
                 meta = l.boss
                   ? `<span class="grade">${esc(b.grade || "")}</span> ${fmtTime(b.time)}`
-                  : `✦ ${b.glimmers || 0}/${b.total ?? "?"}${b.page ? " · page ✓" : ""} · ${fmtTime(b.time)}`;
+                  : `✦ ${b.glimmers || 0}/${b.total ?? "?"}${b.page ? ' · <span class="pg">page</span>' : ""} · ${fmtTime(b.time)}`;
               }
-              return `<button class="btn lv" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta : "locked"}</span></button>`;
+              if (!b && ok && l.boss && save.lows?.[l.id] !== undefined)
+                meta = `best try: ${Math.round(save.lows[l.id] * 100)}% left`;
+              return `<button class="btn lv${l === next ? " next" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta || (l === next ? "next" : "") : "locked"}</span></button>`;
             })
             .join("");
-          return `<div class="card chapter ${open ? "" : "locked"}"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${rows}</div>`;
+          // the chapter's tally: glimmers kept, lost pages found, the Guardian freed
+          const pages = ch.levels.filter(hasPage);
+          const glim = ch.levels.reduce((n, l) => n + (save.best[l.id]?.glimmers || 0), 0);
+          const glimT = ch.levels.reduce((n, l) => n + (save.best[l.id]?.total || 0), 0);
+          const found = pages.filter((l) => save.best[l.id]?.page).length;
+          const tally = open
+            ? `<div class="tally">${glimT ? `<span>✦ ${glim}/${glimT}</span>` : ""}<span>lost pages ${found}/${pages.length}</span></div>`
+            : "";
+          return `<div class="card chapter ${open ? "" : "locked"}"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${tally}${rows}</div>`;
         })
         .join("");
       const el = mount(
@@ -120,39 +135,67 @@ export function createScreens(sfx) {
       const offer = () => (inst.hidden = inst.disabled = !device?.canInstall());
       offer();
       const stop = device?.onInstallChange(offer);
-      // focus the newest open page
-      const open = [...el.querySelectorAll("button.lv:not(:disabled)")];
-      setTimeout(() => open[open.length - 1]?.focus({ preventScroll: true }), 30);
+      // focus the page to carry on with
+      const nextBtn = el.querySelector("button.lv.next");
+      setTimeout(() => nextBtn?.focus({ preventScroll: true }), 30);
       return choose(el, sfx).finally(() => stop?.());
     },
 
     results(def, r, fresh, { last }) {
       const rows = [];
+      const num = (v, fmt = "n") =>
+        `<span class="tick" data-to="${v}" data-fmt="${fmt}">${fmt === "t" ? fmtTime(0) : 0}</span>`;
+      const best = (on) => (on ? '<span class="new">best!</span>' : "");
+      rows.push(["Time", num(r.time, "t") + best(fresh.time)]);
       if (def.boss) {
-        rows.push(["Time", fmtTime(r.time) + (fresh.time ? '<span class="new">best!</span>' : "")]);
-        rows.push(["Parries", r.parries]);
-        rows.push(["Best parry chain", r.best]);
-        rows.push(["Hits taken", r.hits]);
-        rows.push(["Retries", r.deaths]);
+        rows.push(["Parries", num(r.parries)]);
+        rows.push(["Best parry chain", num(r.best)]);
+        rows.push(["Hits taken", num(r.hits)]);
+        rows.push(["Retries", num(r.deaths)]);
       } else {
-        rows.push(["Time", fmtTime(r.time) + (fresh.time ? '<span class="new">best!</span>' : "")]);
-        rows.push([
-          "Glimmers",
-          `${r.glimmers} / ${r.total}` + (fresh.glimmers ? '<span class="new">best!</span>' : ""),
-        ]);
+        rows.push(["Glimmers", `${num(r.glimmers)} / ${r.total}` + best(fresh.glimmers)]);
         rows.push(["Lost page", r.pageExists ? (r.page ? "found ✓" : "still hidden") : "-"]);
-        rows.push(["Parries", r.parries]);
-        rows.push(["Retries", r.deaths]);
+        rows.push(["Parries", num(r.parries)]);
+        rows.push(["Retries", num(r.deaths)]);
       }
       const el = mount(
-        `<div class="card"><div class="who">${esc(def.id)} · page restored</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div><div class="btns">${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}<button class="btn" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}</div></div>`,
+        `<div class="card results"><div class="who">${esc(def.id)} · page restored</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div><div class="btns">${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}<button class="btn" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}</div></div>`,
       );
+      // the numbers count up one after another, with a soft tick, then the grade is stamped on
+      const ticks = [...el.querySelectorAll(".tick")];
+      let delay = 350;
+      ticks.forEach((t) => {
+        const to = Number(t.dataset.to) || 0;
+        const fmt = t.dataset.fmt;
+        const start = delay;
+        const len = fmt === "t" ? 600 : Math.min(500, 90 + to * 40);
+        delay += len + 90;
+        setTimeout(() => {
+          const t0 = performance.now();
+          const step = () => {
+            const k = Math.min(1, (performance.now() - t0) / len);
+            const v = to * (1 - Math.pow(1 - k, 3));
+            t.textContent = fmt === "t" ? fmtTime(v) : String(Math.round(v));
+            if (k < 1) requestAnimationFrame(step);
+            else if (to) sfx.play("ui");
+          };
+          step();
+        }, start);
+      });
+      const stamp = el.querySelector(".big-grade");
+      if (stamp)
+        setTimeout(() => {
+          stamp.classList.add("stamped");
+          sfx.play("land", { v: 14 });
+        }, delay + 150);
       return choose(el, sfx);
     },
 
-    pause(canRestart = true) {
+    /** `info`: lines about this page (glimmers so far, the lost page, the best time or the best try at a Guardian). */
+    pause(info = []) {
+      const lines = info.length ? `<div class="pinfo">${info.map((l) => `<div>${l}</div>`).join("")}</div>` : "";
       const el = mount(
-        `<div class="card" style="text-align:center"><h2>Paused</h2><div class="btns" style="flex-direction:column"><button class="btn primary" data-v="resume" data-esc>Resume</button>${canRestart ? '<button class="btn" data-v="restart">Restart this page</button>' : ""}<button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
+        `<div class="card" style="text-align:center"><h2>Paused</h2>${lines}<div class="btns" style="flex-direction:column"><button class="btn primary" data-v="resume" data-esc>Resume</button><button class="btn" data-v="restart">Restart this page</button><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
       );
       return choose(el, sfx);
     },
@@ -172,7 +215,7 @@ export function createScreens(sfx) {
         </div>
         ${
           matchMedia("(pointer: coarse)").matches
-            ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a form</div><div><b>Parry, Slip</b> their buttons</div></div>'
+            ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div></div>'
             : '<div class="keys"><div><b>Move</b> A D / arrows</div><div><b>Jump</b> Space / W</div><div><b>Act</b> J / left click</div><div><b>Parry</b> K / right click</div><div><b>Slip</b> L / Shift</div><div><b>Refold</b> 1 2 3 / Q E</div><div><b>Crouch, drop</b> S / Down</div><div><b>Pause</b> Esc / P</div></div>'
         }
         <div class="btns"><button class="btn primary" data-v="back" data-esc>Done</button></div></div>`);

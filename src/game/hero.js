@@ -152,7 +152,7 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   }
   G.stats.hits++;
   G.stats.chain = 0;
-  G.emit("hurt", { x: h.x, y: h.y + h.h / 2 });
+  G.emit("hurt", { x: h.x, y: h.y + h.h / 2, fromX: from?.x, fromY: from?.y, pit });
   if (h.hp <= 0) G.die();
   return true;
 }

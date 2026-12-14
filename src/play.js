@@ -193,6 +193,9 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
         break;
       }
       case "hurt":
+        hud.hitFrom(
+          e.pit ? "below" : e.fromX === undefined ? (h.face > 0 ? "right" : "left") : e.fromX < e.x ? "left" : "right",
+        );
         fx.burst(e.x, e.y, { color: "#ff8a7a", size: 2.6, life: 0.25 });
         fx.scraps(e.x, e.y, { n: 10, colors: FORM_COLORS[h.form], speed: 6, up: 2, size: 0.13, life: 0.7 });
         shake(0.7);
@@ -201,6 +204,7 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
         hud.chain(0);
         break;
       case "die":
+        app.onFall?.(G);
         fx.scraps(e.x, e.y + 0.5, { n: 30, colors: FORM_COLORS[h.form], speed: 7, up: 3, size: 0.16, life: 1.2 });
         vibrate(120);
         break;
@@ -419,6 +423,39 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
     v.ty = cam.ty + clamp(h.vy, -30, 0) * 0.04;
   }
 
+  // ink flying in from off screen (or from under a button) shows a glint at the edge it will come from
+  const marks = [];
+  const markLayer = document.getElementById("edgeMarks");
+  function edgeMarks() {
+    const { W, H } = stage.size;
+    const m = 20;
+    let n = 0;
+    const hc = { x: G.hero.x, y: G.hero.y + G.hero.h / 2 };
+    for (const s of G.shots) {
+      if (s.owner !== "foe" || G.state !== "play") continue;
+      const toward = (hc.x - s.x) * s.vx + (hc.y - s.y) * s.vy;
+      if (toward <= 0) continue;
+      const p = stage.project(s.x, s.y);
+      const seen = p.x > m && p.x < W - m && p.y > m && p.y < H - m && G.canSee(s.x, s.y);
+      if (seen) continue;
+      // only ink that will arrive soon
+      const dist = Math.hypot(hc.x - s.x, hc.y - s.y);
+      if (dist / (Math.hypot(s.vx, s.vy) || 1) > 1.6) continue;
+      let el = marks[n];
+      if (!el) {
+        el = marks[n] = document.createElement("div");
+        markLayer.appendChild(el);
+      }
+      el.className = `edgeMark ${s.kind === "violet" ? "violet" : "gold"}`;
+      const x = Math.max(m, Math.min(W - m, p.x)),
+        y = Math.max(m, Math.min(H - m, p.y));
+      el.style.transform = `translate(${x}px, ${y}px) scale(${1.25 - dist * 0.04})`;
+      el.style.display = "";
+      n++;
+    }
+    for (let i = n; i < marks.length; i++) marks[i].style.display = "none";
+  }
+
   function ambient(dt) {
     ambT += dt;
     const v = stage.view,
@@ -512,6 +549,7 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
     }
     camera(dt);
     ambient(dt);
+    edgeMarks();
     views.hero.update(G, dt, t);
     views.foes.update(G, dt, t);
     views.boss.update(G, dt, t);
@@ -520,6 +558,7 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
   }
 
   function dispose() {
+    marks.forEach((el) => el.remove());
     level.dispose?.();
     stage.scene.remove(level.root);
     fx.clear();

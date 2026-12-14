@@ -11,7 +11,7 @@ import { createSfx } from "./audio/sfx.js";
 import { Music } from "./audio/music.js";
 import { createHud } from "./ui/hud.js";
 import { createTouch } from "./ui/touch.js";
-import { createScreens } from "./ui/screens.js";
+import { createScreens, fmtTime } from "./ui/screens.js";
 import { createDevice } from "./ui/device.js";
 import { makePostcard } from "./ui/postcard.js";
 import { createPlay } from "./play.js";
@@ -119,6 +119,17 @@ async function boot() {
   app.onBossStart = (G) => {
     music.play(BOSS_SONG[G.def.boss]);
   };
+  // a fall in a Guardian fight keeps the best try: how little of the Guardian's ink was left
+  app.onFall = (G) => {
+    const b = G.boss;
+    if (!b || b.dead || !b.maxHp) return;
+    const k = Math.max(0, b.hp / b.maxHp);
+    save.lows ||= {};
+    if (save.lows[G.def.id] === undefined || k < save.lows[G.def.id]) {
+      save.lows[G.def.id] = k;
+      writeSave(save);
+    }
+  };
   app.onRespawn = (G) => {
     if (G.def.boss && !G.boss) app.hud.boss(G);
   };
@@ -158,13 +169,29 @@ async function boot() {
     }
   }
 
+  /** What the pause card says about this page: glimmers and the lost page so far, and the best to beat. */
+  function pauseInfo() {
+    const G = play.G,
+      def = play.def,
+      best = save.best[def.id];
+    const out = [];
+    if (G.stats.glimmerTotal) out.push(`✦ ${G.stats.glimmers} / ${G.stats.glimmerTotal} glimmers`);
+    if (G.page) out.push(G.page.taken ? "Lost page found ✓" : "The lost page is still hidden");
+    if (def.boss) {
+      if (best?.grade) out.push(`Freed: ${best.grade}, ${fmtTime(best.time)}`);
+      else if (save.lows?.[def.id] !== undefined)
+        out.push(`Your best try: ${Math.round(save.lows[def.id] * 100)}% of its ink left`);
+    } else if (best?.time) out.push(`Best time ${fmtTime(best.time)}`);
+    return out;
+  }
+
   async function pause() {
     if (mode !== "play" || busy) return;
     mode = "paused";
     audio.muffle(true);
     touch.show(false);
     for (;;) {
-      const v = await screens.pause();
+      const v = await screens.pause(pauseInfo());
       if (v === "settings") {
         await screens.settings(save, applySettings, device);
         continue;
