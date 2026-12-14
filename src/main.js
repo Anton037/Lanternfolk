@@ -17,6 +17,7 @@ import { makePostcard } from "./ui/postcard.js";
 import { createPlay } from "./play.js";
 import { isSolid } from "./game/world.js";
 import { loadSave, writeSave, record, grade } from "./save.js";
+import { earnFeats } from "./feats.js";
 import { STORY } from "./story.js";
 import { CHAPTER1 } from "./levels/ch1.js";
 import { CHAPTER2 } from "./levels/ch2.js";
@@ -90,10 +91,10 @@ async function boot() {
     const snow = def.theme === "snow";
     return def.dusk ? (snow ? "snowNight" : "pondDusk") : snow ? "snowDay" : "pondDay";
   }
-  function open(def, { backdrop = false } = {}) {
+  function open(def, { backdrop = false, practice = false } = {}) {
     play?.dispose();
     const forms = def.forms;
-    play = createPlay(app, def, { unlocks: { dash: save.dash }, forms });
+    play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice });
     stage.setMood(moodFor(def));
     app.hud.reset(play.G);
     if (backdrop) {
@@ -119,12 +120,11 @@ async function boot() {
   app.onBossStart = (G) => {
     music.play(BOSS_SONG[G.def.boss]);
   };
-  // a fall in a Guardian fight keeps the best try: how little of the Guardian's ink was left
+  // a fall in a Guardian fight keeps the best try: how little of the Guardian's ink was left (practice doesn't count)
   app.onFall = (G) => {
     const b = G.boss;
-    if (!b || b.dead || !b.maxHp) return;
+    if (!b || b.dead || !b.maxHp || G.practice) return;
     const k = Math.max(0, b.hp / b.maxHp);
-    save.lows ||= {};
     if (save.lows[G.def.id] === undefined || k < save.lows[G.def.id]) {
       save.lows[G.def.id] = k;
       writeSave(save);
@@ -134,7 +134,8 @@ async function boot() {
     if (G.def.boss && !G.boss) app.hud.boss(G);
   };
 
-  async function start(id) {
+  /** Open a page. `practice`: a freed Guardian's fight from the book, straight into its second half. */
+  async function start(id, { practice = false } = {}) {
     const def = LEVELS.find((l) => l.id === id);
     if (!def) return;
     busy = true;
@@ -146,7 +147,7 @@ async function boot() {
     if (id === "2-1" && first("hare")) await screens.story(STORY.hare);
     if (id === "2-B" && first("owlIntro")) await screens.story(STORY.owlIntro);
     writeSave(save);
-    open(def);
+    open(def, { practice });
     music.play(def.theme === "snow" ? "snow" : "pond");
     music.setPhase(1);
     app.hud.show(true);
@@ -165,7 +166,17 @@ async function boot() {
       if (v === "settings") await screens.settings(save, applySettings, device);
       else if (v === "install") await device.install();
       else if (v === "story") await screens.story(STORY.prologue);
-      else return start(v);
+      else if (v === "feats") await screens.feats(CHAPTERS, save);
+      else {
+        const def = LEVELS.find((l) => l.id === v);
+        // a freed Guardian: fight it again from the start, or practise its second half
+        if (def?.boss && save.best[v]) {
+          const how = await screens.rematch(def);
+          if (how === "back") continue;
+          return start(v, { practice: how === "practice" });
+        }
+        return start(v);
+      }
     }
   }
 
@@ -175,9 +186,10 @@ async function boot() {
       def = play.def,
       best = save.best[def.id];
     const out = [];
+    if (G.practice) out.push("Practice: the second half of the fight. Nothing here is saved.");
     if (G.stats.glimmerTotal) out.push(`✦ ${G.stats.glimmers} / ${G.stats.glimmerTotal} glimmers`);
     if (G.page) out.push(G.page.taken ? "Lost page found ✓" : "The lost page is still hidden");
-    if (def.boss) {
+    if (def.boss && !G.practice) {
       if (best?.grade) out.push(`Freed: ${best.grade}, ${fmtTime(best.time)}`);
       else if (save.lows?.[def.id] !== undefined)
         out.push(`Your best try: ${Math.round(save.lows[def.id] * 100)}% of its ink left`);
@@ -201,7 +213,7 @@ async function boot() {
         mode = "play";
         touch.show(touchUI);
         input.clear();
-      } else if (v === "restart") await start(play.def.id);
+      } else if (v === "restart") await start(play.def.id, { practice: play.G.practice });
       else await menu();
       return;
     }
@@ -216,18 +228,21 @@ async function boot() {
     const G = play.G,
       def = play.def;
     const s = G.stats;
+    const practice = G.practice;
     if (def.boss) {
       // the freed boss drains back to paper, then the page comes back to life
-      await wait(2.4);
+      await wait(practice ? 1.6 : 2.4);
       sfx.play("restore");
       const from = moodFor(def),
         to = def.theme === "snow" ? "snowDay" : "pondDay";
       await tween(3, (k) => stage.blendMood(from, to, k));
       music.play(def.theme === "snow" ? "snow" : "pond");
-      if (def.boss === "heron") {
-        await screens.story(STORY.heronFreed);
-        save.dash = true;
-      } else await screens.story(STORY.owlFreed);
+      if (!practice) {
+        if (def.boss === "heron") {
+          await screens.story(STORY.heronFreed);
+          save.dash = true;
+        } else await screens.story(STORY.owlFreed);
+      }
     } else await wait(1.2);
     const r = {
       time: s.time,
@@ -241,22 +256,27 @@ async function boot() {
       deaths: s.deaths,
     };
     if (def.boss) r.grade = grade({ hits: s.hits, deaths: s.deaths, time: s.time, par: BOSS_PAR[def.boss] });
-    const fresh = record(save, def.id, r);
     const i = LEVELS.indexOf(def);
     const next = LEVELS[i + 1];
-    if (next && !save.unlocked.includes(next.id)) save.unlocked.push(next.id);
-    writeSave(save);
+    let fresh = {},
+      feats = [];
+    if (!practice) {
+      fresh = record(save, def.id, r);
+      feats = earnFeats(save, def, r);
+      if (next && !save.unlocked.includes(next.id)) save.unlocked.push(next.id);
+      writeSave(save);
+    }
     app.hud.show(false);
     touch.show(false);
     busy = false;
     for (;;) {
-      const v = await screens.results(def, r, fresh, { last: !next });
+      const v = await screens.results(def, r, fresh, { last: !next, practice, feats });
       if (v === "postcard") {
         await makePostcard(stage, def, r);
         continue;
       }
       if (v === "next") return start(next.id);
-      if (v === "retry") return start(def.id);
+      if (v === "retry") return start(def.id, { practice });
       return menu();
     }
   }

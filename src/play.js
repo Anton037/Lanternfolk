@@ -11,9 +11,9 @@ const FORM_COLORS = {
 };
 const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 
-export function createPlay(app, def, { unlocks, forms } = {}) {
+export function createPlay(app, def, { unlocks, forms, practice = false } = {}) {
   const { stage, views, fx, sfx, hud } = app;
-  const G = createGame(def, { unlocks, forms });
+  const G = createGame(def, { unlocks, forms, practice });
   const level = createLevelView(stage, G, def.theme || "pond");
   stage.scene.add(level.root);
   const T = level.theme;
@@ -192,6 +192,19 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
         hud.chain(G.stats.chain);
         break;
       }
+      case "counterReady":
+        fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 2.2, life: 0.45 });
+        fx.word(e.x, e.y + 1.8, "Counter-fold ready!", "big");
+        vibrate(30);
+        break;
+      case "counter":
+        fx.burst(e.x, e.y, { color: "#ffd76a", size: 3.2, life: 0.25 });
+        fx.scraps(e.x, e.y, { n: 12, colors: ["#ffd25e", "#fff3d8", "#f6c96a"], speed: 6, size: 0.12, life: 0.6 });
+        shake(0.3);
+        break;
+      case "counterLost":
+        fx.scraps(e.x, e.y + 0.6, { n: 6, colors: ["#f6c96a", "#fff3d8"], speed: 2, up: 1, size: 0.08, life: 0.6 });
+        break;
       case "hurt":
         hud.hitFrom(
           e.pit ? "below" : e.fromX === undefined ? (h.face > 0 ? "right" : "left") : e.fromX < e.x ? "left" : "right",
@@ -298,13 +311,25 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
       case "hitBoss":
         fx.scraps(e.x, e.y, { n: 10, colors: INK_BITS, speed: 7, up: 2, size: 0.15, life: 0.7 });
         fx.burst(e.x, e.y, { color: e.folded ? "#ffd76a" : "#ffffff", size: 2.4, life: 0.15 });
-        if (e.folded) fx.word(e.x, e.y + 1, "×2", "gold");
+        if (e.how === "counter") {
+          fx.ring(e.x, e.y, { color: "#ffd76a", r1: 4, life: 0.5 });
+          fx.scraps(e.x, e.y, {
+            n: 22,
+            colors: ["#ffd25e", "#fff3d8", "#2b2140"],
+            speed: 9,
+            up: 2,
+            size: 0.16,
+            life: 1,
+          });
+          fx.word(e.x, e.y + 1.6, e.folded ? "Counter-fold ×2!" : "Counter-fold!", "big");
+          vibrate(70);
+        } else if (e.folded) fx.word(e.x, e.y + 1, "×2", "gold");
         else if (e.glance && G.t - lastGlance > 2.5) {
           // tell the player why the blow was weak, but not on every swing
           lastGlance = G.t;
           fx.word(e.x, e.y + 1.2, "Glances off!", "violet");
         }
-        shake(e.how === "reflect" || e.how === "parry" ? 0.5 : 0.25);
+        shake(e.how === "counter" ? 0.9 : e.how === "reflect" || e.how === "parry" ? 0.5 : 0.25);
         hud.boss(G);
         break;
       case "crease":
@@ -515,6 +540,8 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
     app.audio.loopGain("amb-weather", Math.min(0.3, Math.abs(w) / 80), 0.5);
   }
 
+  const actBtn = document.getElementById("tAct");
+  let wasCharged = false;
   function update(dt, t, read) {
     acc += dt;
     let steps = 0;
@@ -550,6 +577,9 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
     camera(dt);
     ambient(dt);
     edgeMarks();
+    // a charged Counter-fold lights the Act button gold (touch)
+    const charged = G.hero.counter > 0 && G.state === "play";
+    if (charged !== wasCharged) actBtn?.classList.toggle("charged", (wasCharged = charged));
     views.hero.update(G, dt, t);
     views.foes.update(G, dt, t);
     views.boss.update(G, dt, t);
@@ -559,6 +589,7 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
 
   function dispose() {
     marks.forEach((el) => el.remove());
+    actBtn?.classList.remove("charged");
     level.dispose?.();
     stage.scene.remove(level.root);
     fx.clear();

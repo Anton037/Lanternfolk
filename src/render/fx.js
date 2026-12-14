@@ -305,7 +305,10 @@ export function createFx(stage, layer) {
         continue;
       }
       const p = stage.project(w.x, w.y + w.t * 1.2);
-      w.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${w.t < 0.1 ? 0.6 + w.t * 4 : 1})`;
+      // a word near the edge of the screen slides in so it is read whole
+      w.half ??= w.el.offsetWidth / 2 + 8;
+      const x = Math.max(w.half, Math.min(innerWidth - w.half, p.x));
+      w.el.style.transform = `translate(${x}px, ${p.y}px) translate(-50%, -50%) scale(${w.t < 0.1 ? 0.6 + w.t * 4 : 1})`;
       w.el.style.opacity = w.t > 0.6 ? (0.9 - w.t) / 0.3 : 1;
     }
   }

@@ -38,14 +38,17 @@ The code is layered so the game can be played without a browser:
   land's ambience with accents), `music.js` (a look-ahead scheduler that plays `songs.js` live on the sampled
   instruments in the form A B A' C, with a Guardian's second-phase layers) and `sfx.js` (a recipe per game event,
   layered from the banks and synthesized noise, plus footsteps). The `*-bank.js` modules are generated region tables.
-- **`src/ui/`**: `screens.js` (title, Old Moth's story cards, the book of chapters, results, pause, settings),
+- **`src/ui/`**: `screens.js` (title, Old Moth's story cards, the book of chapters with feat seals, the book of
+  feats, the Guardian rematch card, results, pause, settings),
   `hud.js` (hearts, forms, glimmers, the boss bar with creases, parry chains, toasts, the performance overlay),
   `touch.js` (the floating pad and buttons), `device.js` (phones: full screen and the landscape lock on a tap, the
   screen kept awake during a page, the browser's install offer for the book's Install button) and `postcard.js` (the
   shareable grade card).
 - **`src/play.js`** plays one page: the fixed-step loop, the camera rules (look-ahead, falls, boss framing), weather
   and petals, and the feedback for every game event (effects, sound, shake, hit-stop and vibration). **`src/main.js`**
-  runs the title, the book, the story, the pages and the results, and keeps the save (`src/save.js`, local only).
+  runs the title, the book, the story, the pages (practice fights included) and the results, and keeps the save
+  (`src/save.js`, local only). `src/feats.js` defines every page's three feats and marks the ones a finished page
+  earned.
 
 Gameplay randomness lives in `src/game/` (the bosses pick moves at random); cosmetic randomness (flutter, sway,
 sound variation) belongs in the render and audio code.
@@ -60,7 +63,8 @@ the frame loop from stepping it too).
 
 `npm run reach` searches every page for a finish, glimmers or a lost page the hero can't reach (no enemies or wind).
 `npm run bossbot -- heron 20 0.9` lets a skilled bot fight a Guardian 20 times and prints wins, fight time, hits
-taken, parries and what hurt it; `skill` (0 to 1) is how often it reacts in time.
+taken, parries, parry chains and what hurt it; `skill` (0 to 1) is how often it reacts in time. The bot throws the
+Counter-fold as soon as it is charged.
 
 ## Verification
 

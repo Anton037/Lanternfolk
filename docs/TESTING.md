@@ -18,7 +18,10 @@ It stops the whole process tree on timeout.
   ink that isn't parried hurts; violet ink can't be parried, but a slip lets it pass; refolding mid-jump keeps the
   hero's speed; a press made during hit-stop, or a moment before the next slash can start, still counts; an ink
   creature never starts an attack while the player can't see it (off screen, under a button or the HUD); Guardian
-  grades and personal bests (only better times and grades replace old ones); a save from when the game was called
+  grades and personal bests (only better times and grades replace old ones); three perfect parries in a row charge a
+  Counter-fold that Act throws, and it hits and creases the Guardian; a hit, or four seconds unused, loses the
+  charge; practice starts a Guardian in its second half (Guardian pages only); feats are earned once and kept, three
+  per page; a save from when the game was called
   Lanternfolk carries over whole; a player of the old card game keeps their volumes and overlay setting once, and its
   saves are removed.
 - **Pages** (`tests/levels.test.mjs`): every page can be finished, and every glimmer and lost page can be reached by

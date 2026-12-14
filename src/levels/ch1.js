@@ -90,7 +90,7 @@ function inkPond() {
 
 function heronArena() {
   const p = page(46, 18);
-  p.ground(0, 46, 3).at(3, 3, "P").at(12, 3, "D");
+  p.ground(0, 46, 3).at(3, 3, "P").at(8, 3, "1").at(12, 3, "D");
   return {
     id: "1-B",
     chapter: 1,
@@ -100,6 +100,11 @@ function heronArena() {
     boss: "heron",
     dusk: true,
     map: p.rows(),
+    signs: {
+      1: {
+        text: ["Three perfect parries in a row", "charge your fan: Act throws it."],
+      },
+    },
     arena: {
       x0: 13,
       x1: 45,

@@ -90,6 +90,24 @@ export function createSfx(A) {
       A.drum("triangle", { gain: 0.14 });
       A.duck(3, 0.6);
     },
+    // the fan charges: a rising shimmer over a paper rustle
+    counterReady: () => {
+      [79, 84, 88, 91].forEach((m, i) => A.note("celesta", m, { when: A.now + 0.12 + i * 0.05, dur: 0.7, gain: 0.1 }));
+      for (let i = 0; i < 5; i++)
+        A.noise({ when: A.now + 0.1 + i * 0.02, dur: 0.03, freq: 4200 + i * 400, q: 3, gain: 0.05 });
+    },
+    // the fan snaps shut and the dart flies: a crisp fold, a whoosh, a bright bell
+    counter: () => {
+      A.noise({ dur: 0.04, freq: 5200, q: 2.5, gain: 0.16 });
+      A.noise({ when: A.now + 0.03, dur: 0.3, freq: 3600, sweep: 0.35, q: 1.1, gain: 0.13 });
+      A.note("celesta", 91, { dur: 0.6, gain: 0.16 });
+      A.note("harp", 79, { dur: 0.5, gain: 0.12 });
+    },
+    // the charge runs out (or a hit shakes it loose): two soft falling notes
+    counterLost: () => {
+      A.note("harp", 76, { dur: 0.3, gain: 0.06 });
+      A.note("harp", 71, { when: A.now + 0.09, dur: 0.4, gain: 0.05 });
+    },
     slip: () => {
       A.noise({ dur: 0.26, freq: 1400, sweep: 0.35, q: 0.8, gain: 0.12, type: "bandpass" });
       A.noise({ dur: 0.18, freq: 5000, sweep: 0.5, q: 1, gain: 0.04 });

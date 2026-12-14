@@ -1,12 +1,15 @@
 // The core rules a player relies on: the parry window reflects gold ink, violet can't be parried but slips pass
-// through it, refolding keeps your momentum, presses are never lost, ink creatures never strike unseen, and the saves.
+// through it, refolding keeps your momentum, presses are never lost, ink creatures never strike unseen, the
+// Counter-fold, practice fights, feats and the saves.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
-import { shoot } from "../src/game/foes.js";
-import { heroCentre } from "../src/game/hero.js";
+import { shoot, tryParry } from "../src/game/foes.js";
+import { heroCentre, hurtHero } from "../src/game/hero.js";
 import { grade, record, loadSave } from "../src/save.js";
+import { earnFeats, featTally } from "../src/feats.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
+import { CHAPTER2 } from "../src/levels/ch2.js";
 
 const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
 const run = (G, sec, inp = () => ({})) => {
@@ -90,6 +93,93 @@ test("an ink creature never starts an attack where the player can't see it", () 
   G.canSee = () => true;
   run(G, 4, (G) => ((G.hero.x = spitter.x - 6), {}));
   assert.ok(G.shots.length > 0 || G.stats.hits > 0, "in sight, it spits");
+});
+
+/** A Guardian page with the fight under way, the hero standing a few steps from the Guardian. */
+const fight = (def = CHAPTER1.levels[2], opts = {}) => {
+  const G = createGame(def, { unlocks: { dash: true }, ...opts });
+  const go = G.door.trigger + 1;
+  run(G, 6, (G) => ({ x: G.hero.x < go ? 1 : 0 })); // walk in; the gate shuts and the intro plays
+  assert.equal(G.boss?.state, "fight");
+  return G;
+};
+const perfect = (G) => {
+  G.hero.parry = { t: 0 };
+  const c = heroCentre(G.hero);
+  return tryParry(G, c.x + 0.5, c.y);
+};
+
+test("three perfect parries in a row charge a Counter-fold: Act throws it, and it hits and creases the Guardian", () => {
+  const G = fight();
+  const b = G.boss;
+  b.mode = "idle";
+  perfect(G);
+  perfect(G);
+  assert.ok(!(G.hero.counter > 0), "two parries don't charge it");
+  perfect(G);
+  assert.ok(G.hero.counter > 0, "the third does");
+  const hp = b.hp,
+    creases = b.crease;
+  let once = true;
+  run(G, 0.2, () => ({ act: once && !(once = false) })); // one press, made in the parry's hit-stop
+  assert.ok(!(G.hero.counter > 0), "Act spends the charge");
+  const dart = G.shots.find((s) => s.counter);
+  assert.ok(dart, "a Counter-fold dart flies");
+  // keep the Guardian still while the dart flies at it
+  b.update = () => {};
+  run(G, 1.2);
+  assert.ok(b.hp <= hp - 10, `the Guardian takes a heavy blow (${hp} -> ${b.hp})`);
+  assert.equal(b.crease, creases + 1, "and a crease");
+});
+
+test("a hit shakes a charged Counter-fold loose, and an unused one fades", () => {
+  const G = fight();
+  for (let i = 0; i < 3; i++) perfect(G);
+  assert.ok(G.hero.counter > 0);
+  G.hero.inv = 0;
+  hurtHero(G, 1, { x: G.hero.x + 1 });
+  assert.ok(!(G.hero.counter > 0));
+  for (let i = 0; i < 3; i++) perfect(G);
+  G.boss.update = () => {};
+  run(G, 4.2);
+  assert.ok(!(G.hero.counter > 0));
+});
+
+test("practice from the book starts a Guardian straight in its second half", () => {
+  for (const def of [CHAPTER1.levels[2], CHAPTER2.levels[2]]) {
+    const G = fight(def, { practice: true });
+    assert.equal(G.boss.phase, 2, def.id);
+    assert.equal(G.boss.hp, G.boss.maxHp / 2, def.id);
+    const normal = fight(def);
+    assert.equal(normal.boss.phase, 1, def.id);
+  }
+  // only Guardian pages have a practice
+  assert.equal(createGame(CHAPTER1.levels[0], { practice: true }).practice, false);
+});
+
+test("feats are earned once and kept; each page has three", () => {
+  const save = loadSave({ getItem: () => null, setItem() {}, removeItem() {} });
+  const levels = [...CHAPTER1.levels, ...CHAPTER2.levels];
+  assert.deepEqual(featTally(save, levels), { got: 0, all: 18 });
+  const page = CHAPTER1.levels[0];
+  let fresh = earnFeats(save, page, { glimmers: 24, total: 24, page: false, hits: 2, deaths: 0, best: 0, time: 90 });
+  assert.deepEqual(
+    fresh.map((f) => f.id),
+    ["glimmers"],
+  );
+  fresh = earnFeats(save, page, { glimmers: 3, total: 24, page: true, hits: 0, deaths: 0, best: 0, time: 90 });
+  assert.deepEqual(
+    fresh.map((f) => f.id),
+    ["page", "untouched"],
+  );
+  assert.equal(earnFeats(save, page, { glimmers: 24, total: 24, page: true, hits: 0, deaths: 0 }).length, 0);
+  const heron = CHAPTER1.levels[2];
+  fresh = earnFeats(save, heron, { hits: 1, deaths: 0, best: 6, time: 49 });
+  assert.deepEqual(
+    fresh.map((f) => f.id),
+    ["unbroken", "swift"],
+  );
+  assert.deepEqual(featTally(save, levels), { got: 5, all: 18 });
 });
 
 test("grades and personal bests", () => {

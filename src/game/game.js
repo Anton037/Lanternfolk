@@ -7,11 +7,12 @@ import { BOSSES } from "./bosses.js";
 
 export const STEP = 1 / 120;
 
-export function createGame(def, { unlocks = {}, forms = null } = {}) {
+export function createGame(def, { unlocks = {}, forms = null, practice = false } = {}) {
   const L = parseLevel(def);
   const G = {
     def,
     L,
+    practice: !!practice && !!def.boss,
     t: 0,
     hitstop: 0,
     events: [],

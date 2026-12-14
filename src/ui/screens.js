@@ -1,6 +1,7 @@
 // The paper cards over the book: title, the chapter book, Old Moth's story cards, page results, pause and
 // settings. Each screen returns a promise that settles with the player's choice.
 import { FORM_ICON } from "./hud.js";
+import { featsOf, featTally } from "../feats.js";
 
 const root = () => document.getElementById("screens");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -60,6 +61,14 @@ function choose(el, sfx) {
   });
 }
 
+/** A page's three feat seals: gold where earned. */
+function seals(save, l) {
+  const have = save.feats?.[l.id] || [];
+  return `<span class="seals">${featsOf(l)
+    .map((f) => `<i class="${have.includes(f.id) ? "on" : ""}" title="${esc(f.name)}"></i>`)
+    .join("")}</span>`;
+}
+
 export function createScreens(sfx) {
   return {
     title() {
@@ -108,8 +117,9 @@ export function createScreens(sfx) {
               let meta = "";
               if (b) {
                 meta = l.boss
-                  ? `<span class="grade">${esc(b.grade || "")}</span> ${fmtTime(b.time)}`
-                  : `✦ ${b.glimmers || 0}/${b.total ?? "?"}${b.page ? ' · <span class="pg">page</span>' : ""} · ${fmtTime(b.time)}`;
+                  ? `<span class="grade">${esc(b.grade || "")}</span>`
+                  : `✦ ${b.glimmers || 0}/${b.total ?? "?"} · ${fmtTime(b.time)}`;
+                meta += seals(save, l);
               }
               if (!b && ok && l.boss && save.lows?.[l.id] !== undefined)
                 meta = `best try: ${Math.round(save.lows[l.id] * 100)}% left`;
@@ -127,8 +137,9 @@ export function createScreens(sfx) {
           return `<div class="card chapter ${open ? "" : "locked"}"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${tally}${rows}</div>`;
         })
         .join("");
+      const ft = featTally(save, all);
       const el = mount(
-        `<div><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button><button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div>`,
+        `<div><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button><button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div>`,
       );
       // the browser offers installing when it likes, maybe after the book opened
       const inst = el.querySelector('[data-v="install"]');
@@ -141,7 +152,8 @@ export function createScreens(sfx) {
       return choose(el, sfx).finally(() => stop?.());
     },
 
-    results(def, r, fresh, { last }) {
+    /** `practice`: a practice fight (nothing saved); `feats`: the feats this visit earned for the first time. */
+    results(def, r, fresh, { last, practice = false, feats = [] }) {
       const rows = [];
       const num = (v, fmt = "n") =>
         `<span class="tick" data-to="${v}" data-fmt="${fmt}">${fmt === "t" ? fmtTime(0) : 0}</span>`;
@@ -158,8 +170,14 @@ export function createScreens(sfx) {
         rows.push(["Parries", num(r.parries)]);
         rows.push(["Retries", num(r.deaths)]);
       }
+      const newFeats = feats.length
+        ? `<div class="feats-new">${feats.map((f) => `<div class="feat-new"><i></i>New feat: <b>${esc(f.name)}</b></div>`).join("")}</div>`
+        : "";
+      const btns = practice
+        ? '<button class="btn primary" data-v="retry">Practice again</button><button class="btn" data-v="book">The book</button>'
+        : `${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}<button class="btn" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}`;
       const el = mount(
-        `<div class="card results"><div class="who">${esc(def.id)} · page restored</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div><div class="btns">${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}<button class="btn" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}</div></div>`,
+        `<div class="card results"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : "page restored"}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}<div class="btns">${btns}</div></div>`,
       );
       // the numbers count up one after another, with a soft tick, then the grade is stamped on
       const ticks = [...el.querySelectorAll(".tick")];
@@ -188,6 +206,52 @@ export function createScreens(sfx) {
           stamp.classList.add("stamped");
           sfx.play("land", { v: 14 });
         }, delay + 150);
+      // then each new feat's seal is pressed on, with a chime
+      el.querySelectorAll(".feat-new").forEach((f, i) =>
+        setTimeout(
+          () => {
+            f.classList.add("stamped");
+            sfx.play("glimmer", { n: 3 + i * 2 });
+          },
+          delay + (stamp ? 650 : 200) + i * 380,
+        ),
+      );
+      return choose(el, sfx);
+    },
+
+    /** A freed Guardian picked in the book: fight it from the start, or practise its second half. */
+    rematch(def) {
+      const el = mount(
+        `<div class="card" style="text-align:center"><div class="who">${esc(def.id)} ${esc(def.name)}</div><h2>Face the Guardian again</h2><p>Practice starts right in the second half of the fight. Nothing in practice is saved.</p><div class="btns" style="flex-direction:column"><button class="btn primary" data-v="fight">Fight from the start</button><button class="btn" data-v="practice">Practice the second half</button><button class="btn" data-v="back" data-esc>Back to the book</button></div></div>`,
+      );
+      return choose(el, sfx);
+    },
+
+    /** The book of feats: every page's three feats, earned or still to earn. */
+    feats(chapters, save) {
+      const all = chapters.flatMap((c) => c.levels);
+      const ft = featTally(save, all);
+      const cols = chapters
+        .map((ch) => {
+          const pages = ch.levels
+            .map((l) => {
+              const ok = save.unlocked.includes(l.id);
+              const have = save.feats?.[l.id] || [];
+              const rows = featsOf(l)
+                .map((f) => {
+                  const on = have.includes(f.id);
+                  return `<div class="feat${on ? " on" : ""}"><i></i><b>${esc(f.name)}</b><span>${ok ? esc(f.hint) : "?"}</span></div>`;
+                })
+                .join("");
+              return `<div class="fpage${ok ? "" : " locked"}"><div class="fname">${esc(l.id)} ${ok ? esc(l.name) : "…"}</div>${rows}</div>`;
+            })
+            .join("");
+          return `<div class="fcol"><div class="num">Chapter ${ch.id}: ${esc(ch.name)}</div>${pages}</div>`;
+        })
+        .join("");
+      const el = mount(
+        `<div class="card featbook"><h2>Feats <span class="ftally">${ft.got} / ${ft.all}</span></h2><div class="fcols">${cols}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
+      );
       return choose(el, sfx);
     },
 
