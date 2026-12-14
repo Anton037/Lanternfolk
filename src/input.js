@@ -18,6 +18,7 @@ const KEYS = {
   prev: ["KeyQ"],
   next: ["KeyE"],
   pause: ["Escape", "KeyP"],
+  restart: ["KeyR"], // held: restart the page
 };
 
 export function createInput(target = window) {

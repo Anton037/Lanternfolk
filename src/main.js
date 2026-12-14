@@ -17,7 +17,7 @@ import { makePostcard } from "./ui/postcard.js";
 import { createPlay } from "./play.js";
 import { isSolid } from "./game/world.js";
 import { loadSave, writeSave, record, grade } from "./save.js";
-import { earnFeats } from "./feats.js";
+import { earnFeats, featsNow, featsOf } from "./feats.js";
 import { STORY } from "./story.js";
 import { CHAPTER1 } from "./levels/ch1.js";
 import { CHAPTER2 } from "./levels/ch2.js";
@@ -194,13 +194,15 @@ async function boot() {
       best = save.best[def.id];
     const out = [];
     if (G.practice) out.push("Practice: the second half of the fight. Nothing here is saved.");
-    if (G.stats.glimmerTotal) out.push(`✦ ${G.stats.glimmers} / ${G.stats.glimmerTotal} glimmers`);
-    if (G.page) out.push(G.page.taken ? "Lost page found ✓" : "The lost page is still hidden");
     if (def.boss && !G.practice) {
       if (best?.grade) out.push(`Freed: ${best.grade}, ${fmtTime(best.time)}`);
       else if (save.lows?.[def.id] !== undefined)
         out.push(`Your best try: ${Math.round(save.lows[def.id] * 100)}% of its ink left`);
     } else if (best?.time) out.push(`Best time ${fmtTime(best.time)}`);
+    // this page's feats with this visit's progress (glimmers, the lost page, hits); a gold seal = earned before
+    if (!G.practice)
+      for (const { f, state, note } of featsNow(save, def, G.stats))
+        out.push(`<span class="pfeat ${state}"><i></i><b>${f.name}</b> ${note}</span>`);
     return out;
   }
 
@@ -277,7 +279,10 @@ async function boot() {
     touch.show(false);
     busy = false;
     for (;;) {
-      const v = await screens.results(def, r, fresh, { last: !next, practice, feats });
+      const row = practice
+        ? []
+        : featsOf(def).map((f) => ({ f, got: save.feats[def.id]?.includes(f.id), fresh: feats.includes(f) }));
+      const v = await screens.results(def, r, fresh, { last: !next, practice, feats: row });
       if (v === "postcard") {
         await makePostcard(stage, def, r);
         continue;
@@ -303,13 +308,27 @@ async function boot() {
 
   // ---------- the frame loop ----------
   let last = performance.now(),
-    t = 0;
+    t = 0,
+    holdR = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     t += dt;
     if (play) {
       if (mode === "play" && !window.__hold) {
+        // hold R for a moment to restart the page (feat hunting); a tap does nothing
+        if (input.isHeld("restart") && !busy) {
+          holdR += dt;
+          app.hud.restartHold(holdR > 0.12 ? (holdR - 0.12) / 0.6 : 0);
+          if (holdR >= 0.72) {
+            holdR = 0;
+            app.hud.restartHold(0);
+            start(play.def.id, { practice: play.G.practice });
+          }
+        } else if (holdR) {
+          holdR = 0;
+          app.hud.restartHold(0);
+        }
         play.update(dt, t, window.__inp ? () => window.__inp(play.G) : input.read);
         const G = play.G;
         if ((G.state === "done" && G.stateT > 0.2) || G.state === "won") {
@@ -385,6 +404,12 @@ async function boot() {
   const how = await screens.title();
   touchUI = touchUI || how === "touch";
   audio.unlock();
+  // a returning player hears once that the book was updated, so they know they are on the newest version
+  if (save.version !== __PT_VERSION__) {
+    if (save.seen.prologue) app.hud.toast(`Papertale was updated to version ${__PT_VERSION__}`, 4);
+    save.version = __PT_VERSION__;
+    writeSave(save);
+  }
   music.play("title");
   if (!save.seen.prologue) {
     save.seen.prologue = true;

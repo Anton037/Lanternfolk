@@ -783,6 +783,7 @@ export function createHeroView(stage) {
     lastForm: null,
     tailV: 0,
     tail: 0,
+    sit: 0,
   };
 
   function show(form) {
@@ -817,7 +818,10 @@ export function createHeroView(stage) {
     // facing: turn like a card on its hinge
     st.face = h.face;
     st.turn = damp(st.turn, h.face > 0 ? 0 : Math.PI, 26, dt);
-    flip.rotation.y = st.turn + (folding ? (1 - unfold) * 1.4 : h.refold > 0 ? (1 - unfold) * -1.2 : 0);
+    // turning round, the puppet flips like a card: mirrored, so its face, eyes and chest spark stay towards the player
+    const fx = Math.cos(st.turn);
+    flip.scale.x = Math.sign(fx || 1) * Math.max(0.04, Math.abs(fx));
+    flip.rotation.y = folding ? (1 - unfold) * 1.4 : h.refold > 0 ? (1 - unfold) * -1.2 : 0;
     root.position.set(h.x, h.y, 0);
 
     // squash and stretch
@@ -870,13 +874,18 @@ export function createHeroView(stage) {
     m.emissive.setRGB(st.flash * 1.1, st.flash * 0.45, st.flash * 0.3);
     root.visible = !(h.inv > 0 && !h.dodge && Math.floor(t * 20) % 2 === 0 && h.hurtT <= 0) || dead;
 
+    // left alone, Kit settles down (sits, tucks in, loafs) and after a while dozes off
+    const settleK = clamp(((h.idleT || 0) - 4) / 0.6, 0, 1);
+    const sit = settleK * settleK * (3 - 2 * settleK);
+    const doze = clamp(((h.idleT || 0) - 11) / 1.2, 0, 1);
+    st.sit = damp(st.sit, sit, sit > st.sit ? 6 : 22, dt);
     // breathing, blinking
     st.blink -= dt;
     if (st.blink < 0) st.blink = 2 + Math.random() * 3;
-    R.eye.scale.y = (st.blink < 0.12 ? 0.15 : 1) * (st.shown === "crane" ? 1 : 1.25);
+    R.eye.scale.y = (st.blink < 0.12 || doze > 0.5 ? 0.15 : 1 - st.sit * 0.25) * (st.shown === "crane" ? 1 : 1.25);
     const moving = h.ground && Math.abs(h.vx) > 0.6;
     const ph = h.runPhase * TAU * 0.85;
-    const breathe = Math.sin(t * 2.6) * 0.012;
+    const breathe = Math.sin(t * (2.6 - doze * 1.3)) * (0.012 + doze * 0.01);
 
     // ---- per-form poses ----
     const atk = h.atk;
@@ -897,9 +906,10 @@ export function createHeroView(stage) {
         R.body.position.y = 0.28;
         R.body.rotation.z = 0;
       } else {
-        for (const l of legs) l.rotation.z = damp(l.rotation.z, 0, 14, dt);
-        R.body.position.y = 0.28 + breathe;
-        R.body.rotation.z = damp(R.body.rotation.z, 0, 10, dt);
+        // standing; sitting, the hind legs fold forward under a raised chest
+        legs.forEach((l, i) => (l.rotation.z = damp(l.rotation.z, i % 2 ? st.sit * 1.35 : 0, 14, dt)));
+        R.body.position.y = 0.28 - st.sit * 0.08 + breathe;
+        R.body.rotation.z = damp(R.body.rotation.z, st.sit * 0.32, 10, dt);
       }
       // tail: springy, trails the motion
       const want = moving
@@ -908,11 +918,11 @@ export function createHeroView(stage) {
           ? h.vy > 0
             ? -0.5
             : 0.35
-          : Math.sin(t * 1.7) * 0.12;
+          : Math.sin(t * 1.7) * 0.12 * (1 - st.sit) + st.sit * 0.95; // curled round the paws when sitting
       st.tailV += (want - st.tail) * 140 * dt - st.tailV * 12 * dt;
       st.tail += st.tailV * dt;
       R.tail.rotation.z = st.tail;
-      R.head.rotation.z = moving ? 0.04 : Math.sin(t * 0.9) * 0.04;
+      R.head.rotation.z = moving ? 0.04 : Math.sin(t * 0.9) * 0.04 * (1 - doze) - st.sit * 0.22 - doze * 0.25;
       // slashes: the fox lunges and the head and front legs lead the swipe
       if (atk && atk.kind === "slash") {
         const q = clamp(atk.t / 0.12, 0, 1);
@@ -961,18 +971,24 @@ export function createHeroView(stage) {
       });
       R.neck.rotation.z = damp(
         R.neck.rotation.z,
-        h.dive ? 0.5 : h.gliding ? -0.55 : moving ? -0.15 + Math.sin(ph * 2) * 0.08 : Math.sin(t * 1.4) * 0.06,
+        h.dive
+          ? 0.5
+          : h.gliding
+            ? -0.55
+            : moving
+              ? -0.15 + Math.sin(ph * 2) * 0.08
+              : Math.sin(t * 1.4) * 0.06 * (1 - st.sit) + st.sit * (0.55 + doze * 0.25), // head tucked down to rest
         12,
         dt,
       );
       R.head.rotation.z = h.gliding ? 0.4 : 0;
-      R.body.position.y = 0.36 + (moving ? Math.abs(Math.sin(ph)) * 0.04 : breathe);
+      R.body.position.y = 0.36 + (moving ? Math.abs(Math.sin(ph)) * 0.04 : breathe - st.sit * 0.06);
       R.tail.rotation.z = Math.sin(t * 3) * 0.05 + (h.gliding ? -0.25 : 0);
     } else {
       // hare
       const [fn, ff] = R.feet,
         [pn, pf] = R.paws;
-      const crouch = h.ground && h.charge > 0;
+      const crouch = (h.ground && h.charge > 0) || st.sit > 0.5;
       if (h.stomp) {
         fn.rotation.z = ff.rotation.z = 1.2;
         pn.rotation.z = pf.rotation.z = -1;
@@ -1059,6 +1075,7 @@ export function createHeroView(stage) {
       g.g.position.copy(root.position);
       g.g.position.z = -0.08;
       g.gf.rotation.copy(flip.rotation);
+      g.gf.scale.copy(flip.scale);
       g.gl.position.copy(lean.position);
       g.gl.rotation.copy(lean.rotation);
       g.gl.scale.copy(lean.scale);

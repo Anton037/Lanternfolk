@@ -564,12 +564,18 @@ export function createFoesView(stage) {
       if (e.dead) {
         const k = clamp((G.t - e.deadT) / 0.45, 0, 1);
         R.visible = k < 1;
-        R.scale.set(1 + k * 0.6, Math.max(0.01, 1 - k), 1);
+        R.scale.set((1 + k * 0.6) * (Math.sign(R.scale.x) || 1), Math.max(0.01, 1 - k), 1);
         R.position.set(e.x, e.y, 0);
         v.mat.emissive.setRGB(0.6 * (1 - k), 0.6 * (1 - k), 0.6 * (1 - k));
         return;
       }
       R.visible = true;
+      // turning round: the paper puppet flips like a card (mirrored, so its face and eyes stay towards the player).
+      // This also brings a creature that sank away as ink back whole after the hero respawns (puppets are reused).
+      v.turn = damp(v.turn ?? (e.face > 0 ? 0 : Math.PI), e.face > 0 ? 0 : Math.PI, 14, dt);
+      const fx = Math.cos(v.turn);
+      R.scale.set(Math.sign(fx || 1) * Math.max(0.04, Math.abs(fx)), 1, 1);
+      R.rotation.y = 0;
       const flash = clamp(1 - (G.t - e.flash) / 0.12, 0, 1);
       v.mat.emissive.setRGB(flash, flash * 0.95, flash * 0.85);
       v.blink -= dt;
@@ -578,7 +584,6 @@ export function createFoesView(stage) {
       const lookX = (hx - e.x) * (e.face || 1),
         lookY = hy - (e.y + e.h * 0.6);
       R.position.set(e.x, e.y, 0);
-      R.rotation.y = damp(R.rotation.y, e.face > 0 ? 0 : Math.PI, 14, dt);
       switch (e.kind) {
         case "blot":
         case "frostblot": {

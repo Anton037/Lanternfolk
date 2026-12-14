@@ -55,6 +55,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 | Slip         | Slip                  | `L` / `Shift` / `Z`       |
 | Refold       | Tap a fold (bottom)   | `1` `2` `3`, or `Q` / `E` |
 | Pause        | The pause button      | `Esc` / `P`               |
+| Restart page | Pause, then Restart   | Hold `R`                  |
 
 Settings has music and sound volume, vibration (Android), full screen and the performance overlay.
 

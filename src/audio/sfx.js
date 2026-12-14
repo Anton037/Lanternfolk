@@ -108,6 +108,11 @@ export function createSfx(A) {
       A.note("harp", 76, { dur: 0.3, gain: 0.06 });
       A.note("harp", 71, { when: A.now + 0.09, dur: 0.4, gain: 0.05 });
     },
+    // the hero settles down to rest: a soft paper rustle and a felt tap
+    settle: () => {
+      A.noise({ dur: 0.22, freq: 1800, sweep: 0.6, q: 0.8, gain: 0.035, type: "bandpass" });
+      A.foley("felt_tap", { gain: 0.1, rate: 0.8 });
+    },
     slip: () => {
       A.noise({ dur: 0.26, freq: 1400, sweep: 0.35, q: 0.8, gain: 0.12, type: "bandpass" });
       A.noise({ dur: 0.18, freq: 5000, sweep: 0.5, q: 1, gain: 0.04 });
@@ -139,6 +144,12 @@ export function createSfx(A) {
       A.noise({ dur: 0.4, freq: 500, q: 0.8, gain: 0.15, type: "lowpass" });
     },
     glimmer: ({ n = 1 }) => A.note("celesta", 84 + PENTA[(n - 1) % 8], { dur: 0.5, gain: 0.14 }),
+    // the last glimmer on the page: a bright little run up the scale
+    allGlimmers: () => {
+      [84, 86, 88, 91, 93, 96].forEach((m, i) =>
+        A.note(i % 2 ? "harp" : "celesta", m, { when: A.now + 0.12 + i * 0.05, dur: 0.7, gain: 0.1 }),
+      );
+    },
     lostPage: () => {
       [72, 76, 79, 84, 88].forEach((m, i) => A.note("harp", m, { when: A.now + i * 0.06, dur: 0.8, gain: 0.13 }));
       A.note("celesta", 96, { when: A.now + 0.32, dur: 1, gain: 0.1 });

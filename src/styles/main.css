@@ -42,6 +42,9 @@ button { font: inherit; color: inherit; }
 #glimmers .star { color: #e5a312; margin-right: 6px; }
 #glimmers .of { opacity: .5; font-size: 14px; }
 #glimmers.bump { animation: bump .25s; }
+#restartHold { position: absolute; left: 50%; top: calc(14px + var(--safe-t)); transform: translateX(-50%); padding: 6px 16px; border-radius: 14px; font-weight: 600; font-size: 15px; color: var(--ink); background: linear-gradient(90deg, rgba(255,214,110,.95) calc(var(--k, 0) * 100%), rgba(247,236,214,.92) 0); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); }
+#glimmers.all { background: linear-gradient(#ffe7a0, #f2c35a); box-shadow: 0 2px 0 #c9962e, 0 0 14px rgba(255,200,90,.7); }
+#glimmers.all .of { opacity: .75; }
 @keyframes bump { 50% { transform: scale(1.15); } }
 #pageIcon { width: 30px; height: 36px; border-radius: 3px; background: rgba(247,236,214,.35); border: 2px dashed rgba(247,236,214,.6); }
 #pageIcon.found { background: var(--paper); border: 2px solid var(--gold); box-shadow: 0 0 12px var(--gold); }
@@ -84,6 +87,7 @@ button { font: inherit; color: inherit; }
 .pop.gold { color: var(--gold); font-size: 26px; }
 .pop.big { font-size: 34px; color: var(--gold); }
 .pop.violet { color: #d7b8ff; }
+.pop.zz { font-family: "IM Fell English", serif; font-style: italic; font-size: 18px; color: rgba(255,248,232,.85); }
 
 /* ---------- touch controls ---------- */
 #touch { pointer-events: none; }
@@ -152,8 +156,8 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .lv .pg { color: #8a6416; }
 /* feat seals: little wax seals, gold once earned */
 .seals { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: -1px; }
-.seals i, .feat i, .feat-new i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(138,100,22,.55); background: transparent; flex: none; }
-.seals i.on, .feat.on i, .feat-new i { background: radial-gradient(circle at 35% 35%, #ffe7a0, #d9a024 70%); border-color: #8a6416; box-shadow: 0 0 4px rgba(255,200,90,.6); }
+.seals i, .feat i, .rfeat i, .pfeat i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(138,100,22,.55); background: transparent; flex: none; }
+.seals i.on, .feat.on i, .rfeat.on i, .pfeat.earned i { background: radial-gradient(circle at 35% 35%, #ffe7a0, #d9a024 70%); border-color: #8a6416; box-shadow: 0 0 4px rgba(255,200,90,.6); }
 .featbook { max-width: min(860px, 94vw); }
 .featbook h2 { text-align: center; }
 .ftally { font-family: Fredoka, sans-serif; font-size: 18px; color: var(--ink-soft); margin-left: 8px; }
@@ -166,11 +170,17 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .feat b { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .feat span { opacity: .85; }
 .feat:not(.on) b { opacity: .7; }
-/* a feat earned for the first time, pressed onto the results card */
-.feats-new { margin: -2px 0 4px; }
-.feat-new { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 16px; color: #8a6416; opacity: 0; }
-.feat-new i { width: 14px; height: 14px; }
-.feat-new.stamped { opacity: 1; transform: rotate(-2deg); animation: stamp .42s cubic-bezier(.2,1.6,.4,1); }
+/* the results card: the page's three feats, new ones pressed on after the numbers count up */
+.feats-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: -2px 0 2px; font-size: 14px; color: var(--ink-soft); }
+.rfeat { display: inline-flex; align-items: center; gap: 6px; }
+.rfeat.on { color: #8a6416; font-weight: 600; }
+.rfeat.fresh { opacity: 0; }
+.rfeat.fresh.stamped { opacity: 1; transform: rotate(-2deg); animation: stamp .42s cubic-bezier(.2,1.6,.4,1); }
+/* pause: this page's feats as they stand */
+.pfeat { display: inline-flex; align-items: center; gap: 6px; }
+.pfeat b { font-weight: 600; color: var(--ink); }
+.pfeat.missed { opacity: .5; }
+.pfeat.missed b { text-decoration: line-through; }
 .pinfo { font-size: 15px; color: var(--ink-soft); margin: 2px 0 6px; line-height: 1.55; }
 .grade { display: inline-block; padding: 1px 8px; border-radius: 8px; background: var(--ink); color: var(--gold); font-size: 12px; }
 
@@ -222,6 +232,9 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
   .fcols { gap: 2px 18px; }
   .fpage { margin-bottom: 4px; }
   .feat { font-size: 12px; line-height: 1.35; }
+  .pinfo { font-size: 13px; line-height: 1.4; }
+  .feats-row { font-size: 13px; }
 }
 .nojs { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; color: var(--paper); font-family: "IM Fell English", Georgia, serif; font-size: 22px; }
-.screen > .version { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); font-size: 13px; color: rgba(255, 248, 230, 0.55); }
+.screen > .version { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); font-size: 14px; font-weight: 600; color: rgba(255, 248, 230, 0.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.setver { float: right; margin: 9px 0 0 16px; font-family: Fredoka, system-ui, sans-serif; font-size: 13px; font-weight: 700; color: var(--ink-soft); }

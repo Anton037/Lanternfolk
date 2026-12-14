@@ -244,6 +244,12 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
         fx.burst(e.x, e.y, { color: "#ffd76a", size: 1.6, life: 0.25 });
         fx.scraps(e.x, e.y, { n: 6, colors: ["#ffd25e", "#fff3d8"], speed: 3, up: 1, size: 0.08, life: 0.5, grav: 2 });
         hud.glimmers(G, true);
+        if (e.n === G.stats.glimmerTotal) {
+          fx.word(e.x, e.y + 1.2, "Every glimmer!", "big");
+          fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 3, life: 0.5 });
+          sfx.play("allGlimmers");
+          vibrate(40);
+        }
         break;
       case "lostPage":
         fx.burst(e.x, e.y, { color: "#fff6dc", size: 5, life: 0.6 });
@@ -574,6 +580,23 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
           });
       }
     }
+    // a hero left alone settles down, then dozes (the picture reads idleT); a soft "z" floats up while it sleeps
+    const still =
+      G.state === "play" &&
+      !G.boss &&
+      h.ground &&
+      Math.abs(h.vx) < 0.15 &&
+      !h.atk &&
+      !h.parry &&
+      !h.dodge &&
+      h.charge <= 0 &&
+      h.hurtT <= 0 &&
+      h.refold <= 0;
+    const was = h.idleT || 0;
+    h.idleT = still && Math.abs(h.x - stage.view.x) < stage.halfW() ? was + dt : 0; // (not the book's backdrop)
+    if (was < 4 && h.idleT >= 4) sfx.play("settle");
+    if (h.idleT > 12 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
+      fx.word(h.x + h.face * 0.3, h.y + 1.3, "z", "zz");
     camera(dt);
     ambient(dt);
     edgeMarks();
