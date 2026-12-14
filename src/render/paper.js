@@ -278,10 +278,15 @@ export function textTexture(
   { w = 512, font = "600 44px Fredoka, system-ui", color = "#3a2414", bg = null } = {},
 ) {
   const c = document.createElement("canvas");
-  const lh = parseInt(font.match(/(\d+)px/)[1], 10) * 1.25;
-  c.width = w;
+  const px = parseInt(font.match(/(\d+)px/)[1], 10);
+  const lh = px * 1.25;
+  // the board grows to fit its longest line: a sign never cuts its words off
+  let g = c.getContext("2d");
+  g.font = font;
+  const widest = Math.max(...lines.map((l) => g.measureText(l).width));
+  c.width = Math.max(w, Math.ceil(widest + px * 1.1));
   c.height = Math.ceil(lh * lines.length + lh * 0.4);
-  const g = c.getContext("2d");
+  g = c.getContext("2d");
   if (bg) {
     g.fillStyle = bg;
     g.fillRect(0, 0, c.width, c.height);
@@ -290,7 +295,7 @@ export function textTexture(
   g.fillStyle = color;
   g.textAlign = "center";
   g.textBaseline = "middle";
-  lines.forEach((l, i) => g.fillText(l, w / 2, lh * (i + 0.7)));
+  lines.forEach((l, i) => g.fillText(l, c.width / 2, lh * (i + 0.7)));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
