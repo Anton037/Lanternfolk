@@ -1,15 +1,15 @@
-// Lanternfolk service worker – build __LF_VERSION__ (__LF_BUILD__)
+// Papertale service worker – build __PT_VERSION__ (__PT_BUILD__)
 // Scope isolates separate deployments on the same GitHub Pages origin.
 const SCOPE = self.registration.scope;
 const HOME = new URL('index.html', SCOPE).href;
-const PREFIX = `lanternfolk:${encodeURIComponent(SCOPE)}:`;
-const CACHE = PREFIX + 'v__LF_VERSION_DASHED__-__LF_BUILD__-__LF_ASSETS__';
-const FILES = ["index.html","__LF_GAME_FILE__","__LF_STYLE_FILE__","manifest.webmanifest","audio/foley.wav","audio/instruments.mp3","audio/ambience.mp3","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/im-fell-english-latin-400-normal.woff2","fonts/im-fell-english-latin-400-italic.woff2","fonts/fredoka-latin-500-normal.woff2","fonts/fredoka-latin-600-normal.woff2"];
+const PREFIX = `papertale:${encodeURIComponent(SCOPE)}:`;
+const CACHE = PREFIX + 'v__PT_VERSION_DASHED__-__PT_BUILD__-__PT_ASSETS__';
+const FILES = ["index.html","__PT_GAME_FILE__","__PT_STYLE_FILE__","manifest.webmanifest","audio/foley.wav","audio/instruments.mp3","audio/ambience.mp3","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/im-fell-english-latin-400-normal.woff2","fonts/im-fell-english-latin-400-italic.woff2","fonts/fredoka-latin-500-normal.woff2","fonts/fredoka-latin-600-normal.woff2"];
 const INFO = new URL('build-info.json', SCOPE).href;
-const INSTALLED = new URL('.lanternfolk-installed', SCOPE).href;
+const INSTALLED = new URL('.papertale-installed', SCOPE).href;
 const pageUrl = (url) => url.split(/[?#]/, 1)[0];
 const isGamePage = (url) => pageUrl(url) === SCOPE || pageUrl(url) === HOME;
-const unavailable = () => new Response('Lanternfolk is unavailable offline.', { status: 503 });
+const unavailable = () => new Response('Papertale is unavailable offline.', { status: 503 });
 const asNavigationResponse = (res) => res.redirected
   ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers })
   : res;
@@ -29,8 +29,8 @@ self.addEventListener('install', (e) => {
       if (failure) throw failure.reason;
       const info = await (await c.match(INFO)).json();
       const html = await (await c.match(HOME)).text();
-      if (info.version !== '__LF_VERSION__' || info.build !== '__LF_BUILD__' || info.assets !== '__LF_ASSETS__' ||
-          !html.includes('src="__LF_GAME_FILE__"') || !html.includes('href="__LF_STYLE_FILE__"')) {
+      if (info.version !== '__PT_VERSION__' || info.build !== '__PT_BUILD__' || info.assets !== '__PT_ASSETS__' ||
+          !html.includes('src="__PT_GAME_FILE__"') || !html.includes('href="__PT_STYLE_FILE__"')) {
         throw new Error('The deployment returned a mix of releases');
       }
       await c.put(INSTALLED, new Response('complete'));
@@ -47,8 +47,8 @@ self.addEventListener('activate', (e) => {
     const older = [];
     for (const key of await caches.keys()) {
       if (key === CACHE) continue;
-      // Riftline (this game before 7.0) kept its snapshots under 'riftline' names; nothing in them is used any more.
-      if (key.startsWith('riftline')) {
+      // This game was called Riftline, then Lanternfolk: snapshots under those names are never used any more.
+      if (key.startsWith('riftline') || key.startsWith('lanternfolk')) {
         await caches.delete(key);
         continue;
       }

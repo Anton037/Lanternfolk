@@ -1,7 +1,7 @@
 // Plays the built game (work/test-dist, built by `npm test` / `npm run e2e`) in Chromium, served under a sub-path
 // like GitHub Pages: a fresh start from the title through the prologue and the book into the first page, a run and
 // a jump, the page finished into its results card, a Guardian fight starting, the turn-your-device card, phone full
-// screen and the install offer, and the offline install. Any page error or console error fails.
+// screen and the install offer, the touch buttons, and the offline install. Any page error or console error fails.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -32,15 +32,15 @@ async function open(context, query = "") {
   page.on("console", (m) => m.type() === "error" && errors.push(`console: ${m.text()}`));
   // quiet: the test never needs to hear the game
   await page.addInitScript(() => {
-    if (!localStorage.getItem("lanternfolk.pages.v1"))
-      localStorage.setItem("lanternfolk.pages.v1", JSON.stringify({ settings: { music: 0, sfx: 0 } }));
+    if (!localStorage.getItem("papertale.save.v1"))
+      localStorage.setItem("papertale.save.v1", JSON.stringify({ settings: { music: 0, sfx: 0 } }));
   });
   await page.goto(url + query);
   return { page, errors };
 }
 
 const game = (page, fn, arg) => page.evaluate(fn, arg);
-const mode = (page) => game(page, () => window.__lanternfolk?.mode);
+const mode = (page) => game(page, () => window.__papertale?.mode);
 /** Click the screen's button with this value (story cards, the book, results) once it is there. */
 async function press(page, value, timeout = 30000) {
   const button = page.locator(`#screens button[data-v="${value}"]`).first();
@@ -65,7 +65,7 @@ test("a fresh start reaches the first page, runs and jumps, and finishes it into
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context);
   await page.locator(".title h1").waitFor({ timeout: 60000 });
-  assert.equal(await page.locator(".title h1").textContent(), "Lanternfolk");
+  assert.equal(await page.locator(".title h1").textContent(), "Papertale");
   await page.waitForTimeout(400);
   await page.keyboard.press("Enter");
   await turnPages(page, async () => (await page.locator('#screens button[data-v="1-1"]').count()) > 0);
@@ -73,25 +73,25 @@ test("a fresh start reaches the first page, runs and jumps, and finishes it into
   assert.equal(await page.locator('#screens button[data-v="1-2"]').isDisabled(), true);
   await press(page, "1-1");
   await turnPages(page, async () => (await mode(page)) === "play");
-  const x0 = await game(page, () => window.__lanternfolk.play.G.hero.x);
+  const x0 = await game(page, () => window.__papertale.play.G.hero.x);
   // run right and jump, as a player holding the keys would (the game steps headless so slow software GL is fine)
   await game(page, () => {
     window.__hold = true;
-    const t0 = window.__lanternfolk.play.G.t;
-    window.__lanternfolk.advance(1.5, (G) => {
+    const t0 = window.__papertale.play.G.t;
+    window.__papertale.advance(1.5, (G) => {
       const t = G.t - t0;
       return { x: 1, jump: t > 0.8 && t < 0.85, jumpHeld: t > 0.8 && t < 1.1 };
     });
   });
   const after = await game(page, () => {
-    const G = window.__lanternfolk.play.G;
+    const G = window.__papertale.play.G;
     return { x: G.hero.x, hp: G.hero.hp, state: G.state };
   });
   assert.ok(after.x > x0 + 4, `the hero ran from ${x0} to ${after.x}`);
   assert.equal(after.state, "play");
   // carry the hero to the finish lantern and let the page close
   await game(page, () => {
-    const G = window.__lanternfolk.play.G;
+    const G = window.__papertale.play.G;
     G.hero.x = G.finish.x - 0.4;
     G.hero.y = G.finish.y;
     G.hero.vx = G.hero.vy = 0;
@@ -99,7 +99,7 @@ test("a fresh start reaches the first page, runs and jumps, and finishes it into
   });
   await page.locator('#screens button[data-v="next"]').waitFor({ timeout: 60000 });
   assert.match(await page.locator("#screens").textContent(), /The Reed Path/);
-  const save = await game(page, () => JSON.parse(localStorage.getItem("lanternfolk.pages.v1")));
+  const save = await game(page, () => JSON.parse(localStorage.getItem("papertale.save.v1")));
   assert.ok(save.unlocked.includes("1-2"), "the next page opened");
   assert.ok(save.best["1-1"].time > 0, "the time was kept");
   assert.deepEqual(errors, []);
@@ -109,11 +109,11 @@ test("a fresh start reaches the first page, runs and jumps, and finishes it into
 test("a Guardian wakes when the hero walks into its arena", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=2-B&skip&unlock=all");
-  await page.waitForFunction(() => window.__lanternfolk?.mode === "play", null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
   const boss = await game(page, () => {
     window.__hold = true;
-    window.__lanternfolk.advance(6, (G) => ({ x: G.hero.x < 20 ? 1 : 0 }));
-    const G = window.__lanternfolk.play.G;
+    window.__papertale.advance(6, (G) => ({ x: G.hero.x < 20 ? 1 : 0 }));
+    const G = window.__papertale.play.G;
     return G.boss && { id: G.boss.id, state: G.boss.state, door: G.door.closed };
   });
   assert.deepEqual(boss, { id: "owl", state: "fight", door: true });
@@ -169,12 +169,12 @@ test("on a phone the first tap goes full screen, leaving it pauses, and the book
 
   // Android's back gesture leaves full screen: the page pauses, and the tap on Resume goes full screen again
   await tap("1-1");
-  await page.waitForFunction(() => window.__lanternfolk?.mode === "play", null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
   assert.equal(await full(), true);
   await game(page, () => document.exitFullscreen());
-  await page.waitForFunction(() => window.__lanternfolk?.mode === "paused", null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__papertale?.mode === "paused", null, { timeout: 5000 });
   await tap("resume");
-  await page.waitForFunction(() => window.__lanternfolk?.mode === "play" && !!document.fullscreenElement, null, {
+  await page.waitForFunction(() => window.__papertale?.mode === "play" && !!document.fullscreenElement, null, {
     timeout: 5000,
   });
 
@@ -190,9 +190,69 @@ test("on a phone the first tap goes full screen, leaving it pauses, and the book
   await page.waitForTimeout(400);
   assert.equal(await full(), false);
   assert.equal(
-    await game(page, () => JSON.parse(localStorage.getItem("lanternfolk.pages.v1")).settings.fullscreen),
+    await game(page, () => JSON.parse(localStorage.getItem("papertale.save.v1")).settings.fullscreen),
     false,
   );
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("on a phone every tap on a button counts, near misses too, and a held button never sticks", async () => {
+  const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
+  const { page, errors } = await open(context, "?lv=1-2&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const cdp = await context.newCDPSession(page);
+  const touch = (type, points = []) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  const at = async (sel, dx = 0) => {
+    const b = await page.locator(sel).boundingBox();
+    return { x: b.x + b.width / 2 + dx * b.width, y: b.y + b.height / 2 };
+  };
+  // count what the game reads, step by step
+  await game(page, () => {
+    window.__hold = true;
+    const input = window.__papertale.app.input;
+    const read = input.read;
+    window.__got = [];
+    input.read = () => {
+      const r = read();
+      for (const k of ["jump", "act", "parry", "dodge", "form"]) if (r[k]) window.__got.push(k);
+      return r;
+    };
+  });
+  const got = async () => {
+    await game(page, () => window.__papertale.advance(0.1, window.__papertale.app.input.read));
+    return game(page, () => window.__got.splice(0).join(","));
+  };
+  for (const [sel, a] of [
+    ["#tJump", "jump"],
+    ["#tAct", "act"],
+    ["#tParry", "parry"],
+    ["#tSlip", "dodge"],
+  ]) {
+    await touch("touchStart", [{ ...(await at(sel)), id: 1 }]);
+    await touch("touchEnd");
+    await page.waitForTimeout(50);
+    assert.equal(await got(), a, `a tap on ${sel}`);
+  }
+  // a thumb that lands just outside the Jump button still jumps
+  await touch("touchStart", [{ ...(await at("#tJump", -0.58)), id: 2 }]);
+  await touch("touchEnd");
+  await page.waitForTimeout(50);
+  assert.equal(await got(), "jump", "a near miss");
+  // Jump held while the page pauses: after resuming it is let go, and the next tap jumps
+  await touch("touchStart", [{ ...(await at("#tJump")), id: 3 }]);
+  await page.waitForTimeout(50);
+  await got();
+  await page.locator("#pauseBtn").click();
+  await page.waitForFunction(() => window.__papertale?.mode === "paused", null, { timeout: 5000 });
+  await touch("touchEnd");
+  await press(page, "resume");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 5000 });
+  assert.equal(await game(page, () => window.__papertale.app.input.isHeld("jump")), false);
+  await touch("touchStart", [{ ...(await at("#tJump")), id: 4 }]);
+  await touch("touchEnd");
+  await page.waitForTimeout(50);
+  assert.equal(await got(), "jump", "the next tap after a pause");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -203,14 +263,14 @@ test("the game installs for offline play and opens without a network", async () 
   await page.locator(".title h1").waitFor({ timeout: 60000 });
   const installed = async () => {
     const reg = await navigator.serviceWorker.getRegistration();
-    return !!reg?.active && (await caches.keys()).some((k) => k.startsWith("lanternfolk:"));
+    return !!reg?.active && (await caches.keys()).some((k) => k.startsWith("papertale:"));
   };
   for (let i = 0; i < 120 && !(await game(page, installed)); i++) await page.waitForTimeout(500);
   assert.ok(await game(page, installed), "the service worker installed the game");
   // every precached file is there, including the sound banks and the fonts
   const cached = await game(page, async () => {
     const keys = await caches.keys();
-    const c = await caches.open(keys.find((k) => k.startsWith("lanternfolk:")));
+    const c = await caches.open(keys.find((k) => k.startsWith("papertale:")));
     return (await c.keys()).map((r) => new URL(r.url).pathname);
   });
   for (const f of [

@@ -1,5 +1,7 @@
 // Progress and settings, kept on this device only (localStorage). Nothing is ever sent anywhere.
-const KEY = "lanternfolk.pages.v1";
+const KEY = "papertale.save.v1";
+// This game's own save from when it was called Lanternfolk (8.0 and 8.1): carried over whole, once.
+const RENAMED_KEY = "lanternfolk.pages.v1";
 const DEFAULT = {
   unlocked: ["1-1"],
   seen: {},
@@ -37,6 +39,11 @@ function fromOldGame(storage) {
 export function loadSave(storage) {
   try {
     storage ??= globalThis.localStorage; // reading it can throw where storage is blocked
+    const renamed = storage.getItem(RENAMED_KEY);
+    if (renamed !== null) {
+      if (storage.getItem(KEY) === null) storage.setItem(KEY, renamed);
+      storage.removeItem(RENAMED_KEY);
+    }
     const raw = JSON.parse(storage.getItem(KEY) || "null");
     if (raw && typeof raw === "object") {
       for (const key of OLD_KEYS) storage.removeItem(key);

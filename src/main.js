@@ -1,4 +1,4 @@
-// Lanternfolk: the app. Boots the stage, sound and input, shows the title and the chapter book, runs pages, and
+// Papertale: the app. Boots the stage, sound and input, shows the title and the chapter book, runs pages, and
 // carries the story, results and progress between them.
 import { createStage } from "./render/stage.js";
 import { createHeroView } from "./render/hero.js";
@@ -34,7 +34,7 @@ async function boot() {
     stage = createStage(canvas);
   } catch {
     document.getElementById("screens").innerHTML =
-      '<div class="screen dim"><div class="card"><h2>This browser can’t open the book</h2><p>Lanternfolk needs WebGL. Try an up-to-date Chrome, Edge, Firefox or Safari.</p></div></div>';
+      '<div class="screen dim"><div class="card"><h2>This browser can’t open the book</h2><p>Papertale needs WebGL. Try an up-to-date Chrome, Edge, Firefox or Safari.</p></div></div>';
     return;
   }
   // signs are painted with the game's fonts: wait for them (but never for long)
@@ -297,9 +297,9 @@ async function boot() {
   requestAnimationFrame(frame);
 
   // test and debug hooks (used by the browser test and headless play-tests)
-  window.__lanternfolk = {
-    version: __LF_VERSION__,
-    build: __LF_BUILD__,
+  window.__papertale = {
+    version: __PT_VERSION__,
+    build: __PT_BUILD__,
     app,
     device,
     start,
@@ -350,7 +350,7 @@ if ("serviceWorker" in navigator && offline) {
         const w = reg.installing;
         w?.addEventListener("statechange", () => {
           if (w.state === "installed" && navigator.serviceWorker.controller) {
-            window.__lanternfolk?.app.hud.toast("A new version of Lanternfolk is ready: it opens next time.", 5);
+            window.__papertale?.app.hud.toast("A new version of Papertale is ready: it opens next time.", 5);
             w.postMessage("skipWaiting");
           }
         });

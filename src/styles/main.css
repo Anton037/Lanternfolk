@@ -71,16 +71,28 @@ button { font: inherit; color: inherit; }
 #touch { pointer-events: none; }
 #stickZone { position: absolute; left: 0; bottom: 0; width: 42%; height: 70%; pointer-events: auto; }
 #stickBase { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: rgba(247,236,214,.16); border: 2px solid rgba(247,236,214,.35); left: calc(40px + var(--safe-l)); bottom: calc(34px + var(--safe-b)); transition: opacity .2s; }
-#stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(247,236,214,.85); box-shadow: 0 3px 6px rgba(0,0,0,.3); }
-#tbtns { position: absolute; right: calc(22px + var(--safe-r)); bottom: calc(22px + var(--safe-b)); width: 236px; height: 196px; }
-.tb { position: absolute; pointer-events: auto; border: 0; border-radius: 50%; width: 70px; height: 70px; background: rgba(247,236,214,.82); box-shadow: 0 3px 0 rgba(160,130,90,.8), 0 6px 12px rgba(0,0,0,.3); font-weight: 600; font-size: 13px; display: grid; place-items: center; touch-action: none; }
-.tb.down { transform: translateY(2px) scale(.94); background: #fff6df; box-shadow: 0 1px 0 rgba(160,130,90,.8); }
-.tb.big { width: 96px; height: 96px; right: 0; bottom: 0; font-size: 16px; }
-#tAct { right: 104px; bottom: 6px; }
-#tParry { right: 10px; bottom: 108px; background: rgba(255,214,110,.9); }
-#tSlip { right: 112px; bottom: 96px; background: rgba(214,190,255,.9); }
-#tforms { position: absolute; right: calc(270px + var(--safe-r)); bottom: calc(26px + var(--safe-b)); display: flex; flex-direction: column; gap: 8px; }
-#tforms .form-chip { pointer-events: auto; width: 52px; height: 52px; }
+#stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(247,236,214,.45); box-shadow: 0 3px 6px rgba(0,0,0,.18); transition: background-color .12s; }
+/* at rest the stick is only a faint mark; under a thumb it firms up */
+#stickBase.on { background: rgba(247,236,214,.22); border-color: rgba(247,236,214,.6); }
+#stickBase.on #stickKnob { background: rgba(247,236,214,.88); box-shadow: 0 3px 6px rgba(0,0,0,.3); }
+/* the buttons sit low in the corner and let the page show through them: the play line stays above them */
+#tbtns { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(12px + var(--safe-b)); width: 172px; height: 160px; }
+.tb { position: absolute; pointer-events: auto; border: 2px solid rgba(255,248,232,.8); border-radius: 50%; width: 64px; height: 64px; padding: 0; background: rgba(247,236,214,.4); box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 5px 10px rgba(0,0,0,.18); font-weight: 600; font-size: 13px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,248,232,.85); display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .06s, background-color .06s; }
+/* a generous invisible rim: a thumb that lands a little off the button still presses it */
+.tb::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
+.tb.down { transform: translateY(2px) scale(.93); background: rgba(255,246,223,.88); box-shadow: 0 1px 0 rgba(120,90,60,.45); }
+.tb.big { width: 88px; height: 88px; right: 0; bottom: 0; font-size: 16px; }
+#tAct { right: 98px; bottom: 2px; width: 66px; height: 66px; }
+#tParry { right: 26px; bottom: 98px; width: 62px; height: 62px; background: rgba(255,214,110,.5); border-color: rgba(255,226,150,.9); }
+#tParry.down { background: rgba(255,214,110,.92); }
+#tSlip { right: 108px; bottom: 82px; width: 58px; height: 58px; background: rgba(206,180,255,.5); border-color: rgba(226,208,255,.9); }
+#tSlip.down { background: rgba(206,180,255,.92); }
+#tforms { position: absolute; right: calc(212px + var(--safe-r)); bottom: calc(14px + var(--safe-b)); display: flex; gap: 8px; }
+#tforms .form-chip { pointer-events: auto; width: 50px; height: 50px; touch-action: none; }
+#tforms .form-chip::after { content: ""; position: absolute; inset: -5px -4px; }
+#tforms .form-chip.tap { transform: scale(.9); }
+/* touch: the Guardian's ribbon goes to the top, clear of the buttons */
+body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 
 /* ---------- screens: paper cards over the book ---------- */
 #screens { display: grid; place-items: center; }

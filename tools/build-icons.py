@@ -1,4 +1,4 @@
-"""Draw Lanternfolk's app icons: Kit, the folded-paper fox, carrying the lantern spark on a dusk-violet page.
+"""Draw Papertale's app icons: Kit, the folded-paper fox, carrying the lantern spark on a dusk-violet page.
 
     python3 tools/build-icons.py        (needs Pillow and NumPy: bash tools/setup-asset-tools.sh)
 

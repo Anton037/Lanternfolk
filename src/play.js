@@ -23,6 +23,27 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
   stage.view.x = stage.view.tx = G.hero.x + 2;
   stage.view.y = stage.view.ty = G.hero.y + 1.8;
   const cam = { look: 2, ty: G.hero.y + 1.8, zoom: 1 };
+
+  // On a touch screen the buttons and the HUD cover parts of the page. An ink creature only starts an attack where
+  // the player can see it (see the foes), so nothing ever strikes from under a button or from off screen.
+  const touchPlay = () => document.body.classList.contains("touch-play");
+  const COVERS = "#tbtns .tb, #tforms .form-chip, #hud .hud-left, #hud .hud-right";
+  let covers = [],
+    coversT = -1;
+  G.canSee = (x, y) => {
+    const now = performance.now();
+    if (now - coversT > 400) {
+      coversT = now;
+      covers = [...document.querySelectorAll(COVERS)]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0);
+    }
+    const { W, H } = stage.size;
+    const p = stage.project(x, y);
+    const m = Math.min(W, H) * 0.06;
+    if (p.x < m || p.x > W - m || p.y < m * 0.6 || p.y > H - m * 0.6) return false;
+    return !covers.some((r) => p.x > r.left - 6 && p.x < r.right + 6 && p.y > r.top - 6 && p.y < r.bottom + 6);
+  };
   let acc = 0,
     stepPhase = 0,
     ambT = 0,
@@ -359,27 +380,42 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
       const top = b.y + (b.id === "owl" ? 3.4 : 5.8);
       const x0 = Math.min(h.x, b.x) - 4.5,
         x1 = Math.max(h.x, b.x) + 4.5;
-      const y0 = A.floor - 1.2,
-        y1 = Math.max(top, h.y + 2.4) + 1.3;
+      const y1 = Math.max(top, h.y + 2.4) + 1.3;
       const VH = stage.viewH,
         aspect = stage.camera.aspect;
-      const want = clamp(Math.min((VH * aspect) / (x1 - x0), VH / (y1 - y0)), 0.55, 0.92);
-      cam.zoom = damp(cam.zoom, want, 3, dt);
-      v.zoom = cam.zoom;
-      const hh = VH / 2 / cam.zoom;
-      v.tx = (x0 + x1) / 2;
-      v.ty = Math.max(A.floor - 1.3 + hh, Math.min((y0 + y1) / 2, y1 - hh + 0.4));
-      v.bounds = { x0: A.x0 - 3, x1: A.x1 + 3, y0: -1.4, y1: G.L.h + 8 };
+      if (touchPlay()) {
+        // touch: the floor sits a little over a third of the way up, above the buttons, and the top keeps room
+        // for the Guardian's ribbon; the frame zooms out as far as both need
+        const hh = clamp(Math.max((y1 + 1.4 - A.floor) / 1.26, (x1 - x0) / (2 * aspect)), VH / 2 / 0.92, VH / 2 / 0.5);
+        cam.zoom = damp(cam.zoom, VH / 2 / hh, 3, dt);
+        v.zoom = cam.zoom;
+        v.tx = (x0 + x1) / 2;
+        v.ty = A.floor + 0.26 * (VH / 2 / cam.zoom);
+      } else {
+        const y0 = A.floor - 1.2;
+        const want = clamp(Math.min((VH * aspect) / (x1 - x0), VH / (y1 - y0)), 0.55, 0.92);
+        cam.zoom = damp(cam.zoom, want, 3, dt);
+        v.zoom = cam.zoom;
+        const hh = VH / 2 / cam.zoom;
+        v.tx = (x0 + x1) / 2;
+        v.ty = Math.max(A.floor - 1.3 + hh, Math.min((y0 + y1) / 2, y1 - hh + 0.4));
+      }
+      v.bounds = { x0: A.x0 - 3, x1: A.x1 + 3, y0: touchPlay() ? -6 : -1.4, y1: G.L.h + 8 };
       return;
     }
     cam.zoom = damp(cam.zoom, 1, 3, dt);
     v.zoom = cam.zoom;
+    // touch: the play line sits a little higher so the buttons along the bottom cover the ground, not the action,
+    // and the frame may run past the page's end so the finish never hides under them
+    const touch = touchPlay();
+    const lift = touch ? 1.0 : 0;
+    v.bounds = { x0: 0, x1: G.L.w + (touch ? 5 : 0), y0: -1.4, y1: G.L.h + 5 };
     cam.look = damp(cam.look, h.face * 2.1 + clamp(h.vx * 0.1, -1, 1), 2.2, dt);
     v.tx = h.x + cam.look;
     // vertical: settle on the ground, follow quickly when falling far or climbing out of frame
-    if (h.ground) cam.ty = h.y + 1.8;
-    else if (h.y < cam.ty - 3.2) cam.ty = h.y + 3.2;
-    else if (h.y > cam.ty + 1.6) cam.ty = h.y - 1.6;
+    if (h.ground) cam.ty = h.y + 1.8 - lift;
+    else if (h.y < cam.ty - 3.2 + lift) cam.ty = h.y + 3.2 - lift;
+    else if (h.y > cam.ty + 1.6 + lift) cam.ty = h.y - 1.6 - lift;
     v.ty = cam.ty + clamp(h.vy, -30, 0) * 0.04;
   }
 

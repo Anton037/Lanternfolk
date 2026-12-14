@@ -1,4 +1,4 @@
-# Tests and builds Lanternfolk and publishes it on GitHub Pages: https://anton037.github.io/Lanternfolk/
+# Tests and builds Papertale and publishes it on GitHub Pages: https://anton037.github.io/Papertale/
 name: Deploy to GitHub Pages
 
 on:

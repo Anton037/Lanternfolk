@@ -1,4 +1,4 @@
-"""Build Lanternfolk's foley bank (public/audio/foley.wav, 22,050 Hz mono) and src/audio/foley-bank.js.
+"""Build Papertale's foley bank (public/audio/foley.wav, 22,050 Hz mono) and src/audio/foley-bank.js.
 
 Every clip is a trimmed, normalized CC0 recording in tools/audio-sources/ (Kenney Impact Sounds, Kenney RPG Audio
 and Versilian Studios VSCO-2-CE Percussion; see public/audio/SOURCES.md). The list below is exactly what

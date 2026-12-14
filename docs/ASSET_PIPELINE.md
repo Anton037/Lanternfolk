@@ -1,6 +1,6 @@
 # Asset pipeline
 
-How Lanternfolk's icons and sound banks are made and rebuilt. Models and textures are not files: the paper ground,
+How Papertale's icons and sound banks are made and rebuilt. Models and textures are not files: the paper ground,
 props, puppets and Guardians are folded and cut in code (`src/render/`: `paper.js` for card and paper, `origami.js`
 for the puppets' facets), and the earth, ink and water textures are painted on a canvas at runtime (seamless tiles in
 `src/render/levelView.js`).

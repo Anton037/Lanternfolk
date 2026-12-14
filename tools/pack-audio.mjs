@@ -1,4 +1,4 @@
-// Repack Lanternfolk's two compressed sound packs so they hold exactly what the game plays:
+// Repack Papertale's two compressed sound packs so they hold exactly what the game plays:
 //   public/audio/instruments.mp3 + src/audio/instrument-bank.js (tuned instrument notes and hand percussion
 //     for the music and the sound effects)
 //   public/audio/ambience.mp3 + src/audio/ambience-bank.js (each land's ambience: layered loops, its weather, and little
@@ -99,7 +99,7 @@ class Pack {
     return out;
   }
   write(out, kbps) {
-    const dir = mkdtempSync(join(tmpdir(), "lanternfolk-pack-"));
+    const dir = mkdtempSync(join(tmpdir(), "papertale-pack-"));
     const raw = join(dir, "pack.f32");
     writeFileSync(raw, Buffer.concat(this.parts));
     execFileSync("ffmpeg", [

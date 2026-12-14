@@ -1,6 +1,6 @@
-# Lanternfolk audio
+# Papertale audio
 
-Lanternfolk ships three offline-cached sound banks. Every recording in them is CC0 1.0 Universal
+Papertale ships three offline-cached sound banks. Every recording in them is CC0 1.0 Universal
 (https://creativecommons.org/publicdomain/zero/1.0/); the music itself is composed live in `src/audio/music.js`
 from the instrument bank (score data in `src/audio/songs.js`), and most sound effects are layered in
 `src/audio/sfx.js` from these banks and synthesized noise.

@@ -9,7 +9,7 @@ self.addEventListener("activate", (e) => {
         if (key.startsWith("riftline") || key.includes(scope)) await caches.delete(key);
       await self.registration.unregister();
       for (const client of await self.clients.matchAll({ type: "window" }))
-        client.navigate("https://anton037.github.io/Lanternfolk/");
+        client.navigate("https://anton037.github.io/Papertale/");
     })(),
   );
 });
