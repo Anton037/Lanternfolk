@@ -369,8 +369,10 @@ export function updateHero(G, dt, inp) {
   if (h.dodge && (hit.wallL || hit.wallR)) h.vx = 0;
 
   // hazards
-  const t = touching(L, h, ["w", "x"]);
-  if (t.has("w") || h.y < -2) G.pit();
+  const t = touching(L, h, ["x"]);
+  // ink takes you once you dip into it (the pool's surface is drawn a little below its top cell), not on a brush
+  const dip = touching(L, { x: h.x, y: h.y + 0.32, w: h.w * 0.6, h: Math.max(0.2, h.h - 0.32) }, ["w"]);
+  if (dip.has("w") || h.y < -2) G.pit();
   else if (t.has("x") && h.inv <= 0 && !h.dodge) {
     hurtHero(G, 1, { x: h.x - h.face });
     h.vy = 13;
