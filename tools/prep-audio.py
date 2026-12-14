@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare external recordings for Lanternfolk's sound banks.
+"""Prepare external recordings for Papertale's sound banks.
 
 Converts any ffmpeg-readable input (.wav, .mp3, .ogg, .flac, .m4a) into the
 exact sample rate, channel layout, loudness, and loop structure expected by:
@@ -168,7 +168,7 @@ def prep_instrument(args: argparse.Namespace) -> None:
 
 def main() -> None:
     require_ffmpeg()
-    parser = argparse.ArgumentParser(description="Prepare audio clips for Lanternfolk's sound banks.")
+    parser = argparse.ArgumentParser(description="Prepare audio clips for Papertale's sound banks.")
     parser.add_argument("--mode", choices=("foley", "loop", "instrument"), required=True)
     parser.add_argument("input", type=Path, help="Source audio file (.wav, .mp3, .ogg, .flac, .m4a)")
     parser.add_argument("--out", type=Path, required=True, help="Destination .wav path")

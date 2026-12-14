@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lanternfolk has moved</title>
+    <title>Papertale has moved</title>
     <meta name="robots" content="noindex" />
-    <link rel="canonical" href="https://anton037.github.io/Lanternfolk/" />
-    <meta http-equiv="refresh" content="2; url=https://anton037.github.io/Lanternfolk/" />
+    <link rel="canonical" href="https://anton037.github.io/Papertale/" />
+    <meta http-equiv="refresh" content="2; url=https://anton037.github.io/Papertale/" />
     <style>
       html {
         background: #1a1420;
@@ -31,25 +31,25 @@
   </head>
   <body>
     <main>
-      <h1>Riftline is now Lanternfolk</h1>
-      <p>It has a new name, a new address and a whole new game: a folded-paper platformer in a pop-up storybook.</p>
-      <p><a href="https://anton037.github.io/Lanternfolk/">Open Lanternfolk</a></p>
+      <h1>This game is now Papertale</h1>
+      <p>It has a new name and a new address: a folded-paper platformer in a pop-up storybook. Your progress comes along.</p>
+      <p><a href="https://anton037.github.io/Papertale/">Open Papertale</a></p>
     </main>
     <script>
       // Retire the old game's service worker and its offline copy, then go to the new address.
       (async () => {
         try {
-          // only the old address's worker: registrations are listed for the whole origin, and /Lanternfolk/ must keep its own
+          // only the old address's worker: registrations are listed for the whole origin, and /Papertale/ must keep its own
           const old = location.origin + location.pathname.replace(/[^/]*$/, "");
           for (const reg of (await navigator.serviceWorker?.getRegistrations()) || [])
             if (reg.scope.startsWith(old)) await reg.unregister();
           for (const key of await caches.keys())
-            if (key.startsWith("riftline") || key.includes(encodeURIComponent(location.pathname)))
+            if (key.startsWith("riftline") || key.includes(encodeURIComponent(old)))
               await caches.delete(key);
         } catch {
           /* nothing to clean up */
         }
-        location.replace("https://anton037.github.io/Lanternfolk/");
+        location.replace("https://anton037.github.io/Papertale/");
       })();
     </script>
   </body>

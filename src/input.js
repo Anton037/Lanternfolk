@@ -1,5 +1,8 @@
-// Keyboard, mouse and touch, turned into one input snapshot per game step. Presses are latched until the next game
-// step reads them, so a tap shorter than a frame is never lost.
+// Keyboard, mouse and touch, turned into one input snapshot per game step. Every press counts once, even a tap
+// shorter than a frame: presses are latched until a game step reads them.
+//
+// Each held action remembers what holds it (a key, a mouse button, a finger), so a finger that lifts somewhere the
+// game never hears about can't leave a button stuck "held" and swallow the next taps.
 const KEYS = {
   left: ["ArrowLeft", "KeyA"],
   right: ["ArrowRight", "KeyD"],
@@ -18,19 +21,26 @@ const KEYS = {
 };
 
 export function createInput(target = window) {
-  const held = new Set(); // action names held
-  const pressed = new Set(); // action names pressed since the last read
+  const holders = new Map(); // action -> the set of keys, buttons and fingers holding it
+  const pressed = new Set(); // actions pressed since the last read
   const touch = { x: 0, down: false };
   let lastDevice = "keys";
   const listeners = new Set();
   const actionsOf = (code) => Object.keys(KEYS).filter((a) => KEYS[a].includes(code));
+  const isHeld = (a) => (holders.get(a)?.size || 0) > 0;
 
-  function press(a) {
-    if (!held.has(a)) pressed.add(a);
-    held.add(a);
+  /** `a` is pressed (by `by`: a key code, a mouse button or a finger). A fresh press always counts. */
+  function press(a, by = a) {
+    pressed.add(a);
+    if (!holders.has(a)) holders.set(a, new Set());
+    holders.get(a).add(by);
     for (const f of listeners) f(a);
   }
-  const release = (a) => held.delete(a);
+  function release(a, by = a) {
+    const set = holders.get(a);
+    if (!set) return;
+    set.delete(by);
+  }
 
   addEventListener("keydown", (e) => {
     if (e.repeat) return;
@@ -38,30 +48,32 @@ export function createInput(target = window) {
     if (!acts.length) return;
     lastDevice = "keys";
     if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
-    acts.forEach(press);
+    acts.forEach((a) => press(a, e.code));
   });
-  addEventListener("keyup", (e) => actionsOf(e.code).forEach(release));
-  addEventListener("blur", () => held.clear());
+  addEventListener("keyup", (e) => actionsOf(e.code).forEach((a) => release(a, e.code)));
+  const letGo = () => holders.clear();
+  addEventListener("blur", letGo);
+  document.addEventListener("visibilitychange", () => document.hidden && letGo());
   // mouse: left button acts, right button parries
   target.addEventListener("mousedown", (e) => {
     if (e.target.closest && e.target.closest("button, .ui")) return;
     lastDevice = "keys";
-    if (e.button === 0) press("act");
-    else if (e.button === 2) press("parry");
+    if (e.button === 0) press("act", "mouse0");
+    else if (e.button === 2) press("parry", "mouse2");
   });
-  target.addEventListener("mouseup", (e) => {
-    if (e.button === 0) release("act");
-    else if (e.button === 2) release("parry");
+  addEventListener("mouseup", (e) => {
+    if (e.button === 0) release("act", "mouse0");
+    else if (e.button === 2) release("parry", "mouse2");
   });
   target.addEventListener("contextmenu", (e) => e.preventDefault());
 
   /** Read the input for one game step. */
   function read() {
-    const x = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0) || touch.x;
+    const x = (isHeld("right") ? 1 : 0) - (isHeld("left") ? 1 : 0) || touch.x;
     const inp = {
       x,
-      down: held.has("down") || touch.down,
-      jumpHeld: held.has("jump"),
+      down: isHeld("down") || touch.down,
+      jumpHeld: isHeld("jump"),
       jump: pressed.has("jump"),
       act: pressed.has("act"),
       parry: pressed.has("parry"),
@@ -73,7 +85,7 @@ export function createInput(target = window) {
   }
   return {
     read,
-    held,
+    isHeld,
     press,
     release,
     touch,
@@ -86,7 +98,7 @@ export function createInput(target = window) {
       lastDevice = d;
     },
     clear() {
-      held.clear();
+      holders.clear();
       pressed.clear();
       touch.x = 0;
       touch.down = false;

@@ -2,6 +2,7 @@
 // updrafts, layered hills and hanging clouds behind, and props that fold up out of the page as you come near.
 import * as THREE from "three";
 import {
+  bake,
   paperMat,
   wobble,
   shapeOf,
@@ -1082,7 +1083,7 @@ export function createLevelView(stage, G, themeName = "pond") {
         vine.position.z = 0.7;
         g.add(vine);
       }
-      root.add(g);
+      root.add(bake(g));
     }
 
   // ---------- updrafts: warm air rising in glowing motes ----------
@@ -1151,14 +1152,18 @@ export function createLevelView(stage, G, themeName = "pond") {
       root.add(cm);
     }
     // a scatter of tiny trees on the nearer hills
-    if (li < 2)
+    if (li < 2) {
+      // all of one hill's trees are baked into a single mesh: they never move
+      const grove = new THREE.Group();
       for (let x = span[0]; x < span[1]; x += 3 + r() * 5) {
         const p = makeProp(snow ? "pine" : r() < 0.5 ? "tree" : "bush", T, r, 0.55 + li * 0.2);
         const y = h + Math.sin(x * freq + li * 2) * amp + Math.sin(x * freq * 2.7 + li) * amp * 0.35 - 0.4;
         p.position.set(x, y, z + 0.35);
         p.traverse((o) => (o.castShadow = false));
-        root.add(p);
+        grove.add(p);
       }
+      root.add(bake(grove));
+    }
   });
   for (let i = 0; i < Math.floor(L.w / 14) + 6; i++) {
     const x = -20 + i * 14 + r() * 8,
@@ -1268,7 +1273,7 @@ export function createLevelView(stage, G, themeName = "pond") {
   const inArena = (x) => A && x > A.x0 - 2 && x < A.x1 + 2; // the fight's floor stays open: the boss needs the room
   const nearSign = (x, y, d) => G.signs.some((s) => Math.abs(s.x - x) < d && Math.abs(s.y - y) < 2);
   function placeProp(kind, x, y, z, s) {
-    const p = makeProp(kind, T, r, s);
+    const p = bake(makeProp(kind, T, r, s));
     p.position.set(x, y, z);
     root.add(p);
     pops.push({ obj: p, x, p: 0, v: 0, s });

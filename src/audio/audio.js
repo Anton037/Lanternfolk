@@ -57,6 +57,14 @@ export class Audio {
       this.musicIn = c.createGain();
       this.musicIn.connect(this.musicTone).connect(this.musicDuck).connect(this.music);
       this.applyVolumes();
+      // phones: hush while the game is in the background, and wake again on return (a tap if the browser insists)
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) c.suspend().catch(() => {});
+        else c.resume().catch(() => {});
+      });
+      const wake = () => c.state !== "running" && !document.hidden && c.resume().catch(() => {});
+      addEventListener("pointerdown", wake, { capture: true });
+      addEventListener("keydown", wake, { capture: true });
       this.ready = Promise.all(
         Object.entries(BANKS).map(([k, url]) =>
           fetch(url)

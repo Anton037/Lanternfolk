@@ -45,7 +45,7 @@ export async function makePostcard(stage, def, r) {
   g.fillText(def.name, 48, 690);
   g.font = 'italic 30px "IM Fell English", serif';
   g.fillStyle = "#5a4650";
-  g.fillText("Lanternfolk · a page restored", 50, 740);
+  g.fillText("Papertale · a page restored", 50, 740);
   g.textAlign = "right";
   g.font = "600 44px Fredoka, sans-serif";
   g.fillStyle = "#b8860b";
@@ -54,11 +54,11 @@ export async function makePostcard(stage, def, r) {
   g.fillStyle = "#2c1f2e";
   g.fillText(`${fmtTime(r.time)} · ${r.parries} parries · best chain ×${r.best} · ${r.hits} hits`, W - 48, 735);
   const blob = await new Promise((res) => c.toBlob(res, "image/png"));
-  const name = `lanternfolk-${def.id}.png`;
+  const name = `papertale-${def.id}.png`;
   const file = new File([blob], name, { type: "image/png" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: "Lanternfolk" });
+      await navigator.share({ files: [file], title: "Papertale" });
       return "shared";
     } catch {
       /* fall through to a download */

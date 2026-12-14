@@ -86,6 +86,8 @@ export function updateFoes(G, dt) {
     L = G.L,
     hb = boxOf(h);
   const hc = heroCentre(h);
+  // an ink creature only starts an attack where the player can see it: on screen and not under a button or the HUD
+  const seen = (e) => !G.canSee || (G.canSee(e.x, e.y + 0.15) && G.canSee(e.x, e.y + e.h));
   for (const e of G.foes) {
     e.box = boxOf(e);
     if (e.dead) continue;
@@ -132,7 +134,7 @@ export function updateFoes(G, dt) {
           }
         } else if (near) {
           e.cd -= dt;
-          if (e.cd <= 0) {
+          if (e.cd <= 0 && seen(e)) {
             e.wind = 0.001;
             G.emit("windup", { x: e.x, y: e.y + 1, kind: e.violet ? "violet" : "gold" });
           }
@@ -145,7 +147,7 @@ export function updateFoes(G, dt) {
           e.y = e.home.y + Math.sin(e.t * 2.6) * 0.3;
           e.face = dx < 0 ? -1 : 1;
           e.cd -= dt;
-          if (Math.abs(dx) < 8.5 && Math.abs(dy) < 6 && e.cd <= 0) {
+          if (Math.abs(dx) < 8.5 && Math.abs(dy) < 6 && e.cd <= 0 && seen(e)) {
             e.mode = "aim";
             e.mt = 0;
             G.emit("crowCaw", { x: e.x, y: e.y });
@@ -153,7 +155,11 @@ export function updateFoes(G, dt) {
         } else if (e.mode === "aim") {
           e.mt += dt;
           e.aim = { x: hc.x, y: hc.y };
-          if (e.mt > 0.75) {
+          if (e.mt > 0.75 && !seen(e)) {
+            // the player lost sight of it while it took aim: it circles back up rather than strike unseen
+            e.mode = "return";
+            e.mt = 0;
+          } else if (e.mt > 0.75) {
             const d = Math.hypot(e.aim.x - e.x, e.aim.y - e.y) || 1;
             e.vx = ((e.aim.x - e.x) / d) * 14;
             e.vy = ((e.aim.y - e.y) / d) * 14;
@@ -195,7 +201,7 @@ export function updateFoes(G, dt) {
       }
       case "icicle": {
         if (e.mode === "hang") {
-          if (Math.abs(dx) < 1.6 && hc.y < e.y && e.y - hc.y < 12) {
+          if (Math.abs(dx) < 1.6 && hc.y < e.y && e.y - hc.y < 12 && seen(e)) {
             e.mode = "shake";
             e.mt = 0;
             G.emit("icicleShake", { x: e.x, y: e.y });
@@ -251,7 +257,7 @@ export function updateFoes(G, dt) {
           }
         } else if (near) {
           e.cd -= dt;
-          if (e.cd <= 0) e.wind = 0.001;
+          if (e.cd <= 0 && seen(e)) e.wind = 0.001;
         }
         e.vy -= C.G * dt;
         e.vx *= Math.pow(0.01, dt);

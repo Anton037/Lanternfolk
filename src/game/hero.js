@@ -29,6 +29,10 @@ export const C = {
   dashSpeed: 21,
   dashLen: 0.17,
   invHurt: 1.0,
+  // a press that comes a moment too early (mid-slash, fan still closing) is kept this long instead of lost
+  bufAct: 0.14,
+  bufParry: 0.09,
+  bufDodge: 0.12,
   maxHp: 5,
 };
 
@@ -70,6 +74,7 @@ export function makeHero(x, y, form = "fox") {
     gliding: false,
     drop: 0,
     dash: null,
+    want: { act: 0, parry: 0, dodge: 0 },
     // for the puppet animations
     runPhase: 0,
     landT: 0,
@@ -164,6 +169,10 @@ export function updateHero(G, dt, inp) {
   h.hurtT = Math.max(0, h.hurtT - dt);
   h.landT = Math.max(0, h.landT - dt);
   h.drop = Math.max(0, h.drop - dt);
+  const want = h.want;
+  want.act = inp.act ? C.bufAct : Math.max(0, want.act - dt);
+  want.parry = inp.parry ? C.bufParry : Math.max(0, want.parry - dt);
+  want.dodge = inp.dodge ? C.bufDodge : Math.max(0, want.dodge - dt);
 
   // refold
   if (inp.form) {
@@ -174,7 +183,8 @@ export function updateHero(G, dt, inp) {
   }
 
   // parry: the paper fan snaps open; a perfect window, then it closes
-  if (inp.parry && !h.parry && h.parryCd <= 0 && !h.dodge) {
+  if (want.parry > 0 && !h.parry && h.parryCd <= 0 && !h.dodge) {
+    want.parry = 0;
     h.parry = { t: 0 };
     G.emit("fan", { x: h.x, y: h.y });
   }
@@ -187,7 +197,8 @@ export function updateHero(G, dt, inp) {
   }
 
   // slip: fold flat into the page and slide through whatever is coming
-  if (inp.dodge && !h.dodge && h.dodgeCd <= 0 && (h.ground || h.airDodge)) {
+  if (want.dodge > 0 && !h.dodge && h.dodgeCd <= 0 && (h.ground || h.airDodge)) {
+    want.dodge = 0;
     h.dodge = { t: 0, dir: inp.x || h.face };
     if (!h.ground) h.airDodge = false;
     h.atk = h.dive = h.dash = h.parry = null;
@@ -207,7 +218,8 @@ export function updateHero(G, dt, inp) {
   }
 
   // attacks
-  if (inp.act && !h.dodge && (!h.atk || h.atk.t > h.atk.cancel) && !h.dash) {
+  if (want.act > 0 && !h.dodge && (!h.atk || h.atk.t > h.atk.cancel) && !h.dash) {
+    want.act = 0;
     h.lastAct = G.t;
     if (h.form === "fox") {
       if (!h.ground && G.unlocks.dash && !h.dashUsed) {
@@ -357,8 +369,10 @@ export function updateHero(G, dt, inp) {
   if (h.dodge && (hit.wallL || hit.wallR)) h.vx = 0;
 
   // hazards
-  const t = touching(L, h, ["w", "x"]);
-  if (t.has("w") || h.y < -2) G.pit();
+  const t = touching(L, h, ["x"]);
+  // ink takes you once you dip into it (the pool's surface is drawn a little below its top cell), not on a brush
+  const dip = touching(L, { x: h.x, y: h.y + 0.32, w: h.w * 0.6, h: Math.max(0.2, h.h - 0.32) }, ["w"]);
+  if (dip.has("w") || h.y < -2) G.pit();
   else if (t.has("x") && h.inv <= 0 && !h.dodge) {
     hurtHero(G, 1, { x: h.x - h.face });
     h.vy = 13;

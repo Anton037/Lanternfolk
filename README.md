@@ -1,4 +1,4 @@
-# Lanternfolk
+# Papertale
 
 A folded-paper platformer in a pop-up storybook. The Hush has spilled its ink across the pages, and you are Kit, a
 paper fox with a lantern spark in your chest. Refold between **Fox**, **Crane** and **Hare** in the middle of a move,
@@ -8,7 +8,7 @@ phones and tablets held sideways (held upright, it asks you to turn the device).
 screen and locks to landscape, and on Android the book offers to install it as an app that opens full screen. Works
 offline after the first load. Nothing is ever sent anywhere: progress stays on the device.
 
-[Play Lanternfolk](https://anton037.github.io/Lanternfolk/)
+[Play Papertale](https://anton037.github.io/Papertale/)
 
 ## The game
 
@@ -46,7 +46,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 | Act (strike) | Act                   | `J` / `X` / left click    |
 | Parry        | Parry                 | `K` / `C` / right click   |
 | Slip         | Slip                  | `L` / `Shift` / `Z`       |
-| Refold       | Tap a form at the top | `1` `2` `3`, or `Q` / `E` |
+| Refold       | Tap a fold (bottom)   | `1` `2` `3`, or `Q` / `E` |
 | Pause        | The pause button      | `Esc` / `P`               |
 
 Settings has music and sound volume, vibration (Android), full screen and the performance overlay.
@@ -97,9 +97,10 @@ play and updates. GitHub Actions tests pull requests and publishes `main` on Git
 ## Saves
 
 Progress (opened pages, bests, the Fox's dash) and settings are kept in the browser (`localStorage`) after every
-page. Lanternfolk 8 is a new game with its own save: a player of the card game it replaced (Lanternfolk 7, or Riftline
-before it) keeps their music and sound volume and the performance overlay setting once, and the old saves are then
-removed.
+page. The game was called Lanternfolk until 8.1: its save is carried over whole the first time Papertale opens. A
+player of the card game it replaced (Lanternfolk 7, or Riftline before it) keeps their music and sound volume and the
+performance overlay setting once, and the old saves are then removed. [The old addresses](tools/old-address/README.md)
+explains how the game's earlier web addresses send players here.
 
 ## Asset credits
 

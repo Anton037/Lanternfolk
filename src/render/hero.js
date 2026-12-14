@@ -1019,7 +1019,7 @@ export function createHeroView(stage) {
       const spread = open * (1 - close * 0.9);
       const n = fan.ribs.length;
       fan.ribs.forEach((r, i) => (r.rotation.z = (i / (n - 1) - 0.5) * 2.6 * spread - 0.25));
-      fan.g.position.set(h.x + h.face * 0.42, h.y + 0.5, 0.3);
+      fan.g.position.set(h.face * 0.42, 0.5, 0.3); // the fan hangs in the hero's own group, which follows the hero
       fan.g.scale.set(h.face * 0.95, 0.95, 1);
       fan.g.rotation.z = -h.face * 0.5;
       st.parryFlash = Math.max(0, st.parryFlash - dt * 3);

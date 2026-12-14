@@ -10,18 +10,36 @@ export function createTouch(input) {
     oy = 0;
   const homeStyle = { left: base.style.left, bottom: base.style.bottom };
 
+  const R = 46;
   function setStick(dx, dy) {
-    const r = 46;
     const d = Math.hypot(dx, dy);
-    const k = d > r ? r / d : 1;
-    knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    if (d > R) {
+      // the stick follows a thumb that slides past its rim, so turning around never needs a long slide back
+      const k = 1 - R / d;
+      ox += dx * k;
+      oy += dy * k;
+      dx -= dx * k;
+      dy -= dy * k;
+      const r = zone.getBoundingClientRect();
+      base.style.left = `${ox - r.left - 60}px`;
+      base.style.bottom = `${r.bottom - oy - 60}px`;
+    }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
     input.touch.x = dx > 14 ? 1 : dx < -14 ? -1 : 0;
     input.touch.down = dy > 26 && Math.abs(dy) > Math.abs(dx) * 0.8;
   }
+  // the browser can refuse a capture when the pointer has already ended
+  const capture = (el, e) => {
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      /* the pointer already ended */
+    }
+  };
   zone.addEventListener("pointerdown", (e) => {
     if (stickId !== null) return;
     stickId = e.pointerId;
-    zone.setPointerCapture(e.pointerId);
+    capture(zone, e);
     input.device = "touch";
     // the stick appears where the thumb lands
     const r = zone.getBoundingClientRect();
@@ -29,6 +47,7 @@ export function createTouch(input) {
     oy = e.clientY;
     base.style.left = `${e.clientX - r.left - 60}px`;
     base.style.bottom = `${r.bottom - e.clientY - 60}px`;
+    base.classList.add("on");
     setStick(0, 0);
   });
   zone.addEventListener("pointermove", (e) => {
@@ -38,41 +57,61 @@ export function createTouch(input) {
   const end = (e) => {
     if (e.pointerId !== stickId) return;
     stickId = null;
+    base.classList.remove("on");
     setStick(0, 0);
     base.style.left = homeStyle.left;
     base.style.bottom = homeStyle.bottom;
   };
   zone.addEventListener("pointerup", end);
   zone.addEventListener("pointercancel", end);
+  zone.addEventListener("lostpointercapture", end);
 
+  // a finger on a button holds its action until that finger lifts (or the browser takes the touch away)
+  const held = [];
   for (const b of document.querySelectorAll(".tb")) {
     const a = b.dataset.a;
+    const fingers = new Set();
+    held.push(fingers);
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      b.setPointerCapture(e.pointerId);
+      capture(b, e);
       input.device = "touch";
-      input.press(a);
+      fingers.add(e.pointerId);
+      input.press(a, `p${e.pointerId}`);
       b.classList.add("down");
     });
-    const up = () => {
-      input.release(a);
-      b.classList.remove("down");
+    const up = (e) => {
+      if (!fingers.delete(e.pointerId)) return;
+      input.release(a, `p${e.pointerId}`);
+      if (!fingers.size) b.classList.remove("down");
     };
     b.addEventListener("pointerup", up);
     b.addEventListener("pointercancel", up);
+    b.addEventListener("lostpointercapture", up);
   }
-  document.getElementById("tforms").addEventListener("pointerdown", (e) => {
+  const tforms = document.getElementById("tforms");
+  tforms.addEventListener("pointerdown", (e) => {
     const chip = e.target.closest(".form-chip");
     if (!chip) return;
     e.preventDefault();
     input.device = "touch";
-    input.press(chip.dataset.form);
-    setTimeout(() => input.release(chip.dataset.form), 50);
+    input.press(chip.dataset.form, `p${e.pointerId}`);
+    input.release(chip.dataset.form, `p${e.pointerId}`); // a fold is a single tap: the press is latched
+    chip.classList.add("tap");
+    setTimeout(() => chip.classList.remove("tap"), 160);
   });
 
   return {
     show(on) {
       root.classList.toggle("hidden", !on);
+      document.body.classList.toggle("touch-play", on);
+      if (!on) {
+        // hidden controls can't hear a finger lift: let go of everything
+        if (stickId !== null) end({ pointerId: stickId });
+        for (const b of document.querySelectorAll(".tb.down")) b.classList.remove("down");
+        held.forEach((f) => f.clear());
+        input.clear();
+      }
     },
   };
 }

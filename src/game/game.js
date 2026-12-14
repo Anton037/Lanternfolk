@@ -138,11 +138,21 @@ export function createGame(def, { unlocks = {}, forms = null } = {}) {
     if (G.boss && G.boss.stomped) G.boss.stomped(h);
   };
 
+  // presses made while the page is frozen for a moment (hit-stop) are kept for the first step after it
+  let held = null;
+  const ONCE = ["jump", "act", "parry", "dodge", "form"];
   G.step = (dt, inp) => {
     G.events.length = G.events.length > 200 ? 0 : G.events.length;
     if (G.hitstop > 0) {
       G.hitstop -= dt;
+      held = held || {};
+      for (const k of ONCE) if (inp[k]) held[k] = inp[k];
       return;
+    }
+    if (held) {
+      inp = { ...inp };
+      for (const k of ONCE) if (held[k] && !inp[k]) inp[k] = held[k];
+      held = null;
     }
     G.t += dt;
     G.stateT += dt;

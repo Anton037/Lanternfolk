@@ -1,4 +1,4 @@
-# Testing Lanternfolk
+# Testing Papertale
 
 | Command             | Coverage                                                                           | Deadline          |
 | ------------------- | ---------------------------------------------------------------------------------- | ----------------- |
@@ -16,8 +16,11 @@ It stops the whole process tree on timeout.
 
 - **Rules** (`tests/rules.test.mjs`): a parry in its window reflects gold ink and the shot becomes the hero's; gold
   ink that isn't parried hurts; violet ink can't be parried, but a slip lets it pass; refolding mid-jump keeps the
-  hero's speed; Guardian grades and personal bests (only better times and grades replace old ones); a player of the
-  old card game keeps their volumes and overlay setting once, and its saves are removed.
+  hero's speed; a press made during hit-stop, or a moment before the next slash can start, still counts; an ink
+  creature never starts an attack while the player can't see it (off screen, under a button or the HUD); Guardian
+  grades and personal bests (only better times and grades replace old ones); a save from when the game was called
+  Lanternfolk carries over whole; a player of the old card game keeps their volumes and overlay setting once, and its
+  saves are removed.
 - **Pages** (`tests/levels.test.mjs`): every page can be finished, and every glimmer and lost page can be reached by
   some form, found by `tools/reach.mjs` (a search over standing spots that tries walks, jumps, glides, charged leaps,
   stomps, dashes and refolds in the air through the real physics); every page has one start, one finish lantern or
@@ -40,12 +43,14 @@ the game) and plays it in Chromium with a fresh profile per test:
 - on a phone the first tap goes full screen; the browser's install offer shows an Install button in the book that
   opens it; leaving full screen during a page pauses it and the tap on Resume goes full screen again; switching Full
   screen off in the settings ends it and keeps it off;
+- on a phone a tap on each button (Jump, Act, Parry, Slip) is read by the game, a tap just outside a button still
+  counts, and a button held while the page pauses is let go, so the next tap works;
 - the service worker installs every file for offline play (sound banks and fonts included) and the game opens again
   with the network cut.
 
 Any page error or console error fails the test. Chromium draws for real (the scene renders; there is no stub), so
-the test also catches shader and WebGL errors. `LF_RENDERER=swiftshader` forces software drawing where no GPU is
-available; software drawing is slow (the tests step the game with `window.__lanternfolk.advance` rather than wait for
+the test also catches shader and WebGL errors. `PT_RENDERER=swiftshader` forces software drawing where no GPU is
+available; software drawing is slow (the tests step the game with `window.__papertale.advance` rather than wait for
 frames), and says nothing about real frame rates.
 
 ## Looking at the game

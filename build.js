@@ -4,10 +4,10 @@
 //   src/styles/main.css -> dist/styles-v<version>-<content hash>.css
 //   src/index.html, src/sw.js, src/build-info.json -> dist/ (placeholders filled in)
 //   public/*          -> dist/ (icons, fonts, audio, manifest; copied as they are)
-// Every URL is relative, so dist/ works under any path (anton037.github.io/Lanternfolk/, a local server, ...).
-// Version and build id live only in package.json ("version", "lanternfolk.build"). The sources use
-// the placeholders __LF_VERSION__, __LF_BUILD__, __LF_VERSION_DASHED__, __LF_ASSETS__ and
-// __LF_GAME_FILE__ and __LF_STYLE_FILE__.
+// Every URL is relative, so dist/ works under any path (anton037.github.io/Papertale/, a local server, ...).
+// Version and build id live only in package.json ("version", "papertale.build"). The sources use
+// the placeholders __PT_VERSION__, __PT_BUILD__, __PT_VERSION_DASHED__, __PT_ASSETS__ and
+// __PT_GAME_FILE__ and __PT_STYLE_FILE__.
 // Usage: node build.js [--watch] [--test]   (watch also serves the output on http://localhost:8124;
 //        --test writes to work/test-dist for the browser tests)
 
@@ -27,24 +27,24 @@ const watch = process.argv.includes("--watch");
 function meta() {
   const pkg = JSON.parse(fs.readFileSync(r("package.json"), "utf8"));
   const version = pkg.version,
-    build = pkg.lanternfolk && pkg.lanternfolk.build;
+    build = pkg.papertale && pkg.papertale.build;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`package.json version "${version}" is not x.y.z`);
   // the version digits run together: r8000 for 8.0.0, r8100 for 8.10.0
   if (!/^r\d{3,4}a\d{4}[a-z]-r\d+$/.test(build || ""))
-    throw new Error(`package.json lanternfolk.build "${build}" does not look like r8000a1212a-r1`);
+    throw new Error(`package.json papertale.build "${build}" does not look like r8000a1212a-r1`);
   return { version, build, dashed: version.replace(/\./g, "-") };
 }
 
 // Replaces every placeholder; fails if one is left (typo) so a broken contract never ships.
 function fill(text, m, name) {
   const out = text
-    .replaceAll("__LF_VERSION_DASHED__", m.dashed)
-    .replaceAll("__LF_VERSION__", m.version)
-    .replaceAll("__LF_BUILD__", m.build)
-    .replaceAll("__LF_GAME_FILE__", m.gameFile)
-    .replaceAll("__LF_STYLE_FILE__", m.styleFile)
-    .replaceAll("__LF_ASSETS__", m.assets);
-  const left = out.match(/__LF_[A-Z_]+__/);
+    .replaceAll("__PT_VERSION_DASHED__", m.dashed)
+    .replaceAll("__PT_VERSION__", m.version)
+    .replaceAll("__PT_BUILD__", m.build)
+    .replaceAll("__PT_GAME_FILE__", m.gameFile)
+    .replaceAll("__PT_STYLE_FILE__", m.styleFile)
+    .replaceAll("__PT_ASSETS__", m.assets);
+  const left = out.match(/__PT_[A-Z_]+__/);
   if (left) throw new Error(`${name}: unknown placeholder ${left[0]}`);
   return out;
 }
@@ -95,12 +95,12 @@ async function build() {
     external: ["./fonts/*"],
     bundle: true,
     format: "iife",
-    minify: !watch && !process.env.LF_NO_MINIFY,
+    minify: !watch && !process.env.PT_NO_MINIFY,
     target: "es2020",
     legalComments: "none",
     charset: "utf8",
     logLevel: "warning",
-    define: { __LF_VERSION__: JSON.stringify(m.version), __LF_BUILD__: JSON.stringify(m.build) },
+    define: { __PT_VERSION__: JSON.stringify(m.version), __PT_BUILD__: JSON.stringify(m.build) },
   });
 
   // Both entry points get their own content-hashed URL and are included in the offline snapshot.
@@ -146,7 +146,7 @@ async function build() {
 
   const kb = (f) => `${(fs.statSync(path.join(DIST, f)).size / 1024).toFixed(0)} KB`;
   console.log(
-    `built Lanternfolk ${m.version} (${m.build}) in ${Date.now() - t0}ms  ${m.gameFile} ${kb(m.gameFile)}, ${m.styleFile} ${kb(m.styleFile)}, index.html ${kb("index.html")}`,
+    `built Papertale ${m.version} (${m.build}) in ${Date.now() - t0}ms  ${m.gameFile} ${kb(m.gameFile)}, ${m.styleFile} ${kb(m.styleFile)}, index.html ${kb("index.html")}`,
   );
 }
 

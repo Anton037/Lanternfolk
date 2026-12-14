@@ -1,13 +1,13 @@
 {
-  "name": "lanternfolk",
-  "version": "8.1.0",
+  "name": "papertale",
+  "version": "8.2.0",
   "private": true,
   "type": "module",
-  "description": "Lanternfolk: a folded-paper platformer in a pop-up storybook. Refold between Fox, Crane and Hare, parry gold ink, slip past violet and free the inked Guardians (three.js diorama, live chamber-instrument score).",
-  "homepage": "https://anton037.github.io/Lanternfolk/",
+  "description": "Papertale: a folded-paper platformer in a pop-up storybook. Refold between Fox, Crane and Hare, parry gold ink, slip past violet and free the inked Guardians (three.js diorama, live chamber-instrument score).",
+  "homepage": "https://anton037.github.io/Papertale/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Anton037/Lanternfolk.git"
+    "url": "git+https://github.com/Anton037/Papertale.git"
   },
   "scripts": {
     "build": "node build.js",
@@ -44,7 +44,7 @@
       "minimatch": "11.0.10"
     }
   },
-  "lanternfolk": {
-    "build": "r8100a1213a-r1"
+  "papertale": {
+    "build": "r8200a1214a-r1"
   }
 }

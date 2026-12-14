@@ -2,7 +2,7 @@
 
 ## How the game is put together
 
-Lanternfolk is plain ES modules with one runtime dependency, [three.js](https://threejs.org/) (MIT), plus WebAudio
+Papertale is plain ES modules with one runtime dependency, [three.js](https://threejs.org/) (MIT), plus WebAudio
 and a little DOM for the HUD and the screens. `build.js` bundles everything from `src/main.js` into one file with
 esbuild and copies `public/` into `dist/`. `npm run dev` rebuilds on every change and serves `dist/`.
 
@@ -54,7 +54,7 @@ sound variation) belongs in the render and audio code.
 
 Add `?lv=<page id>` to the address (for example `http://localhost:8124/?lv=1-B&skip&unlock=all`) to start straight
 on that page. `skip` marks the story cards as read, `unlock=all` opens every page in the book. In the browser
-console, `window.__lanternfolk` exposes the app, the save, the page in play (`play.G` is the game state) and
+console, `window.__papertale` exposes the app, the save, the page in play (`play.G` is the game state) and
 `advance(seconds, input)`, which steps the game without waiting for frames (set `window.__hold = true` first to stop
 the frame loop from stepping it too).
 
@@ -65,13 +65,13 @@ taken, parries and what hurt it; `skill` (0 to 1) is how often it reacts in time
 ## Verification
 
 Run `npm run check` before every pull request. [Testing](TESTING.md) lists what each test covers. Screenshots and
-experiments belong in the ignored `work/` folder. `LF_RENDERER=auto` (the default) prefers the GPU and allows
+experiments belong in the ignored `work/` folder. `PT_RENDERER=auto` (the default) prefers the GPU and allows
 software fallback for the browser test; `gpu` requires hardware drawing and `swiftshader` forces software drawing.
-`LF_NO_MINIFY=1 npm run build` builds an unminified bundle for debugging.
+`PT_NO_MINIFY=1 npm run build` builds an unminified bundle for debugging.
 
 ## Release identity and offline updates
 
-`package.json` owns the version and `lanternfolk.build`. `build.js` puts both into the bundle, the HTML, the build
+`package.json` owns the version and `papertale.build`. `build.js` puts both into the bundle, the HTML, the build
 metadata (`src/build-info.json` is its template) and the service worker. Bundle and stylesheet names carry a content
 hash, and the worker's snapshot identity also covers the HTML, every public asset and the release metadata, so
 changed content always installs a new snapshot.
@@ -79,9 +79,10 @@ changed content always installs a new snapshot.
 Every URL the game uses is relative, so the same `dist/` works at any address. The worker's scope is the folder it is
 served from and its cache names include that scope, so two deployments on one origin never touch each other's
 caches. It keeps the current and the previous complete snapshot, rejects incomplete or mixed installs, and tells the
-page when a new version is ready (it opens next time). Old Riftline caches are removed when it activates.
+page when a new version is ready (it opens next time). Caches from the game's earlier names (Riftline, Lanternfolk)
+are removed when it activates.
 
-For a release, update `version` and `lanternfolk.build` in `package.json`, run `npm install` to sync
+For a release, update `version` and `papertale.build` in `package.json`, run `npm install` to sync
 `package-lock.json`, and run `npm run check`.
 
 ## Deployment

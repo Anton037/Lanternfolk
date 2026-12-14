@@ -1,5 +1,5 @@
 // The core rules a player relies on: the parry window reflects gold ink, violet can't be parried but slips pass
-// through it, refolding keeps your momentum, a hard enough landing on cracked paper breaks it, and the saves.
+// through it, refolding keeps your momentum, presses are never lost, ink creatures never strike unseen, and the saves.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
@@ -62,6 +62,36 @@ test("refolding mid-jump keeps the hero's speed", () => {
   assert.ok(Math.abs(G.hero.vx - vx) < 2, `vx ${vx.toFixed(2)} -> ${G.hero.vx.toFixed(2)}`);
 });
 
+test("a press during hit-stop, or a moment too early, still counts", () => {
+  const G = game();
+  G.hitstop = 0.08;
+  run(G, STEP, () => ({ parry: true })); // the page is frozen this step
+  run(G, 0.1);
+  assert.ok(G.hero.parry || G.hero.parryCd > 0, "the fan opened after the freeze");
+  // tap Act again before the first slash can be cancelled: the second slash follows
+  const G2 = game();
+  run(G2, STEP, () => ({ act: true }));
+  run(G2, 0.06, () => ({}));
+  run(G2, STEP, () => ({ act: true }));
+  run(G2, 0.3);
+  assert.equal(G2.hero.chain, 2, "the early tap became the second slash");
+});
+
+test("an ink creature never starts an attack where the player can't see it", () => {
+  const G = createGame(CHAPTER1.levels[1], { forms: ["fox", "crane"] });
+  const spitter = G.foes.find((e) => e.kind === "spitter");
+  G.foes = [spitter];
+  G.hero.x = spitter.x - 6;
+  G.hero.y = spitter.y;
+  G.canSee = () => false; // say it sits under a button
+  run(G, 4, (G) => ((G.hero.x = spitter.x - 6), {}));
+  assert.equal(G.shots.length, 0);
+  assert.equal(G.stats.hits, 0);
+  G.canSee = () => true;
+  run(G, 4, (G) => ((G.hero.x = spitter.x - 6), {}));
+  assert.ok(G.shots.length > 0 || G.stats.hits > 0, "in sight, it spits");
+});
+
 test("grades and personal bests", () => {
   assert.equal(grade({ hits: 0, deaths: 0, time: 99, par: 40 }), "Perfect Fold");
   assert.equal(grade({ hits: 2, deaths: 0, time: 40, par: 40 }), "Crisp Edge");
@@ -98,4 +128,21 @@ test("a player of the old card game keeps their sound settings once, and the old
     0,
   );
   assert.equal(loadSave(store({ "riftline.save.v1": "{oops" })).settings.music, 0.7);
+});
+
+test("a save from when the game was called Lanternfolk carries over whole, once", () => {
+  const mine = { unlocked: ["1-1", "1-2"], seen: { prologue: true }, best: { "1-1": { time: 61 } }, dash: false };
+  const s = store({ "lanternfolk.pages.v1": JSON.stringify(mine) });
+  const save = loadSave(s);
+  assert.deepEqual(save.unlocked, ["1-1", "1-2"]);
+  assert.equal(save.best["1-1"].time, 61);
+  assert.equal(save.settings.fullscreen, true);
+  assert.deepEqual(Object.keys(s.items), ["papertale.save.v1"]);
+  // the new save wins over a leftover old one
+  const both = store({
+    "papertale.save.v1": JSON.stringify({ unlocked: ["1-1"] }),
+    "lanternfolk.pages.v1": JSON.stringify(mine),
+  });
+  assert.deepEqual(loadSave(both).unlocked, ["1-1"]);
+  assert.deepEqual(Object.keys(both.items), ["papertale.save.v1"]);
 });

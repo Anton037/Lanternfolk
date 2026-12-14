@@ -64,7 +64,7 @@ export function createScreens(sfx) {
   return {
     title() {
       const el = mount(
-        `<div class="title"><h1>Lanternfolk</h1><div class="sub">a folded-paper adventure</div><div class="press">Press any key or tap to open the book</div></div><div class="version">${__LF_VERSION__}</div>`,
+        `<div class="title"><h1>Papertale</h1><div class="sub">a folded-paper adventure</div><div class="press">Press any key or tap to open the book</div></div><div class="version">${__PT_VERSION__}</div>`,
         "",
       );
       return new Promise((resolve) => {

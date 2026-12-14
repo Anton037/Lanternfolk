@@ -1,4 +1,4 @@
-Lanternfolk includes three.js (MIT), third-party fonts (SIL Open Font License)
+Papertale includes three.js (MIT), third-party fonts (SIL Open Font License)
 and CC0 sound recordings.
 
 ===============================================================================
