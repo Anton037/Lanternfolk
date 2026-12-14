@@ -125,7 +125,8 @@ export function heron(G) {
     x: A.x1 - 6,
     y: A.floor,
     face: -1,
-    head: { x: 0, y: 0 },
+    // the head starts at rest (neck base + 1 ahead, 1.75 up), so it rises with the Heron instead of reaching across
+    head: { x: A.x1 - 6 - 1.85, y: A.floor + 6.85 },
     aimH: 4.2,
     under: 0,
   });

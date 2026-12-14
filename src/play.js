@@ -2,6 +2,7 @@
 // sound, shake, vibration and the HUD).
 import { createGame, STEP } from "./game/game.js";
 import { createLevelView } from "./render/levelView.js";
+import { createLife } from "./render/life.js";
 import { damp, clamp } from "./render/origami.js";
 
 const FORM_COLORS = {
@@ -16,6 +17,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
   const G = createGame(def, { unlocks, forms, practice });
   const level = createLevelView(stage, G, def.theme || "pond");
   stage.scene.add(level.root);
+  const life = createLife(level.root, def);
   const T = level.theme;
   const snow = def.theme === "snow";
   stage.view.bounds = { x0: 0, x1: G.L.w, y0: -1.4, y1: G.L.h + 5 };
@@ -24,10 +26,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
   stage.view.y = stage.view.ty = G.hero.y + 1.8;
   const cam = { look: 2, ty: G.hero.y + 1.8, zoom: 1 };
 
-  // On a touch screen the buttons and the HUD cover parts of the page. An ink creature only starts an attack where
+  // On a touch screen the buttons, the stick and the HUD cover parts of the page. An ink creature only starts an attack where
   // the player can see it (see the foes), so nothing ever strikes from under a button or from off screen.
   const touchPlay = () => document.body.classList.contains("touch-play");
-  const COVERS = "#tbtns .tb, #tforms .form-chip, #hud .hud-left, #hud .hud-right";
+  const COVERS = "#tbtns .tb, #tforms .form-chip, #stickKnob, #hud .hud-left, #hud .hud-right";
   let covers = [],
     coversT = -1;
   G.canSee = (x, y) => {
@@ -607,6 +609,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
     views.foes.update(G, dt, t);
     views.boss.update(G, dt, t);
     level.update(dt, t);
+    life.update(dt, t, G, stage.view, stage.halfW());
     hud.tick(G, dt);
   }
 

@@ -31,9 +31,12 @@ The code is layered so the game can be played without a browser:
   ink pools with floating lanterns or ice, ledges, hills, clouds on threads, the sky orb and stars, props that fold up
   as you near them, the Heron's shallows and the Owl's pine perches. `origami.js` merges folded facets into one mesh
   per puppet part (vertex colours, pale cut edges); `hero.js` animates Kit's three forms from the game state (run
-  cycles, glide, crouch-charge, the fan, the slip, the refold, hurt and crumple); `foes.js` the ink creatures and shot
+  cycles, glide, crouch-charge, the fan, the slip, the refold, hurt and crumple, sitting down and dozing when left alone); `foes.js` the ink creatures and shot
   trails; `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper);
-  `fx.js` instanced paper scraps, rings, bursts, slash crescents and word pops.
+  `fx.js` instanced paper scraps, rings, bursts, slash crescents and word pops; `life.js` the page's small life
+  (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow). Puppets face left by
+  mirroring (`scale.x`), not by turning round, so their painted face stays towards the camera; the creature
+  puppets are reused by index after a respawn, so every frame of a living creature sets its whole scale.
 - **`src/audio/`**: `audio.js` (buses, reverb, limiter, the three banks, one-shots, noise and tones, loops and each
   land's ambience with accents), `music.js` (a look-ahead scheduler that plays `songs.js` live on the sampled
   instruments in the form A B A' C, with a Guardian's second-phase layers) and `sfx.js` (a recipe per game event,

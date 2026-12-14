@@ -137,6 +137,7 @@ async function boot() {
 
   /** Open a page. `practice`: a freed Guardian's fight from the book, straight into its second half. */
   async function start(id, { practice = false } = {}) {
+    noteEl.classList.add("hidden");
     const def = LEVELS.find((l) => l.id === id);
     if (!def) return;
     busy = true;
@@ -168,6 +169,7 @@ async function boot() {
       await screens.turn(backdrop);
       busy = false;
     } else backdrop();
+    if (updateReady) newVersionReady();
     for (;;) {
       const v = await screens.book(CHAPTERS, save, device);
       if (v === "settings") await screens.settings(save, applySettings, device);
@@ -369,8 +371,30 @@ async function boot() {
   backdrop();
   requestAnimationFrame(frame);
 
+  // a note over the title and the book (the HUD's toasts only show on a page)
+  const noteEl = document.getElementById("note");
+  let noteT = 0,
+    updateReady = false;
+  function note(html, sec = 0) {
+    noteEl.innerHTML = html;
+    noteEl.classList.remove("hidden");
+    clearTimeout(noteT);
+    if (sec) noteT = setTimeout(() => noteEl.classList.add("hidden"), sec * 1000);
+  }
+  /** A newer version was installed in the background: on a page it opens next time; in the book, at a tap. */
+  function newVersionReady() {
+    updateReady = true;
+    if (mode === "play" || mode === "paused") {
+      app.hud.toast("A new version of Papertale is ready: it opens next time.", 5);
+      return;
+    }
+    note('A new version of Papertale is ready <button class="btn primary" data-v="reload">Update now</button>');
+    noteEl.querySelector("button").addEventListener("click", () => location.reload());
+  }
+
   // test and debug hooks (used by the browser test and headless play-tests)
   window.__papertale = {
+    newVersionReady,
     version: __PT_VERSION__,
     build: __PT_BUILD__,
     app,
@@ -401,15 +425,15 @@ async function boot() {
     await start(q.get("lv"));
     return;
   }
-  const how = await screens.title();
-  touchUI = touchUI || how === "touch";
-  audio.unlock();
-  // a returning player hears once that the book was updated, so they know they are on the newest version
+  // a returning player is told once that the book was updated, so they know they are on the newest version
   if (save.version !== __PT_VERSION__) {
-    if (save.seen.prologue) app.hud.toast(`Papertale was updated to version ${__PT_VERSION__}`, 4);
+    if (save.seen.prologue) note(`Papertale was updated to version ${__PT_VERSION__}`, 6);
     save.version = __PT_VERSION__;
     writeSave(save);
   }
+  const how = await screens.title();
+  touchUI = touchUI || how === "touch";
+  audio.unlock();
   music.play("title");
   if (!save.seen.prologue) {
     save.seen.prologue = true;
@@ -429,7 +453,7 @@ if ("serviceWorker" in navigator && offline) {
         const w = reg.installing;
         w?.addEventListener("statechange", () => {
           if (w.state === "installed" && navigator.serviceWorker.controller) {
-            window.__papertale?.app.hud.toast("A new version of Papertale is ready: it opens next time.", 5);
+            window.__papertale?.newVersionReady();
             w.postMessage("skipWaiting");
           }
         });
