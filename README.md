@@ -17,8 +17,10 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   pond, and dive in the air to bounce off whatever it hits. The **Hare** crouches to charge a high leap and stomps
   through cracked paper. You can refold at any moment, mid-jump included, and you keep your speed.
 - **Gold and violet.** Gold ink glints before it strikes: open the fan just in time and it flies back at whoever sent
-  it, and a parry in time resets the fan at once, so parries chain. Violet ink can't be parried: jump it, or slip flat
-  into the page and let it pass through you.
+  it, and a parry in time resets the fan at once, so parries chain. Every third perfect parry in a row charges the
+  fan: the next Act throws a **Counter-fold**, a gold paper dart that strikes hard and creases a Guardian (a hit, or
+  four seconds unused, loses the charge). Violet ink can't be parried: jump it, or slip flat into the page and let it
+  pass through you.
 - **Guardians.** Each chapter ends in a Guardian fight. Every parried blow folds a gold crease into the Guardian; five
   creases fold it over, stunned and open to double damage. The **Ink Heron** stalks the dusk shallows of Lantern
   Pond: gold jabs, volleys, a rolling ink wave, a stamp if you loiter underfoot, and ink rain and dives once it is
@@ -30,7 +32,12 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   and one lost page.
 - **Grades.** Pages keep your best time, glimmers and lost page. A Guardian fight is graded Perfect Fold, Crisp Edge,
   Creased or Crumpled from the hits you took, your deaths and your time, and you can save a paper postcard of it to
-  share.
+  share. A lost Guardian fight keeps your best try (how little of its ink was left).
+- **Feats.** Every page has three feats to earn, shown as seals in the book and listed in the book of feats (18 in
+  all): every glimmer, the lost page and no hit or fall on a page; a flawless fight, a long run of perfect parries
+  and a quick win against a Guardian.
+- **Practice.** A freed Guardian can be fought again from the start, or practised from the book straight from the
+  second half of its fight. Practice saves nothing.
 - **The look.** Everything is cut paper and card: the ground is thick card with grass or snow folded over its edge,
   props fold up out of the page as you come near, clouds hang on threads, and the hero, the ink creatures and the
   Guardians are origami puppets that run, glide, crumple and refold. When a Guardian is freed its ink drains back to
@@ -64,14 +71,14 @@ npm run serve
 The server prints its address. `npm run dev` watches the sources, assets and package metadata and serves `dist/` on
 `http://localhost:8124`. Serve the game over HTTP(S) so the service worker, saves and assets behave correctly.
 
-| Command             | Purpose                                                                         |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `npm run check`     | Formatting, lint, build and every test                                          |
-| `npm test`          | The unit tests and the browser test                                             |
-| `npm run test:unit` | The core rules, saves, every page's reachability and the Guardians' balance     |
-| `npm run e2e`       | Plays the built game in Chromium: title to results, a Guardian, phone, offline  |
-| `npm run reach`     | Searches every page for unreachable glimmers, lost pages or finishes            |
-| `npm run bossbot`   | A skilled bot fights a Guardian many times: `npm run bossbot -- owl 20 0.9`     |
+| Command             | Purpose                                                                        |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `npm run check`     | Formatting, lint, build and every test                                         |
+| `npm test`          | The unit tests and the browser test                                            |
+| `npm run test:unit` | The core rules, saves, every page's reachability and the Guardians' balance    |
+| `npm run e2e`       | Plays the built game in Chromium: title to results, a Guardian, phone, offline |
+| `npm run reach`     | Searches every page for unreachable glimmers, lost pages or finishes           |
+| `npm run bossbot`   | A skilled bot fights a Guardian many times: `npm run bossbot -- owl 20 0.9`    |
 
 [Development](docs/DEVELOPMENT.md) covers the code and the release process.
 [Testing](docs/TESTING.md) lists the tests and what they cover.

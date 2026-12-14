@@ -34,6 +34,10 @@ export const C = {
   bufParry: 0.09,
   bufDodge: 0.12,
   maxHp: 5,
+  // every third perfect parry in a row charges the fan: the next Act throws a Counter-fold, a gold paper dart
+  counterEvery: 3,
+  counterLen: 4,
+  counterSpeed: 23,
 };
 
 export function makeHero(x, y, form = "fox") {
@@ -82,6 +86,7 @@ export function makeHero(x, y, form = "fox") {
     jumpT: 0,
     airT: 0,
     lastAct: 0,
+    counter: 0,
   };
 }
 
@@ -152,7 +157,11 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   }
   G.stats.hits++;
   G.stats.chain = 0;
-  G.emit("hurt", { x: h.x, y: h.y + h.h / 2 });
+  if (h.counter > 0) {
+    h.counter = 0;
+    G.emit("counterLost", { x: h.x, y: h.y + h.h / 2 });
+  }
+  G.emit("hurt", { x: h.x, y: h.y + h.h / 2, fromX: from?.x, fromY: from?.y, pit });
   if (h.hp <= 0) G.die();
   return true;
 }
@@ -166,6 +175,10 @@ export function updateHero(G, dt, inp) {
   h.dodgeCd = Math.max(0, h.dodgeCd - dt);
   h.refold = Math.max(0, h.refold - dt);
   h.chainT = Math.max(0, h.chainT - dt);
+  if (h.counter > 0) {
+    h.counter -= dt;
+    if (h.counter <= 0) G.emit("counterLost", { x: h.x, y: h.y + h.h / 2 });
+  }
   h.hurtT = Math.max(0, h.hurtT - dt);
   h.landT = Math.max(0, h.landT - dt);
   h.drop = Math.max(0, h.drop - dt);
@@ -221,7 +234,8 @@ export function updateHero(G, dt, inp) {
   if (want.act > 0 && !h.dodge && (!h.atk || h.atk.t > h.atk.cancel) && !h.dash) {
     want.act = 0;
     h.lastAct = G.t;
-    if (h.form === "fox") {
+    if (h.counter > 0) counterFold(G, inp);
+    else if (h.form === "fox") {
       if (!h.ground && G.unlocks.dash && !h.dashUsed) {
         h.dash = { t: 0, hit: new Set() };
         h.dashUsed = true;
@@ -379,6 +393,45 @@ export function updateHero(G, dt, inp) {
   }
   h.x = Math.max(0.4, Math.min(L.w - 0.4, h.x));
   if (h.ground && Math.abs(h.vx) > 0.5) h.runPhase += (dt * Math.abs(h.vx)) / f.run;
+}
+
+/** The charged fan snaps shut and throws a gold paper dart at the Guardian, or the nearest ink creature ahead. */
+function counterFold(G, inp) {
+  const h = G.hero;
+  h.counter = 0;
+  if (inp.x) h.face = inp.x;
+  const c = heroCentre(h);
+  const b = G.boss && !G.boss.dead && G.boss.state === "fight" ? G.boss : null;
+  const bb = b?.hitBox();
+  let tgt = bb ? { x: (bb.x0 + bb.x1) / 2, y: (bb.y0 + bb.y1) / 2 } : null;
+  if (!tgt) {
+    let best = 15;
+    for (const e of G.foes) {
+      if (e.dead || e.kind === "icicle" || (e.x - h.x) * h.face < -0.5) continue;
+      const d = Math.hypot(e.x - c.x, e.y + e.h / 2 - c.y);
+      if (d < best) ((best = d), (tgt = { x: e.x, y: e.y + e.h / 2 }));
+    }
+  }
+  tgt ||= { x: c.x + h.face * 10, y: c.y };
+  const d = Math.hypot(tgt.x - c.x, tgt.y - c.y) || 1;
+  h.face = tgt.x < h.x ? -1 : 1;
+  h.atk = { kind: "throw", t: 0, active: [9, 9], dur: 0.3, cancel: 0.18, hit: new Set() };
+  G.shots.push({
+    owner: "hero",
+    kind: "counter",
+    counter: true,
+    ghost: true,
+    r: 0.45,
+    life: 1.6,
+    grav: 0,
+    x: c.x + h.face * 0.4,
+    y: c.y + 0.2,
+    vx: ((tgt.x - c.x) / d) * C.counterSpeed,
+    vy: ((tgt.y - c.y) / d) * C.counterSpeed,
+    born: G.t,
+  });
+  G.hitstop = Math.max(G.hitstop, 0.05);
+  G.emit("counter", { x: c.x, y: c.y, face: h.face });
 }
 
 /** The hero's own attacks against anything with a box and a hurt(). */

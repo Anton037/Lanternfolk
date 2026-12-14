@@ -61,6 +61,24 @@ button { font: inherit; color: inherit; }
 #toast { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: var(--paper); padding: 10px 20px; border-radius: 12px; font-weight: 600; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; text-align: center; max-width: 80vw; }
 @keyframes toastIn { from { transform: translate(-50%, -12px) rotate(-2deg); opacity: 0; } }
 
+/* a hit: torn ink flashes along the side it came from */
+#hitEdge { opacity: 0; }
+#hitEdge.left, #hitEdge.right, #hitEdge.below { animation: hitEdge .55s ease-out; }
+#hitEdge.left { background: radial-gradient(ellipse 22% 70% at 0% 50%, rgba(186,40,52,.55), rgba(120,20,40,.18) 60%, transparent 100%); }
+#hitEdge.right { background: radial-gradient(ellipse 22% 70% at 100% 50%, rgba(186,40,52,.55), rgba(120,20,40,.18) 60%, transparent 100%); }
+#hitEdge.below { background: radial-gradient(ellipse 70% 26% at 50% 100%, rgba(70,30,110,.6), rgba(40,20,70,.2) 60%, transparent 100%); }
+@keyframes hitEdge { 0% { opacity: 1; } 100% { opacity: 0; } }
+/* the last heart beats */
+#hearts.last .heart:first-child { animation: lastHeart .9s ease-in-out infinite; }
+@keyframes lastHeart { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
+/* ink on its way from off screen: a glint at the edge it will come from */
+.edgeMark { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; will-change: transform; pointer-events: none; }
+.edgeMark::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; }
+.edgeMark.gold { background: radial-gradient(circle, rgba(255,214,110,.75), rgba(255,200,80,0) 70%); }
+.edgeMark.gold::before { background: #ffd66e; box-shadow: 0 0 6px #ffc94d; }
+.edgeMark.violet { background: radial-gradient(circle, rgba(190,140,255,.75), rgba(170,110,255,0) 70%); }
+.edgeMark.violet::before { background: #c9a2ff; box-shadow: 0 0 6px #b277ff; }
+
 /* words that pop off the page */
 .pop { position: absolute; left: 0; top: 0; font-weight: 600; font-size: 20px; color: var(--paper); text-shadow: 0 2px 0 rgba(40,20,30,.8), 0 0 8px rgba(0,0,0,.4); white-space: nowrap; will-change: transform; }
 .pop.gold { color: var(--gold); font-size: 26px; }
@@ -83,6 +101,8 @@ button { font: inherit; color: inherit; }
 .tb.down { transform: translateY(2px) scale(.93); background: rgba(255,246,223,.88); box-shadow: 0 1px 0 rgba(120,90,60,.45); }
 .tb.big { width: 88px; height: 88px; right: 0; bottom: 0; font-size: 16px; }
 #tAct { right: 98px; bottom: 2px; width: 66px; height: 66px; }
+#tAct.charged { background: rgba(255,214,110,.8); border-color: #fff0b8; animation: charged .5s ease-in-out infinite alternate; }
+@keyframes charged { from { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 6px 2px rgba(255,200,90,.55); } to { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 18px 6px rgba(255,200,90,.9); } }
 #tParry { right: 26px; bottom: 98px; width: 62px; height: 62px; background: rgba(255,214,110,.5); border-color: rgba(255,226,150,.9); }
 #tParry.down { background: rgba(255,214,110,.92); }
 #tSlip { right: 108px; bottom: 82px; width: 58px; height: 58px; background: rgba(206,180,255,.5); border-color: rgba(226,208,255,.9); }
@@ -127,12 +147,41 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .lv { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-top: 8px; }
 .lv .nm { flex: 1; }
 .lv .meta { font-size: 13px; opacity: .75; font-weight: 500; white-space: nowrap; }
+.chapter .tally { display: flex; gap: 14px; font-size: 13px; font-weight: 600; color: var(--ink-soft); margin: -2px 0 4px; }
+.lv.next { box-shadow: 0 0 0 2px var(--gold), 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); }
+.lv .pg { color: #8a6416; }
+/* feat seals: little wax seals, gold once earned */
+.seals { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: -1px; }
+.seals i, .feat i, .feat-new i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(138,100,22,.55); background: transparent; flex: none; }
+.seals i.on, .feat.on i, .feat-new i { background: radial-gradient(circle at 35% 35%, #ffe7a0, #d9a024 70%); border-color: #8a6416; box-shadow: 0 0 4px rgba(255,200,90,.6); }
+.featbook { max-width: min(860px, 94vw); }
+.featbook h2 { text-align: center; }
+.ftally { font-family: Fredoka, sans-serif; font-size: 18px; color: var(--ink-soft); margin-left: 8px; }
+.fcols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; }
+.fcol .num { font-family: "IM Fell English", serif; font-style: italic; color: var(--ink-soft); margin-bottom: 4px; }
+.fpage { margin-bottom: 8px; }
+.fpage.locked { opacity: .5; }
+.fname { font-weight: 600; font-size: 15px; }
+.feat { display: grid; grid-template-columns: 14px auto 1fr; align-items: center; gap: 7px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.feat b { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.feat span { opacity: .85; }
+.feat:not(.on) b { opacity: .7; }
+/* a feat earned for the first time, pressed onto the results card */
+.feats-new { margin: -2px 0 4px; }
+.feat-new { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 16px; color: #8a6416; opacity: 0; }
+.feat-new i { width: 14px; height: 14px; }
+.feat-new.stamped { opacity: 1; transform: rotate(-2deg); animation: stamp .42s cubic-bezier(.2,1.6,.4,1); }
+.pinfo { font-size: 15px; color: var(--ink-soft); margin: 2px 0 6px; line-height: 1.55; }
 .grade { display: inline-block; padding: 1px 8px; border-radius: 8px; background: var(--ink); color: var(--gold); font-size: 12px; }
 
 /* results */
 .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 24px; font-size: 18px; margin: 12px 0; }
 .stats .v { font-weight: 600; text-align: right; }
-.big-grade { font-family: "IM Fell English", serif; font-size: 40px; color: #b8860b; text-align: center; margin: 4px 0; }
+.big-grade { font-family: "IM Fell English", serif; font-size: 40px; color: #b8860b; text-align: center; margin: 4px 0; opacity: 0; }
+/* the grade is stamped on in ink once the numbers have counted up */
+.big-grade.stamped { opacity: 1; animation: stamp .42s cubic-bezier(.2,1.6,.4,1); }
+@keyframes stamp { 0% { opacity: 0; transform: scale(2.2) rotate(-9deg); filter: blur(2px); } 60% { opacity: 1; transform: scale(.94) rotate(-3deg); filter: none; } 100% { transform: scale(1) rotate(-3deg); } }
+.big-grade.stamped { transform: rotate(-3deg); }
 .new { color: var(--red); font-size: 13px; font-weight: 600; margin-left: 6px; }
 
 /* settings */
@@ -141,6 +190,13 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .set input[type=checkbox] { width: 24px; height: 24px; accent-color: #c48a1c; pointer-events: auto; }
 .keys { font-size: 15px; line-height: 1.6; columns: 2; margin-top: 10px; }
 .keys b { display: inline-block; min-width: 92px; }
+
+/* the page turn between the book and a page: a paper sheet sweeps across, curled at its leading edge */
+#pageTurn { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; visibility: hidden; }
+#pageTurn.in, #pageTurn.out { visibility: visible; pointer-events: auto; }
+#pageTurn .sheet { position: absolute; top: -6vh; bottom: -6vh; left: -18vw; right: -18vw; background: var(--paper); background-image: linear-gradient(90deg, rgba(90,60,30,.28), rgba(90,60,30,0) 7%, rgba(255,255,255,.35) 10%, rgba(255,255,255,0) 16%, rgba(0,0,0,0) 84%, rgba(90,60,30,.18)), radial-gradient(rgba(120,90,50,.07) 1px, transparent 1px); background-size: auto, 6px 6px; box-shadow: -24px 0 40px rgba(0,0,0,.4); transform: translateX(110%) skewX(-8deg); }
+#pageTurn.in .sheet { transform: translateX(0) skewX(0); transition: transform .33s cubic-bezier(.5,0,.75,.4); }
+#pageTurn.out .sheet { transform: translateX(-112%) skewX(8deg); transition: transform .43s cubic-bezier(.25,.6,.4,1); }
 
 /* the turn-your-device card (portrait phones) */
 #turn { display: none; background: #1a1420; z-index: 50; place-items: center; pointer-events: auto; }
@@ -163,6 +219,9 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
   #bossBar { width: 40vw; }
   .chapter { width: 44vw; }
   .btn { padding: 8px 16px; font-size: 15px; }
+  .fcols { gap: 2px 18px; }
+  .fpage { margin-bottom: 4px; }
+  .feat { font-size: 12px; line-height: 1.35; }
 }
 .nojs { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; color: var(--paper); font-family: "IM Fell English", Georgia, serif; font-size: 22px; }
 .screen > .version { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); font-size: 13px; color: rgba(255, 248, 230, 0.55); }

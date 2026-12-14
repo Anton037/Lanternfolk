@@ -11,9 +11,9 @@ const FORM_COLORS = {
 };
 const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 
-export function createPlay(app, def, { unlocks, forms } = {}) {
+export function createPlay(app, def, { unlocks, forms, practice = false } = {}) {
   const { stage, views, fx, sfx, hud } = app;
-  const G = createGame(def, { unlocks, forms });
+  const G = createGame(def, { unlocks, forms, practice });
   const level = createLevelView(stage, G, def.theme || "pond");
   stage.scene.add(level.root);
   const T = level.theme;
@@ -192,7 +192,23 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
         hud.chain(G.stats.chain);
         break;
       }
+      case "counterReady":
+        fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 2.2, life: 0.45 });
+        fx.word(e.x, e.y + 1.8, "Counter-fold ready!", "big");
+        vibrate(30);
+        break;
+      case "counter":
+        fx.burst(e.x, e.y, { color: "#ffd76a", size: 3.2, life: 0.25 });
+        fx.scraps(e.x, e.y, { n: 12, colors: ["#ffd25e", "#fff3d8", "#f6c96a"], speed: 6, size: 0.12, life: 0.6 });
+        shake(0.3);
+        break;
+      case "counterLost":
+        fx.scraps(e.x, e.y + 0.6, { n: 6, colors: ["#f6c96a", "#fff3d8"], speed: 2, up: 1, size: 0.08, life: 0.6 });
+        break;
       case "hurt":
+        hud.hitFrom(
+          e.pit ? "below" : e.fromX === undefined ? (h.face > 0 ? "right" : "left") : e.fromX < e.x ? "left" : "right",
+        );
         fx.burst(e.x, e.y, { color: "#ff8a7a", size: 2.6, life: 0.25 });
         fx.scraps(e.x, e.y, { n: 10, colors: FORM_COLORS[h.form], speed: 6, up: 2, size: 0.13, life: 0.7 });
         shake(0.7);
@@ -201,6 +217,7 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
         hud.chain(0);
         break;
       case "die":
+        app.onFall?.(G);
         fx.scraps(e.x, e.y + 0.5, { n: 30, colors: FORM_COLORS[h.form], speed: 7, up: 3, size: 0.16, life: 1.2 });
         vibrate(120);
         break;
@@ -294,13 +311,25 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
       case "hitBoss":
         fx.scraps(e.x, e.y, { n: 10, colors: INK_BITS, speed: 7, up: 2, size: 0.15, life: 0.7 });
         fx.burst(e.x, e.y, { color: e.folded ? "#ffd76a" : "#ffffff", size: 2.4, life: 0.15 });
-        if (e.folded) fx.word(e.x, e.y + 1, "×2", "gold");
+        if (e.how === "counter") {
+          fx.ring(e.x, e.y, { color: "#ffd76a", r1: 4, life: 0.5 });
+          fx.scraps(e.x, e.y, {
+            n: 22,
+            colors: ["#ffd25e", "#fff3d8", "#2b2140"],
+            speed: 9,
+            up: 2,
+            size: 0.16,
+            life: 1,
+          });
+          fx.word(e.x, e.y + 1.6, e.folded ? "Counter-fold ×2!" : "Counter-fold!", "big");
+          vibrate(70);
+        } else if (e.folded) fx.word(e.x, e.y + 1, "×2", "gold");
         else if (e.glance && G.t - lastGlance > 2.5) {
           // tell the player why the blow was weak, but not on every swing
           lastGlance = G.t;
           fx.word(e.x, e.y + 1.2, "Glances off!", "violet");
         }
-        shake(e.how === "reflect" || e.how === "parry" ? 0.5 : 0.25);
+        shake(e.how === "counter" ? 0.9 : e.how === "reflect" || e.how === "parry" ? 0.5 : 0.25);
         hud.boss(G);
         break;
       case "crease":
@@ -419,6 +448,39 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
     v.ty = cam.ty + clamp(h.vy, -30, 0) * 0.04;
   }
 
+  // ink flying in from off screen (or from under a button) shows a glint at the edge it will come from
+  const marks = [];
+  const markLayer = document.getElementById("edgeMarks");
+  function edgeMarks() {
+    const { W, H } = stage.size;
+    const m = 20;
+    let n = 0;
+    const hc = { x: G.hero.x, y: G.hero.y + G.hero.h / 2 };
+    for (const s of G.shots) {
+      if (s.owner !== "foe" || G.state !== "play") continue;
+      const toward = (hc.x - s.x) * s.vx + (hc.y - s.y) * s.vy;
+      if (toward <= 0) continue;
+      const p = stage.project(s.x, s.y);
+      const seen = p.x > m && p.x < W - m && p.y > m && p.y < H - m && G.canSee(s.x, s.y);
+      if (seen) continue;
+      // only ink that will arrive soon
+      const dist = Math.hypot(hc.x - s.x, hc.y - s.y);
+      if (dist / (Math.hypot(s.vx, s.vy) || 1) > 1.6) continue;
+      let el = marks[n];
+      if (!el) {
+        el = marks[n] = document.createElement("div");
+        markLayer.appendChild(el);
+      }
+      el.className = `edgeMark ${s.kind === "violet" ? "violet" : "gold"}`;
+      const x = Math.max(m, Math.min(W - m, p.x)),
+        y = Math.max(m, Math.min(H - m, p.y));
+      el.style.transform = `translate(${x}px, ${y}px) scale(${1.25 - dist * 0.04})`;
+      el.style.display = "";
+      n++;
+    }
+    for (let i = n; i < marks.length; i++) marks[i].style.display = "none";
+  }
+
   function ambient(dt) {
     ambT += dt;
     const v = stage.view,
@@ -478,6 +540,8 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
     app.audio.loopGain("amb-weather", Math.min(0.3, Math.abs(w) / 80), 0.5);
   }
 
+  const actBtn = document.getElementById("tAct");
+  let wasCharged = false;
   function update(dt, t, read) {
     acc += dt;
     let steps = 0;
@@ -512,6 +576,10 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
     }
     camera(dt);
     ambient(dt);
+    edgeMarks();
+    // a charged Counter-fold lights the Act button gold (touch)
+    const charged = G.hero.counter > 0 && G.state === "play";
+    if (charged !== wasCharged) actBtn?.classList.toggle("charged", (wasCharged = charged));
     views.hero.update(G, dt, t);
     views.foes.update(G, dt, t);
     views.boss.update(G, dt, t);
@@ -520,6 +588,8 @@ export function createPlay(app, def, { unlocks, forms } = {}) {
   }
 
   function dispose() {
+    marks.forEach((el) => el.remove());
+    actBtn?.classList.remove("charged");
     level.dispose?.();
     stage.scene.remove(level.root);
     fx.clear();

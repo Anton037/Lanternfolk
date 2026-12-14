@@ -74,6 +74,10 @@ export function tryParry(G, x, y, reach = 1.45) {
   G.stats.best = Math.max(G.stats.best, G.stats.chain);
   G.hitstop = Math.max(G.hitstop, 0.085);
   G.emit("parry", { x, y, chain: G.stats.chain });
+  if (G.stats.chain % C.counterEvery === 0) {
+    if (h.counter <= 0) G.emit("counterReady", { x: h.x, y: h.y + h.h / 2 });
+    h.counter = C.counterLen;
+  }
   return true;
 }
 
@@ -331,7 +335,7 @@ export function updateShots(G, dt) {
           s.y < e.box.y1 + 0.2 &&
           e.kind !== "icicle"
         ) {
-          hurtFoe(G, e, 3, "reflect");
+          hurtFoe(G, e, s.counter ? 8 : 3, s.counter ? "counter" : "reflect");
           s.life = 0;
         }
       if (G.boss && G.boss.takeShot && G.boss.takeShot(s)) s.life = 0;

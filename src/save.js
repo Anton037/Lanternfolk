@@ -7,6 +7,8 @@ const DEFAULT = {
   seen: {},
   best: {},
   dash: false,
+  feats: {}, // page id -> feats earned there (src/feats.js)
+  lows: {}, // Guardian page id -> the least of its ink left in a lost fight
   settings: { music: 0.7, sfx: 0.9, vibrate: true, perf: false, fullscreen: true },
 };
 
@@ -47,7 +49,8 @@ export function loadSave(storage) {
     const raw = JSON.parse(storage.getItem(KEY) || "null");
     if (raw && typeof raw === "object") {
       for (const key of OLD_KEYS) storage.removeItem(key);
-      return { ...DEFAULT, ...raw, settings: { ...DEFAULT.settings, ...(raw.settings || {}) } };
+      const base = structuredClone(DEFAULT); // never share the defaults' lists with a save
+      return { ...base, ...raw, settings: { ...base.settings, ...(raw.settings || {}) } };
     }
     const fresh = structuredClone(DEFAULT);
     const carried = fromOldGame(storage);

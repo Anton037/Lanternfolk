@@ -33,17 +33,12 @@ function baseBoss(G, o) {
     b.hp -= n * mult;
     b.flash = G.t;
     G.stats.bossDmg = (G.stats.bossDmg || 0) + n * mult;
-    G.hitstop = Math.max(G.hitstop, how === "reflect" || how === "stomp" || how === "parry" ? 0.07 : 0.04);
+    G.hitstop = Math.max(
+      G.hitstop,
+      how === "counter" ? 0.1 : how === "reflect" || how === "stomp" || how === "parry" ? 0.07 : 0.04,
+    );
     G.emit("hitBoss", { x: b.x, y: b.y + b.aimH, how, folded: b.fold > 0, glance });
-    if (b.phase === 1 && b.hp <= b.maxHp / 2) {
-      b.phase = 2;
-      b.mode = "rise";
-      b.mt = 0;
-      b.fold = 0;
-      G.shots = G.shots.filter((s) => s.owner === "hero");
-      b.onPhase2?.();
-      G.emit("bossPhase", { boss: b.id });
-    }
+    if (b.phase === 1 && b.hp <= b.maxHp / 2) b.toPhase2();
     if (b.hp <= 0) {
       b.dead = true;
       b.hp = 0;
@@ -53,6 +48,15 @@ function baseBoss(G, o) {
       G.shots = [];
       G.emit("bossDown", { boss: b.id, x: b.x, y: b.y });
     }
+  };
+  b.toPhase2 = () => {
+    b.phase = 2;
+    b.mode = "rise";
+    b.mt = 0;
+    b.fold = 0;
+    G.shots = G.shots.filter((s) => s.owner === "hero");
+    b.onPhase2?.();
+    G.emit("bossPhase", { boss: b.id });
   };
   b.addCrease = () => {
     b.crease++;
@@ -78,7 +82,14 @@ function baseBoss(G, o) {
   b.takeShot = (s) => {
     if (b.dead || b.state !== "fight") return false;
     const bb = b.hitBox();
-    if (s.x > bb.x0 && s.x < bb.x1 && s.y > bb.y0 && s.y < bb.y1) {
+    const pad = s.counter ? 0.5 : 0;
+    if (s.x > bb.x0 - pad && s.x < bb.x1 + pad && s.y > bb.y0 - pad && s.y < bb.y1 + pad) {
+      if (s.counter) {
+        // a Counter-fold: a heavy blow that also creases the Guardian
+        b.hurt(10, "counter");
+        if (!b.dead && b.mode !== "folded" && b.fold <= 0) b.addCrease();
+        return true;
+      }
       b.hurt(5, "reflect");
       b.onReflect?.(s);
       return true;
@@ -93,6 +104,11 @@ function baseBoss(G, o) {
       b.mode = "idle";
       b.mt = 0;
       G.emit("bossFight", { boss: b.id });
+      // practice from the book: straight into the second half of the fight
+      if (G.practice) {
+        b.hp = b.maxHp / 2;
+        b.toPhase2();
+      }
     }
     return true;
   };
@@ -105,7 +121,7 @@ export function heron(G) {
   const b = baseBoss(G, {
     id: "heron",
     name: "The Ink Heron",
-    hp: 240,
+    hp: 260,
     x: A.x1 - 6,
     y: A.floor,
     face: -1,
@@ -358,7 +374,7 @@ export function owl(G) {
   const b = baseBoss(G, {
     id: "owl",
     name: "The Frost Owl",
-    hp: 200,
+    hp: 225,
     x: perches[1][0],
     y: perches[1][1],
     face: -1,

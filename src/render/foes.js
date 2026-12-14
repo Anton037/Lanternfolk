@@ -449,6 +449,40 @@ function buildShot(kind) {
       creatureMat({ emissive: "#5a4210" }),
       { depth: 0.02 },
     );
+  } else if (kind === "counter") {
+    // the Counter-fold: a gold paper dart, nose first, with a bright crease down its middle
+    core = part(
+      [
+        {
+          p: [
+            [0.62, 0],
+            [-0.5, 0.3],
+            [-0.32, 0.02],
+          ],
+          c: "#ffe08a",
+        },
+        {
+          p: [
+            [0.62, 0],
+            [-0.32, -0.02],
+            [-0.5, -0.26],
+          ],
+          c: "#f2b63c",
+        },
+        {
+          p: [
+            [0.6, 0.012],
+            [-0.36, 0.012],
+            [-0.36, -0.012],
+            [0.6, -0.012],
+          ],
+          c: "#fff6d6",
+        },
+      ],
+      creatureMat({ emissive: "#b8700f" }),
+      { depth: 0.03 },
+    );
+    core.scale.setScalar(1.25);
   } else if (kind === "shard") {
     core = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.22, 0),
@@ -479,7 +513,7 @@ function buildShot(kind) {
   }
   g.add(core);
   const col = kind === "violet" || kind === "snow" || kind === "pellet" ? VIOLET : GOLD;
-  const halo = glow(col, kind === "pellet" ? 0.9 : 1.5, 0.75);
+  const halo = glow(col, kind === "pellet" ? 0.9 : 1.5, kind === "counter" ? 0.95 : 0.75);
   g.add(halo);
   const trail = [];
   for (let i = 0; i < 4; i++) {
@@ -642,11 +676,16 @@ export function createFoesView(stage) {
       }
       sv.g.position.set(s.x, s.y, 0.2);
       const reflected = s.owner === "hero";
-      if (sv.kind === "feather" || sv.kind === "shard") sv.g.rotation.z = Math.atan2(s.vy, s.vx);
+      if (sv.kind === "feather" || sv.kind === "shard" || sv.kind === "counter")
+        sv.g.rotation.z = Math.atan2(s.vy, s.vx);
+      if (sv.kind === "counter")
+        sv.core.rotation.x = Math.sin(t * 22) * 0.35; // the dart's wings rock as it flies
       else if (sv.kind === "snow") sv.core.rotation.z = s.spin || 0;
       else sv.core.rotation.set(t * 5, t * 7, 0);
       const pulse = 1 + Math.sin(t * 18 + s.born * 7) * 0.12;
-      sv.halo.scale.setScalar((reflected ? 2.4 : sv.kind === "pellet" ? 0.9 : 1.5) * pulse);
+      sv.halo.scale.setScalar(
+        (sv.kind === "counter" ? 3.2 : reflected ? 2.4 : sv.kind === "pellet" ? 0.9 : 1.5) * pulse,
+      );
       sv.halo.material.color.set(reflected ? "#fff2b0" : sv.col);
       sv.hist.unshift([s.x, s.y]);
       if (sv.hist.length > 12) sv.hist.pop();

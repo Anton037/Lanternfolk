@@ -1,6 +1,6 @@
 // A skilled bot fights each boss many times through the real game logic: it parries gold just in time (with a
 // little human error), slips or jumps violet, jumps the Heron's wave, finds a dry spot in the rain, and strikes
-// when it's safe. Reports wins, fight times and hits taken, so the bosses stay hard but fair.
+// when it's safe, and throws the Counter-fold as soon as three perfect parries in a row charge it. Reports wins, fight times and hits taken, so the bosses stay hard but fair.
 // Usage: node tools/bossbot.mjs [heron|owl] [fights] [skill 0..1]
 import { createGame, STEP } from "../src/game/game.js";
 import { heroCentre } from "../src/game/hero.js";
@@ -110,6 +110,8 @@ function brain(G, mem) {
     if (b.mt > wind - 0.26 + 0.12 && Math.abs(b.diveP.tx - h.x) < 2.6) inp.x = h.x < b.diveP.tx ? -1 : 1;
   }
   if (b.id === "owl" && b.mode === "gale" && h.form === "hare") inp.down = true;
+  // a charged fan: throw the Counter-fold at once
+  if (h.counter > 0 && !mem.passive) inp.act = true;
   if (parry) inp.parry = true;
   if (dodge) {
     inp.dodge = true;
@@ -132,7 +134,8 @@ export function fights(which, n, skill = 0.85, { passive = false, log = false } 
   const why = {};
   const times = [],
     hitsL = [],
-    parriesL = [];
+    parriesL = [],
+    chainL = [];
   for (let f = 0; f < n; f++) {
     const G = createGame(def, { unlocks: { dash: which === "owl" } });
     const mem = { parried: new WeakSet(), jab: false, skill, passive };
@@ -157,9 +160,21 @@ export function fights(which, n, skill = 0.85, { passive = false, log = false } 
     hitsL.push(hits);
     if (log) console.log(G.state, G.stats.time.toFixed(1), "boss hp", G.boss?.hp);
     parriesL.push(G.stats.parries);
+    chainL.push(G.stats.best);
   }
   const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
-  return { which, wins, n, time: avg(times), hits: avg(hitsL), parries: avg(parriesL), hurtBy: why };
+  return {
+    which,
+    wins,
+    n,
+    time: avg(times),
+    fastest: times.length ? Math.min(...times) : 0,
+    hits: avg(hitsL),
+    parries: avg(parriesL),
+    chain: avg(chainL),
+    longestChain: Math.max(0, ...chainL),
+    hurtBy: why,
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -167,6 +182,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const r = fights(which, Number(n), Number(skill), { log: !!process.env.V });
   console.log(JSON.stringify(r.hurtBy));
   console.log(
-    `${which}: ${r.wins}/${r.n} wins (no deaths allowed), time ${r.time.toFixed(1)}s, hits ${r.hits.toFixed(1)}, parries ${r.parries.toFixed(1)}, skill ${skill}`,
+    `${which}: ${r.wins}/${r.n} wins (no deaths allowed), time ${r.time.toFixed(1)}s (fastest ${r.fastest.toFixed(1)}s), hits ${r.hits.toFixed(1)}, parries ${r.parries.toFixed(1)}, parry chain ${r.chain.toFixed(1)} (longest ${r.longestChain}), skill ${skill}`,
   );
 }

@@ -1,6 +1,7 @@
 // The paper cards over the book: title, the chapter book, Old Moth's story cards, page results, pause and
 // settings. Each screen returns a promise that settles with the player's choice.
 import { FORM_ICON } from "./hud.js";
+import { featsOf, featTally } from "../feats.js";
 
 const root = () => document.getElementById("screens");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -60,6 +61,14 @@ function choose(el, sfx) {
   });
 }
 
+/** A page's three feat seals: gold where earned. */
+function seals(save, l) {
+  const have = save.feats?.[l.id] || [];
+  return `<span class="seals">${featsOf(l)
+    .map((f) => `<i class="${have.includes(f.id) ? "on" : ""}" title="${esc(f.name)}"></i>`)
+    .join("")}</span>`;
+}
+
 export function createScreens(sfx) {
   return {
     title() {
@@ -93,6 +102,11 @@ export function createScreens(sfx) {
     },
 
     book(chapters, save, device) {
+      const hasPage = (l) => l.map.some((r) => r.includes("L"));
+      const all = chapters.flatMap((c) => c.levels);
+      // the page to carry on with: the first open page not yet finished, else the newest open one
+      const open1 = all.filter((l) => save.unlocked.includes(l.id));
+      const next = open1.find((l) => !save.best[l.id]) || open1[open1.length - 1];
       const html = chapters
         .map((ch, ci) => {
           const open = ch.levels.some((l) => save.unlocked.includes(l.id));
@@ -103,56 +117,177 @@ export function createScreens(sfx) {
               let meta = "";
               if (b) {
                 meta = l.boss
-                  ? `<span class="grade">${esc(b.grade || "")}</span> ${fmtTime(b.time)}`
-                  : `✦ ${b.glimmers || 0}/${b.total ?? "?"}${b.page ? " · page ✓" : ""} · ${fmtTime(b.time)}`;
+                  ? `<span class="grade">${esc(b.grade || "")}</span>`
+                  : `✦ ${b.glimmers || 0}/${b.total ?? "?"} · ${fmtTime(b.time)}`;
+                meta += seals(save, l);
               }
-              return `<button class="btn lv" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta : "locked"}</span></button>`;
+              if (!b && ok && l.boss && save.lows?.[l.id] !== undefined)
+                meta = `best try: ${Math.round(save.lows[l.id] * 100)}% left`;
+              return `<button class="btn lv${l === next ? " next" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta || (l === next ? "next" : "") : "locked"}</span></button>`;
             })
             .join("");
-          return `<div class="card chapter ${open ? "" : "locked"}"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${rows}</div>`;
+          // the chapter's tally: glimmers kept, lost pages found, the Guardian freed
+          const pages = ch.levels.filter(hasPage);
+          const glim = ch.levels.reduce((n, l) => n + (save.best[l.id]?.glimmers || 0), 0);
+          const glimT = ch.levels.reduce((n, l) => n + (save.best[l.id]?.total || 0), 0);
+          const found = pages.filter((l) => save.best[l.id]?.page).length;
+          const tally = open
+            ? `<div class="tally">${glimT ? `<span>✦ ${glim}/${glimT}</span>` : ""}<span>lost pages ${found}/${pages.length}</span></div>`
+            : "";
+          return `<div class="card chapter ${open ? "" : "locked"}"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${tally}${rows}</div>`;
         })
         .join("");
+      const ft = featTally(save, all);
       const el = mount(
-        `<div><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button><button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div>`,
+        `<div><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button><button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div>`,
       );
       // the browser offers installing when it likes, maybe after the book opened
       const inst = el.querySelector('[data-v="install"]');
       const offer = () => (inst.hidden = inst.disabled = !device?.canInstall());
       offer();
       const stop = device?.onInstallChange(offer);
-      // focus the newest open page
-      const open = [...el.querySelectorAll("button.lv:not(:disabled)")];
-      setTimeout(() => open[open.length - 1]?.focus({ preventScroll: true }), 30);
+      // focus the page to carry on with
+      const nextBtn = el.querySelector("button.lv.next");
+      setTimeout(() => nextBtn?.focus({ preventScroll: true }), 30);
       return choose(el, sfx).finally(() => stop?.());
     },
 
-    results(def, r, fresh, { last }) {
+    /** `practice`: a practice fight (nothing saved); `feats`: the feats this visit earned for the first time. */
+    results(def, r, fresh, { last, practice = false, feats = [] }) {
       const rows = [];
+      const num = (v, fmt = "n") =>
+        `<span class="tick" data-to="${v}" data-fmt="${fmt}">${fmt === "t" ? fmtTime(0) : 0}</span>`;
+      const best = (on) => (on ? '<span class="new">best!</span>' : "");
+      rows.push(["Time", num(r.time, "t") + best(fresh.time)]);
       if (def.boss) {
-        rows.push(["Time", fmtTime(r.time) + (fresh.time ? '<span class="new">best!</span>' : "")]);
-        rows.push(["Parries", r.parries]);
-        rows.push(["Best parry chain", r.best]);
-        rows.push(["Hits taken", r.hits]);
-        rows.push(["Retries", r.deaths]);
+        rows.push(["Parries", num(r.parries)]);
+        rows.push(["Best parry chain", num(r.best)]);
+        rows.push(["Hits taken", num(r.hits)]);
+        rows.push(["Retries", num(r.deaths)]);
       } else {
-        rows.push(["Time", fmtTime(r.time) + (fresh.time ? '<span class="new">best!</span>' : "")]);
-        rows.push([
-          "Glimmers",
-          `${r.glimmers} / ${r.total}` + (fresh.glimmers ? '<span class="new">best!</span>' : ""),
-        ]);
+        rows.push(["Glimmers", `${num(r.glimmers)} / ${r.total}` + best(fresh.glimmers)]);
         rows.push(["Lost page", r.pageExists ? (r.page ? "found ✓" : "still hidden") : "-"]);
-        rows.push(["Parries", r.parries]);
-        rows.push(["Retries", r.deaths]);
+        rows.push(["Parries", num(r.parries)]);
+        rows.push(["Retries", num(r.deaths)]);
       }
+      const newFeats = feats.length
+        ? `<div class="feats-new">${feats.map((f) => `<div class="feat-new"><i></i>New feat: <b>${esc(f.name)}</b></div>`).join("")}</div>`
+        : "";
+      const btns = practice
+        ? '<button class="btn primary" data-v="retry">Practice again</button><button class="btn" data-v="book">The book</button>'
+        : `${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}<button class="btn" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}`;
       const el = mount(
-        `<div class="card"><div class="who">${esc(def.id)} · page restored</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div><div class="btns">${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}<button class="btn" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}</div></div>`,
+        `<div class="card results"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : "page restored"}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}<div class="btns">${btns}</div></div>`,
+      );
+      // the numbers count up one after another, with a soft tick, then the grade is stamped on
+      const ticks = [...el.querySelectorAll(".tick")];
+      let delay = 350;
+      ticks.forEach((t) => {
+        const to = Number(t.dataset.to) || 0;
+        const fmt = t.dataset.fmt;
+        const start = delay;
+        const len = fmt === "t" ? 600 : Math.min(500, 90 + to * 40);
+        delay += len + 90;
+        setTimeout(() => {
+          const t0 = performance.now();
+          const step = () => {
+            const k = Math.min(1, (performance.now() - t0) / len);
+            const v = to * (1 - Math.pow(1 - k, 3));
+            t.textContent = fmt === "t" ? fmtTime(v) : String(Math.round(v));
+            if (k < 1) requestAnimationFrame(step);
+            else if (to) sfx.play("ui");
+          };
+          step();
+        }, start);
+      });
+      const stamp = el.querySelector(".big-grade");
+      if (stamp)
+        setTimeout(() => {
+          stamp.classList.add("stamped");
+          sfx.play("land", { v: 14 });
+        }, delay + 150);
+      // then each new feat's seal is pressed on, with a chime
+      el.querySelectorAll(".feat-new").forEach((f, i) =>
+        setTimeout(
+          () => {
+            f.classList.add("stamped");
+            sfx.play("glimmer", { n: 3 + i * 2 });
+          },
+          delay + (stamp ? 650 : 200) + i * 380,
+        ),
       );
       return choose(el, sfx);
     },
 
-    pause(canRestart = true) {
+    /** Turn the page: a paper sheet sweeps across the screen, `swap` changes the scene behind it, and it sweeps on. */
+    turn(swap) {
+      let el = document.getElementById("pageTurn");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "pageTurn";
+        el.innerHTML = '<div class="sheet"></div>';
+        document.body.appendChild(el);
+      }
+      sfx.play("page");
+      el.className = "in";
+      return new Promise((resolve) =>
+        setTimeout(async () => {
+          await swap();
+          // let the new scene draw once behind the sheet before it moves on
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              el.className = "out";
+              setTimeout(() => {
+                el.className = "";
+                resolve();
+              }, 430);
+            }),
+          );
+        }, 330),
+      );
+    },
+
+    /** A freed Guardian picked in the book: fight it from the start, or practise its second half. */
+    rematch(def) {
       const el = mount(
-        `<div class="card" style="text-align:center"><h2>Paused</h2><div class="btns" style="flex-direction:column"><button class="btn primary" data-v="resume" data-esc>Resume</button>${canRestart ? '<button class="btn" data-v="restart">Restart this page</button>' : ""}<button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
+        `<div class="card" style="text-align:center"><div class="who">${esc(def.id)} ${esc(def.name)}</div><h2>Face the Guardian again</h2><p>Practice starts right in the second half of the fight. Nothing in practice is saved.</p><div class="btns" style="flex-direction:column"><button class="btn primary" data-v="fight">Fight from the start</button><button class="btn" data-v="practice">Practice the second half</button><button class="btn" data-v="back" data-esc>Back to the book</button></div></div>`,
+      );
+      return choose(el, sfx);
+    },
+
+    /** The book of feats: every page's three feats, earned or still to earn. */
+    feats(chapters, save) {
+      const all = chapters.flatMap((c) => c.levels);
+      const ft = featTally(save, all);
+      const cols = chapters
+        .map((ch) => {
+          const pages = ch.levels
+            .map((l) => {
+              const ok = save.unlocked.includes(l.id);
+              const have = save.feats?.[l.id] || [];
+              const rows = featsOf(l)
+                .map((f) => {
+                  const on = have.includes(f.id);
+                  return `<div class="feat${on ? " on" : ""}"><i></i><b>${esc(f.name)}</b><span>${ok ? esc(f.hint) : "?"}</span></div>`;
+                })
+                .join("");
+              return `<div class="fpage${ok ? "" : " locked"}"><div class="fname">${esc(l.id)} ${ok ? esc(l.name) : "…"}</div>${rows}</div>`;
+            })
+            .join("");
+          return `<div class="fcol"><div class="num">Chapter ${ch.id}: ${esc(ch.name)}</div>${pages}</div>`;
+        })
+        .join("");
+      const el = mount(
+        `<div class="card featbook"><h2>Feats <span class="ftally">${ft.got} / ${ft.all}</span></h2><div class="fcols">${cols}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
+      );
+      return choose(el, sfx);
+    },
+
+    /** `info`: lines about this page (glimmers so far, the lost page, the best time or the best try at a Guardian). */
+    pause(info = []) {
+      const lines = info.length ? `<div class="pinfo">${info.map((l) => `<div>${l}</div>`).join("")}</div>` : "";
+      const el = mount(
+        `<div class="card" style="text-align:center"><h2>Paused</h2>${lines}<div class="btns" style="flex-direction:column"><button class="btn primary" data-v="resume" data-esc>Resume</button><button class="btn" data-v="restart">Restart this page</button><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
       );
       return choose(el, sfx);
     },
@@ -172,7 +307,7 @@ export function createScreens(sfx) {
         </div>
         ${
           matchMedia("(pointer: coarse)").matches
-            ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a form</div><div><b>Parry, Slip</b> their buttons</div></div>'
+            ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div></div>'
             : '<div class="keys"><div><b>Move</b> A D / arrows</div><div><b>Jump</b> Space / W</div><div><b>Act</b> J / left click</div><div><b>Parry</b> K / right click</div><div><b>Slip</b> L / Shift</div><div><b>Refold</b> 1 2 3 / Q E</div><div><b>Crouch, drop</b> S / Down</div><div><b>Pause</b> Esc / P</div></div>'
         }
         <div class="btns"><button class="btn primary" data-v="back" data-esc>Done</button></div></div>`);

@@ -775,6 +775,7 @@ export function createHeroView(stage) {
     sq: 1,
     flash: 0,
     parryFlash: 0,
+    throwT: 0,
     fold: 0,
     crumple: 0,
     earFlop: 0,
@@ -1010,23 +1011,44 @@ export function createHeroView(stage) {
     sparkGlow.material.opacity = 0.45 + Math.sin(t * (low ? 9 : 3)) * (0.15 + low * 0.2);
     spark.rotation.y = t * 2;
 
-    // the fan: snaps open in the perfect window, then folds away
+    // the fan: snaps open in the perfect window, then folds away. Charged by three perfect parries in a row, it
+    // hangs half open over the hero's shoulder, glowing (flickering as the charge runs out), until the Counter-fold
+    // snaps it shut and throws.
     const p = h.parry;
-    if (p || st.parryFlash > 0) {
+    const charged = h.counter > 0 && !dead;
+    st.throwT = Math.max(0, st.throwT - dt);
+    if (p || st.parryFlash > 0 || charged || st.throwT > 0) {
       fan.g.visible = true;
-      const open = p ? clamp(p.t / 0.045, 0, 1) : 0;
-      const close = p ? clamp((p.t - C.parryWin) / (C.parryLen - C.parryWin), 0, 1) : 1;
-      const spread = open * (1 - close * 0.9);
+      let spread;
+      if (p) {
+        const open = clamp(p.t / 0.045, 0, 1);
+        const close = clamp((p.t - C.parryWin) / (C.parryLen - C.parryWin), 0, 1);
+        spread = open * (1 - close * 0.9);
+      } else if (st.throwT > 0) spread = (st.throwT / 0.22) * 0.55;
+      else if (charged) spread = 0.62 + Math.sin(t * 3) * 0.05;
+      else spread = 0;
       const n = fan.ribs.length;
       fan.ribs.forEach((r, i) => (r.rotation.z = (i / (n - 1) - 0.5) * 2.6 * spread - 0.25));
-      fan.g.position.set(h.face * 0.42, 0.5, 0.3); // the fan hangs in the hero's own group, which follows the hero
-      fan.g.scale.set(h.face * 0.95, 0.95, 1);
-      fan.g.rotation.z = -h.face * 0.5;
+      // the fan hangs in the hero's own group, which follows the hero
+      if (charged && !p) {
+        // over the shoulder, behind the puppet
+        fan.g.position.set(-h.face * 0.28, h.h * 0.78 + Math.sin(t * 2.4) * 0.04, -0.14);
+        fan.g.scale.set(h.face * 1.05, 1.05, 1);
+        fan.g.rotation.z = h.face * 0.35;
+      } else {
+        fan.g.position.set(h.face * 0.42, 0.5, 0.3);
+        fan.g.scale.set(h.face * 0.95, 0.95, 1);
+        fan.g.rotation.z = -h.face * 0.5;
+      }
       st.parryFlash = Math.max(0, st.parryFlash - dt * 3);
-      fan.flash.material.opacity = st.parryFlash;
-      fan.flash.scale.setScalar(1.5 + (1 - st.parryFlash) * 2.5);
-      if (!p && st.parryFlash <= 0) fan.g.visible = false;
+      const ember = charged ? (h.counter < 1 ? 0.3 + 0.3 * (Math.sin(t * 24) > 0) : 0.38 + Math.sin(t * 6) * 0.12) : 0;
+      fan.flash.material.opacity = Math.max(st.parryFlash, ember);
+      fan.flash.scale.setScalar(st.parryFlash > ember ? 1.5 + (1 - st.parryFlash) * 2.5 : 1.6);
+      if (!p && st.parryFlash <= 0 && !charged && st.throwT <= 0) fan.g.visible = false;
     }
+    // the chest spark burns gold while the fan is charged
+    sparkMat.color.set(charged ? "#fff0a8" : "#ffe28a");
+    sparkGlow.scale.setScalar(charged ? 0.95 + Math.sin(t * 6) * 0.12 : 0.55);
 
     // afterimages
     ghostT -= dt;
@@ -1073,6 +1095,7 @@ export function createHeroView(stage) {
   function onEvent(e) {
     if (e.type === "hurt") st.flash = 1;
     else if (e.type === "parry") st.parryFlash = 1;
+    else if (e.type === "counter") st.throwT = 0.22;
   }
 
   return { root, update, onEvent, rigs };

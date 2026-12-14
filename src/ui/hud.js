@@ -21,6 +21,7 @@ export function createHud(app) {
     const h = G.hero;
     const el = $("hearts");
     if (el.children.length !== h.maxHp) el.innerHTML = HEART.repeat(h.maxHp);
+    el.classList.toggle("last", h.hp === 1 && h.maxHp > 1);
     [...el.children].forEach((c, i) => {
       const lost = i >= h.hp;
       if (lost && !c.classList.contains("lost") && hit) {
@@ -94,6 +95,13 @@ export function createHud(app) {
     el.style.animation = "";
     st.toastT = sec;
   }
+  /** A torn ink edge flashes on the side of the screen a hit came from ("left", "right" or "below"). */
+  function hitFrom(side) {
+    const el = $("hitEdge");
+    el.className = "layer";
+    void el.offsetWidth;
+    el.classList.add(side);
+  }
   function reset(G) {
     st.forms = "";
     $("bossName").textContent = "";
@@ -126,5 +134,5 @@ export function createHud(app) {
       st.perfT = 0;
     }
   }
-  return { show, hearts, forms, glimmers, page, boss, chain, toast, reset, tick, perf };
+  return { show, hearts, forms, glimmers, page, boss, chain, toast, hitFrom, reset, tick, perf };
 }
