@@ -219,9 +219,15 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
       return r;
     };
   });
+  // step the game until it has read the tap (touch events reach the page a moment after they are sent)
   const got = async () => {
-    await game(page, () => window.__papertale.advance(0.1, window.__papertale.app.input.read));
-    return game(page, () => window.__got.splice(0).join(","));
+    for (let i = 0; i < 20; i++) {
+      await game(page, () => window.__papertale.advance(0.05, window.__papertale.app.input.read));
+      const seen = await game(page, () => window.__got.splice(0).join(","));
+      if (seen) return seen;
+      await page.waitForTimeout(50);
+    }
+    return "";
   };
   for (const [sel, a] of [
     ["#tJump", "jump"],
