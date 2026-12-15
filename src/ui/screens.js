@@ -12,6 +12,8 @@ export const fmtTime = (s) => {
   return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1)}`;
 };
 
+const MODS = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Fn", "OS"]);
+
 function mount(html, cls = "dim") {
   const el = document.createElement("div");
   el.className = "screen " + cls;
@@ -24,30 +26,65 @@ function close(el) {
   el.style.opacity = "0";
   setTimeout(() => el.remove(), 200);
 }
-/** Wire a screen's buttons: data-v values resolve; Enter picks the focused or primary button; Esc the data-esc. */
-function choose(el, sfx) {
+/** Wire a screen's buttons: data-v values resolve; Enter picks the focused or primary button; Esc the data-esc.
+ * Tab and the arrows move between the buttons and the settings' sliders and boxes. `arm`: how long after the card
+ * shows before keys count (the results card waits longer, so a player still mashing at the finish can't skip it). */
+function choose(el, sfx, { arm = 120 } = {}) {
   return new Promise((resolve) => {
     const btns = [...el.querySelectorAll("button[data-v]")];
+    let closed = false;
     const done = (v) => {
+      // a tap before the keys are armed (or a second tap) must neither resolve twice nor leave the key handler behind
+      if (closed) return;
+      closed = true;
+      clearTimeout(armT);
       removeEventListener("keydown", key);
+      if (el.contains(document.activeElement)) document.activeElement.blur();
       sfx?.play("ui");
       close(el);
       resolve(v);
     };
     btns.forEach((b) => b.addEventListener("click", () => !b.disabled && done(b.dataset.v)));
-    const key = (e) => {
-      if (e.repeat) return;
-      const list = btns.filter((b) => !b.disabled);
+    const focusables = () => [...el.querySelectorAll("button[data-v], input")].filter((b) => !b.disabled && !b.hidden);
+    const primary = () => el.querySelector("button.primary:not(:disabled)") || btns.find((b) => !b.disabled);
+    const move = (d) => {
+      const list = focusables();
+      if (!list.length) return;
       const i = list.indexOf(document.activeElement);
-      if (e.code === "Enter" || e.code === "Space" || e.code === "KeyJ") {
+      const to = list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length];
+      if (to === document.activeElement) return;
+      to.focus();
+      to.scrollIntoView?.({ block: "nearest" });
+      sfx?.play("ui");
+    };
+    const key = (e) => {
+      if (closed || e.repeat) return;
+      const a = document.activeElement;
+      const input = el.contains(a) && a.matches("input") ? a : null;
+      const range = input?.type === "range" ? input : null;
+      // the sliders: left and right (and A, D) change them; the boxes: Space ticks them
+      if (range && ["ArrowLeft", "ArrowRight"].includes(e.code)) return;
+      if (range && ["KeyA", "KeyD"].includes(e.code)) {
         e.preventDefault();
-        (list[i] || el.querySelector("button.primary:not(:disabled)") || list[0])?.click();
-      } else if (["ArrowDown", "ArrowRight", "KeyS", "KeyD", "Tab"].includes(e.code)) {
+        if (e.code === "KeyD") range.stepUp();
+        else range.stepDown();
+        range.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
+      }
+      if (input?.type === "checkbox" && e.code === "Space") return;
+      if (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space" || e.code === "KeyJ") {
         e.preventDefault();
-        list[(i + 1) % list.length]?.focus();
+        const b = btns.includes(a) && !a.disabled ? a : primary();
+        b?.click();
+      } else if (e.code === "Tab") {
+        e.preventDefault();
+        move(e.shiftKey ? -1 : 1);
+      } else if (["ArrowDown", "ArrowRight", "KeyS", "KeyD"].includes(e.code)) {
+        e.preventDefault();
+        move(1);
       } else if (["ArrowUp", "ArrowLeft", "KeyW", "KeyA"].includes(e.code)) {
         e.preventDefault();
-        list[(i - 1 + list.length) % list.length]?.focus();
+        move(-1);
       } else if (e.code === "Escape" || e.code === "KeyP") {
         const b = el.querySelector("[data-esc]");
         if (b) {
@@ -56,8 +93,20 @@ function choose(el, sfx) {
         }
       }
     };
-    setTimeout(() => addEventListener("keydown", key), 120);
-    (el.querySelector("button.primary:not(:disabled)") || btns[0])?.focus({ preventScroll: true });
+    // focus moves to the card only once its keys are armed: a key still going down as the card opens (the Enter that
+    // left the title, say) then can't press its button
+    const armT = setTimeout(() => {
+      if (closed) return;
+      addEventListener("keydown", key);
+      if (!el.contains(document.activeElement))
+        (el.querySelector("button.lv.next:not(:disabled)") || primary())?.focus({ preventScroll: true });
+    }, arm);
+    // a card taller than the screen scrolls; a soft shadow over its buttons says there is more
+    for (const c of el.querySelectorAll(".card")) {
+      const more = () => c.classList.toggle("more", c.scrollTop + c.clientHeight < c.scrollHeight - 2);
+      c.addEventListener("scroll", more, { passive: true });
+      requestAnimationFrame(more);
+    }
   });
 }
 
@@ -78,7 +127,12 @@ export function createScreens(sfx) {
       );
       return new Promise((resolve) => {
         const go = (e) => {
-          if (e.type === "keydown" && e.repeat) return;
+          if (e.type === "keydown") {
+            // modifier keys and browser shortcuts don't open the book
+            if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || MODS.has(e.key)) return;
+            // the keypress that follows would press the next card's button: Enter skipped the first story card
+            e.preventDefault();
+          }
           removeEventListener("keydown", go);
           removeEventListener("pointerdown", go);
           close(el);
@@ -97,7 +151,7 @@ export function createScreens(sfx) {
           `<div class="card"><div class="who">${esc(c.who)}</div><p>${esc(c.text)}</p><div class="btns"><button class="btn primary" data-v="next">Turn the page</button></div></div>`,
         );
         sfx.play("page");
-        await choose(el, null);
+        await choose(el, sfx);
       }
     },
 
@@ -146,9 +200,11 @@ export function createScreens(sfx) {
       const offer = () => (inst.hidden = inst.disabled = !device?.canInstall());
       offer();
       const stop = device?.onInstallChange(offer);
-      // focus the page to carry on with
-      const nextBtn = el.querySelector("button.lv.next");
-      setTimeout(() => nextBtn?.focus({ preventScroll: true }), 30);
+      // on a phone the "updated" note would sit over the chapter names: it was shown on the title already
+      const note = document.getElementById("note");
+      if (note && !note.querySelector("button") && matchMedia("(max-height: 500px)").matches)
+        note.classList.add("hidden");
+      // choose() focuses the page to carry on with
       return choose(el, sfx).finally(() => stop?.());
     },
 
@@ -217,7 +273,7 @@ export function createScreens(sfx) {
           delay + (stamp ? 650 : 200) + i * 380,
         ),
       );
-      return choose(el, sfx);
+      return choose(el, sfx, { arm: 350 });
     },
 
     /** Turn the page: a paper sheet sweeps across the screen, `swap` changes the scene behind it, and it sweeps on. */
@@ -251,7 +307,7 @@ export function createScreens(sfx) {
     /** A freed Guardian picked in the book: fight it from the start, or practise its second half. */
     rematch(def) {
       const el = mount(
-        `<div class="card" style="text-align:center"><div class="who">${esc(def.id)} ${esc(def.name)}</div><h2>Face the Guardian again</h2><p>Practice starts right in the second half of the fight. Nothing in practice is saved.</p><div class="btns" style="flex-direction:column"><button class="btn primary" data-v="fight">Fight from the start</button><button class="btn" data-v="practice">Practice the second half</button><button class="btn" data-v="back" data-esc>Back to the book</button></div></div>`,
+        `<div class="card" style="text-align:center"><div class="who">${esc(def.id)} ${esc(def.name)}</div><h2>Face the Guardian again</h2><p>Practice starts right in the second half of the fight. Nothing in practice is saved.</p><div class="btns stack"><button class="btn primary" data-v="fight">Fight from the start</button><button class="btn" data-v="practice">Practice the second half</button><button class="btn" data-v="back" data-esc>Back to the book</button></div></div>`,
       );
       return choose(el, sfx);
     },
@@ -288,7 +344,7 @@ export function createScreens(sfx) {
     pause(info = []) {
       const lines = info.length ? `<div class="pinfo">${info.map((l) => `<div>${l}</div>`).join("")}</div>` : "";
       const el = mount(
-        `<div class="card" style="text-align:center"><h2>Paused</h2>${lines}<div class="btns" style="flex-direction:column"><button class="btn primary" data-v="resume" data-esc>Resume</button><button class="btn" data-v="restart">Restart this page</button><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
+        `<div class="card pause-card" style="text-align:center"><h2>Paused</h2>${lines}<div class="btns stack"><button class="btn primary" data-v="resume" data-esc>Resume</button><button class="btn" data-v="restart">Restart this page</button><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
       );
       return choose(el, sfx);
     },
@@ -298,23 +354,36 @@ export function createScreens(sfx) {
       // phones follow the setting on every tap; elsewhere the box just shows and switches full screen now
       const coarse = matchMedia("(pointer: coarse)").matches;
       const full = device?.canFull() ? (coarse ? s.fullscreen : device.isFull()) : null;
+      // iPhones and iPads have no vibration to switch
+      const canVib = typeof navigator.vibrate === "function";
+      const k = (code, label) => `<kbd data-code="${code}">${label}</kbd>`;
       const el =
-        mount(`<div class="card"><h2>Settings <span class="setver">Papertale ${__PT_VERSION__} · build ${__PT_BUILD__}</span></h2>
+        mount(`<div class="card settings"><h2>Settings <span class="setver">Papertale ${__PT_VERSION__} · build ${__PT_BUILD__}</span></h2>
         <div class="set">
           <label for="sMusic">Music</label><input id="sMusic" type="range" min="0" max="1" step="0.05" value="${s.music}">
           <label for="sSfx">Sounds</label><input id="sSfx" type="range" min="0" max="1" step="0.05" value="${s.sfx}">
-          <label for="sVib">Vibration (Android)</label><input id="sVib" type="checkbox" ${s.vibrate ? "checked" : ""}>
+          ${canVib ? `<label for="sVib">Vibration</label><input id="sVib" type="checkbox" ${s.vibrate ? "checked" : ""}>` : ""}
           ${full === null ? "" : `<label for="sFull">Full screen</label><input id="sFull" type="checkbox" ${full ? "checked" : ""}>`}
           <label for="sPerf">Performance overlay</label><input id="sPerf" type="checkbox" ${s.perf ? "checked" : ""}>
         </div>
         ${
-          matchMedia("(pointer: coarse)").matches
+          coarse
             ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div></div>'
-            : '<div class="keys"><div><b>Move</b> A D / arrows</div><div><b>Jump</b> Space / W</div><div><b>Act</b> J / left click</div><div><b>Parry</b> K / right click</div><div><b>Slip</b> L / Shift</div><div><b>Refold</b> 1 2 3 / Q E</div><div><b>Crouch, drop</b> S / Down</div><div><b>Pause</b> Esc / P</div><div><b>Restart</b> hold R</div></div>'
+            : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Act</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Refold</b> 1 2 3 / ${k("KeyQ", "Q")} ${k("KeyE", "E")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
         }
         <div class="btns"><button class="btn primary" data-v="back" data-esc>Done</button></div></div>`);
+      // the keys are read by where they sit, so show the letters this keyboard prints there (AZERTY: Q for A)
+      navigator.keyboard
+        ?.getLayoutMap?.()
+        .then((map) => {
+          for (const kb of el.querySelectorAll("kbd[data-code]")) {
+            const c = map.get(kb.dataset.code);
+            if (c) kb.textContent = c.toUpperCase();
+          }
+        })
+        .catch(() => {});
       const bind = (id, key, num = true) =>
-        el.querySelector(id).addEventListener("input", (e) => {
+        el.querySelector(id)?.addEventListener("input", (e) => {
           s[key] = num ? Number(e.target.value) : e.target.checked;
           apply(key);
         });
@@ -331,7 +400,7 @@ export function createScreens(sfx) {
         `<div class="card" style="text-align:center"><div style="width:96px;height:96px;margin:0 auto">${FORM_ICON[form] || ""}</div><h2>${esc(text.title)}</h2><p>${esc(text.body)}</p><div class="btns"><button class="btn primary" data-v="ok">Fold it</button></div></div>`,
       );
       sfx.play("refold", { form });
-      return choose(el, null);
+      return choose(el, sfx);
     },
   };
 }
