@@ -405,7 +405,8 @@ async function boot() {
     app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.render.calls} draws` : "");
     requestAnimationFrame(frame);
   }
-  backdrop();
+  // the book's drifting backdrop page (not built when the game opens straight on a page: it would be thrown away)
+  if (!LEVELS.some((l) => l.id === q.get("lv"))) backdrop();
   requestAnimationFrame(frame);
 
   // a note over the title and the book (the HUD's toasts only show on a page)
