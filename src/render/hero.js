@@ -759,10 +759,33 @@ export function createHeroView(stage) {
     }
     g.visible = false;
     stage.scene.add(g);
-    ghosts.push({ g, gf, gl, mat, forms, t: 0 });
+    ghosts.push({ g, gf, gl, mat, forms, t: 0, life: 0.24, op: 0.4, sink: false, sy: 1 });
   }
   let ghostT = 0,
     ghostI = 0;
+  /** Leave a copy of the puppet, in its current pose, at (x, y, z). A sinking one drops and flattens into the ink. */
+  function ghost(x, y, z, color, { life = 0.24, op = 0.4, sink = false } = {}) {
+    const g = ghosts[ghostI++ % ghosts.length];
+    Object.assign(g, { t: life, life, op, sink });
+    g.g.position.set(x, y, z);
+    g.gf.rotation.copy(flip.rotation);
+    g.gf.scale.copy(flip.scale);
+    g.gl.position.copy(lean.position);
+    g.gl.rotation.copy(lean.rotation);
+    g.gl.scale.copy(lean.scale);
+    g.sy = lean.scale.y;
+    for (const k in g.forms) g.forms[k].root.visible = k === st.shown;
+    const src = liveNodes[st.shown],
+      dst = g.forms[st.shown].nodes;
+    for (let i = 0; i < src.length; i++) {
+      dst[i].position.copy(src[i].position);
+      dst[i].rotation.copy(src[i].rotation);
+      dst[i].scale.copy(src[i].scale);
+    }
+    g.mat.color.set(color);
+    g.mat.opacity = op;
+    g.g.visible = true;
+  }
 
   const st = {
     face: 1,
@@ -784,6 +807,20 @@ export function createHeroView(stage) {
     tailV: 0,
     tail: 0,
     sit: 0,
+    sx: 1, // eased width, like st.sq for height
+    takeoff: 0, // a short stretch as the feet leave the ground
+    stompLand: 0, // a Hare stomp lands harder than a jump
+    tuck: 0, // the Hare tucks in for a moment as a stomp starts
+    stomping: false,
+    stompA: 0, // the stomp spin, counted from its own start
+    spinRest: 0, // what is left of a spin, eased back to upright
+    hurtInv: 0, // blinking is for damage only, not the parry's brief safety
+    hurtDir: 0, // +1: the blow came from in front
+    popIn: 0, // unfolding back onto the page after an ink pit or a respawn
+    popLen: 0.2,
+    parryOn: false,
+    parrySide: 1, // the fan opens towards the ink it meets
+    snow: false,
   };
 
   function show(form) {
@@ -806,6 +843,8 @@ export function createHeroView(stage) {
 
   function update(G, dt, t) {
     const h = G.hero;
+    lastHero = h;
+    st.snow = G.def?.theme === "snow";
     const dead = G.state === "dead";
     // refold: the old form folds edge-on, the new one unfolds with a little overshoot
     const k = h.refold > 0 ? 1 - h.refold / 0.16 : 1;
@@ -828,12 +867,17 @@ export function createHeroView(stage) {
     root.position.set(rx, ry, 0);
 
     // squash and stretch
+    // squash and stretch, eased over a few frames in both directions so the outline never pops
     let sx = 1,
       sy = 1;
+    st.stompLand = Math.max(0, st.stompLand - dt);
+    st.takeoff = Math.max(0, st.takeoff - dt);
+    st.tuck = Math.max(0, st.tuck - dt);
     if (h.landT > 0) {
       const q = h.landT / 0.18;
-      sy = 1 - q * 0.22;
-      sx = 1 + q * 0.16;
+      const hard = st.stompLand > 0 ? 1.5 : 1;
+      sy = 1 - q * 0.22 * hard;
+      sx = 1 + q * 0.16 * hard;
     } else if (!h.ground) {
       const s = clamp(h.vy / 30, -0.4, 0.5);
       sy = 1 + Math.abs(s) * 0.18;
@@ -844,8 +888,21 @@ export function createHeroView(stage) {
       sy *= 1 - q * 0.28;
       sx *= 1 + q * 0.14;
     }
+    if (st.takeoff > 0) {
+      const q = st.takeoff / 0.1;
+      sy *= 1 + 0.25 * q;
+      sx *= 1 - 0.15 * q;
+    }
+    if (st.tuck > 0) sy *= 0.85;
+    // hurt: knocked squat for a moment
+    const hq = h.hurtT > 0 && !dead ? h.hurtT / 0.35 : 0;
+    if (hq > 0) {
+      sy *= 1 - 0.18 * hq;
+      sx *= 1 + 0.12 * hq;
+    }
     st.sq = damp(st.sq, sy, 30, dt);
-    lean.scale.set(sx * pop * (folding ? unfold : 1), st.sq * pop, pop);
+    st.sx = damp(st.sx, sx, 30, dt);
+    lean.scale.set(st.sx * pop * (folding ? unfold : 1), st.sq * pop, pop);
 
     // tilt the whole puppet
     let tilt = 0,
@@ -860,8 +917,42 @@ export function createHeroView(stage) {
     lean.rotation.z = st.tilt;
     lean.rotation.x = -st.fold * 1.42; // fold flat back into the page
     lean.position.y = st.fold * 0.05;
-    if (h.stomp) lean.rotation.z = -t * 22;
-    else if (h.atk && h.atk.kind === "slash" && h.atk.n === 3) lean.rotation.z += -Math.min(1, h.atk.t / 0.22) * TAU;
+    // recoil away from the blow
+    if (hq > 0) lean.rotation.z += 0.45 * hq * st.hurtDir;
+    // spins (the Hare's stomp, the third combo hit) turn about the middle of the body, so the head never swings
+    // through the floor. The stomp spin counts from its own start and eases back upright when it ends.
+    if (h.stomp) {
+      if (!st.stomping) st.stompA = 0;
+      st.stompA -= dt * 22;
+      st.spinRest = 0;
+    } else if (st.stomping) {
+      let a = st.stompA % TAU;
+      if (a < -Math.PI) a += TAU;
+      else if (a > Math.PI) a -= TAU;
+      st.spinRest = a;
+    }
+    st.stomping = !!h.stomp;
+    st.spinRest = damp(st.spinRest, 0, 18, dt);
+    let spin = h.stomp ? st.stompA : st.spinRest;
+    if (h.atk && h.atk.kind === "slash" && h.atk.n === 3) spin += -Math.min(1, h.atk.t / 0.22) * TAU;
+    lean.position.x = 0;
+    if (Math.abs(spin) > 1e-4) {
+      const c = (h.h || 0.9) * 0.5 * lean.scale.y;
+      lean.rotation.z += spin;
+      lean.position.x = c * Math.sin(spin);
+      lean.position.y += c * (1 - Math.cos(spin));
+    }
+
+    // back onto the page after an ink pit or a respawn: the puppet unfolds from edge-on with a little overshoot
+    if (dead) st.popIn = 0;
+    if (st.popIn > 0) {
+      st.popIn = Math.max(0, st.popIn - dt);
+      const u = clamp(1 - st.popIn / st.popLen, 0, 1);
+      const b = u - 1;
+      const s = Math.max(0.001, 1 + 2.2 * b * b * b + 1.2 * b * b); // ease out with a small overshoot
+      lean.scale.set(lean.scale.x * s, lean.scale.y * Math.max(0.001, 0.4 + 0.6 * s), lean.scale.z);
+      flip.rotation.y += (1 - u) * -1.2;
+    }
 
     // death: crumple into a ball
     st.crumple = damp(st.crumple, dead ? 1 : 0, dead ? 8 : 30, dt);
@@ -875,7 +966,8 @@ export function createHeroView(stage) {
     st.flash = Math.max(0, st.flash - dt * 4);
     const m = mats[st.shown];
     m.emissive.setRGB(st.flash * 1.1, st.flash * 0.45, st.flash * 0.3);
-    root.visible = !(h.inv > 0 && !h.dodge && Math.floor(t * 20) % 2 === 0 && h.hurtT <= 0) || dead;
+    st.hurtInv = Math.max(0, st.hurtInv - dt);
+    root.visible = !(st.hurtInv > 0 && h.inv > 0 && !h.dodge && Math.floor(t * 20) % 2 === 0 && h.hurtT <= 0) || dead;
 
     // left alone, Kit settles down (sits, tucks in, loafs) and after a while dozes off
     const settleK = clamp(((h.idleT || 0) - 4) / 0.6, 0, 1);
@@ -895,19 +987,21 @@ export function createHeroView(stage) {
     if (st.shown === "fox") {
       const legs = R.legs;
       if (moving) {
+        // eased a little so the first stride does not pop out of the standing pose
         const a = Math.sin(ph) * 0.9;
-        legs[0].rotation.z = a;
-        legs[1].rotation.z = -a;
-        legs[2].rotation.z = -a;
-        legs[3].rotation.z = a;
-        R.body.position.y = 0.28 + Math.abs(Math.sin(ph)) * 0.05;
-        R.body.rotation.z = -0.08;
+        legs[0].rotation.z = damp(legs[0].rotation.z, a, 30, dt);
+        legs[1].rotation.z = damp(legs[1].rotation.z, -a, 30, dt);
+        legs[2].rotation.z = damp(legs[2].rotation.z, -a, 30, dt);
+        legs[3].rotation.z = damp(legs[3].rotation.z, a, 30, dt);
+        R.body.position.y = damp(R.body.position.y, 0.28 + Math.abs(Math.sin(ph)) * 0.05, 30, dt);
+        R.body.rotation.z = damp(R.body.rotation.z, -0.08, 20, dt);
       } else if (!h.ground) {
-        const up = h.vy > 0;
-        legs[0].rotation.z = legs[2].rotation.z = up ? 0.9 : 0.3;
-        legs[1].rotation.z = legs[3].rotation.z = up ? -0.7 : -0.2;
-        R.body.position.y = 0.28;
-        R.body.rotation.z = 0;
+        // rising legs tuck forward, falling legs reach down; blended through the apex rather than snapped
+        const w = (clamp(h.vy / 6, -1, 1) + 1) / 2;
+        legs[0].rotation.z = legs[2].rotation.z = damp(legs[0].rotation.z, 0.3 + 0.6 * w, 18, dt);
+        legs[1].rotation.z = legs[3].rotation.z = damp(legs[1].rotation.z, -0.2 - 0.5 * w, 18, dt);
+        R.body.position.y = damp(R.body.position.y, 0.28, 20, dt);
+        R.body.rotation.z = damp(R.body.rotation.z, 0, 18, dt);
       } else {
         // standing; sitting, the hind legs fold forward under a raised chest
         legs.forEach((l, i) => (l.rotation.z = damp(l.rotation.z, i % 2 ? st.sit * 1.35 : 0, 14, dt)));
@@ -940,14 +1034,18 @@ export function createHeroView(stage) {
         for (const l of legs) l.rotation.z = 1.1;
         R.tail.rotation.z = -0.9;
       }
-      const earW = moving ? -0.18 : !h.ground ? -0.3 : 0;
+      if (hq > 0) R.tail.rotation.z = Math.max(R.tail.rotation.z, 0.7 * hq);
+      const earW = hq > 0 ? -0.6 : moving ? -0.18 : !h.ground ? -0.3 : 0;
       R.ears[0].rotation.z = damp(R.ears[0].rotation.z, earW, 12, dt);
       R.ears[1].rotation.z = R.ears[0].rotation.z * 0.8;
     } else if (st.shown === "crane") {
       const [wn, wf] = R.wings;
       let wa,
         wx = 0;
-      if (h.gliding) {
+      if (hq > 0) {
+        wa = -1.0;
+        wx = 0.6;
+      } else if (h.gliding) {
         wa = -0.55 + Math.sin(t * 5) * 0.08;
         wx = 1.05;
       } else if (h.dive) {
@@ -1002,22 +1100,23 @@ export function createHeroView(stage) {
       } else if (moving) {
         // a hopping gait: both feet together, body arcs
         const s = Math.sin(ph);
-        fn.rotation.z = ff.rotation.z = s * 0.8;
-        pn.rotation.z = pf.rotation.z = -s * 0.7;
-        R.body.position.y = 0.16 + Math.max(0, s) * 0.1;
-        R.body.rotation.z = -s * 0.12;
+        fn.rotation.z = ff.rotation.z = damp(fn.rotation.z, s * 0.8, 30, dt);
+        pn.rotation.z = pf.rotation.z = damp(pn.rotation.z, -s * 0.7, 30, dt);
+        R.body.position.y = damp(R.body.position.y, 0.16 + Math.max(0, s) * 0.1, 30, dt);
+        R.body.rotation.z = damp(R.body.rotation.z, -s * 0.12, 30, dt);
       } else if (!h.ground) {
-        const up = h.vy > 0;
-        fn.rotation.z = ff.rotation.z = up ? -0.9 : 0.4;
-        pn.rotation.z = pf.rotation.z = up ? 0.6 : -0.4;
-        R.body.rotation.z = up ? 0.15 : -0.1;
+        const w = (clamp(h.vy / 6, -1, 1) + 1) / 2;
+        fn.rotation.z = ff.rotation.z = damp(fn.rotation.z, 0.4 - 1.3 * w, 18, dt);
+        pn.rotation.z = pf.rotation.z = damp(pn.rotation.z, -0.4 + 1.0 * w, 18, dt);
+        R.body.rotation.z = damp(R.body.rotation.z, -0.1 + 0.25 * w, 18, dt);
       } else {
         for (const p of [fn, ff, pn, pf]) p.rotation.z = damp(p.rotation.z, crouch ? 0.3 : 0, 14, dt);
         R.body.rotation.z = damp(R.body.rotation.z, crouch ? -0.2 : 0, 14, dt);
         R.body.position.y = 0.16 + breathe;
       }
       // ears flop on a spring: they lag behind every jump and land
-      const target = crouch ? 1.1 : !h.ground ? (h.vy > 0 ? 0.6 : -0.35) : moving ? 0.35 : Math.sin(t * 1.3) * 0.06;
+      const target =
+        hq > 0 ? 1.2 : crouch ? 1.1 : !h.ground ? (h.vy > 0 ? 0.6 : -0.35) : moving ? 0.35 : Math.sin(t * 1.3) * 0.06;
       st.earV += (target - st.earFlop) * 160 * dt - st.earV * 9 * dt;
       st.earFlop += st.earV * dt;
       R.ears[0].rotation.z = st.earFlop;
@@ -1035,6 +1134,9 @@ export function createHeroView(stage) {
     // snaps it shut and throws.
     const p = h.parry;
     const charged = h.counter > 0 && !dead;
+    // as the fan opens it turns towards the nearest ink coming at the hero, when there is one
+    if (p && !st.parryOn) st.parrySide = threatSide(G, h);
+    st.parryOn = !!p;
     st.throwT = Math.max(0, st.throwT - dt);
     if (p || st.parryFlash > 0 || charged || st.throwT > 0) {
       fan.g.visible = true;
@@ -1055,9 +1157,10 @@ export function createHeroView(stage) {
         fan.g.scale.set(h.face * 1.05, 1.05, 1);
         fan.g.rotation.z = h.face * 0.35;
       } else {
-        fan.g.position.set(h.face * 0.42, 0.5, 0.3);
-        fan.g.scale.set(h.face * 0.95, 0.95, 1);
-        fan.g.rotation.z = -h.face * 0.5;
+        const side = p || st.parryFlash > 0 ? st.parrySide : h.face;
+        fan.g.position.set(side * 0.42, 0.5, 0.3);
+        fan.g.scale.set(side * 0.95, 0.95, 1);
+        fan.g.rotation.z = -side * 0.5;
       }
       st.parryFlash = Math.max(0, st.parryFlash - dt * 3);
       const ember = charged ? (h.counter < 1 ? 0.3 + 0.3 * (Math.sin(t * 24) > 0) : 0.38 + Math.sin(t * 6) * 0.12) : 0;
@@ -1073,30 +1176,19 @@ export function createHeroView(stage) {
     ghostT -= dt;
     if ((h.dodge || h.dash) && ghostT <= 0) {
       ghostT = 0.04;
-      const g = ghosts[ghostI++ % ghosts.length];
-      g.t = 0.24;
-      g.g.position.copy(root.position);
-      g.g.position.z = -0.08;
-      g.gf.rotation.copy(flip.rotation);
-      g.gf.scale.copy(flip.scale);
-      g.gl.position.copy(lean.position);
-      g.gl.rotation.copy(lean.rotation);
-      g.gl.scale.copy(lean.scale);
-      for (const k in g.forms) g.forms[k].root.visible = k === st.shown;
-      const src = liveNodes[st.shown],
-        dst = g.forms[st.shown].nodes;
-      for (let i = 0; i < src.length; i++) {
-        dst[i].position.copy(src[i].position);
-        dst[i].rotation.copy(src[i].rotation);
-        dst[i].scale.copy(src[i].scale);
-      }
-      g.mat.color.set(h.dash ? "#ffd98a" : "#dcecff");
-      g.g.visible = true;
+      // the slip's pale blue would vanish on snow
+      ghost(root.position.x, root.position.y, -0.08, h.dash ? "#ffd98a" : st.snow ? "#7fa3d6" : "#dcecff");
     }
     for (const g of ghosts) {
       if (!g.g.visible) continue;
       g.t -= dt;
-      g.mat.opacity = Math.max(0, g.t / 0.24) * 0.4;
+      const k = Math.max(0, g.t / g.life);
+      g.mat.opacity = k * g.op;
+      if (g.sink) {
+        // sinking into the ink: drops and flattens as it goes under
+        g.g.position.y -= 2 * dt;
+        g.gl.scale.y = g.sy * k;
+      }
       if (g.t <= 0) g.g.visible = false;
     }
 
@@ -1112,10 +1204,47 @@ export function createHeroView(stage) {
     } else blob.visible = false;
   }
 
+  /** Which side the nearest foe ink is coming from (or the facing side when nothing is on its way). */
+  function threatSide(G, h) {
+    let best = 7,
+      side = h.face;
+    const cy = h.y + h.h / 2;
+    for (const s of G.shots) {
+      if (s.owner !== "foe") continue;
+      const dx = s.x - h.x,
+        d = Math.hypot(dx, s.y - cy);
+      if (d < best && dx * s.vx <= 0) {
+        best = d;
+        side = Math.sign(dx) || h.face;
+      }
+    }
+    return side;
+  }
+
+  let lastHero = null;
   function onEvent(e) {
-    if (e.type === "hurt") st.flash = 1;
-    else if (e.type === "parry") st.parryFlash = 1;
-    else if (e.type === "counter") st.throwT = 0.22;
+    const h = lastHero;
+    if (e.type === "hurt") {
+      st.flash = 1;
+      st.hurtInv = e.pit ? 0.8 : C.invHurt;
+      st.hurtDir = e.fromX === undefined || !h ? 0 : Math.sign(e.fromX - e.x) * h.face;
+    } else if (e.type === "parry") {
+      st.parryFlash = 1;
+      if (h) st.parrySide = Math.sign(e.x - h.x) || h.face;
+    } else if (e.type === "counter") st.throwT = 0.22;
+    else if (e.type === "jump" || e.type === "bigJump") st.takeoff = 0.1;
+    else if (e.type === "stomp") st.stompLand = 0.18;
+    else if (e.type === "stompStart") st.tuck = 0.06;
+    else if (e.type === "pit") {
+      // the puppet sinks into the ink where it fell, and unfolds again on the safe spot
+      ghost(e.x, e.y, 0, "#2b2140", { life: 0.32, op: 0.85, sink: true });
+      st.popIn = st.popLen = 0.2;
+    } else if (e.type === "respawn") {
+      // after the ink drains (0.5 s), the hero unfolds onto the page
+      st.popLen = 0.22;
+      st.popIn = 0.22 + 0.3;
+      st.hurtInv = 0;
+    }
   }
 
   return { root, update, onEvent, rigs };
