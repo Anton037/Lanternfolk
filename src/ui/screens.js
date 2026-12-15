@@ -20,6 +20,7 @@ function mount(html, cls = "dim") {
   return el;
 }
 function close(el) {
+  el.classList.add("closing");
   el.style.transition = "opacity .2s";
   el.style.opacity = "0";
   setTimeout(() => el.remove(), 200);
@@ -297,13 +298,14 @@ export function createScreens(sfx) {
       const s = save.settings;
       // phones follow the setting on every tap; elsewhere the box just shows and switches full screen now
       const coarse = matchMedia("(pointer: coarse)").matches;
+      const padOn = [...(navigator.getGamepads?.() || [])].some(Boolean);
       const full = device?.canFull() ? (coarse ? s.fullscreen : device.isFull()) : null;
       const el =
         mount(`<div class="card"><h2>Settings <span class="setver">Papertale ${__PT_VERSION__} · build ${__PT_BUILD__}</span></h2>
         <div class="set">
           <label for="sMusic">Music</label><input id="sMusic" type="range" min="0" max="1" step="0.05" value="${s.music}">
           <label for="sSfx">Sounds</label><input id="sSfx" type="range" min="0" max="1" step="0.05" value="${s.sfx}">
-          <label for="sVib">Vibration (Android)</label><input id="sVib" type="checkbox" ${s.vibrate ? "checked" : ""}>
+          <label for="sVib">Vibration (Android, gamepads)</label><input id="sVib" type="checkbox" ${s.vibrate ? "checked" : ""}>
           ${full === null ? "" : `<label for="sFull">Full screen</label><input id="sFull" type="checkbox" ${full ? "checked" : ""}>`}
           <label for="sPerf">Performance overlay</label><input id="sPerf" type="checkbox" ${s.perf ? "checked" : ""}>
         </div>
@@ -312,6 +314,7 @@ export function createScreens(sfx) {
             ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div></div>'
             : '<div class="keys"><div><b>Move</b> A D / arrows</div><div><b>Jump</b> Space / W</div><div><b>Act</b> J / left click</div><div><b>Parry</b> K / right click</div><div><b>Slip</b> L / Shift</div><div><b>Refold</b> 1 2 3 / Q E</div><div><b>Crouch, drop</b> S / Down</div><div><b>Pause</b> Esc / P</div><div><b>Restart</b> hold R</div></div>'
         }
+        ${padOn ? '<div class="keys pad"><div><b>Gamepad</b> stick or d-pad to move · A jump · X act · Y or RT parry · B or LT slip · LB RB refold · Start pause · hold Select to restart</div></div>' : ""}
         <div class="btns"><button class="btn primary" data-v="back" data-esc>Done</button></div></div>`);
       const bind = (id, key, num = true) =>
         el.querySelector(id).addEventListener("input", (e) => {

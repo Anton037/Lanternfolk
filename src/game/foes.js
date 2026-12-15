@@ -269,6 +269,13 @@ export function updateFoes(G, dt) {
         break;
       }
     }
+    // knocked off the page into a pit: gone (instead of falling forever below the page)
+    if (e.y < -3) {
+      e.dead = true;
+      e.deadT = G.t;
+      e.fell = true;
+      continue;
+    }
     e.box = boxOf(e);
     // hero attacks
     heroHits(G, e, (dmg, how) => hurtFoe(G, e, dmg, how));

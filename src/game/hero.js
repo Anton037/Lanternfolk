@@ -1,5 +1,5 @@
 // The paper hero: three forms it refolds between mid-move, the fan parry, the slip into the page, and every attack.
-import { move, touching, overlap } from "./world.js";
+import { move, touching, overlap, isSolid } from "./world.js";
 
 const FORMS = {
   fox: { name: "Fox", w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70 },
@@ -126,7 +126,14 @@ export function refold(G, to) {
   const h = G.hero;
   if (!to || to === h.form || G.state !== "play") return;
   const f = FORMS[to];
-  // keep the feet where they are; don't refold into a ceiling
+  // keep the feet where they are; don't refold into a ceiling (in the air, a taller fold tucks its feet down instead)
+  if (f.h > h.h || f.w > h.w) {
+    const fits = (y) => !boxSolid(G, h.x, y, f.w, f.h);
+    if (!fits(h.y)) {
+      if (!h.ground && fits(h.y - (f.h - h.h))) h.y -= f.h - h.h;
+      else return G.emit("refoldBlocked", { x: h.x, y: h.y + h.h / 2, form: to });
+    }
+  }
   h.refoldFrom = h.form;
   h.form = to;
   h.w = f.w;
@@ -142,6 +149,14 @@ export function refold(G, to) {
   G.emit("refold", { x: h.x, y: h.y + h.h / 2, form: to });
 }
 
+/** Does a box (centre x, feet y, w, h) overlap anything solid? */
+function boxSolid(G, x, y, w, h) {
+  for (let cy = Math.floor(y + 0.001); cy <= Math.floor(y + h - 0.001); cy++)
+    for (let cx = Math.floor(x - w / 2 + 0.001); cx <= Math.floor(x + w / 2 - 0.001); cx++)
+      if (isSolid(G.L, cx, cy, G.extraSolid)) return true;
+  return false;
+}
+
 export function hurtHero(G, n, from, { pit = false } = {}) {
   const h = G.hero;
   if (G.state !== "play") return false;
@@ -155,6 +170,8 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
     h.vx = (from && from.x > h.x ? -1 : 1) * 7;
     h.vy = 10;
   }
+  // the page catches its breath for a moment so the hit reads (presses made meanwhile are kept)
+  if (!pit) G.hitstop = Math.max(G.hitstop, 0.06);
   G.stats.hits++;
   G.stats.chain = 0;
   if (h.counter > 0) {
@@ -186,6 +203,8 @@ export function updateHero(G, dt, inp) {
   want.act = inp.act ? C.bufAct : Math.max(0, want.act - dt);
   want.parry = inp.parry ? C.bufParry : Math.max(0, want.parry - dt);
   want.dodge = inp.dodge ? C.bufDodge : Math.max(0, want.dodge - dt);
+  // a jump pressed mid-slip or mid-dash is kept, like every other press, and comes out as soon as it can
+  h.buffer = inp.jump ? C.buffer : Math.max(0, h.buffer - dt);
 
   // refold
   if (inp.form) {
@@ -213,6 +232,7 @@ export function updateHero(G, dt, inp) {
   if (want.dodge > 0 && !h.dodge && h.dodgeCd <= 0 && (h.ground || h.airDodge)) {
     want.dodge = 0;
     h.dodge = { t: 0, dir: inp.x || h.face };
+    h.face = h.dodge.dir;
     if (!h.ground) h.airDodge = false;
     h.atk = h.dive = h.dash = h.parry = null;
     h.stomp = false;
@@ -222,7 +242,9 @@ export function updateHero(G, dt, inp) {
   if (h.dodge) {
     h.dodge.t += dt;
     h.vx = h.dodge.dir * C.slipSpeed;
-    h.vy = 0;
+    // a hair of fall keeps a slip along the floor on the floor (so it doesn't "land" again when it ends);
+    // over a gap it is too little to notice
+    h.vy = -0.001;
     if (h.dodge.t > C.slipLen) {
       h.dodge = null;
       h.dodgeCd = C.slipCd;
@@ -243,6 +265,7 @@ export function updateHero(G, dt, inp) {
         if (inp.x) h.face = inp.x;
         G.emit("dash", { x: h.x, y: h.y + 0.5, face: h.face });
       } else {
+        if (inp.x) h.face = inp.x; // mashing Act while turning round strikes the new way
         h.chain = h.chainT > 0 ? (h.chain % 3) + 1 : 1;
         h.atk = {
           kind: "slash",
@@ -263,6 +286,7 @@ export function updateHero(G, dt, inp) {
         h.vy = -C.diveVy;
         G.emit("dive", { x: h.x, y: h.y });
       } else {
+        if (inp.x) h.face = inp.x;
         h.atk = { kind: "flap", t: 0, active: [0.02, 0.14], dur: 0.26, cancel: 0.2, hit: new Set() };
         h.vy = 9.5;
         h.ground = null;
@@ -275,6 +299,7 @@ export function updateHero(G, dt, inp) {
         h.vx *= 0.3;
         G.emit("stompStart", { x: h.x, y: h.y });
       } else {
+        if (inp.x) h.face = inp.x;
         h.atk = { kind: "kick", t: 0, active: [0.05, 0.14], dur: 0.28, cancel: 0.2, hit: new Set() };
         G.emit("kick", { x: h.x, y: h.y, face: h.face });
       }
@@ -310,7 +335,6 @@ export function updateHero(G, dt, inp) {
     if (inp.x && !h.dive && !(h.atk && h.ground)) h.face = inp.x;
     if (crouch) h.charge = Math.min(C.hareChargeMax, h.charge + dt);
     else if (h.ground) h.charge = Math.max(0, h.charge - dt * 3);
-    h.buffer = inp.jump ? C.buffer : Math.max(0, h.buffer - dt);
     h.coyote = h.ground ? C.coyote : Math.max(0, h.coyote - dt);
     if (inp.down && inp.jump && h.form !== "hare" && h.ground === "=") {
       h.drop = 0.25;
@@ -354,6 +378,9 @@ export function updateHero(G, dt, inp) {
     h.vy = Math.max(h.vy, h.stomp ? -C.stomp : h.dive ? -C.diveVy : -C.fallMax);
   }
 
+  // a head that clips the very corner of a ceiling slides round it instead of stopping the jump dead
+  if (h.vy > 0 && !h.dodge) cornerSlip(G, h, dt);
+
   // move
   const wasGround = h.ground;
   const fallV = h.vy;
@@ -378,7 +405,16 @@ export function updateHero(G, dt, inp) {
       h.stomp = false;
       G.stompLand(h);
     }
-    if (h.ground !== "C" && h.ground !== "=" && !hit.platform && !G.boss) h.safe = { x: h.x, y: h.y };
+    // the spot a fall into ink puts you back on: firm ground under both feet, so you never come back teetering
+    // on a ledge's lip (and straight back into the pool if the direction is still held)
+    if (h.ground !== "C" && h.ground !== "=" && !hit.platform && !G.boss) {
+      const fy = Math.floor(h.y - 0.5);
+      const firm = (x) => isSolid(L, Math.floor(x), fy);
+      if (firm(h.x - h.w / 2 - 0.1) && firm(h.x + h.w / 2 + 0.1)) {
+        h.safe.x = h.x;
+        h.safe.y = h.y;
+      }
+    }
   } else h.airT += dt;
   if (h.dodge && (hit.wallL || hit.wallR)) h.vx = 0;
 
@@ -393,6 +429,27 @@ export function updateHero(G, dt, inp) {
   }
   h.x = Math.max(0.4, Math.min(L.w - 0.4, h.x));
   if (h.ground && Math.abs(h.vx) > 0.5) h.runPhase += (dt * Math.abs(h.vx)) / f.run;
+}
+
+/** Rising into a ceiling with only the edge of the head under it: nudge sideways past the corner. */
+const CORNER = 0.32;
+function cornerSlip(G, h, dt) {
+  const top = h.y + h.h;
+  const cy = Math.floor(top + h.vy * dt);
+  if (cy === Math.floor(top - 0.001)) return; // already in that row
+  const hw = h.w / 2;
+  const xl = Math.floor(h.x - hw + 0.001),
+    xr = Math.floor(h.x + hw - 0.001);
+  const solid = (cx) => isSolid(G.L, cx, cy, G.extraSolid);
+  let blockedL = false,
+    blockedR = false;
+  for (let cx = xl; cx <= xr; cx++)
+    if (solid(cx)) cx === xl ? (blockedL = true) : cx === xr ? (blockedR = true) : (blockedL = blockedR = true);
+  if (blockedL === blockedR) return;
+  const into = blockedL ? xl + 1 - (h.x - hw) : h.x + hw - xr;
+  if (into <= 0 || into > CORNER) return;
+  const nx = h.x + (blockedL ? into + 0.002 : -into - 0.002);
+  if (!boxSolid(G, nx, h.y, h.w, h.h) && !solid(Math.floor(nx + (blockedL ? -hw + 0.001 : hw - 0.001)))) h.x = nx;
 }
 
 /** The charged fan snaps shut and throws a gold paper dart at the Guardian, or the nearest ink creature ahead. */

@@ -291,7 +291,7 @@ export function createFx(stage, layer) {
         s.m.visible = false;
         continue;
       }
-      if (s.follow) s.m.position.set(s.follow.x, s.follow.y + 0.55, 0.45);
+      if (s.follow) s.m.position.set(s.follow.rx ?? s.follow.x, (s.follow.ry ?? s.follow.y) + 0.55, 0.45);
       s.m.material.opacity = 1 - k * k;
       const g = 1 + k * 0.12;
       s.m.scale.set(Math.sign(s.m.scale.x) * Math.abs(g * (s.base || 1)), g * (s.base || 1), 1);

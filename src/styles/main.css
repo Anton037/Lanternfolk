@@ -77,6 +77,12 @@ button { font: inherit; color: inherit; }
 @keyframes hitEdge { 0% { opacity: 1; } 100% { opacity: 0; } }
 /* the last heart beats */
 #hearts.last .heart:first-child { animation: lastHeart .9s ease-in-out infinite; }
+/* on the last heart the page's edges darken softly with each beat */
+#lowEdge { opacity: 0; transition: opacity .6s; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 62%, rgba(110,24,44,.28) 100%); }
+#lowEdge.on { opacity: 1; animation: lowEdge .9s ease-in-out infinite; }
+@keyframes lowEdge { 0%, 100% { opacity: .55; } 15% { opacity: 1; } 45% { opacity: .8; } }
+/* a fall: ink washes in over the page, the hero is set back at the page mark, and the ink drains away */
+#inkFade { opacity: 0; background: radial-gradient(ellipse 80% 80% at var(--fx, 50%) var(--fy, 55%), rgba(30,20,46,.82), #120c1d 70%); }
 @keyframes lastHeart { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
 /* ink on its way from off screen: a glint at the edge it will come from */
 .edgeMark { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; will-change: transform; pointer-events: none; }
@@ -204,6 +210,7 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .set input[type=checkbox] { width: 24px; height: 24px; accent-color: #c48a1c; pointer-events: auto; }
 .keys { font-size: 15px; line-height: 1.6; columns: 2; margin-top: 10px; }
 .keys b { display: inline-block; min-width: 92px; }
+.keys.pad { columns: 1; font-size: 14px; }
 
 /* the page turn between the book and a page: a paper sheet sweeps across, curled at its leading edge */
 #pageTurn { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; visibility: hidden; }

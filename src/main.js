@@ -132,7 +132,11 @@ async function boot() {
     }
   };
   app.onRespawn = (G) => {
-    if (G.def.boss && !G.boss) app.hud.boss(G);
+    if (G.def.boss && !G.boss) {
+      app.hud.boss(G);
+      // the Guardian's song (and its second-half layers) fades back to the land's until the next try begins
+      music.play(G.def.theme === "snow" ? "snow" : "pond");
+    }
   };
 
   /** Open a page. `practice`: a freed Guardian's fight from the book, straight into its second half. */
@@ -316,6 +320,7 @@ async function boot() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     t += dt;
+    input.pollPads();
     if (play) {
       if (mode === "play" && !window.__hold) {
         // hold R for a moment to restart the page (feat hunting); a tap does nothing

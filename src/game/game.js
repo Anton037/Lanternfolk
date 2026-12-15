@@ -92,7 +92,13 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     G.hero = makeHero(cp.x, cp.y, G.forms.includes(form) ? form : G.forms[0]);
     G.shots = [];
     spawnFoes();
-    for (const p of G.platforms) p.y = p.baseY;
+    // a Guardian's second-half platforms go with it: the next try starts the fight as it first was
+    G.platforms = G.platforms.filter((p) => !p.boss);
+    for (const p of G.platforms) {
+      p.y = p.baseY;
+      p.load = 0;
+    }
+    G.hitstop = 0;
     if (G.boss) {
       G.boss = null;
       if (G.door) G.door.closed = false;
@@ -110,8 +116,9 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     h.y = h.safe.y;
     h.vx = h.vy = 0;
     h.inv = 0.8;
-    h.dive = h.dash = null;
+    h.dive = h.dash = h.dodge = h.parry = h.atk = null;
     h.stomp = false;
+    h.charge = 0;
   };
   G.stompLand = (h) => {
     G.emit("stomp", { x: h.x, y: h.y });

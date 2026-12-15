@@ -47,11 +47,16 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
     return !covers.some((r) => p.x > r.left - 6 && p.x < r.right + 6 && p.y > r.top - 6 && p.y < r.bottom + 6);
   };
   let acc = 0,
+    lastFace = 1,
     stepPhase = 0,
     ambT = 0,
     shakeT = 0;
 
-  const vibrate = (ms) => app.save.settings.vibrate && navigator.vibrate && navigator.vibrate(ms);
+  const vibrate = (ms) => {
+    if (!app.save.settings.vibrate) return;
+    if (navigator.vibrate) navigator.vibrate(ms);
+    app.input.rumble?.(ms, Math.min(1, 0.25 + ms / 120));
+  };
   const shake = (k) => (stage.view.shake = Math.max(stage.view.shake, k * 10));
   const kick = (dx, dy) => {
     stage.view.kick.x += dx;
@@ -108,6 +113,9 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
         fx.scraps(e.x, e.y, { n: 16, colors: FORM_COLORS[e.form], speed: 6, up: 2, size: 0.16, life: 0.8 });
         fx.burst(e.x, e.y, { color: "#fff2d0", size: 2.2, life: 0.25, opacity: 0.8 });
         hud.forms(G);
+        break;
+      case "refoldBlocked":
+        fx.scraps(e.x, e.y + 0.4, { n: 5, colors: FORM_COLORS[e.form], speed: 2, up: 1, size: 0.08, life: 0.4 });
         break;
       case "slash":
         fx.slash(e.n, h.x, h.y + 0.55, h.face, {
@@ -224,6 +232,11 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
         vibrate(120);
         break;
       case "respawn":
+        // the camera is already there when the ink drains away
+        fadeOut = 0.5;
+        snapCam = true;
+        cam.ty = G.hero.y + 1.8;
+        cam.look = G.hero.face * 2.1;
         fx.ring(e.x, e.y + 0.5, { color: "#fff2d0", r1: 2, life: 0.4 });
         fx.scraps(e.x, e.y + 0.5, { n: 12, colors: FORM_COLORS[G.hero.form], speed: 3, up: 3, size: 0.13, life: 0.7 });
         hud.hearts(G);
@@ -408,7 +421,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
   }
 
   function camera(dt) {
-    const h = G.hero,
+    const H = G.hero,
+      h = { x: H.rx ?? H.x, y: H.ry ?? H.y, face: H.face, vx: H.vx, vy: H.vy, ground: H.ground },
       b = G.boss,
       v = stage.view;
     if (b && G.def.arena) {
@@ -548,21 +562,67 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
     app.audio.loopGain("amb-weather", Math.min(0.3, Math.abs(w) / 80), 0.5);
   }
 
+  // a fall: ink closes in on the hero, the page resets behind it, and the ink drains away again
+  const inkFade = document.getElementById("inkFade");
+  let fadeOut = 0,
+    fadeK = 0,
+    snapCam = false;
+  function fade(dt) {
+    let k = 0;
+    if (G.state === "dead") k = clamp((G.stateT - 0.3) / 0.5, 0, 1);
+    else if (fadeOut > 0) k = Math.max(0, (fadeOut -= dt) / 0.5);
+    if (Math.abs(k - fadeK) < 0.002) return;
+    if (fadeK === 0 && k > 0 && G.state === "dead") {
+      const p = stage.project(G.hero.x, G.hero.y + 0.6);
+      inkFade.style.setProperty("--fx", `${(p.x / stage.size.W) * 100}%`);
+      inkFade.style.setProperty("--fy", `${(p.y / stage.size.H) * 100}%`);
+    }
+    fadeK = k;
+    inkFade.style.opacity = (k * k * (3 - 2 * k)).toFixed(3);
+  }
+
   const actBtn = document.getElementById("tAct");
   let wasCharged = false;
   function update(dt, t, read) {
     acc += dt;
     let steps = 0;
+    let h = G.hero;
     while (acc >= STEP && steps < 12) {
       acc -= STEP;
       steps++;
+      h = G.hero;
+      h.px = h.x;
+      h.py = h.y;
       G.step(STEP, read());
     }
     if (steps >= 12) acc = 0;
+    // the picture sits between the last two steps (by how far the clock is into the next one), so motion is
+    // smooth on any refresh rate instead of stepping 0, 1 or 2 times a frame; a jump (respawn, a pit) snaps
+    h = G.hero;
+    const k = acc / STEP;
+    if (h.px === undefined || Math.abs(h.x - h.px) + Math.abs(h.y - h.py) > 1.5) ((h.rx = h.x), (h.ry = h.y));
+    else ((h.rx = h.px + (h.x - h.px) * k), (h.ry = h.py + (h.y - h.py) * k));
     for (const e of G.events) onEvent(e);
     G.events.length = 0;
+    // turning round at a run kicks up a little puff of paper dust behind the heels
+    if (h.face !== lastFace) {
+      if (h.ground && Math.abs(h.vx) > 4 && G.state === "play" && !h.dodge) {
+        fx.scraps(h.x + Math.sign(h.vx) * 0.25, h.y + 0.05, {
+          n: 4,
+          colors: [T.cap, T.capDark],
+          speed: 2.2,
+          up: 1,
+          size: 0.09,
+          life: 0.4,
+          grav: 7,
+          dir: h.vx > 0 ? 0 : Math.PI, // sprayed on the way it was skidding
+          spread: 0.9,
+        });
+        sfx.step(snow || h.ground === "I" ? "snow" : h.ground);
+      }
+      lastFace = h.face;
+    }
     // footsteps from the run cycle
-    const h = G.hero;
     if (h.ground && Math.abs(h.vx) > 1 && G.state === "play") {
       const k = Math.floor(h.runPhase * 2);
       if (k !== stepPhase) {
@@ -600,6 +660,11 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
     if (h.idleT > 12 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
       fx.word(h.x + h.face * 0.3, h.y + 1.3, "z", "zz");
     camera(dt);
+    if (snapCam) {
+      snapCam = false;
+      stage.snap();
+    }
+    fade(dt);
     ambient(dt);
     edgeMarks();
     // a charged Counter-fold lights the Act button gold (touch)
@@ -615,6 +680,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
 
   function dispose() {
     marks.forEach((el) => el.remove());
+    inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged");
     level.dispose?.();
     stage.scene.remove(level.root);
