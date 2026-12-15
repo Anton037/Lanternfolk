@@ -121,6 +121,8 @@ button { font: inherit; color: inherit; }
 /* ---------- touch controls ---------- */
 #touch { pointer-events: none; }
 #stickZone { position: absolute; left: 0; bottom: 0; width: 42%; height: 70%; pointer-events: auto; }
+/* with folds to tap, the stick's zone ends short of the fold chips, so a thumb landing for the stick never refolds */
+body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 390px - var(--safe-r))); }
 #stickBase { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: rgba(247,236,214,.16); border: 2px solid rgba(247,236,214,.35); left: calc(40px + var(--safe-l)); bottom: calc(34px + var(--safe-b)); transition: opacity .2s; }
 #stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(247,236,214,.45); box-shadow: 0 3px 6px rgba(0,0,0,.18); transition: background-color .12s; }
 /* at rest the stick is only a faint mark; under a thumb it firms up */
@@ -144,36 +146,49 @@ button { font: inherit; color: inherit; }
 #tforms .form-chip { pointer-events: auto; width: 50px; height: 50px; touch-action: none; }
 #tforms .form-chip::after { content: ""; position: absolute; inset: -5px -4px; }
 #tforms .form-chip.tap { transform: scale(.9); }
+/* touch: the folds are tapped at the bottom, so the HUD's numbered chips would only repeat them */
+body.touch-play #hud .hud-left #forms { display: none; }
+/* tablets: thumbs rest higher and further in, so the buttons grow and lift off the corner */
+@media (pointer: coarse) and (min-height: 700px) {
+  #tbtns { transform: scale(1.3); transform-origin: 100% 100%; bottom: calc(40px + var(--safe-b)); }
+  #tforms { transform: scale(1.2); transform-origin: 100% 100%; right: calc(282px + var(--safe-r)); bottom: calc(42px + var(--safe-b)); }
+  body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 500px - var(--safe-r))); }
+}
 /* touch: the Guardian's ribbon goes to the top, clear of the buttons */
 body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 
 /* ---------- screens: paper cards over the book ---------- */
 #screens { display: grid; place-items: center; }
-.screen { pointer-events: auto; position: absolute; inset: 0; display: grid; place-items: center; padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l)); animation: fadeIn .35s; }
+.screen { pointer-events: auto; position: absolute; inset: 0; display: grid; place-items: center; place-items: safe center; overflow-y: auto; overscroll-behavior: contain; padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l)); animation: fadeIn .35s; }
 .screen.dim { background: radial-gradient(ellipse at center, rgba(20,12,24,.35), rgba(20,12,24,.75)); }
 @keyframes fadeIn { from { opacity: 0; } }
-.card { position: relative; background: var(--paper); border-radius: 6px; padding: 26px 32px; max-width: min(640px, 92vw); max-height: 92vh; overflow: auto; box-shadow: 0 2px 0 var(--paper-d), 0 18px 40px rgba(0,0,0,.45); background-image: radial-gradient(rgba(120,90,50,.06) 1px, transparent 1px); background-size: 6px 6px; animation: cardIn .45s cubic-bezier(.2,1.4,.4,1); transform-origin: 50% 100%; }
+.card { position: relative; background: var(--paper); border-radius: 6px; padding: 26px 32px; max-width: min(640px, 92vw); max-height: 92vh; max-height: calc(100dvh - 32px - var(--safe-t) - var(--safe-b)); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; box-shadow: 0 2px 0 var(--paper-d), 0 18px 40px rgba(0,0,0,.45); background-image: radial-gradient(rgba(120,90,50,.06) 1px, transparent 1px); background-size: 6px 6px; animation: cardIn .45s cubic-bezier(.2,1.4,.4,1); transform-origin: 50% 100%; }
 @keyframes cardIn { from { transform: perspective(800px) rotateX(-70deg); opacity: 0; } }
 .card h1, .card h2 { font-family: "IM Fell English", serif; font-weight: 400; margin: 0 0 8px; }
 .card h2 { font-size: 30px; }
 .card p { font-family: Baskervville, Georgia, serif; font-size: 19px; line-height: 1.45; margin: 8px 0; }
 .card .who { font-family: "IM Fell English", serif; font-style: italic; color: var(--ink-soft); font-size: 17px; }
 .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
-.btn { pointer-events: auto; cursor: pointer; border: 0; border-radius: 12px; padding: 11px 22px; font-weight: 600; font-size: 17px; background: #fff8e8; box-shadow: 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); transition: transform .1s; }
+.btns.stack { flex-direction: column; }
+/* a card taller than the screen scrolls under its buttons, which stay in view; a soft shadow says there is more */
+.card > .btns { position: sticky; bottom: -26px; margin: 18px -32px -26px; padding: 10px 32px 26px; background: var(--paper); background-image: radial-gradient(rgba(120,90,50,.06) 1px, transparent 1px); background-size: 6px 6px; transition: box-shadow .2s; z-index: 1; }
+.card.more > .btns { box-shadow: 0 -12px 12px -10px rgba(60,40,30,.45); }
+.btn { pointer-events: auto; cursor: pointer; border: 0; border-radius: 12px; min-height: 44px; padding: 11px 22px; font-weight: 600; font-size: 17px; background: #fff8e8; box-shadow: 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); transition: transform .1s; }
 .btn:hover, .btn:focus-visible { transform: translateY(-2px) rotate(-1deg); outline: none; box-shadow: 0 0 0 3px var(--gold), 0 3px 0 var(--paper-d); }
 .btn.primary { background: var(--gold); }
 .btn:disabled { opacity: .45; cursor: default; transform: none; }
 
 /* title */
-.title { text-align: center; color: var(--paper); }
+/* a soft dusk behind the words, so they read on the bright snow sky too */
+.title { text-align: center; color: var(--paper); padding: 40px 80px; border-radius: 50%; background: radial-gradient(closest-side, rgba(26,20,32,.5), rgba(26,20,32,.28) 60%, transparent); }
 .title h1 { font-family: "IM Fell English", serif; font-weight: 400; font-size: clamp(48px, 9vw, 104px); margin: 0; letter-spacing: .02em; text-shadow: 0 3px 0 rgba(60,30,40,.55), 0 10px 30px rgba(0,0,0,.5); }
-.title .sub { font-family: "IM Fell English", serif; font-style: italic; font-size: clamp(18px, 2.6vw, 26px); text-shadow: 0 2px 6px rgba(0,0,0,.7); }
-.title .press { margin-top: 34px; font-weight: 600; font-size: 20px; animation: breathe 2.2s infinite; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
-@keyframes breathe { 50% { opacity: .45; } }
+.title .sub { font-family: "IM Fell English", serif; font-style: italic; font-size: clamp(18px, 2.6vw, 26px); text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
+.title .press { margin-top: 34px; font-weight: 600; font-size: 20px; animation: breathe 2.2s infinite; text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
+@keyframes breathe { 50% { opacity: .6; } }
 
 /* the chapter book */
 .book { display: flex; gap: 18px; max-width: 94vw; }
-.chapter { width: min(400px, 44vw); }
+.chapter { width: min(400px, 44vw, calc((100vw - 50px - var(--safe-l) - var(--safe-r)) / 2)); }
 .chapter.locked { filter: grayscale(.8) brightness(.8); }
 .chapter h2 { margin-bottom: 2px; }
 .chapter .num { font-family: "IM Fell English", serif; font-style: italic; color: var(--ink-soft); }
@@ -224,10 +239,14 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .new { color: var(--red); font-size: 13px; font-weight: 600; margin-left: 6px; }
 
 /* settings */
-.set { display: grid; grid-template-columns: 1fr 200px; align-items: center; gap: 10px 18px; margin: 14px 0; font-size: 17px; }
-.set input[type=range] { width: 100%; accent-color: #c48a1c; pointer-events: auto; }
-.set input[type=checkbox] { width: 24px; height: 24px; accent-color: #c48a1c; pointer-events: auto; }
+.set { display: grid; grid-template-columns: 1fr 200px; align-items: center; gap: 2px 18px; margin: 14px 0; font-size: 17px; }
+/* every row is a full finger's height to tap: the label ticks its box too */
+.set label { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.set input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: #c48a1c; pointer-events: auto; }
+.set input[type=checkbox] { width: 26px; height: 26px; margin: 0; accent-color: #c48a1c; pointer-events: auto; }
+.set input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
 .keys { font-size: 15px; line-height: 1.6; columns: 2; margin-top: 10px; }
+.keys kbd { font: inherit; }
 .keys b { display: inline-block; min-width: 92px; }
 
 /* the page turn between the book and a page: a paper sheet sweeps across, curled at its leading edge */
@@ -256,13 +275,28 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
   .card p { font-size: 16px; }
   #bossName { font-size: 16px; }
   #bossBar { width: 40vw; }
-  .chapter { width: 44vw; }
+  .chapter { width: min(44vw, calc((100vw - 50px - var(--safe-l) - var(--safe-r)) / 2)); }
   .btn { padding: 8px 16px; font-size: 15px; }
+  .card > .btns { bottom: -16px; margin: 10px -22px -16px; padding: 8px 22px 16px; }
+  /* the version note sits at the foot of the page here, clear of the chapter names and the title */
+  #note { top: auto; bottom: calc(10px + var(--safe-b)); }
   .fcols { gap: 2px 18px; }
   .fpage { margin-bottom: 4px; }
   .feat { font-size: 12px; line-height: 1.35; }
   .pinfo { font-size: 13px; line-height: 1.4; }
   .feats-row { font-size: 13px; }
+}
+/* the shortest phones (iPhone SE sideways): the pause card lays its buttons in a row, settings drop the legend */
+@media (max-height: 420px) {
+  .card h2 { font-size: 22px; margin-bottom: 4px; }
+  .pause-card .btns.stack { flex-direction: row; }
+  .set { margin: 6px 0; }
+  .card.settings .keys { display: none; }
+}
+/* big screens (1440p and up): the HUD grows with them */
+@media (min-height: 1100px) and (pointer: fine) {
+  .hud-left, .hud-right { zoom: 1.4; }
+  #bossName { font-size: 30px; }
 }
 .nojs { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; color: var(--paper); font-family: "IM Fell English", Georgia, serif; font-size: 22px; }
 .screen > .version { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); font-size: 14px; font-weight: 600; color: rgba(255, 248, 230, 0.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
