@@ -147,7 +147,8 @@ test("an ink creature beaten before the hero falls comes back whole and visible,
     G.die();
     P.advance(1.5, idle); // the hero comes back at the page mark, and so do the creatures
     const back = G.foes.find((f) => f.kind === "blot");
-    const v = root.children.find((c) => Math.abs(c.position.x - back.x) < 0.01 && c.visible);
+    // (the puppet is drawn at the interpolated position between the last two steps)
+    const v = root.children.find((c) => Math.abs(c.position.x - (back.rx ?? back.x)) < 0.01 && c.visible);
     return v && { alive: !back.dead, sx: Math.abs(v.scale.x), sy: v.scale.y };
   });
   assert.deepEqual(puppet, { alive: true, sx: 1, sy: 1 });
