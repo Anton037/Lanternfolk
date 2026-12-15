@@ -25,6 +25,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   const life = createLife(level.root, def);
   const T = level.theme;
   const snow = def.theme === "snow";
+  // ground dust: one light and one dark tone, so a puff always reads against the cap it was kicked from
+  const DUST = [snow ? "#8c9bb3" : "#f3e3c4", T.capDark];
+  // flat shock rings on the ground: pale on the pond's grass, slate on snow
+  const SHOCK = snow ? "#7d8eab" : "#fff4dc";
   stage.view.bounds = { x0: 0, x1: G.L.w, y0: -1.4, y1: G.L.h + 5 };
   stage.view.zoom = 1;
   const LOOK_VX = 0.28,
@@ -79,7 +83,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       case "jump":
         fx.scraps(e.x, e.y + 0.05, {
           n: 5,
-          colors: [T.cap, T.capDark],
+          colors: DUST,
           speed: 2.5,
           up: 1,
           size: 0.1,
@@ -90,20 +94,21 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       case "bigJump":
         fx.scraps(e.x, e.y + 0.05, {
           n: 14,
-          colors: [T.cap, T.capDark, "#ffffff"],
+          colors: [...DUST, snow ? "#5f6f8c" : "#ffffff"],
           speed: 5,
           up: 2,
           size: 0.13,
           life: 0.7,
         });
-        fx.ring(e.x, e.y + 0.05, { color: "#ffffff", r1: 1.8, flat: true, life: 0.35, opacity: 0.6 });
+        fx.ring(e.x, e.y + 0.05, { color: SHOCK, r1: 1.8, flat: true, life: 0.35, opacity: 0.6 });
         break;
       case "land":
         if (inShallows(e.x, e.y)) (level.splashRing(e.x, 0.1), level.splashRing(e.x - 0.3, -0.4));
-        if (e.v > 12)
+        // every landing gets a puff; a hard one throws more
+        if (e.v > 4)
           fx.scraps(e.x, e.y + 0.05, {
-            n: Math.min(14, Math.round(e.v / 3)),
-            colors: [T.cap, T.capDark],
+            n: Math.min(14, Math.max(4, Math.round(e.v / 3))),
+            colors: DUST,
             speed: 3.5,
             up: 1.5,
             size: 0.11,
@@ -162,10 +167,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         fx.ring(e.x, e.y, { color: "#e9fbff", r1: 1.4, life: 0.25 });
         break;
       case "stomp":
-        fx.ring(e.x, e.y + 0.05, { color: "#ffffff", r0: 0.4, r1: 3.2, flat: true, life: 0.4, opacity: 0.8 });
+        fx.ring(e.x, e.y + 0.05, { color: SHOCK, r0: 0.4, r1: 3.2, flat: true, life: 0.4, opacity: 0.8 });
         fx.scraps(e.x, e.y + 0.1, {
           n: 22,
-          colors: [T.cap, T.capDark, T.earth],
+          colors: [...DUST, T.earth],
           speed: 7,
           up: 3,
           size: 0.15,
@@ -191,7 +196,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         break;
       case "parry": {
         fx.burst(e.x, e.y, { color: "#ffd76a", size: 4.5, life: 0.35 });
-        fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 2.6, life: 0.3 });
+        // the ring is laid on as gold ink with a dark rim, so it stays gold on grass and readable on snow
+        fx.ring(e.x, e.y, { color: "#f2b33d", r1: 2.6, life: 0.3, blend: "normal", outline: true });
         fx.scraps(e.x, e.y, {
           n: 14,
           colors: ["#ffd25e", "#fff3d8", "#f6c96a"],
@@ -223,7 +229,9 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         hud.hitFrom(
           e.pit ? "below" : e.fromX === undefined ? (h.face > 0 ? "right" : "left") : e.fromX < e.x ? "left" : "right",
         );
-        fx.burst(e.x, e.y, { color: "#ff8a7a", size: 2.6, life: 0.25 });
+        // a red ink splat with a dark-rimmed ring: an additive pink glow vanished on the bright pages
+        fx.burst(e.x, e.y, { color: "#e0453a", size: 3.2, life: 0.25, opacity: 0.75, blend: "normal" });
+        fx.ring(e.x, e.y, { color: "#e0453a", r1: 1.8, life: 0.28, blend: "normal", outline: true, opacity: 0.85 });
         fx.scraps(e.x, e.y, { n: 10, colors: FORM_COLORS[h.form], speed: 6, up: 2, size: 0.13, life: 0.7 });
         shake(0.7);
         vibrate(60);
@@ -255,6 +263,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           cam.ty = G.hero.y + 1.8;
           cam.look = G.hero.face * LOOK_FACE;
         }
+        // a splash where the hero went under (the hero view sinks an ink copy of the puppet there)
         fx.scraps(e.x, e.y + 0.3, {
           n: 16,
           colors: INK_BITS,
@@ -265,8 +274,26 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           dir: Math.PI / 2,
           spread: 1.4,
         });
+        fx.ring(e.x, e.y + 0.2, { color: "#2b2140", r0: 0.3, r1: 1.4, life: 0.35, opacity: 0.7, blend: "normal" });
+        // and a paper poof on the safe spot where it unfolds again (unless that fall was the last heart)
+        if (G.state === "play") {
+          const sy = h.y + h.h / 2;
+          fx.ring(h.x, sy, { color: "#fff2d0", r0: 0.3, r1: 1.6, life: 0.3, opacity: 0.8 });
+          fx.scraps(h.x, sy, {
+            n: 10,
+            colors: FORM_COLORS[h.form],
+            speed: 3,
+            up: 1.5,
+            size: 0.11,
+            life: 0.55,
+            grav: 5,
+          });
+        }
         break;
-      case "glimmer":
+      case "glimmer": {
+        // the star itself swells, spins and shrinks away instead of vanishing on the spot
+        const gi = G.glimmers.findIndex((g) => g.x === e.x && g.y === e.y);
+        if (level.glimmers?.[gi]) fx.pop(level.glimmers[gi]);
         fx.burst(e.x, e.y, { color: "#ffd76a", size: 1.6, life: 0.25 });
         fx.scraps(e.x, e.y, { n: 6, colors: ["#ffd25e", "#fff3d8"], speed: 3, up: 1, size: 0.08, life: 0.5, grav: 2 });
         hud.glimmers(G, true);
@@ -277,6 +304,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           vibrate(40);
         }
         break;
+      }
       case "lostPage":
         fx.burst(e.x, e.y, { color: "#fff6dc", size: 5, life: 0.6 });
         fx.scraps(e.x, e.y, { n: 24, colors: ["#fff6dc", "#ffd25e"], speed: 5, up: 3, size: 0.14, life: 1.4, grav: 4 });
@@ -407,7 +435,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         if (inShallows(e.x, e.y))
           (level.splashRing(e.x, -0.3), level.splashRing(e.x + 0.6, 0.2), level.splashRing(e.x - 0.6, -0.6));
         fx.ring(e.x, e.y + 0.05, {
-          color: e.snow ? "#ffffff" : "#b9a6e0",
+          color: e.snow ? SHOCK : "#b9a6e0",
           r0: 0.6,
           r1: 4.5,
           flat: true,
@@ -621,7 +649,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       if (h.ground && Math.abs(h.vx) > 4 && G.state === "play" && !h.dodge) {
         fx.scraps(h.x + Math.sign(h.vx) * 0.25, h.y + 0.05, {
           n: 4,
-          colors: [T.cap, T.capDark],
+          colors: DUST,
           speed: 2.2,
           up: 1,
           size: 0.09,
@@ -645,7 +673,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         if (Math.random() < 0.5)
           fx.scraps(h.x - h.face * 0.2, h.y + 0.05, {
             n: 1,
-            colors: [T.cap, T.capDark],
+            colors: DUST,
             speed: 1.2,
             up: 0.8,
             size: 0.07,
