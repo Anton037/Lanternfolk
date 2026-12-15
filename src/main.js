@@ -57,7 +57,7 @@ async function boot() {
   const app = { stage, input, audio, sfx, music, fx, views, save, hud: null };
   app.hud = createHud(app);
   const screens = createScreens(sfx);
-  const touch = createTouch(input);
+  const touch = createTouch(input, save.settings);
   let touchUI = matchMedia("(pointer: coarse)").matches;
 
   // full screen, landscape lock, a screen that stays awake and the install offer (phones)
@@ -238,6 +238,8 @@ async function boot() {
   input.onPress((a) => a === "pause" && pause());
   document.getElementById("pauseBtn").addEventListener("click", () => pause());
   addEventListener("visibilitychange", () => document.hidden && pause());
+  // the window loses focus (alt-tab, a click on another screen): nobody is at the keys, so the page waits
+  addEventListener("blur", () => pause());
 
   async function finish() {
     busy = true;
