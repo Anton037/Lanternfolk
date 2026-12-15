@@ -19,7 +19,11 @@ It stops the whole process tree on timeout.
   hero's speed; a press made during hit-stop, or a moment before the next slash can start, still counts; an ink
   creature never starts an attack while the player can't see it (off screen, under a button or the HUD); Guardian
   grades and personal bests (only better times and grades replace old ones); three perfect parries in a row charge a
-  Counter-fold that Act throws, and it hits and creases the Guardian; a hit, or four seconds unused, loses the
+  Counter-fold that Act throws, and it hits and creases the Guardian; a jump pressed mid-slip comes out after it and
+  Act mashed while turning round strikes the new way; a head that clips a ceiling's corner slides round it and a fold
+  that won't fit under a ceiling is refused; a fall into ink puts the hero back on firm ground (never on a ledge's
+  lip) and a creature knocked into a pit is gone; a try after a fall in a Guardian's second half starts the fight
+  without its second-half platforms; a hit, or four seconds unused, loses the
   charge; practice starts a Guardian in its second half (Guardian pages only); feats are earned once and kept, three
   per page; a save from when the game was called
   Lanternfolk carries over whole; a player of the old card game keeps their volumes and overlay setting once, and its
@@ -49,7 +53,8 @@ the game) and plays it in Chromium with a fresh profile per test:
   opens it; leaving full screen during a page pauses it and the tap on Resume goes full screen again; switching Full
   screen off in the settings ends it and keeps it off;
 - on a phone a tap on each button (Jump, Act, Parry, Slip) is read by the game, a tap just outside a button still
-  counts, and a button held while the page pauses is let go, so the next tap works;
+  counts, a thumb rolled from Jump onto Act strikes and lets Jump go, and a button held while the page pauses is let
+  go, so the next tap works;
 - the service worker installs every file for offline play (sound banks and fonts included) and the game opens again
   with the network cut.
 

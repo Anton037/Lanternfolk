@@ -66,24 +66,44 @@ export function createTouch(input) {
   zone.addEventListener("pointercancel", end);
   zone.addEventListener("lostpointercapture", end);
 
-  // a finger on a button holds its action until that finger lifts (or the browser takes the touch away)
-  const held = [];
-  for (const b of document.querySelectorAll(".tb")) {
-    const a = b.dataset.a;
-    const fingers = new Set();
-    held.push(fingers);
+  // a finger on a button holds its action until that finger lifts (or the browser takes the touch away); a thumb
+  // that rolls from one button onto another without lifting (Jump into Act, say) hands over to the new one
+  const btns = [...document.querySelectorAll(".tb")];
+  const holding = new Map(); // pointer id -> the button that finger holds now
+  const hold = (b, id) => {
+    holding.set(id, b);
+    input.press(b.dataset.a, `p${id}`);
+    b.classList.add("down");
+  };
+  const letGo = (b, id) => {
+    input.release(b.dataset.a, `p${id}`);
+    if (![...holding.values()].includes(b)) b.classList.remove("down");
+  };
+  for (const b of btns) {
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       capture(b, e);
       input.device = "touch";
-      fingers.add(e.pointerId);
-      input.press(a, `p${e.pointerId}`);
-      b.classList.add("down");
+      hold(b, e.pointerId);
+    });
+    b.addEventListener("pointermove", (e) => {
+      const cur = holding.get(e.pointerId);
+      if (!cur) return;
+      const to = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".tb");
+      if (!to || to === cur) return;
+      // only once the thumb is well onto the new button (not its wider tap margin), so a thumb resting between
+      // two buttons doesn't flicker between them and press each again
+      const r = to.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      holding.delete(e.pointerId);
+      letGo(cur, e.pointerId);
+      hold(to, e.pointerId);
     });
     const up = (e) => {
-      if (!fingers.delete(e.pointerId)) return;
-      input.release(a, `p${e.pointerId}`);
-      if (!fingers.size) b.classList.remove("down");
+      const cur = holding.get(e.pointerId);
+      if (!cur) return;
+      holding.delete(e.pointerId);
+      letGo(cur, e.pointerId);
     };
     b.addEventListener("pointerup", up);
     b.addEventListener("pointercancel", up);
@@ -109,7 +129,7 @@ export function createTouch(input) {
         // hidden controls can't hear a finger lift: let go of everything
         if (stickId !== null) end({ pointerId: stickId });
         for (const b of document.querySelectorAll(".tb.down")) b.classList.remove("down");
-        held.forEach((f) => f.clear());
+        holding.clear();
         input.clear();
       }
     },

@@ -80,6 +80,86 @@ test("a press during hit-stop, or a moment too early, still counts", () => {
   assert.equal(G2.hero.chain, 2, "the early tap became the second slash");
 });
 
+test("a jump pressed mid-slip comes out as the slip ends, and Act turns the hero round mid-combo", () => {
+  const G = game();
+  run(G, STEP, () => ({ dodge: true, x: 1 }));
+  assert.ok(G.hero.dodge, "slipping");
+  const slipT = G.t;
+  run(G, 0.2, (G) => ({ jump: G.hero.dodge?.t > 0.15 && !G.jumped && (G.jumped = true) }));
+  assert.ok(G.jumped, "pressed while slipping");
+  run(G, 0.15);
+  assert.ok(G.hero.jumpT > slipT, "the jump pressed during the slip happened");
+  // mashing Act while turning round strikes the new way
+  const G2 = game();
+  run(G2, STEP, () => ({ act: true, x: 1 }));
+  run(G2, 0.15, () => ({ x: -1 }));
+  assert.equal(G2.hero.face, 1, "a slash in progress holds its facing");
+  run(G2, STEP, () => ({ act: true, x: -1 }));
+  assert.equal(G2.hero.face, -1, "the next slash goes the way the stick points");
+});
+
+test("a head that clips a ceiling's corner slides round it; a fold that won't fit under a ceiling is refused", () => {
+  const map = [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#....#####",
+    "#........#",
+    "#........#",
+    "#P.......#",
+    "##########",
+  ];
+  const G = createGame({ id: "t", map, forms: ["fox", "crane"] }, { forms: ["fox", "crane"] });
+  run(G, 0.3);
+  // just under the overhang's left corner, a little of the head beneath it
+  G.hero.x = 5 - G.hero.w / 2 + 0.2;
+  let top = 0;
+  run(G, 0.5, (G) => ((top = Math.max(top, G.hero.y)), { jump: !G.jumped && (G.jumped = true), jumpHeld: true }));
+  assert.ok(top > 4.2, `the jump carried on past the corner (top ${top.toFixed(2)})`);
+  assert.ok(G.hero.x + G.hero.w / 2 <= 5, "slid out from under the corner");
+  // a crane in a gap exactly one cell high can't refold into the taller fox
+  const low = ["#####", "#...#", "#####", "#P..#", "#####"];
+  const G2 = createGame({ id: "t2", map: low, forms: ["crane", "fox"] }, { forms: ["crane", "fox"] });
+  run(G2, 0.3);
+  run(G2, STEP, () => ({ form: "fox" }));
+  assert.equal(G2.hero.form, "crane", "no room to refold");
+});
+
+test("a fall into ink puts the hero back on firm ground; a creature knocked into a pit is gone", () => {
+  const G = game();
+  const h = G.hero;
+  // walk to the very lip of some ground: the safe spot stays where both feet were firm
+  const fy = Math.floor(h.y - 0.5);
+  let x = Math.floor(h.x);
+  while (G.L.cells[fy * G.L.w + x + 1] === "#") x++;
+  h.x = x + 1 - 0.05; // the box hangs mostly over the edge
+  run(G, STEP * 2);
+  const L = G.L;
+  const firm = (px) => ["#", "C", "I", "R"].includes(L.cells[Math.floor(h.safe.y - 0.5) * L.w + Math.floor(px)]);
+  assert.ok(firm(h.safe.x - h.w / 2) && firm(h.safe.x + h.w / 2), "the safe spot has ground under both feet");
+  const G2 = game();
+  const e = G2.foes.find((f) => f.kind === "blot");
+  e.y = -3.5;
+  run(G2, 0.2);
+  assert.ok(e.dead, "fell out of the page");
+});
+
+test("a try after a fall in a Guardian's second half starts the fight as it first was", () => {
+  const G = createGame(CHAPTER1.levels[2], { unlocks: { dash: true } });
+  const go = G.door.trigger + 1;
+  run(G, 6, (G) => ({ x: G.hero.x < go ? 1 : 0 }));
+  const plats = G.platforms.length;
+  G.boss.hurt(G.boss.maxHp / 2 + 1, "test");
+  assert.equal(G.boss.phase, 2);
+  assert.ok(G.platforms.length > plats, "the second half raises its platforms");
+  G.hero.inv = 0;
+  hurtHero(G, 99, { x: G.hero.x + 1 });
+  run(G, 1.2);
+  assert.equal(G.state, "play");
+  assert.equal(G.platforms.length, plats, "they go with the fight");
+});
+
 test("an ink creature never starts an attack where the player can't see it", () => {
   const G = createGame(CHAPTER1.levels[1], { forms: ["fox", "crane"] });
   const spitter = G.foes.find((e) => e.kind === "spitter");

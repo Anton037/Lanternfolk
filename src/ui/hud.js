@@ -16,12 +16,14 @@ export function createHud(app) {
 
   function show(on) {
     root.classList.toggle("hidden", !on);
+    if (!on) $("lowEdge").classList.remove("on");
   }
   function hearts(G, hit = false) {
     const h = G.hero;
     const el = $("hearts");
     if (el.children.length !== h.maxHp) el.innerHTML = HEART.repeat(h.maxHp);
     el.classList.toggle("last", h.hp === 1 && h.maxHp > 1);
+    $("lowEdge").classList.toggle("on", h.hp === 1 && h.maxHp > 1 && G.state === "play");
     [...el.children].forEach((c, i) => {
       const lost = i >= h.hp;
       if (lost && !c.classList.contains("lost") && hit) {
@@ -69,6 +71,10 @@ export function createHud(app) {
       if (!b) bar.classList.add("hidden");
       return;
     }
+    // called every frame in a fight: only touch the page when something changed
+    const key = `${b.hp}|${b.crease}|${b.fold > 0}`;
+    if (!start && key === st.bossKey && $("bossName").textContent) return;
+    st.bossKey = key;
     bar.classList.remove("hidden");
     if (start || !$("bossName").textContent) {
       $("bossName").textContent = b.name;

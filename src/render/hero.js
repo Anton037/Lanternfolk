@@ -822,7 +822,10 @@ export function createHeroView(stage) {
     const fx = Math.cos(st.turn);
     flip.scale.x = Math.sign(fx || 1) * Math.max(0.04, Math.abs(fx));
     flip.rotation.y = folding ? (1 - unfold) * 1.4 : h.refold > 0 ? (1 - unfold) * -1.2 : 0;
-    root.position.set(h.x, h.y, 0);
+    // drawn between the last two game steps, so motion stays smooth whatever the screen's refresh rate
+    const rx = h.rx ?? h.x,
+      ry = h.ry ?? h.y;
+    root.position.set(rx, ry, 0);
 
     // squash and stretch
     let sx = 1,
@@ -1098,11 +1101,11 @@ export function createHeroView(stage) {
     }
 
     // contact shadow
-    const fy = floorY(G, h.x, h.y + 0.2);
+    const fy = floorY(G, rx, ry + 0.2);
     if (fy !== null && !dead) {
-      const dist = h.y - fy;
+      const dist = ry - fy;
       blob.visible = true;
-      blob.position.set(h.x, fy + 0.02, 0);
+      blob.position.set(rx, fy + 0.02, 0);
       const s = clamp(1 - dist / 8, 0.25, 1);
       blob.scale.setScalar(s);
       blob.material.opacity = 0.24 * s;

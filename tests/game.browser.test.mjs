@@ -277,6 +277,17 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
   await touch("touchEnd");
   await page.waitForTimeout(50);
   assert.equal(await got(), "jump", "a near miss");
+  // a thumb that rolls from Jump onto Act without lifting strikes, and Jump is let go
+  await touch("touchStart", [{ ...(await at("#tJump")), id: 5 }]);
+  await page.waitForTimeout(30);
+  assert.equal(await got(), "jump", "the roll starts with a jump");
+  await touch("touchMove", [{ ...(await at("#tAct")), id: 5 }]);
+  await page.waitForTimeout(30);
+  assert.equal(await got(), "act", "rolling onto Act strikes");
+  assert.equal(await game(page, () => window.__papertale.app.input.isHeld("jump")), false, "Jump let go");
+  await touch("touchEnd");
+  await page.waitForTimeout(30);
+  assert.equal(await game(page, () => window.__papertale.app.input.isHeld("act")), false, "Act let go on lift");
   // Jump held while the page pauses: after resuming it is let go, and the next tap jumps
   await touch("touchStart", [{ ...(await at("#tJump")), id: 3 }]);
   await page.waitForTimeout(50);

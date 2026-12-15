@@ -227,6 +227,8 @@ export function createStage(canvas) {
     setMood,
     blendMood,
     place,
+    /** Jump the camera straight to where it is heading (a respawn behind the ink fade). */
+    snap: () => place(60),
     halfW,
     resize,
     adapt,

@@ -35,6 +35,11 @@ export function createSfx(A) {
       A.noise({ when: A.now + 0.05, dur: 0.07, freq: 3000, q: 2, gain: 0.09 });
       A.note("kalimba", FORM_NOTE[form] || 72, { dur: 0.35, gain: 0.16 });
     },
+    // no room to refold here: a dull, cramped crinkle
+    refoldBlocked: () => {
+      A.noise({ dur: 0.08, freq: 900, q: 1.2, gain: 0.08, type: "bandpass" });
+      A.foley("felt_tap", { gain: 0.12, rate: 0.7 });
+    },
     slash: ({ n = 1 }) => {
       A.noise({ dur: 0.12 + n * 0.02, freq: 5200 + n * 600, sweep: 0.3, q: 1.4, gain: 0.11 + n * 0.02 });
       if (n === 3) A.note("celesta", 88, { dur: 0.3, gain: 0.08 });
