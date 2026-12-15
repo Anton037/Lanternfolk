@@ -326,3 +326,31 @@ test("a save from when the game was called Lanternfolk carries over whole, once"
   assert.deepEqual(loadSave(both).unlocked, ["1-1"]);
   assert.deepEqual(Object.keys(both.items), ["papertale.save.v1"]);
 });
+
+test("a save with a null or mistyped field loads with defaults for just those fields", () => {
+  const load = (v) => loadSave(store({ "papertale.save.v1": JSON.stringify(v) }));
+  assert.deepEqual(load({ unlocked: null }).unlocked, ["1-1"]);
+  assert.deepEqual(load({ unlocked: ["1-2", 3] }).unlocked, ["1-1", "1-2"]);
+  for (const k of ["seen", "best", "feats", "lows"]) {
+    assert.deepEqual(load({ [k]: null })[k], {});
+    assert.deepEqual(load({ [k]: [] })[k], {});
+  }
+  const s = load({
+    best: { "1-1": { time: 5 }, "1-2": null },
+    feats: { "1-1": ["a", 2], "1-2": "x" },
+    lows: { "1-B": 0.3, "2-B": "a" },
+    seen: { prologue: true, ch1: "yes" },
+    dash: "true",
+    settings: { music: "0.5", sfx: 0.4, vibrate: null, perf: true },
+  });
+  assert.deepEqual(s.best, { "1-1": { time: 5 } });
+  assert.deepEqual(s.feats, { "1-1": ["a"] });
+  assert.deepEqual(s.lows, { "1-B": 0.3 });
+  assert.deepEqual(s.seen, { prologue: true });
+  assert.equal(s.dash, false);
+  assert.deepEqual(s.settings, { music: 0.7, sfx: 0.4, vibrate: true, perf: true, fullscreen: true });
+  assert.deepEqual(load([1, 2]).unlocked, ["1-1"]);
+  // what boot and the results card do with a save must not throw
+  record(s, "1-1", { time: 10, glimmers: 1, total: 2 });
+  assert.equal(s.best["1-1"].time, 5);
+});
