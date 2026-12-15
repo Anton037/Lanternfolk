@@ -828,7 +828,7 @@ export function createBossView(stage, fx) {
     R.wingF.rotation.x = damp(R.wingF.rotation.x, -spread * 0.9, 10, dt);
     // neck and head follow the game's head point (in local, face-relative space)
     const hx = (b.head.x - b.x) * f,
-      hy = b.head.y - b.y + (1 - intro) * 0;
+      hy = b.head.y - b.y;
     const base = { x: 0.85 - (folded ? 0.6 : 0), y: R.body.position.y + 1.6 + lift * 0.0 };
     const head = { x: hx, y: hy };
     const ctrl = { x: (base.x + head.x) * 0.5 - 0.9, y: Math.max(base.y, head.y) + 0.9 };

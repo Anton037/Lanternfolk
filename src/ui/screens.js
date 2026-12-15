@@ -73,7 +73,7 @@ export function createScreens(sfx) {
   return {
     title() {
       const el = mount(
-        `<div class="title"><h1>Papertale</h1><div class="sub">a folded-paper adventure</div><div class="press">Press any key or tap to open the book</div></div><div class="version">${__PT_VERSION__}</div>`,
+        `<div class="title"><h1>Papertale</h1><div class="sub">a folded-paper adventure</div><div class="press">Press any key or tap to open the book</div></div><div class="version">Version ${__PT_VERSION__}</div>`,
         "",
       );
       return new Promise((resolve) => {
@@ -139,7 +139,7 @@ export function createScreens(sfx) {
         .join("");
       const ft = featTally(save, all);
       const el = mount(
-        `<div><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button><button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div>`,
+        `<div><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button><button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div><div class="version">Version ${__PT_VERSION__}</div>`,
       );
       // the browser offers installing when it likes, maybe after the book opened
       const inst = el.querySelector('[data-v="install"]');
@@ -152,7 +152,7 @@ export function createScreens(sfx) {
       return choose(el, sfx).finally(() => stop?.());
     },
 
-    /** `practice`: a practice fight (nothing saved); `feats`: the feats this visit earned for the first time. */
+    /** `practice`: a practice fight (nothing saved); `feats`: the page's feats as {f, got, fresh} (fresh: just earned). */
     results(def, r, fresh, { last, practice = false, feats = [] }) {
       const rows = [];
       const num = (v, fmt = "n") =>
@@ -170,8 +170,9 @@ export function createScreens(sfx) {
         rows.push(["Parries", num(r.parries)]);
         rows.push(["Retries", num(r.deaths)]);
       }
+      // the page's three feats: earned ones sealed in gold, new ones pressed on one by one after the numbers
       const newFeats = feats.length
-        ? `<div class="feats-new">${feats.map((f) => `<div class="feat-new"><i></i>New feat: <b>${esc(f.name)}</b></div>`).join("")}</div>`
+        ? `<div class="feats-row">${feats.map(({ f, got, fresh }) => `<span class="rfeat${got ? " on" : ""}${fresh ? " fresh" : ""}" title="${esc(f.hint)}"><i></i>${fresh ? "New: " : ""}${esc(f.name)}</span>`).join("")}</div>`
         : "";
       const btns = practice
         ? '<button class="btn primary" data-v="retry">Practice again</button><button class="btn" data-v="book">The book</button>'
@@ -207,7 +208,7 @@ export function createScreens(sfx) {
           sfx.play("land", { v: 14 });
         }, delay + 150);
       // then each new feat's seal is pressed on, with a chime
-      el.querySelectorAll(".feat-new").forEach((f, i) =>
+      el.querySelectorAll(".rfeat.fresh").forEach((f, i) =>
         setTimeout(
           () => {
             f.classList.add("stamped");
@@ -297,7 +298,8 @@ export function createScreens(sfx) {
       // phones follow the setting on every tap; elsewhere the box just shows and switches full screen now
       const coarse = matchMedia("(pointer: coarse)").matches;
       const full = device?.canFull() ? (coarse ? s.fullscreen : device.isFull()) : null;
-      const el = mount(`<div class="card"><h2>Settings</h2>
+      const el =
+        mount(`<div class="card"><h2>Settings <span class="setver">Papertale ${__PT_VERSION__} · build ${__PT_BUILD__}</span></h2>
         <div class="set">
           <label for="sMusic">Music</label><input id="sMusic" type="range" min="0" max="1" step="0.05" value="${s.music}">
           <label for="sSfx">Sounds</label><input id="sSfx" type="range" min="0" max="1" step="0.05" value="${s.sfx}">
@@ -308,7 +310,7 @@ export function createScreens(sfx) {
         ${
           matchMedia("(pointer: coarse)").matches
             ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div></div>'
-            : '<div class="keys"><div><b>Move</b> A D / arrows</div><div><b>Jump</b> Space / W</div><div><b>Act</b> J / left click</div><div><b>Parry</b> K / right click</div><div><b>Slip</b> L / Shift</div><div><b>Refold</b> 1 2 3 / Q E</div><div><b>Crouch, drop</b> S / Down</div><div><b>Pause</b> Esc / P</div></div>'
+            : '<div class="keys"><div><b>Move</b> A D / arrows</div><div><b>Jump</b> Space / W</div><div><b>Act</b> J / left click</div><div><b>Parry</b> K / right click</div><div><b>Slip</b> L / Shift</div><div><b>Refold</b> 1 2 3 / Q E</div><div><b>Crouch, drop</b> S / Down</div><div><b>Pause</b> Esc / P</div><div><b>Restart</b> hold R</div></div>'
         }
         <div class="btns"><button class="btn primary" data-v="back" data-esc>Done</button></div></div>`);
       const bind = (id, key, num = true) =>

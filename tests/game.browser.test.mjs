@@ -1,7 +1,8 @@
 // Plays the built game (work/test-dist, built by `npm test` / `npm run e2e`) in Chromium, served under a sub-path
 // like GitHub Pages: a fresh start from the title through the prologue and the book into the first page, a run and
-// a jump, the page finished into its results card, a Guardian fight starting, the turn-your-device card, phone full
-// screen and the install offer, the touch buttons, and the offline install. Any page error or console error fails.
+// a jump, the page finished into its results card, a Guardian fight starting, beaten creatures coming back whole
+// after a fall, the turn-your-device card, phone full screen and the install offer, the touch buttons, and the
+// offline install. Any page error or console error fails.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -119,6 +120,37 @@ test("a Guardian wakes when the hero walks into its arena", async () => {
   assert.deepEqual(boss, { id: "owl", state: "fight", door: true });
   await page.waitForTimeout(500);
   assert.equal(await page.locator("#bossName").textContent(), "The Frost Owl");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("an ink creature beaten before the hero falls comes back whole and visible, not as a flat ghost", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=1-2&skip");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const puppet = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      G = P.play.G,
+      root = P.app.views.foes.root,
+      idle = () => ({ x: 0 });
+    for (const m of G.marks) m.on = true;
+    const first = G.foes.find((f) => f.kind === "blot");
+    G.checkpoint = { x: first.x - 3, y: first.y };
+    G.respawn();
+    P.advance(0.5, idle);
+    const e = G.foes.find((f) => f.kind === "blot");
+    e.hp = 0;
+    e.dead = true;
+    e.deadT = G.t;
+    P.advance(1, idle); // it sinks away as ink
+    G.die();
+    P.advance(1.5, idle); // the hero comes back at the page mark, and so do the creatures
+    const back = G.foes.find((f) => f.kind === "blot");
+    const v = root.children.find((c) => Math.abs(c.position.x - back.x) < 0.01 && c.visible);
+    return v && { alive: !back.dead, sx: Math.abs(v.scale.x), sy: v.scale.y };
+  });
+  assert.deepEqual(puppet, { alive: true, sx: 1, sy: 1 });
   assert.deepEqual(errors, []);
   await context.close();
 });

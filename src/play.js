@@ -2,6 +2,7 @@
 // sound, shake, vibration and the HUD).
 import { createGame, STEP } from "./game/game.js";
 import { createLevelView } from "./render/levelView.js";
+import { createLife } from "./render/life.js";
 import { damp, clamp } from "./render/origami.js";
 
 const FORM_COLORS = {
@@ -16,6 +17,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
   const G = createGame(def, { unlocks, forms, practice });
   const level = createLevelView(stage, G, def.theme || "pond");
   stage.scene.add(level.root);
+  const life = createLife(level.root, def);
   const T = level.theme;
   const snow = def.theme === "snow";
   stage.view.bounds = { x0: 0, x1: G.L.w, y0: -1.4, y1: G.L.h + 5 };
@@ -24,10 +26,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
   stage.view.y = stage.view.ty = G.hero.y + 1.8;
   const cam = { look: 2, ty: G.hero.y + 1.8, zoom: 1 };
 
-  // On a touch screen the buttons and the HUD cover parts of the page. An ink creature only starts an attack where
+  // On a touch screen the buttons, the stick and the HUD cover parts of the page. An ink creature only starts an attack where
   // the player can see it (see the foes), so nothing ever strikes from under a button or from off screen.
   const touchPlay = () => document.body.classList.contains("touch-play");
-  const COVERS = "#tbtns .tb, #tforms .form-chip, #hud .hud-left, #hud .hud-right";
+  const COVERS = "#tbtns .tb, #tforms .form-chip, #stickKnob, #hud .hud-left, #hud .hud-right";
   let covers = [],
     coversT = -1;
   G.canSee = (x, y) => {
@@ -244,6 +246,12 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
         fx.burst(e.x, e.y, { color: "#ffd76a", size: 1.6, life: 0.25 });
         fx.scraps(e.x, e.y, { n: 6, colors: ["#ffd25e", "#fff3d8"], speed: 3, up: 1, size: 0.08, life: 0.5, grav: 2 });
         hud.glimmers(G, true);
+        if (e.n === G.stats.glimmerTotal) {
+          fx.word(e.x, e.y + 1.2, "Every glimmer!", "big");
+          fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 3, life: 0.5 });
+          sfx.play("allGlimmers");
+          vibrate(40);
+        }
         break;
       case "lostPage":
         fx.burst(e.x, e.y, { color: "#fff6dc", size: 5, life: 0.6 });
@@ -574,6 +582,23 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
           });
       }
     }
+    // a hero left alone settles down, then dozes (the picture reads idleT); a soft "z" floats up while it sleeps
+    const still =
+      G.state === "play" &&
+      !G.boss &&
+      h.ground &&
+      Math.abs(h.vx) < 0.15 &&
+      !h.atk &&
+      !h.parry &&
+      !h.dodge &&
+      h.charge <= 0 &&
+      h.hurtT <= 0 &&
+      h.refold <= 0;
+    const was = h.idleT || 0;
+    h.idleT = still && Math.abs(h.x - stage.view.x) < stage.halfW() ? was + dt : 0; // (not the book's backdrop)
+    if (was < 4 && h.idleT >= 4) sfx.play("settle");
+    if (h.idleT > 12 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
+      fx.word(h.x + h.face * 0.3, h.y + 1.3, "z", "zz");
     camera(dt);
     ambient(dt);
     edgeMarks();
@@ -584,6 +609,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
     views.foes.update(G, dt, t);
     views.boss.update(G, dt, t);
     level.update(dt, t);
+    life.update(dt, t, G, stage.view, stage.halfW());
     hud.tick(G, dt);
   }
 

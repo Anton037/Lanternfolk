@@ -48,6 +48,8 @@ export function createHud(app) {
     $("glimN").textContent = G.stats.glimmers;
     $("glimT").textContent = G.stats.glimmerTotal;
     $("glimmers").classList.toggle("hidden", G.stats.glimmerTotal === 0);
+    // every glimmer on the page kept: the counter turns gold
+    $("glimmers").classList.toggle("all", G.stats.glimmerTotal > 0 && G.stats.glimmers >= G.stats.glimmerTotal);
     if (bump) {
       const g = $("glimmers");
       g.classList.remove("bump");
@@ -134,5 +136,18 @@ export function createHud(app) {
       st.perfT = 0;
     }
   }
-  return { show, hearts, forms, glimmers, page, boss, chain, toast, hitFrom, reset, tick, perf };
+  /** Holding R to restart: a paper ring fills up (k 0..1); 0 hides it. */
+  function restartHold(k) {
+    let el = $("restartHold");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "restartHold";
+      el.innerHTML = "<span>Restarting the page</span>";
+      $("hud").appendChild(el);
+    }
+    el.classList.toggle("hidden", k <= 0);
+    el.style.setProperty("--k", Math.min(1, k));
+  }
+
+  return { show, hearts, forms, glimmers, page, boss, chain, toast, hitFrom, reset, tick, perf, restartHold };
 }

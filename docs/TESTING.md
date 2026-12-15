@@ -42,6 +42,8 @@ the game) and plays it in Chromium with a fresh profile per test:
   first page and its story card; the hero runs and jumps; at the finish lantern the page closes into its results card,
   the next page opens and the time is saved;
 - `?lv=2-B`: walking into the arena shuts the gate and the Frost Owl's fight begins, with its name on the boss bar;
+- `?lv=1-2`: an ink creature beaten just before the hero falls comes back whole and visible at the respawn (it used
+  to come back squashed flat, invisible but still attacking);
 - a phone held upright gets the turn-your-device card, and turning it sideways takes the card away;
 - on a phone the first tap goes full screen; the browser's install offer shows an Install button in the book that
   opens it; leaving full screen during a page pauses it and the tap on Resume goes full screen again; switching Full

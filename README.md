@@ -36,12 +36,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Feats.** Every page has three feats to earn, shown as seals in the book and listed in the book of feats (18 in
   all): every glimmer, the lost page and no hit or fall on a page; a flawless fight, a long run of perfect parries
   and a quick win against a Guardian.
+- **Feat progress.** Pause shows how this visit stands for each feat (glimmers so far, the lost page, a hit taken),
+  and the results show all three seals with the new ones stamped. Keeping the last glimmer on a page pops "Every
+  glimmer!".
 - **Practice.** A freed Guardian can be fought again from the start, or practised from the book straight from the
   second half of its fight. Practice saves nothing.
 - **The look.** Everything is cut paper and card: the ground is thick card with grass or snow folded over its edge,
   props fold up out of the page as you come near, clouds hang on threads, and the hero, the ink creatures and the
-  Guardians are origami puppets that run, glide, crumple and refold. When a Guardian is freed its ink drains back to
-  paper and the page's light returns.
+  Guardians are origami puppets that run, glide, crumple and refold, and turn round like a card to face the way they
+  go. When a Guardian is freed its ink drains back to paper and the page's light returns.
+- **Small life.** Leave Kit standing and it sits down, then dozes off. Fireflies blink over the Heron's pond at dusk,
+  frost motes twinkle in the Owl's night air, Kit's breath puffs in the cold and its paw prints stay a while in the
+  snow.
 
 ## Controls
 
@@ -55,8 +61,11 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 | Slip         | Slip                  | `L` / `Shift` / `Z`       |
 | Refold       | Tap a fold (bottom)   | `1` `2` `3`, or `Q` / `E` |
 | Pause        | The pause button      | `Esc` / `P`               |
+| Restart page | Pause, then Restart   | Hold `R`                  |
 
-Settings has music and sound volume, vibration (Android), full screen and the performance overlay.
+Settings has music and sound volume, vibration (Android), full screen and the performance overlay. The version and
+build are shown on the title, in the book's corner and in Settings. After an update the game says once which version
+it now runs, and when a newer version arrives while the book is open it offers to open it at a tap.
 
 ## Development
 

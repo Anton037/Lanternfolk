@@ -145,6 +145,16 @@ test("a hit shakes a charged Counter-fold loose, and an unused one fades", () =>
   assert.ok(!(G.hero.counter > 0));
 });
 
+test("the Heron rises with its head at rest, not reaching across the pond to the page's corner", () => {
+  const G = createGame(CHAPTER1.levels[2], { unlocks: { dash: true } });
+  for (let i = 0; i < 1200 && !G.boss; i++) G.step(STEP, { x: 1 }); // walk in until the gate shuts
+  const b = G.boss;
+  assert.equal(b?.state, "intro");
+  // its resting head: a little ahead of the neck and above the body
+  assert.ok(Math.abs(b.head.x - b.x) < 3, `head x ${b.head.x} by the body at ${b.x}`);
+  assert.ok(b.head.y > b.y + 5 && b.head.y < b.y + 8, `head y ${b.head.y}`);
+});
+
 test("practice from the book starts a Guardian straight in its second half", () => {
   for (const def of [CHAPTER1.levels[2], CHAPTER2.levels[2]]) {
     const G = fight(def, { practice: true });

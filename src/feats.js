@@ -7,13 +7,24 @@ const PAGE = [
     name: "Every glimmer",
     hint: "Keep every glimmer on the page in one go",
     test: (r) => r.total > 0 && r.glimmers >= r.total,
+    now: (s) => ({
+      open: true,
+      note: s.glimmers >= s.glimmerTotal ? "all kept, now reach the end" : `${s.glimmers} / ${s.glimmerTotal}`,
+    }),
   },
-  { id: "page", name: "The lost page", hint: "Find the page's hidden lost page", test: (r) => !!r.page },
+  {
+    id: "page",
+    name: "The lost page",
+    hint: "Find the page's hidden lost page",
+    test: (r) => !!r.page,
+    now: (s) => ({ open: true, note: s.page ? "found, now reach the end" : "still hidden" }),
+  },
   {
     id: "untouched",
     name: "Not a crease",
     hint: "Reach the end without a single hit or fall",
     test: (r) => r.hits === 0 && r.deaths === 0,
+    now: (s) => ({ open: s.hits === 0 && s.deaths === 0, note: s.hits || s.deaths ? "hit this time" : "no hits yet" }),
   },
 ];
 const boss = (chain, secs) => [
@@ -22,18 +33,24 @@ const boss = (chain, secs) => [
     name: "Perfect Fold",
     hint: "Free the Guardian without a single hit",
     test: (r) => r.hits === 0 && r.deaths === 0,
+    now: (s) => ({ open: s.hits === 0 && s.deaths === 0, note: s.hits || s.deaths ? "hit this time" : "no hits yet" }),
   },
   {
     id: "unbroken",
     name: "Unbroken fan",
     hint: `${chain} perfect parries in a row`,
     test: (r) => r.best >= chain,
+    now: (s) => ({ open: true, note: `best run ${s.best} / ${chain}` }),
   },
   {
     id: "swift",
     name: "Swift wings",
     hint: `Free the Guardian in under ${secs} seconds`,
     test: (r) => r.time < secs,
+    now: (s) => ({
+      open: s.time < secs,
+      note: s.time < secs ? `${Math.ceil(secs - s.time)} s left` : "too slow this time",
+    }),
   },
 ];
 const BOSS = { heron: boss(6, 50), owl: boss(5, 65) };
@@ -53,6 +70,18 @@ export function featTally(save, levels) {
     }
   }
   return { got, all };
+}
+
+/**
+ * How each of a page's feats stands mid-page, from the run's stats: earned before, still open this time (with a
+ * note on progress), or out of reach this time.
+ */
+export function featsNow(save, def, stats) {
+  const have = save.feats?.[def.id] || [];
+  return featsOf(def).map((f) => {
+    const n = f.now(stats);
+    return { f, state: have.includes(f.id) ? "earned" : n.open ? "open" : "missed", note: n.note };
+  });
 }
 
 /** Mark the feats a finished page earned; returns the ones earned for the first time. */
