@@ -53,7 +53,8 @@ the game) and plays it in Chromium with a fresh profile per test:
   opens it; leaving full screen during a page pauses it and the tap on Resume goes full screen again; switching Full
   screen off in the settings ends it and keeps it off;
 - on a phone a tap on each button (Jump, Act, Parry, Slip) is read by the game, a tap just outside a button still
-  counts, and a button held while the page pauses is let go, so the next tap works;
+  counts, a thumb rolled from Jump onto Act strikes and lets Jump go, and a button held while the page pauses is let
+  go, so the next tap works;
 - the service worker installs every file for offline play (sound banks and fonts included) and the game opens again
   with the network cut.
 

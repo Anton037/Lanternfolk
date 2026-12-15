@@ -320,7 +320,6 @@ async function boot() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     t += dt;
-    input.pollPads();
     if (play) {
       if (mode === "play" && !window.__hold) {
         // hold R for a moment to restart the page (feat hunting); a tap does nothing

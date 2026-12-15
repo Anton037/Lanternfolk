@@ -52,11 +52,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false } = {}) 
     ambT = 0,
     shakeT = 0;
 
-  const vibrate = (ms) => {
-    if (!app.save.settings.vibrate) return;
-    if (navigator.vibrate) navigator.vibrate(ms);
-    app.input.rumble?.(ms, Math.min(1, 0.25 + ms / 120));
-  };
+  const vibrate = (ms) => app.save.settings.vibrate && navigator.vibrate && navigator.vibrate(ms);
   const shake = (k) => (stage.view.shake = Math.max(stage.view.shake, k * 10));
   const kick = (dx, dy) => {
     stage.view.kick.x += dx;

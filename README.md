@@ -51,24 +51,23 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 ## Controls
 
-| Action       | Touch                 | Keyboard and mouse        | Gamepad             |
-| ------------ | --------------------- | ------------------------- | ------------------- |
-| Move         | The left pad          | `A` `D` / arrows          | Left stick / d-pad  |
-| Jump, glide  | The big button (hold) | `Space` / `W` / up (hold) | `A` (hold)          |
-| Crouch, drop | Pull the pad down     | `S` / down                | Stick / d-pad down  |
-| Act (strike) | Act                   | `J` / `X` / left click    | `X`                 |
-| Parry        | Parry                 | `K` / `C` / right click   | `Y` / right trigger |
-| Slip         | Slip                  | `L` / `Shift` / `Z`       | `B` / left trigger  |
-| Refold       | Tap a fold (bottom)   | `1` `2` `3`, or `Q` / `E` | Bumpers             |
-| Pause        | The pause button      | `Esc` / `P`               | `Start`             |
-| Restart page | Pause, then Restart   | Hold `R`                  | Hold `Select`       |
+| Action       | Touch                 | Keyboard and mouse        |
+| ------------ | --------------------- | ------------------------- |
+| Move         | The left pad          | `A` `D` / arrows          |
+| Jump, glide  | The big button (hold) | `Space` / `W` / up (hold) |
+| Crouch, drop | Pull the pad down     | `S` / down                |
+| Act (strike) | Act                   | `J` / `X` / left click    |
+| Parry        | Parry                 | `K` / `C` / right click   |
+| Slip         | Slip                  | `L` / `Shift` / `Z`       |
+| Refold       | Tap a fold (bottom)   | `1` `2` `3`, or `Q` / `E` |
+| Pause        | The pause button      | `Esc` / `P`               |
+| Restart page | Pause, then Restart   | Hold `R`                  |
 
-A gamepad also drives the book and every card (d-pad to choose, `A` to pick, `B` to go back) and rumbles with
-hits and parries when Vibration is on. Every press counts: a jump, strike, parry or slip pressed a moment early (in
-the middle of a slip, a dash, a slash or a hit's freeze) is kept and comes out as soon as it can. A jump that clips a
-ceiling's corner slides round it.
+Every press counts: a jump, strike, parry or slip pressed a moment early (in the middle of a slip, a dash, a slash or
+a hit's freeze) is kept and comes out as soon as it can. A jump that clips a ceiling's corner slides round it.
+On a phone, a thumb rolled from one button onto another (Jump into Act) presses the new one without lifting.
 
-Settings has music and sound volume, vibration (Android phones and gamepads), full screen and the performance overlay. The version and
+Settings has music and sound volume, vibration (Android), full screen and the performance overlay. The version and
 build are shown on the title, in the book's corner and in Settings. After an update the game says once which version
 it now runs, and when a newer version arrives while the book is open it offers to open it at a tap.
 

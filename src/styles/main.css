@@ -210,7 +210,6 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .set input[type=checkbox] { width: 24px; height: 24px; accent-color: #c48a1c; pointer-events: auto; }
 .keys { font-size: 15px; line-height: 1.6; columns: 2; margin-top: 10px; }
 .keys b { display: inline-block; min-width: 92px; }
-.keys.pad { columns: 1; font-size: 14px; }
 
 /* the page turn between the book and a page: a paper sheet sweeps across, curled at its leading edge */
 #pageTurn { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; visibility: hidden; }
