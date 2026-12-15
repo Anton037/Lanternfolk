@@ -1,6 +1,9 @@
 // Touch controls for phones and tablets: a floating stick on the left (left, right, and down to crouch or drop)
 // and buttons on the right: Jump, Act, Parry, Slip, and the three folds.
-export function createTouch(input) {
+//
+// A player who picks up a keyboard (an iPad with a keyboard case, a touch laptop) sees the page without the buttons;
+// the next touch brings them back.
+export function createTouch(input, settings = {}) {
   const root = document.getElementById("touch");
   const zone = document.getElementById("stickZone");
   const base = document.getElementById("stickBase");
@@ -70,8 +73,11 @@ export function createTouch(input) {
   // that rolls from one button onto another without lifting (Jump into Act, say) hands over to the new one
   const btns = [...document.querySelectorAll(".tb")];
   const holding = new Map(); // pointer id -> the button that finger holds now
+  // a light tick under the thumb where the phone can (Android; iPhones have no vibration for web pages)
+  const tick = () => settings.vibrate && typeof navigator.vibrate === "function" && navigator.vibrate(6);
   const hold = (b, id) => {
     holding.set(id, b);
+    tick();
     input.press(b.dataset.a, `p${id}`);
     b.classList.add("down");
   };
@@ -117,19 +123,53 @@ export function createTouch(input) {
     input.device = "touch";
     input.press(chip.dataset.form, `p${e.pointerId}`);
     input.release(chip.dataset.form, `p${e.pointerId}`); // a fold is a single tap: the press is latched
+    tick();
     chip.classList.add("tap");
     setTimeout(() => chip.classList.remove("tap"), 160);
   });
 
+  // let go of every finger: hidden controls can't hear one lift
+  function releaseAll() {
+    if (stickId !== null) end({ pointerId: stickId });
+    for (const [id, b] of holding) input.release(b.dataset.a, `p${id}`);
+    for (const b of document.querySelectorAll(".tb.down")) b.classList.remove("down");
+    holding.clear();
+  }
+  let want = false, // the game wants the touch controls (playing on a touch screen)
+    keys = false; // ...but the player is on a keyboard just now
+  const apply = () => {
+    const on = want && !keys;
+    root.classList.toggle("hidden", !on);
+    document.body.classList.toggle("touch-play", on);
+  };
+  // a page is being played: the HUD is up and no card is over it
+  const playing = () =>
+    !document.getElementById("hud")?.classList.contains("hidden") && !document.querySelector("#screens .screen");
+  const MODS = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Tab"]);
+  addEventListener("keydown", (e) => {
+    if (e.repeat || keys || !want || MODS.has(e.key) || e.ctrlKey || e.metaKey) return;
+    keys = true;
+    releaseAll(); // not input.clear(): the key just pressed must count
+    apply();
+  });
+  addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.pointerType !== "touch") return;
+      // a touch laptop that started on the keyboard gets the controls at its first touch on a page
+      if (!want && playing()) want = true;
+      keys = false;
+      apply();
+    },
+    true,
+  );
+
   return {
     show(on) {
-      root.classList.toggle("hidden", !on);
-      document.body.classList.toggle("touch-play", on);
+      want = on;
+      apply();
       if (!on) {
-        // hidden controls can't hear a finger lift: let go of everything
-        if (stickId !== null) end({ pointerId: stickId });
-        for (const b of document.querySelectorAll(".tb.down")) b.classList.remove("down");
-        holding.clear();
+        releaseAll();
         input.clear();
       }
     },

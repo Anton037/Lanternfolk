@@ -107,6 +107,79 @@ test("a fresh start reaches the first page, runs and jumps, and finishes it into
   await context.close();
 });
 
+test("Enter on the title opens the story at its first card, not the second", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context);
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Enter");
+  // the Enter that left the title must not also turn the first story card
+  await page.locator('#screens button[data-v="next"]').waitFor({ timeout: 30000 });
+  await page.waitForTimeout(500);
+  assert.match(await page.locator("#screens .card").last().textContent(), /Every night the Lanternfolk/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Settings work from the keyboard: Tab between controls, arrows move a slider, Space ticks a box, Esc closes", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?skip");
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Enter");
+  await press(page, "settings");
+  await page.locator("#sMusic").waitFor();
+  await page.waitForTimeout(400);
+  const focused = () => game(page, () => document.activeElement.id || document.activeElement.dataset.v);
+  await page.keyboard.press("Tab");
+  assert.equal(await focused(), "sMusic");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await game(page, () => window.__papertale.save.settings.music), 0.05);
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await focused(), "sSfx");
+  await page.locator("#sPerf").focus();
+  await page.keyboard.press("Space");
+  assert.equal(await page.locator("#sPerf").isChecked(), true);
+  await page.keyboard.press("Escape");
+  await page.locator("#sMusic").waitFor({ state: "detached" });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a card closed before its keys are armed leaves no keyboard handler behind", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=1-1&skip");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const cdp = await context.newCDPSession(page);
+  const keydowns = async () => {
+    const { result } = await cdp.send("Runtime.evaluate", { expression: "window" });
+    const { listeners } = await cdp.send("DOMDebugger.getEventListeners", { objectId: result.objectId });
+    return listeners.filter((l) => l.type === "keydown").length;
+  };
+  const before = await keydowns();
+  for (let i = 0; i < 3; i++) {
+    // pause, and press Resume in the same task the card mounts: well inside its 120 ms arming time
+    await game(page, () => {
+      const screens = document.getElementById("screens");
+      const mo = new MutationObserver(() => {
+        const b = screens.querySelector('button[data-v="resume"]');
+        if (b) {
+          mo.disconnect();
+          b.click();
+        }
+      });
+      mo.observe(screens, { childList: true, subtree: true });
+      window.__papertale.app.input.press("pause");
+      window.__papertale.app.input.release("pause");
+    });
+    await page.waitForFunction(() => window.__papertale.mode === "play", null, { timeout: 5000 });
+    await page.waitForTimeout(400);
+  }
+  assert.equal(await keydowns(), before, "every card's key handler was taken off again");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a Guardian wakes when the hero walks into its arena", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=2-B&skip&unlock=all");
