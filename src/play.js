@@ -12,9 +12,14 @@ const FORM_COLORS = {
 };
 const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 
-export function createPlay(app, def, { unlocks, forms, practice = false } = {}) {
+export function createPlay(app, def, { unlocks, forms, practice = false, backdrop = false } = {}) {
   const { stage, views, fx, sfx, hud } = app;
   const G = createGame(def, { unlocks, forms, practice });
+  // behind the title and the book the page is scenery: no tutorial signs over the logo, no ink creatures wandering by
+  if (backdrop) {
+    G.signs.length = 0;
+    G.foes.length = 0;
+  }
   const level = createLevelView(stage, G, def.theme || "pond");
   stage.scene.add(level.root);
   const life = createLife(level.root, def);
