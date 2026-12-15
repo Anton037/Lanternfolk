@@ -10,10 +10,12 @@ const buildTokens = {
   __PT_GAME_FILE__: "readonly",
   __PT_STYLE_FILE__: "readonly",
   __PT_ASSETS__: "readonly",
+  __PT_AUDIO__: "readonly",
+  __PT_AUDIO_FILES__: "readonly",
 };
 
 export default [
-  { ignores: ["dist/**", "node_modules/**"] },
+  { ignores: ["dist/**", "work/**", "node_modules/**"] },
   {
     // the game: browser modules bundled by esbuild (main.js and screens.js read the version tokens)
     files: ["src/**/*.js"],

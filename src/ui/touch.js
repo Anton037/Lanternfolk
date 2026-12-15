@@ -43,7 +43,6 @@ export function createTouch(input, settings = {}) {
     if (stickId !== null) return;
     stickId = e.pointerId;
     capture(zone, e);
-    input.device = "touch";
     // the stick appears where the thumb lands
     const r = zone.getBoundingClientRect();
     ox = e.clientX;
@@ -89,7 +88,6 @@ export function createTouch(input, settings = {}) {
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       capture(b, e);
-      input.device = "touch";
       hold(b, e.pointerId);
     });
     b.addEventListener("pointermove", (e) => {
@@ -120,7 +118,6 @@ export function createTouch(input, settings = {}) {
     const chip = e.target.closest(".form-chip");
     if (!chip) return;
     e.preventDefault();
-    input.device = "touch";
     input.press(chip.dataset.form, `p${e.pointerId}`);
     input.release(chip.dataset.form, `p${e.pointerId}`); // a fold is a single tap: the press is latched
     tick();

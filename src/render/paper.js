@@ -78,7 +78,42 @@ export function grain() {
   grainTex.wrapS = grainTex.wrapT = THREE.RepeatWrapping;
   grainTex.colorSpace = THREE.SRGBColorSpace;
   grainTex.anisotropy = 4;
-  return grainTex;
+  return keep(grainTex);
+}
+
+// ---------- shared GPU resources and freeing a page's own ----------
+// Caches (materials by colour, the grain and glow textures, cached card shapes) live for the whole session and are
+// shared between pages; everything else a page builds is its own and is freed when the page closes.
+const SHARED = new WeakSet();
+/** Mark a material, texture or geometry as shared between pages: disposeTree leaves it alone. */
+export function keep(o) {
+  SHARED.add(o);
+  return o;
+}
+const TEX_SLOTS = ["map", "bumpMap", "emissiveMap", "alphaMap", "normalMap", "roughnessMap"];
+/** Free the GPU side of everything under `root` that is not shared (geometries, materials, their own textures). */
+export function disposeTree(root) {
+  const done = new Set();
+  root.traverse((o) => {
+    const g = o.geometry;
+    if (g && !SHARED.has(g) && !g.userData.cached && !g.userData.shared && !done.has(g)) {
+      done.add(g);
+      g.dispose();
+    }
+    if (!o.material) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (SHARED.has(m) || done.has(m)) continue;
+      done.add(m);
+      for (const k of TEX_SLOTS) {
+        const t = m[k];
+        if (t && t.isTexture && !SHARED.has(t) && !done.has(t)) {
+          done.add(t);
+          t.dispose();
+        }
+      }
+      m.dispose();
+    }
+  });
 }
 
 // ---------- materials, cached by colour and options ----------
@@ -116,7 +151,7 @@ export function paperMat(
     m.emissive = new THREE.Color(emissive);
     m.emissiveIntensity = emissiveIntensity;
   }
-  mats.set(key, m);
+  mats.set(key, keep(m));
   return m;
 }
 /** The pale core you see on the cut edge of card. */
@@ -255,7 +290,7 @@ export function glowTexture() {
   g.fillRect(0, 0, 128, 128);
   glowTex = new THREE.CanvasTexture(c);
   glowTex.colorSpace = THREE.SRGBColorSpace;
-  return glowTex;
+  return keep(glowTex);
 }
 export function glow(color, size = 1, opacity = 0.8) {
   const s = new THREE.Sprite(
@@ -319,7 +354,7 @@ function bakedMat(src) {
     side: src.side,
     flatShading: src.flatShading,
   });
-  bakedMats.set(key, m);
+  bakedMats.set(key, keep(m));
   return m;
 }
 const bakeable = (m) =>

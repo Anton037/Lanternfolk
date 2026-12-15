@@ -25,7 +25,6 @@ export function createInput(target = window) {
   const holders = new Map(); // action -> the set of keys, buttons and fingers holding it
   const pressed = new Set(); // actions pressed since the last read
   const touch = { x: 0, down: false };
-  let lastDevice = "keys";
   const listeners = new Set();
   const actionsOf = (code) => Object.keys(KEYS).filter((a) => KEYS[a].includes(code));
   const isHeld = (a) => (holders.get(a)?.size || 0) > 0;
@@ -51,7 +50,6 @@ export function createInput(target = window) {
     const acts = actionsOf(e.code);
     if (!acts.length) return;
     physDown.add(e.code);
-    lastDevice = "keys";
     // no page scroll from Space or the arrows; but a focused slider or box in Settings keeps its own keys
     const field = e.target instanceof Element && e.target.matches("input");
     if (!field && (e.code === "Space" || e.code.startsWith("Arrow"))) e.preventDefault();
@@ -74,7 +72,6 @@ export function createInput(target = window) {
   const onPage = (e) => !(e.target.closest && e.target.closest("button, .ui, .screen"));
   target.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse" || !MOUSE[e.button] || !onPage(e)) return;
-    lastDevice = "keys";
     press(MOUSE[e.button][0], MOUSE[e.button][1]);
   });
   // a second button pressed or let go while another is held comes as a pointermove
@@ -114,13 +111,6 @@ export function createInput(target = window) {
     release,
     touch,
     onPress: (f) => listeners.add(f),
-    offPress: (f) => listeners.delete(f),
-    get device() {
-      return lastDevice;
-    },
-    set device(d) {
-      lastDevice = d;
-    },
     clear() {
       holders.clear();
       pressed.clear();

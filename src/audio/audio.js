@@ -5,7 +5,10 @@ import { FOLEY_CLIPS } from "./foley-bank.js";
 import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "./instrument-bank.js";
 import { AMBIENCE, ACCENTS } from "./ambience-bank.js";
 
-const BANKS = { foley: "audio/foley.wav", inst: "audio/instruments.mp3", ambience: "audio/ambience.mp3" };
+// the banks' content-hashed URLs from build.js (so the clip tables bundled here always match the files they slice)
+const AUDIO = typeof __PT_AUDIO__ === "object" ? __PT_AUDIO__ : {};
+const bank = (f) => AUDIO[f] || `audio/${f}`;
+const BANKS = { foley: bank("foley.wav"), inst: bank("instruments.mp3"), ambience: bank("ambience.mp3") };
 const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
 const LAND_AMBIENCE = { pond: "lanternPond", snow: "snowRidge" };
 const LAND_ACCENT = { pond: "bird", snow: "gust" };

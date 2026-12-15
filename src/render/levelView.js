@@ -15,6 +15,8 @@ import {
   glow,
   textTexture,
   grain,
+  keep,
+  disposeTree,
 } from "./paper.js";
 import { cellAt } from "../game/world.js";
 
@@ -63,6 +65,12 @@ const THEMES = {
   },
 };
 export const Z = { back: -2.2, front: 1.1 }; // the card ground's depth
+const RIBBON_ON = new THREE.Color("#e0a93a"),
+  RIBBON_OFF = new THREE.Color("#b04a4a");
+/** A per-frame easing factor tuned at 60 fps (x += (target - x) * f), made the same at any frame rate. */
+const ease = (f, dt) => 1 - Math.pow(1 - f, 60 * dt);
+// small props cast no shadow (it would be a smudge under them anyway): fewer draws in the shadow pass
+const NO_SHADOW = new Set(["flowers", "tuft", "reeds", "cattails"]);
 
 // ---------- the earth texture: layered strata, pebbles and roots, tinted by the material colour ----------
 const earthTexes = {};
@@ -138,7 +146,7 @@ function earthTexture(kind) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  earthTexes[kind] = t;
+  earthTexes[kind] = keep(t);
   return t;
 }
 
@@ -534,7 +542,7 @@ function marbledInk(snow, water = false) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  inkTexes[key] = t;
+  inkTexes[key] = keep(t);
   return t;
 }
 /** A folded paper boat carrying a glowing lantern: floats on the Lantern Pond's ink. */
@@ -1002,10 +1010,10 @@ export function createLevelView(stage, G, themeName = "pond") {
     s.m.position.set(x, A.floor + 0.16, z);
     s.m.visible = true;
   }
-  anims.push(() => {
+  anims.push((t, dt) => {
     for (const s of shallows) {
       if (s.k >= 1) continue;
-      s.k = Math.min(1, s.k + 0.018);
+      s.k = Math.min(1, s.k + 1.08 * dt); // about 0.93 s at any frame rate
       s.m.scale.setScalar(0.5 + s.k * 3.2);
       s.m.material.opacity = (1 - s.k) * 0.6;
       if (s.k >= 1) s.m.visible = false;
@@ -1282,6 +1290,7 @@ export function createLevelView(stage, G, themeName = "pond") {
   const nearSign = (x, y, d) => G.signs.some((s) => Math.abs(s.x - x) < d && Math.abs(s.y - y) < 2);
   function placeProp(kind, x, y, z, s) {
     const p = bake(makeProp(kind, T, r, s));
+    if (NO_SHADOW.has(kind) || s < 0.8) p.traverse((o) => (o.castShadow = false));
     p.position.set(x, y, z);
     root.add(p);
     pops.push({ obj: p, x, p: 0, v: 0, s });
@@ -1419,10 +1428,11 @@ export function createLevelView(stage, G, themeName = "pond") {
     g.add(gl);
     g.position.set(mk.x, mk.y, Z.back + 0.7);
     root.add(g);
-    anims.push((t) => {
-      rib.material[0].color?.set?.(mk.on ? "#e0a93a" : "#b04a4a");
+    let on = false;
+    anims.push((t, dt) => {
+      if (mk.on !== on) rib.material[0].color.copy((on = mk.on) ? RIBBON_ON : RIBBON_OFF);
       ribbon.rotation.y = Math.sin(t * 2 + mk.x) * (mk.on ? 0.5 : 0.2);
-      gl.material.opacity += ((mk.on ? 0.55 : 0) - gl.material.opacity) * 0.1;
+      gl.material.opacity += ((mk.on ? 0.55 : 0) - gl.material.opacity) * ease(0.1, dt);
     });
     pops.push({ obj: g, x: mk.x, p: 0, v: 0, s: 1 });
     return g;
@@ -1456,9 +1466,9 @@ export function createLevelView(stage, G, themeName = "pond") {
     g.position.set(G.finish.x - 0.5, G.finish.y, Z.back + 1.0);
     root.add(g);
     finishObj = { g, lampMat, gl, lit: 0 };
-    anims.push((t) => {
+    anims.push((t, dt) => {
       const target = G.state === "done" ? 1 : 0;
-      finishObj.lit += (target - finishObj.lit) * 0.05;
+      finishObj.lit += (target - finishObj.lit) * ease(0.05, dt);
       lampMat.emissiveIntensity = 0.3 + finishObj.lit * 2.4 + Math.sin(t * 3) * 0.08;
       gl.material.opacity = 0.25 + finishObj.lit * 0.6;
       gl.scale.setScalar(3.5 + finishObj.lit * 2);
@@ -1516,16 +1526,16 @@ export function createLevelView(stage, G, themeName = "pond") {
     g.scale.y = 0.001;
     root.add(g);
     door = g;
-    anims.push(() => {
+    anims.push((t, dt) => {
       const target = G.door.closed ? 1 : 0.001;
-      g.scale.y += (target - g.scale.y) * 0.15;
+      g.scale.y += (target - g.scale.y) * ease(0.15, dt);
       g.visible = g.scale.y > 0.01;
     });
   }
 
   // ---------- the arena's phase-two platforms fold up out of the pond ----------
   const bossPlats = new Map();
-  function syncBossPlats() {
+  function syncBossPlats(dt) {
     for (const p of G.platforms)
       if (p.boss && !bossPlats.has(p)) {
         const g = new THREE.Group();
@@ -1549,21 +1559,25 @@ export function createLevelView(stage, G, themeName = "pond") {
     for (const [p, o] of bossPlats) {
       if (!G.platforms.includes(p)) {
         root.remove(o.g);
+        disposeTree(o.g);
         bossPlats.delete(p);
         continue;
       }
-      o.k = Math.min(1, o.k + 0.03);
+      o.k = Math.min(1, o.k + 1.8 * dt); // about 0.55 s
       const e = 1 + 2.4 * Math.pow(o.k - 1, 3) + 1.4 * Math.pow(o.k - 1, 2);
       o.g.scale.y = Math.max(0.01, e);
       o.g.position.y = p.y;
     }
   }
 
+  // every pop-up starts folded flat; update() raises the ones in view
+  for (const p of pops) p.obj.visible = false;
   function update(dt, t) {
     const cx = stage.view.x,
       hw = stage.halfW() + 3;
     for (const p of pops) {
       const inView = Math.abs(p.x - cx) < hw;
+      if (p.p === 0 && !inView) continue; // folded flat off screen: nothing to move
       const target = inView ? 1 : 0;
       // a springy fold-up: overshoots a little, as a pop-up piece does when the page opens
       p.v += ((target - p.p) * 140 - p.v * 13) * dt;
@@ -1571,19 +1585,20 @@ export function createLevelView(stage, G, themeName = "pond") {
       if (p.p < 0.001 && !inView) {
         p.p = 0;
         p.v = 0;
+        p.obj.visible = false;
+        continue;
       }
       p.obj.visible = p.p > 0.01;
       p.obj.rotation.x = -(1 - Math.min(1.15, p.p)) * Math.PI * 0.5;
     }
-    for (const a of anims) a(t);
+    for (const a of anims) a(t, dt);
     for (const c of cracks) c.g.visible = !L.broken.has(c.y * L.w + c.x0);
-    syncBossPlats();
+    syncBossPlats(dt);
   }
   function dispose() {
     stage.scene.remove(root);
-    root.traverse((o) => {
-      if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
-    });
+    // the page's own geometries, materials and textures (signs, ink surfaces); the shared caches stay
+    disposeTree(root);
   }
   return {
     root,

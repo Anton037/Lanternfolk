@@ -3,11 +3,11 @@
 //                   -> dist/game-v<version>-<content hash>.js  (one file, bundled and minified by esbuild)
 //   src/styles/main.css -> dist/styles-v<version>-<content hash>.css
 //   src/index.html, src/sw.js, src/build-info.json -> dist/ (placeholders filled in)
-//   public/*          -> dist/ (icons, fonts, audio, manifest; copied as they are)
+//   public/*          -> dist/ (icons, fonts, manifest copied as they are; audio/<bank>-<content hash>.<ext>)
 // Every URL is relative, so dist/ works under any path (anton037.github.io/Papertale/, a local server, ...).
 // Version and build id live only in package.json ("version", "papertale.build"). The sources use
-// the placeholders __PT_VERSION__, __PT_BUILD__, __PT_VERSION_DASHED__, __PT_ASSETS__ and
-// __PT_GAME_FILE__ and __PT_STYLE_FILE__.
+// the placeholders __PT_VERSION__, __PT_BUILD__, __PT_VERSION_DASHED__, __PT_ASSETS__,
+// __PT_GAME_FILE__, __PT_STYLE_FILE__, __PT_AUDIO__ (bank name -> hashed URL) and __PT_AUDIO_FILES__ (sw.js).
 // Usage: node build.js [--watch] [--test]   (watch also serves the output on http://localhost:8124;
 //        --test writes to work/test-dist for the browser tests)
 
@@ -23,6 +23,7 @@ const r = (...p) => path.join(ROOT, ...p);
 const test = process.argv.includes("--test");
 const DIST = test ? r("work", "test-dist") : r("dist");
 const watch = process.argv.includes("--watch");
+const digest = (data) => createHash("sha256").update(data).digest("hex").slice(0, 16);
 
 function meta() {
   const pkg = JSON.parse(fs.readFileSync(r("package.json"), "utf8"));
@@ -43,6 +44,12 @@ function fill(text, m, name) {
     .replaceAll("__PT_BUILD__", m.build)
     .replaceAll("__PT_GAME_FILE__", m.gameFile)
     .replaceAll("__PT_STYLE_FILE__", m.styleFile)
+    .replaceAll(
+      "__PT_AUDIO_FILES__",
+      Object.values(m.audio)
+        .map((f) => JSON.stringify(f))
+        .join(","),
+    )
     .replaceAll("__PT_ASSETS__", m.assets);
   const left = out.match(/__PT_[A-Z_]+__/);
   if (left) throw new Error(`${name}: unknown placeholder ${left[0]}`);
@@ -80,6 +87,21 @@ async function build() {
   if (!watch) fs.rmSync(DIST, { recursive: true, force: true });
   const files = new Set();
   copyDir(r("public"), DIST, files);
+  // The sound banks get content-hashed names like the game file: the game's clip tables (src/audio/*-bank.js) are
+  // bundled into the game, so a page always fetches the banks it was built with, even while a newer release's
+  // service worker serves it (the worker keeps the older snapshot for old pages).
+  const audio = {};
+  for (const name of fs.readdirSync(path.join(DIST, "audio")).sort()) {
+    const { name: base, ext } = path.parse(name);
+    if (![".wav", ".mp3"].includes(ext)) continue;
+    const from = path.join(DIST, "audio", name);
+    const hashed = `audio/${base}-${digest(fs.readFileSync(from))}${ext}`;
+    fs.renameSync(from, path.join(DIST, hashed));
+    files.delete(`audio/${name}`);
+    files.add(hashed);
+    audio[name] = hashed;
+  }
+  m.audio = audio;
 
   // The game is one IIFE: src/main.js, the modules it imports and the parts of three.js they use (its only
   // runtime dependency, MIT). The version constants are plain identifiers in the source; esbuild swaps them for
@@ -100,11 +122,14 @@ async function build() {
     legalComments: "none",
     charset: "utf8",
     logLevel: "warning",
-    define: { __PT_VERSION__: JSON.stringify(m.version), __PT_BUILD__: JSON.stringify(m.build) },
+    define: {
+      __PT_VERSION__: JSON.stringify(m.version),
+      __PT_BUILD__: JSON.stringify(m.build),
+      __PT_AUDIO__: JSON.stringify(m.audio),
+    },
   });
 
   // Both entry points get their own content-hashed URL and are included in the offline snapshot.
-  const digest = (data) => createHash("sha256").update(data).digest("hex").slice(0, 16);
   for (const output of outputFiles) {
     const { name, ext } = path.parse(output.path);
     const file = `${name}-v${m.version}-${digest(output.contents)}${ext}`;

@@ -4,7 +4,7 @@ const SCOPE = self.registration.scope;
 const HOME = new URL('index.html', SCOPE).href;
 const PREFIX = `papertale:${encodeURIComponent(SCOPE)}:`;
 const CACHE = PREFIX + 'v__PT_VERSION_DASHED__-__PT_BUILD__-__PT_ASSETS__';
-const FILES = ["index.html","__PT_GAME_FILE__","__PT_STYLE_FILE__","manifest.webmanifest","audio/foley.wav","audio/instruments.mp3","audio/ambience.mp3","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/im-fell-english-latin-400-normal.woff2","fonts/im-fell-english-latin-400-italic.woff2","fonts/fredoka-latin-500-normal.woff2","fonts/fredoka-latin-600-normal.woff2"];
+const FILES = ["index.html","__PT_GAME_FILE__","__PT_STYLE_FILE__","manifest.webmanifest",__PT_AUDIO_FILES__,"icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/im-fell-english-latin-400-normal.woff2","fonts/im-fell-english-latin-400-italic.woff2","fonts/fredoka-latin-500-normal.woff2","fonts/fredoka-latin-600-normal.woff2"];
 const INFO = new URL('build-info.json', SCOPE).href;
 const INSTALLED = new URL('.papertale-installed', SCOPE).href;
 const pageUrl = (url) => url.split(/[?#]/, 1)[0];
@@ -13,8 +13,15 @@ const unavailable = () => new Response('Papertale is unavailable offline.', { st
 const asNavigationResponse = (res) => res.redirected
   ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers })
   : res;
+// Hashed assets (the game, its styles, the sound banks) never change under the same name.
+const HASHED = /\/(?:game-v[^/]+\.js|styles-v[^/]+\.css|audio\/[^/]+-[0-9a-f]{16}\.(?:wav|mp3))$/;
 async function precache(cache, file) {
   const req = new Request(new URL(file, SCOPE), { cache: 'reload' });
+  // an unchanged sound bank is copied from the previous snapshot instead of downloaded again
+  if (HASHED.test(req.url)) {
+    const prev = await previousAsset(req);
+    if (prev) return cache.put(req, prev);
+  }
   if (file !== 'index.html') return cache.add(req);
   const res = await fetch(req);
   if (!res.ok) throw new Error(`Could not cache ${file} (HTTP ${res.status})`);
@@ -101,7 +108,7 @@ self.addEventListener('fetch', (e) => {
       const c = await caches.open(CACHE);
       const hit = await c.match(req, { ignoreSearch: true });
       if (hit) return hit;
-      if (/\/(?:game-v[^/]+\.js|styles-v[^/]+\.css)$/.test(url.pathname)) {
+      if (HASHED.test(url.pathname)) {
         const previous = await previousAsset(req);
         if (previous) return previous;
       }

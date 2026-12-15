@@ -469,9 +469,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     if (b && G.def.arena) {
       // a boss fight: frame the hero and the whole boss (a perched owl too) with a margin, zooming out as needed
       const A = G.def.arena;
-      const top = b.y + (b.id === "owl" ? 3.4 : 5.8);
-      const x0 = Math.min(h.x, b.x) - 4.5,
-        x1 = Math.max(h.x, b.x) + 4.5;
+      const bx = b.rx ?? b.x; // drawn (interpolated) positions, as the hero's
+      const top = (b.ry ?? b.y) + (b.id === "owl" ? 3.4 : 5.8);
+      const x0 = Math.min(h.x, bx) - 4.5,
+        x1 = Math.max(h.x, bx) + 4.5;
       const y1 = Math.max(top, h.y + 2.4) + 1.3;
       const VH = stage.viewH,
         aspect = stage.camera.aspect;
@@ -524,7 +525,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       if (s.owner !== "foe" || G.state !== "play") continue;
       const toward = (hc.x - s.x) * s.vx + (hc.y - s.y) * s.vy;
       if (toward <= 0) continue;
-      const p = stage.project(s.x, s.y);
+      const p = stage.project(s.rx ?? s.x, s.ry ?? s.y);
       const seen = p.x > m && p.x < W - m && p.y > m && p.y < H - m && G.canSee(s.x, s.y);
       if (seen) continue;
       // only ink that will arrive soon
@@ -623,27 +624,41 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     inkFade.style.opacity = (k * k * (3 - 2 * k)).toFixed(3);
   }
 
+  // render interpolation: px/py = the position before the last step, rx/ry = the position drawn this frame
+  function snap(o) {
+    o.px = o.x;
+    o.py = o.y;
+  }
+  function lerpBody(o, k) {
+    if (o.px === undefined || Math.abs(o.x - o.px) + Math.abs(o.y - o.py) > 1.5) ((o.rx = o.x), (o.ry = o.y));
+    else ((o.rx = o.px + (o.x - o.px) * k), (o.ry = o.py + (o.y - o.py) * k));
+  }
+
   const actBtn = document.getElementById("tAct");
   let wasCharged = false;
   function update(dt, t, read) {
     acc += dt;
     let steps = 0;
-    let h = G.hero;
     while (acc >= STEP && steps < 12) {
       acc -= STEP;
       steps++;
-      h = G.hero;
-      h.px = h.x;
-      h.py = h.y;
+      // every moving body remembers where it was before the step (a shot born in the step has no past: it snaps)
+      snap(G.hero);
+      for (const e of G.foes) snap(e);
+      for (const s of G.shots) snap(s);
+      if (G.boss) snap(G.boss);
       G.step(STEP, read());
     }
     if (steps >= 12) acc = 0;
     // the picture sits between the last two steps (by how far the clock is into the next one), so motion is
-    // smooth on any refresh rate instead of stepping 0, 1 or 2 times a frame; a jump (respawn, a pit) snaps
-    h = G.hero;
+    // smooth on any refresh rate instead of stepping 0, 1 or 2 times a frame; a jump (respawn, a pit) snaps.
+    // The hero, the foes, the ink in flight and the Guardian all share it, so nothing judders against the rest.
     const k = acc / STEP;
-    if (h.px === undefined || Math.abs(h.x - h.px) + Math.abs(h.y - h.py) > 1.5) ((h.rx = h.x), (h.ry = h.y));
-    else ((h.rx = h.px + (h.x - h.px) * k), (h.ry = h.py + (h.y - h.py) * k));
+    const h = G.hero;
+    lerpBody(h, k);
+    for (const e of G.foes) lerpBody(e, k);
+    for (const s of G.shots) lerpBody(s, k);
+    if (G.boss) lerpBody(G.boss, k);
     for (const e of G.events) onEvent(e);
     G.events.length = 0;
     sfx.watch(G, dt, panAt);
