@@ -227,6 +227,7 @@ export function createStage(canvas) {
       fast = win[Math.floor(n * 0.1)];
     n = 0;
     acc = 0;
+    if (capped && fast < best * 0.75) capped = false; // the cap is gone (Low Power Mode off): judge afresh
     best = Math.min(best, Math.max(1 / 250, fast));
     if (probe) {
       const p = probe;
@@ -246,7 +247,8 @@ export function createStage(canvas) {
       good = 0;
       if (clock - lastRaise < WIN * 3) backoff = Math.min(120, backoff * 2); // the last step up was too much
       if (ratio > floor) {
-        if (!capped && ratio === maxRatio && best > 1 / 45) probe = { from: ratio, median };
+        // at a slow rate, see whether the drop helps at all: a screen capped mid-session (Low Power Mode) doesn't
+        if (!capped && median > 1 / 40) probe = { from: ratio, median };
         setRatio(Math.max(floor, ratio - 0.25));
         lastDrop = clock;
       } else if (shadowTier === 0 && sun.shadow.mapSize.x > 1024) {
