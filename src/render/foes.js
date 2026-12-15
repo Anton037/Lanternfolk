@@ -622,8 +622,8 @@ export function createFoesView(stage, fx = null) {
       // turning round: the paper puppet flips like a card (mirrored, so its face and eyes stay towards the player).
       // This also brings a creature that sank away as ink back whole after the hero respawns (puppets are reused).
       v.turn = damp(v.turn ?? (e.face > 0 ? 0 : Math.PI), e.face > 0 ? 0 : Math.PI, 14, dt);
-      const fx = Math.cos(v.turn);
-      R.scale.set(Math.sign(fx || 1) * Math.max(0.04, Math.abs(fx)), 1, 1);
+      const cx = Math.cos(v.turn);
+      R.scale.set(Math.sign(cx || 1) * Math.max(0.04, Math.abs(cx)), 1, 1);
       R.rotation.y = 0;
       const flash = clamp(1 - (G.t - e.flash) / 0.12, 0, 1);
       v.mat.emissive.setRGB(flash, flash * 0.95, flash * 0.85);
