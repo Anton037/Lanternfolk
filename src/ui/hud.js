@@ -103,6 +103,17 @@ export function createHud(app) {
     el.style.animation = "";
     st.toastT = sec;
   }
+  /** The page's name, inked in over the opening view for a moment ("Chapter 1 · Lantern Pond", "The Reed Path"). */
+  function pageTitle(chapter, name) {
+    const el = $("pageTitle");
+    el.querySelector(".pt-ch").textContent = chapter;
+    el.querySelector(".pt-nm").textContent = name;
+    el.classList.remove("hidden", "show");
+    void el.offsetWidth;
+    el.classList.add("show");
+    clearTimeout(st.titleT);
+    st.titleT = setTimeout(() => el.classList.add("hidden"), 3600);
+  }
   /** A torn ink edge flashes on the side of the screen a hit came from ("left", "right" or "below"). */
   function hitFrom(side) {
     const el = $("hitEdge");
@@ -112,6 +123,8 @@ export function createHud(app) {
   }
   function reset(G) {
     st.forms = "";
+    clearTimeout(st.titleT);
+    $("pageTitle").classList.add("hidden");
     $("bossName").textContent = "";
     $("bossBar").classList.add("hidden");
     $("chain").classList.add("hidden");
@@ -155,5 +168,20 @@ export function createHud(app) {
     el.style.setProperty("--k", Math.min(1, k));
   }
 
-  return { show, hearts, forms, glimmers, page, boss, chain, toast, hitFrom, reset, tick, perf, restartHold };
+  return {
+    show,
+    hearts,
+    forms,
+    glimmers,
+    page,
+    boss,
+    chain,
+    toast,
+    pageTitle,
+    hitFrom,
+    reset,
+    tick,
+    perf,
+    restartHold,
+  };
 }

@@ -4,7 +4,7 @@ import { page } from "./build.js";
 function reedPath() {
   const p = page(184, 16);
   p.ground(0, 30, 3).ground(14, 30, 4);
-  p.at(3, 3, "P").at(7, 3, "1").at(17, 4, "2").at(23, 4, "b");
+  p.at(3, 3, "P").at(7, 3, "1").at(19, 4, "2").at(25, 4, "b");
   p.arc(9, 4, 13, 4, 3, 1.4);
   p.ink(30, 34);
   p.arc(30, 5, 33, 5, 2, 1);

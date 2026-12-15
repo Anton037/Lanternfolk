@@ -5,6 +5,25 @@ export function page(w, h) {
   const set = (x, y, ch) => {
     if (x >= 0 && x < w && y >= 0 && y < h) g[y][x] = ch;
   };
+  const pools = [];
+  const SOLID = "#RIC";
+  const top = (x) => {
+    if (x < 0 || x >= w) return 0;
+    let y = h - 1;
+    while (y >= 0 && !SOLID.includes(g[y][x])) y--;
+    return y + 1;
+  };
+  // raise an auto pool to one row under its lower bank (never below the old two rows)
+  const settle = (x0, x1) => {
+    const banks = [top(x0 - 1), top(x1)].filter((t) => t > 0);
+    const depth = Math.max(2, Math.min(...banks) - 1);
+    for (let x = x0; x < x1; x++)
+      for (let y = 2; y < depth; y++) {
+        const c = g[y][x];
+        if (c === "o") g[depth][x] = "o";
+        if (c === " " || c === "^" || c === "o") g[y][x] = "w";
+      }
+  };
   const api = {
     w,
     h,
@@ -21,9 +40,14 @@ export function page(w, h) {
     clear(x0, y0, x1, y1) {
       return api.block(x0, y0, x1, y1, " ");
     },
-    /** an ink pool: a pit whose bottom `depth` rows are ink */
-    ink(x0, x1, depth = 2) {
-      for (let x = x0; x < x1; x++) for (let y = 0; y < g.length; y++) if (y < depth) set(x, y, "w");
+    /**
+     * an ink pool: a pit cut through whatever is there, filled with ink. Without a `depth` the ink rises to one row
+     * under the lower bank (worked out once the whole page is drawn), so a pool always reads as a pond cut into the
+     * page rather than a puddle at the bottom of a shaft. Lily pads ("o") float on the surface wherever it ends up.
+     */
+    ink(x0, x1, depth = null) {
+      for (let x = x0; x < x1; x++) for (let y = 0; y < h; y++) set(x, y, y < (depth ?? 2) ? "w" : " ");
+      if (depth == null) pools.push([x0, x1]);
       return api;
     },
     /** a one-way ledge you can jump up through */
@@ -51,6 +75,7 @@ export function page(w, h) {
       return api.block(x0, y0, x1, y1, "^");
     },
     rows() {
+      for (const [x0, x1] of pools) settle(x0, x1);
       return g.map((r) => r.join("")).reverse();
     },
   };

@@ -95,7 +95,7 @@ async function boot() {
   function open(def, { backdrop = false, practice = false } = {}) {
     play?.dispose();
     const forms = def.forms;
-    play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice });
+    play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice, backdrop });
     stage.setMood(moodFor(def));
     app.hud.reset(play.G);
     if (backdrop) {
@@ -165,6 +165,8 @@ async function boot() {
     input.clear();
     mode = "play";
     busy = false;
+    const ch = CHAPTERS.find((c) => c.levels.includes(def));
+    app.hud.pageTitle(practice ? "Practice" : `Chapter ${ch.id} · ${ch.name}`, def.name);
   }
 
   async function menu() {
