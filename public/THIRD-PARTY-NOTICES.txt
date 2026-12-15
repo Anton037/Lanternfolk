@@ -54,6 +54,6 @@ License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 ===============================================================================
 Ambient field recordings (Park Ambiences wind, river and birds, Rain Loop 1,
 wind1 pack, Storm Arwen 2022 wind, songbird, wind woosh loop and crickets)
-sourced from OpenGameArt.org, edited and included in audio/room.mp3.
+sourced from OpenGameArt.org, edited and included in audio/ambience.mp3.
 Source: https://opengameart.org/
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).

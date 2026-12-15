@@ -75,10 +75,12 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   const inShallows = (x, y) =>
     !snow && def.arena && x > def.arena.x0 - 1 && x < def.arena.x1 + 1 && Math.abs(y - def.arena.floor) < 0.3;
   let lastGlance = -9;
+  // sounds sit a little left or right by where they happen on screen (never further than 0.6 of the way out)
+  const panAt = (x) => (Number.isFinite(x) ? clamp((x - stage.view.x) / stage.halfW(), -1, 1) * 0.6 : 0);
   function onEvent(e) {
     const h = G.hero;
     views.hero.onEvent(e);
-    sfx.play(e.type, e);
+    sfx.play(e.type, { ...e, pan: panAt(e.x ?? (e.x0 + e.x1) / 2) });
     switch (e.type) {
       case "jump":
         fx.scraps(e.x, e.y + 0.05, {
@@ -644,6 +646,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     else ((h.rx = h.px + (h.x - h.px) * k), (h.ry = h.py + (h.y - h.py) * k));
     for (const e of G.events) onEvent(e);
     G.events.length = 0;
+    sfx.watch(G, dt, panAt);
     // turning round at a run kicks up a little puff of paper dust behind the heels
     if (h.face !== lastFace) {
       if (h.ground && Math.abs(h.vx) > 4 && G.state === "play" && !h.dodge) {
@@ -658,7 +661,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           dir: h.vx > 0 ? 0 : Math.PI, // sprayed on the way it was skidding
           spread: 0.9,
         });
-        sfx.step(snow || h.ground === "I" ? "snow" : h.ground);
+        sfx.step(snow || h.ground === "I" ? "snow" : h.ground, panAt(h.x));
       }
       lastFace = h.face;
     }
@@ -668,7 +671,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       if (k !== stepPhase) {
         stepPhase = k;
         const wet = inShallows(h.x, h.y);
-        sfx.step(wet ? "water" : h.ground === "I" || snow ? "snow" : h.ground);
+        sfx.step(wet ? "water" : h.ground === "I" || snow ? "snow" : h.ground, panAt(h.x));
         if (wet) level.splashRing(h.x, 0.1);
         if (Math.random() < 0.5)
           fx.scraps(h.x - h.face * 0.2, h.y + 0.05, {
@@ -719,6 +722,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   }
 
   function dispose() {
+    sfx.watch(null);
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged");

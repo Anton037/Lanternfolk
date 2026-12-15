@@ -4,8 +4,10 @@
 import { SONGS } from "./songs.js";
 
 const LOOKAHEAD = 0.25;
-// boss songs sit a little under the calm ones so the hits and tells stay clear
-const LEVEL = { boss: 0.8 };
+// each song's level (by id, then by its family), so moving from one to the next keeps the same loudness: the pond's
+// fuller arrangement sits back, and the boss songs a little under the calm ones so the hits and tells stay clear
+const LEVEL = { pond: 0.62, boss: 0.78 };
+const level = (id) => LEVEL[id] ?? LEVEL[id.split("_")[0]] ?? 1;
 
 function degMidi(song, deg) {
   const n = song.scale.length;
@@ -38,10 +40,12 @@ export class Music {
     }
     this.current = null;
     this.phase = 1;
+    // the effects' tuned jingles follow the song's key (a note outside it steps onto the nearest scale tone)
+    a.setKey?.(0, song ? song.scale.map((s) => (song.tonic + s) % 12) : null);
     if (!song) return;
     const out = c.createGain();
     out.gain.value = 0;
-    out.gain.setTargetAtTime(LEVEL[id.split("_")[0]] ?? 1, c.currentTime, 0.8);
+    out.gain.setTargetAtTime(level(id), c.currentTime, 0.8);
     out.connect(a.musicIn);
     this.current = { id, song, out, bar: 0, next: c.currentTime + 0.15 };
     if (!this.timer) this.timer = setInterval(() => this.tick(), 60);
@@ -99,11 +103,21 @@ export class Music {
       if (g <= 0.001) continue;
       const oct = (L.oct || 0) * 12;
       switch (L.kind) {
-        case "pad":
-          // a sustained bowed chord, one long note per chord tone
+        case "pad": {
+          // a sustained bowed chord: the bow samples last about 1.5 s, so each chord tone is bowed twice a bar,
+          // the second stroke swelling in under the first so the chord holds through the bar instead of pulsing
+          const half = (song.beats * beat) / 2;
           for (const d of chord.slice(0, 3))
-            a.note(L.inst, degMidi(song, d) + oct, { when: t0, dur: song.beats * beat, gain: g, dest: out });
+            for (let k = 0; k < 2; k++)
+              a.note(L.inst, degMidi(song, d) + oct, {
+                when: t0 + k * half,
+                dur: half + 0.4,
+                gain: g * 0.85,
+                attack: k ? 0.25 : 0.05,
+                dest: out,
+              });
           break;
+        }
         case "arp": {
           const step = L.step * beat;
           const n = Math.round(song.beats / L.step);
