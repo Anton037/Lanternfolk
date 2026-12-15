@@ -2,12 +2,16 @@
 // flight. Gold always means "parry me", violet always means "get out of the way".
 import * as THREE from "three";
 import { part, creatureMat, damp, clamp } from "./origami.js";
-import { paperMat, glow, ellipsePts } from "./paper.js";
+import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
 
 const INK = { l: "#3a2d57", m: "#271d3e", d: "#160f26", gloss: "#5b4a86" };
 const FROST = { l: "#4f6c9e", m: "#36507c", d: "#22355a", ice: "#cfeefc", iceD: "#9fd3ee" };
 export const GOLD = "#ffc94d";
 export const VIOLET = "#b277ff";
+const REFLECTED = new THREE.Color("#fff2b0");
+const INK_DROPS = ["#2b2140", "#160f26", "#3a2d57"],
+  FROST_DROPS = ["#22355a", "#36507c", "#1a2440"];
+const SHOT_KINDS = ["gold", "violet", "counter", "feather", "shard", "snow", "pellet"];
 
 /** Facets of a dome cut into wedges, lit from the top left. */
 function dome(rx, ry, cols, { y0 = 0, n = 6 } = {}) {
@@ -512,6 +516,15 @@ function buildShot(kind) {
     );
   }
   g.add(core);
+  if (kind === "gold") {
+    // a ring of dark ink round the gold drop: it reads as a shot, never as one of the pond's fireflies
+    const ink = new THREE.Mesh(
+      new THREE.CircleGeometry(0.46, 20),
+      new THREE.MeshBasicMaterial({ color: "#2b2140", transparent: true, opacity: 0.85, depthWrite: false }),
+    );
+    ink.position.z = -0.12;
+    g.add(ink);
+  }
   const col = kind === "violet" || kind === "snow" || kind === "pellet" ? VIOLET : GOLD;
   const halo = glow(col, kind === "pellet" ? 0.9 : 1.5, kind === "counter" ? 0.95 : 0.75);
   g.add(halo);
@@ -520,16 +533,24 @@ function buildShot(kind) {
     const s = glow(col, 0.7 - i * 0.12, 0.45 - i * 0.09);
     trail.push(s);
   }
-  return { g, core, halo, trail, kind, col };
+  return { g, core, halo, trail, kind, col: new THREE.Color(col), tint: null };
 }
 
-export function createFoesView(stage) {
+export function createFoesView(stage, fx = null) {
   const root = new THREE.Group();
   stage.scene.add(root);
   let views = [],
     bound = null;
   const shotPool = {}; // kind -> []
   const live = new Map(); // shot -> view
+  // one shot of every kind is built up front (hidden), so its shaders are compiled with the page, not mid-fight
+  for (const k of SHOT_KINDS) {
+    const sv = buildShot(k);
+    sv.g.visible = false;
+    root.add(sv.g);
+    sv.trail.forEach((p) => ((p.visible = false), root.add(p)));
+    shotPool[k] = [sv];
+  }
   const shotKind = (s) => (s.feather ? "feather" : s.shard ? "shard" : s.roll ? "snow" : s.pellet ? "pellet" : s.kind);
 
   function bind(G) {
@@ -537,15 +558,20 @@ export function createFoesView(stage) {
     // the same creatures come back after a respawn: reuse the puppets by index
     G.foes.forEach((e, i) => {
       if (!views[i] || views[i].kind !== e.kind) {
-        if (views[i]) root.remove(views[i].root);
+        if (views[i]) drop(views[i]);
         views[i] = { kind: e.kind, ...BUILD[e.kind](), sq: 1, blink: Math.random() * 3, grow: 1 };
         root.add(views[i].root);
       }
       views[i].root.visible = true;
     });
-    for (let i = G.foes.length; i < views.length; i++) root.remove(views[i].root);
+    for (let i = G.foes.length; i < views.length; i++) drop(views[i]);
     views.length = G.foes.length;
     bound = G.foes;
+  }
+  // a puppet no page needs any more: off the stage, and its own geometry and materials freed
+  function drop(v) {
+    root.remove(v.root);
+    disposeTree(v.root);
   }
 
   function update(G, dt, t) {
@@ -560,15 +586,38 @@ export function createFoesView(stage) {
         R.visible = false;
         return;
       }
-      // dying: a splash, then the ink sinks into the page
+      const ex = e.rx ?? e.x,
+        ey = e.ry ?? e.y;
+      // dying: a white blink as the blow lands, a squash, then the ink sinks into the page and spreads flat
       if (e.dead) {
         const k = clamp((G.t - e.deadT) / 0.45, 0, 1);
         R.visible = k < 1;
-        R.scale.set((1 + k * 0.6) * (Math.sign(R.scale.x) || 1), Math.max(0.01, 1 - k), 1);
-        R.position.set(e.x, e.y, 0);
-        v.mat.emissive.setRGB(0.6 * (1 - k), 0.6 * (1 - k), 0.6 * (1 - k));
+        const pop = k < 0.25 ? Math.sin((k / 0.25) * Math.PI) : 0; // a quick swell before it gives way
+        const sink = clamp((k - 0.2) / 0.8, 0, 1);
+        const sy = Math.max(0.01, (1 + pop * 0.25) * (1 - sink * sink * (3 - 2 * sink)));
+        R.scale.set((1 + pop * 0.1 + sink * 0.9) * (Math.sign(R.scale.x) || 1), sy, 1);
+        R.position.set(ex, ey - sink * 0.25, 0);
+        const w = k < 0.13 ? 0.6 : 0;
+        v.mat.emissive.setRGB(w, w, w);
+        if (k >= 0.5 && !v.spilt) {
+          v.spilt = true;
+          if (fx && Math.abs(e.x - stage.view.x) < stage.halfW() + 2)
+            fx.scraps(e.x, e.y + 0.08, {
+              n: 4,
+              colors: e.kind === "frostblot" || e.kind === "puff" || e.kind === "icicle" ? FROST_DROPS : INK_DROPS,
+              speed: 2.4,
+              up: 0.6,
+              size: 0.11,
+              life: 0.55,
+              grav: 12,
+              dir: Math.PI / 2,
+              spread: 2.6,
+              flutter: 0.2,
+            });
+        }
         return;
       }
+      v.spilt = false;
       R.visible = true;
       // turning round: the paper puppet flips like a card (mirrored, so its face and eyes stay towards the player).
       // This also brings a creature that sank away as ink back whole after the hero respawns (puppets are reused).
@@ -583,7 +632,7 @@ export function createFoesView(stage) {
       const blink = v.blink < 0.1;
       const lookX = (hx - e.x) * (e.face || 1),
         lookY = hy - (e.y + e.h * 0.6);
-      R.position.set(e.x, e.y, 0);
+      R.position.set(ex, ey, 0);
       switch (e.kind) {
         case "blot":
         case "frostblot": {
@@ -637,7 +686,7 @@ export function createFoesView(stage) {
           } else {
             v.grow = Math.min(1, v.grow + dt * 2.5);
             R.scale.set(1, v.grow, 1);
-            R.position.y = e.y + 1.2 * (1 - v.grow);
+            R.position.y = ey + 1.2 * (1 - v.grow);
             if (e.mode === "shake") R.position.x += Math.sin(t * 80) * 0.05;
             v.mat.emissiveIntensity = e.mode === "shake" ? 0.5 : 0.18;
           }
@@ -650,7 +699,7 @@ export function createFoesView(stage) {
             1 + w * 0.18 - Math.sin(t * 2.5 + e.id) * 0.03,
             1,
           );
-          R.position.y = e.y + Math.sin(t * 2 + e.id) * 0.06;
+          R.position.y = ey + Math.sin(t * 2 + e.id) * 0.06;
           v.E.look(lookX, lookY, blink);
           break;
         }
@@ -675,11 +724,14 @@ export function createFoesView(stage) {
           root.add(sv.g);
           sv.trail.forEach((p) => root.add(p));
         }
-        sv.hist = [];
+        sv.hist ||= [];
+        sv.hist.length = 0;
         sv.g.visible = true;
         live.set(s, sv);
       }
-      sv.g.position.set(s.x, s.y, 0.2);
+      const sx = s.rx ?? s.x,
+        sy = s.ry ?? s.y;
+      sv.g.position.set(sx, sy, 0.2);
       const reflected = s.owner === "hero";
       if (sv.kind === "feather" || sv.kind === "shard" || sv.kind === "counter")
         sv.g.rotation.z = Math.atan2(s.vy, s.vx);
@@ -691,14 +743,21 @@ export function createFoesView(stage) {
       sv.halo.scale.setScalar(
         (sv.kind === "counter" ? 3.2 : reflected ? 2.4 : sv.kind === "pellet" ? 0.9 : 1.5) * pulse,
       );
-      sv.halo.material.color.set(reflected ? "#fff2b0" : sv.col);
-      sv.hist.unshift([s.x, s.y]);
-      if (sv.hist.length > 12) sv.hist.pop();
+      // the trail keeps the last 12 drawn points (recycled pairs, no garbage per frame)
+      const old = sv.hist.length >= 12 ? sv.hist.pop() : [0, 0];
+      old[0] = sx;
+      old[1] = sy;
+      sv.hist.unshift(old);
+      const tint = reflected ? REFLECTED : sv.col;
+      if (sv.tint !== tint) {
+        sv.tint = tint;
+        sv.halo.material.color.copy(tint);
+        for (const p of sv.trail) p.material.color.copy(tint);
+      }
       sv.trail.forEach((p, i) => {
         const hp = sv.hist[Math.min(sv.hist.length - 1, (i + 1) * 2)];
         p.visible = true;
         p.position.set(hp[0], hp[1], 0.15);
-        p.material.color.set(reflected ? "#fff2b0" : sv.col);
       });
     }
   }

@@ -53,7 +53,7 @@ async function boot() {
   const sfx = createSfx(audio);
   const music = new Music(audio);
   const fx = createFx(stage, document.getElementById("fxLayer"));
-  const views = { hero: createHeroView(stage), foes: createFoesView(stage), boss: createBossView(stage, fx) };
+  const views = { hero: createHeroView(stage), foes: createFoesView(stage, fx), boss: createBossView(stage, fx) };
   const app = { stage, input, audio, sfx, music, fx, views, save, hud: null };
   app.hud = createHud(app);
   const screens = createScreens(sfx);
@@ -370,8 +370,10 @@ async function boot() {
     fx.update(mode === "paused" ? 0 : dt);
     stage.place(dt);
     stage.render();
-    stage.adapt(dt);
-    app.hud.perf(save.settings.perf, dt, `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.render.calls} draws`);
+    // only play frames judge the device: the menu and a paused page say nothing about how the game runs
+    stage.adapt(dt, mode === "play" && !busy);
+    const perfOn = !!save.settings.perf;
+    app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.render.calls} draws` : "");
     requestAnimationFrame(frame);
   }
   backdrop();
