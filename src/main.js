@@ -273,21 +273,6 @@ async function boot() {
       def = play.def;
     const s = G.stats;
     const practice = G.practice;
-    if (def.boss) {
-      // the freed boss drains back to paper, then the page comes back to life
-      await wait(practice ? 1.6 : 2.4);
-      sfx.play("restore");
-      const from = moodFor(def),
-        to = def.theme === "snow" ? "snowDay" : "pondDay";
-      await tween(3, (k) => stage.blendMood(from, to, k));
-      music.play(def.theme === "snow" ? "snow" : "pond");
-      if (!practice) {
-        if (def.boss === "heron") {
-          await screens.story(STORY.heronFreed);
-          save.dash = true;
-        } else await screens.story(STORY.owlFreed);
-      }
-    } else await wait(1.2);
     const r = {
       time: s.time,
       glimmers: s.glimmers,
@@ -304,12 +289,24 @@ async function boot() {
     const next = LEVELS[i + 1];
     let fresh = {},
       feats = [];
+    // the win is kept at once, before any cinematic: closing the game while a Guardian is freed loses nothing
     if (!practice) {
       fresh = record(save, def.id, r);
       feats = earnFeats(save, def, r);
       if (next && !save.unlocked.includes(next.id)) save.unlocked.push(next.id);
+      if (def.boss === "heron") save.dash = true;
       writeSave(save);
     }
+    if (def.boss) {
+      // the freed boss drains back to paper, then the page comes back to life
+      await wait(practice ? 1.6 : 2.4);
+      sfx.play("restore");
+      const from = moodFor(def),
+        to = def.theme === "snow" ? "snowDay" : "pondDay";
+      await tween(3, (k) => stage.blendMood(from, to, k));
+      music.play(def.theme === "snow" ? "snow" : "pond");
+      if (!practice) await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed);
+    } else await wait(1.2);
     app.hud.show(false);
     touch.show(false);
     busy = false;
