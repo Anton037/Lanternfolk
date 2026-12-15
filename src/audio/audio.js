@@ -9,6 +9,72 @@ const BANKS = { foley: "audio/foley.wav", inst: "audio/instruments.mp3", ambienc
 const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
 const LAND_AMBIENCE = { pond: "lanternPond", snow: "snowRidge" };
 const LAND_ACCENT = { pond: "bird", snow: "gust" };
+// at most this many effect voices at once (a pile of hits, a long tear): past it, new effect voices are skipped
+const MAX_VOICES = 40;
+// music bus level for volumes.music = 1 (the songs sit a little under the effects' big moments)
+const MUSIC_BUS = 1.1;
+
+/** Fetch the banks as soon as the game loads, so they are ready to decode the moment the first gesture unlocks
+ *  sound (the title's first tap and its sounds are not lost to a 2 MB download). */
+function prefetch() {
+  const out = {};
+  for (const [k, url] of Object.entries(BANKS))
+    out[k] = fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .catch(() => null);
+  return out;
+}
+
+/** Where each region's sound really starts in the decoded buffer: MP3 decoders differ by tens of milliseconds
+ *  (encoder delay, padding), so the first audible sample is measured instead of trusted. */
+function measureOnset(buf, region, rel = 0.01, max = 0.12) {
+  const d = buf.getChannelData(0),
+    sr = buf.sampleRate;
+  const a = Math.max(0, Math.round(region.start * sr)),
+    n = Math.min(d.length - a, Math.round(region.duration * sr));
+  let pk = 0;
+  for (let i = a; i < a + n; i++) pk = Math.max(pk, Math.abs(d[i]));
+  if (pk <= 0) return 0;
+  const lim = Math.min(n, Math.round(max * sr));
+  for (let i = a; i < a + lim; i++) if (Math.abs(d[i]) > pk * rel) return Math.max(0, (i - a) / sr - 0.002); // keep 2 ms of the attack
+  return 0;
+}
+
+/** The real extent of a loop region in the decoded ambience: from its first audible 2 ms to the start of the
+ *  silence that follows it (the packing gap). The table's times drift by tens of ms against the decode. */
+function loopExtent(d, sr, region) {
+  const win = Math.round(0.002 * sr);
+  const rms = (i) => {
+    let x = 0;
+    for (let j = i; j < i + win; j++) x += d[j] * d[j];
+    return Math.sqrt(x / win);
+  };
+  const end = d.length - win;
+  let a = Math.max(0, Math.round((region.start - 0.03) * sr));
+  while (a < end && rms(a) < 0.002) a += win;
+  let b = a + Math.round(region.duration * 0.8 * sr),
+    quiet = 0;
+  while (b < end && quiet < 10) {
+    quiet = rms(b) < 0.001 ? quiet + 1 : 0;
+    b += win;
+  }
+  return [a, b - quiet * win];
+}
+/** Bakes an equal-power crossfade into a loop region in place, so it can loop from `a` to `b - fade` with no gap
+ *  and no click: the head is faded in over a copy of the tail fading out. Returns the loop points in seconds. */
+function bakeLoop(buf, region, fade = 0.3) {
+  const sr = buf.sampleRate;
+  const [a, b] = loopExtent(buf.getChannelData(0), sr, region);
+  const n = Math.min(Math.round(fade * sr), Math.floor((b - a) / 3));
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < n; i++) {
+      const k = (i / n) * (Math.PI / 2);
+      d[a + i] = d[a + i] * Math.sin(k) + d[b - n + i] * Math.cos(k);
+    }
+  }
+  return { start: a / sr, end: (b - n) / sr };
+}
 
 export class Audio {
   constructor() {
@@ -16,6 +82,23 @@ export class Audio {
     this.buffers = {};
     this.volumes = { music: 0.7, sfx: 0.9 };
     this.loops = new Map();
+    this.held = new Map();
+    this.voices = 0;
+    this.scope = null; // set by the sfx while one recipe plays: { gain, pan, dry, tune }
+    this.keyShift = 0; // jingles follow the song: semitones and the scale to snap to (see setKey)
+    this.keyScale = null;
+    this.toneHz = 18000;
+    this.paused = false;
+    this.fetched = prefetch();
+    // iOS only lets an AudioContext start inside a gesture's own handler: unlock on the very first touch, click or
+    // key (capture phase, synchronously), not after the title screen's promise settles
+    const first = () => {
+      this.unlock();
+      if (this.ctx && this.ctx.state === "running")
+        for (const ev of ["pointerdown", "touchend", "keydown"]) removeEventListener(ev, first, true);
+    };
+    if (typeof addEventListener === "function")
+      for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, first, true);
   }
 
   /** Must run inside a user gesture (the first key press or tap). */
@@ -23,29 +106,54 @@ export class Audio {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
+      // the game's sound mixes with the player's own music and follows the phone's silent switch
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "ambient";
+      } catch {
+        /* not supported */
+      }
       const c = (this.ctx = new AC({ latencyHint: "interactive" }));
+      // a one-sample silent buffer started inside the gesture wakes older iOS Safari's output
+      try {
+        const s = c.createBufferSource();
+        s.buffer = c.createBuffer(1, 1, c.sampleRate);
+        s.connect(c.destination);
+        s.start(0);
+      } catch {
+        /* nothing to wake */
+      }
       this.master = c.createGain();
       const comp = c.createDynamicsCompressor();
       comp.threshold.value = -14;
+      comp.knee.value = 12;
       comp.ratio.value = 3;
       const makeup = c.createGain();
       makeup.gain.value = 2.1;
       const lim = c.createDynamicsCompressor();
-      lim.threshold.value = -2;
+      lim.threshold.value = -2.5;
       lim.knee.value = 0;
       lim.ratio.value = 20;
-      lim.attack.value = 0.002;
+      lim.attack.value = 0.001;
       lim.release.value = 0.12;
       this.master.connect(comp).connect(makeup).connect(lim).connect(c.destination);
       this.music = c.createGain();
       this.sfx = c.createGain();
+      // footsteps, movement and the menu stay close and dry; the bells and the big moments ring in the room
+      this.sfxDry = c.createGain();
+      this.sfxDry.connect(this.sfx);
+      this.sfxIn = c.createGain();
+      this.sfxIn.connect(this.sfx);
       this.amb = c.createGain();
+      this.ambPause = c.createGain();
+      this.ambPause.connect(this.amb);
       this.verb = c.createConvolver();
       this.verb.buffer = this.impulse(1.8, 2.4);
       const send = c.createGain();
       send.gain.value = 0.2;
       send.connect(this.verb).connect(this.master);
-      for (const bus of [this.music, this.sfx, this.amb]) {
+      this.sfx.connect(this.master);
+      this.sfxIn.connect(send);
+      for (const bus of [this.music, this.amb]) {
         bus.connect(this.master);
         bus.connect(send);
       }
@@ -64,18 +172,45 @@ export class Audio {
       });
       const wake = () => c.state !== "running" && !document.hidden && c.resume().catch(() => {});
       addEventListener("pointerdown", wake, { capture: true });
+      addEventListener("touchend", wake, { capture: true });
       addEventListener("keydown", wake, { capture: true });
       this.ready = Promise.all(
-        Object.entries(BANKS).map(([k, url]) =>
-          fetch(url)
-            .then((r) => (r.ok ? r.arrayBuffer() : null))
+        Object.entries(this.fetched).map(([k, got]) =>
+          got
             .then((b) => (b ? c.decodeAudioData(b) : null))
-            .then((buf) => (this.buffers[k] = buf))
+            .then((buf) => {
+              if (buf) this.prepare(k, buf);
+              this.buffers[k] = buf;
+            })
             .catch(() => null),
         ),
       );
     }
-    if (this.ctx.state === "suspended") this.ctx.resume();
+    if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+  }
+  /** Measure where each sample really starts in its decoded bank (see measureOnset). */
+  prepare(bank, buf) {
+    if (bank === "inst") {
+      for (const zones of Object.values(INSTRUMENT_CLIPS)) for (const z of zones) z.onset = measureOnset(buf, z);
+      for (const z of Object.values(PERCUSSION_CLIPS)) z.onset = measureOnset(buf, z);
+    } else if (bank === "ambience") {
+      // each loop gets its own measured, crossfaded seam; the one-shot accents just need their start found
+      buf.loops = new Map();
+      for (const land of Object.values(AMBIENCE))
+        for (const z of Object.values(land)) buf.loops.set(z, bakeLoop(buf, z));
+      for (const z of Object.values(ACCENTS)) z.onset = measureOnset(buf, z, 0.003);
+    }
+  }
+  /** Two seconds of white noise, made once (paper is mostly shaped noise). */
+  get noiseBuf() {
+    if (!this._noise) {
+      const c = this.ctx;
+      const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      this._noise = b;
+    }
+    return this._noise;
   }
   get now() {
     return this.ctx ? this.ctx.currentTime : 0;
@@ -94,14 +229,64 @@ export class Audio {
   applyVolumes() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.music.gain.setTargetAtTime(this.volumes.music * 1.6, t, 0.05);
+    this.music.gain.setTargetAtTime(this.volumes.music * MUSIC_BUS, t, 0.05);
     this.sfx.gain.setTargetAtTime(this.volumes.sfx, t, 0.05);
     this.amb.gain.setTargetAtTime(this.volumes.sfx * 0.55, t, 0.05);
   }
-  /** Paused: the music goes muffled, as if the book were closed over it. */
+  /** Paused: the music goes muffled, as if the book were closed over it, and the land's air drops back. */
   muffle(on) {
     if (!this.ctx) return;
-    this.musicTone.frequency.setTargetAtTime(on ? 900 : 18000, this.ctx.currentTime, 0.15);
+    this.paused = !!on;
+    const t = this.ctx.currentTime;
+    this.musicTone.frequency.setTargetAtTime(on ? 900 : this.toneHz, t, 0.15);
+    this.ambPause.gain.setTargetAtTime(on ? 0.4 : 1, t, 0.15);
+    if (on) for (const k of [...this.held.keys()]) this.release(k);
+  }
+  /** The music's brightness outside the pause (the last heart closes it a little). */
+  setTone(hz) {
+    if (!this.ctx || hz === this.toneHz) return;
+    this.toneHz = hz;
+    if (!this.paused) this.musicTone.frequency.setTargetAtTime(hz, this.ctx.currentTime, 0.4);
+  }
+  /** The song's key, for the jingles: `shift` semitones, then snapped onto `scale` (pitch classes) if given. */
+  setKey(shift = 0, scale = null) {
+    this.keyShift = shift;
+    this.keyScale = scale;
+  }
+  tune(midi) {
+    let m = midi + this.keyShift;
+    const sc = this.keyScale;
+    if (sc && !sc.includes(((m % 12) + 12) % 12)) {
+      // the nearest scale tone, preferring the one below (a step down reads as a resolution, not a clash)
+      for (const d of [-1, 1, -2, 2])
+        if (sc.includes((((m + d) % 12) + 12) % 12)) {
+          m += d;
+          break;
+        }
+    }
+    return m;
+  }
+  // ---------- the sfx scope: gain, pan, room and key for whichever recipe is playing ----------
+  _gain(g) {
+    return g * (this.scope?.gain ?? 1);
+  }
+  _pan(p) {
+    return p || this.scope?.pan || 0;
+  }
+  _pitch() {
+    return this.scope?.pitch ?? 1;
+  }
+  _dest(dest) {
+    if (dest) return dest;
+    return this.scope?.dry ? this.sfxDry : this.sfxIn;
+  }
+  /** Counts an effect voice; false when too many are already sounding (music and ambience are never capped). */
+  _voice(src, dest) {
+    if (dest) return true;
+    if (this.voices >= MAX_VOICES) return false;
+    this.voices++;
+    src.onended = () => this.voices--;
+    return true;
   }
   duck(db = 4, release = 0.7) {
     if (!this.ctx) return;
@@ -120,10 +305,15 @@ export class Audio {
     const c = this.ctx;
     const t0 = Math.max(c.currentTime, when || c.currentTime);
     const src = c.createBufferSource();
+    if (!this._voice(src, dest)) return;
+    gain = this._gain(gain);
+    pan = this._pan(pan);
+    dest = this._dest(dest);
+    const on = region.onset || 0;
     src.buffer = buf;
     src.playbackRate.value = rate;
     const g = c.createGain();
-    const len = Math.min(dur ?? region.duration / rate, region.duration / rate);
+    const len = Math.min(dur ?? (region.duration - on) / rate, (region.duration - on) / rate);
     g.gain.setValueAtTime(0, t0);
     g.gain.linearRampToValueAtTime(gain, t0 + attack);
     g.gain.setValueAtTime(gain, t0 + Math.max(attack, len - release));
@@ -135,14 +325,15 @@ export class Audio {
       g.connect(p);
       out = p;
     }
-    out.connect(dest || this.sfx);
+    out.connect(dest);
     src.connect(g);
-    src.start(t0, region.start, len * rate + 0.01);
+    src.start(t0, region.start + on, len * rate + 0.01);
     src.stop(t0 + len + 0.05);
   }
-  note(inst, midi, { when, dur = 0.8, gain = 0.5, pan = 0, dest } = {}) {
+  note(inst, midi, { when, dur = 0.8, gain = 0.5, pan = 0, dest, attack } = {}) {
     const zones = INSTRUMENT_CLIPS[inst];
     if (!zones) return;
+    if (!dest && this.scope?.tune) midi = this.tune(midi);
     const f = midiHz(midi);
     let best = zones[0];
     for (const z of zones) if (Math.abs(Math.log2(f / z.rootHz)) < Math.abs(Math.log2(f / best.rootHz))) best = z;
@@ -153,15 +344,17 @@ export class Audio {
       gain,
       pan,
       dest,
-      dur: Math.min(best.duration / rate, dur + 0.3),
+      attack,
+      dur: Math.min((best.duration - (best.onset || 0)) / rate, dur + 0.3),
       release: Math.min(0.35, dur * 0.5),
     });
   }
   drum(name, { when, gain = 0.5, pan = 0, rate = 1, dest } = {}) {
+    if (!dest) rate *= this._pitch();
     this.clip("inst", PERCUSSION_CLIPS[name], { when, gain, pan, rate, dest });
   }
   foley(name, opts = {}) {
-    this.clip("foley", FOLEY_CLIPS[name], opts);
+    this.clip("foley", FOLEY_CLIPS[name], { ...opts, rate: (opts.rate ?? 1) * this._pitch() });
   }
   noise({
     when,
@@ -178,14 +371,13 @@ export class Audio {
     if (!this.ctx) return;
     const c = this.ctx;
     const t0 = Math.max(c.currentTime, when || c.currentTime);
-    if (!this._noise) {
-      const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
-      const d = b.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      this._noise = b;
-    }
     const src = c.createBufferSource();
-    src.buffer = this._noise;
+    if (!this._voice(src, dest)) return;
+    gain = this._gain(gain);
+    pan = this._pan(pan);
+    dest = this._dest(dest);
+    freq *= this._pitch();
+    src.buffer = this.noiseBuf;
     src.loop = true;
     const f = c.createBiquadFilter();
     f.type = type;
@@ -204,7 +396,7 @@ export class Audio {
       out = p;
     }
     src.connect(f).connect(g);
-    out.connect(dest || this.sfx);
+    out.connect(dest);
     src.start(t0, Math.random());
     src.stop(t0 + dur + 0.05);
   }
@@ -213,6 +405,10 @@ export class Audio {
     const c = this.ctx;
     const t0 = Math.max(c.currentTime, when || c.currentTime);
     const o = c.createOscillator();
+    if (!this._voice(o)) return;
+    gain = this._gain(gain);
+    pan = this._pan(pan);
+    freq *= this._pitch();
     o.type = type;
     o.frequency.setValueAtTime(freq, t0);
     if (glide) o.frequency.exponentialRampToValueAtTime(freq * glide, t0 + dur);
@@ -228,7 +424,7 @@ export class Audio {
       out = p;
     }
     o.connect(g);
-    out.connect(this.sfx);
+    out.connect(this._dest());
     o.start(t0);
     o.stop(t0 + dur + 0.05);
   }
@@ -249,9 +445,13 @@ export class Audio {
     const c = this.ctx;
     const t0 = Math.max(c.currentTime, when || c.currentTime);
     const o = c.createOscillator();
+    if (!this._voice(o)) return;
+    gain = this._gain(gain);
+    pan = this._pan(pan);
+    const pt = this._pitch();
     o.type = type;
-    o.frequency.setValueAtTime(steps[0][1], t0);
-    for (const [t, hz] of steps.slice(1)) o.frequency.exponentialRampToValueAtTime(hz, t0 + t);
+    o.frequency.setValueAtTime(steps[0][1] * pt, t0);
+    for (const [t, hz] of steps.slice(1)) o.frequency.exponentialRampToValueAtTime(hz * pt, t0 + t);
     if (wobble) {
       const l = c.createOscillator(),
         lg = c.createGain();
@@ -278,9 +478,65 @@ export class Audio {
       out = p;
     }
     o.connect(f).connect(g);
-    out.connect(this.sfx);
+    out.connect(this._dest());
     o.start(t0);
     o.stop(t0 + dur + 0.05);
+  }
+
+  // ---------- held sounds (a glide's wind, a charge building): refreshed every frame, they fade if left ----------
+  /** Starts or updates a held voice: `{ type: "noise" | oscillator type, freq, q, filter, gain, pan }`. If it is
+   *  not refreshed within ~0.3 s it fades out by itself (and is stopped soon after), so nothing can hang. */
+  hold(key, { type = "noise", freq = 800, q = 1, filter = "bandpass", gain = 0.1, pan = 0, dry = true } = {}) {
+    if (!this.ctx || this.paused) return;
+    const c = this.ctx,
+      t = c.currentTime;
+    let h = this.held.get(key);
+    if (!h) {
+      let src;
+      if (type === "noise") {
+        src = c.createBufferSource();
+        src.buffer = this.noiseBuf;
+        src.loop = true;
+      } else {
+        src = c.createOscillator();
+        src.type = type;
+      }
+      const f = c.createBiquadFilter();
+      f.type = type === "noise" ? filter : "lowpass";
+      f.Q.value = type === "noise" ? q : 0.7;
+      f.frequency.value = type === "noise" ? freq : 2400;
+      const g = c.createGain();
+      g.gain.value = 0;
+      const p = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
+      src
+        .connect(f)
+        .connect(g)
+        .connect(p)
+        .connect(dry ? this.sfxDry : this.sfxIn);
+      if (type !== "noise") src.frequency.value = freq;
+      src.start(t, type === "noise" ? Math.random() : 0);
+      h = { src, f, g, p, type };
+      this.held.set(key, h);
+    }
+    clearTimeout(h.stop);
+    h.stop = setTimeout(() => this.release(key), 1000);
+    if (h.type === "noise") h.f.frequency.setTargetAtTime(freq, t, 0.05);
+    else h.src.frequency.setTargetAtTime(freq, t, 0.03);
+    if (h.p.pan) h.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), t, 0.05);
+    h.g.gain.cancelScheduledValues(t);
+    h.g.gain.setTargetAtTime(gain, t, 0.04);
+    h.g.gain.setTargetAtTime(0, t + 0.3, 0.06);
+  }
+  release(key, fade = 0.12) {
+    const h = this.held.get(key);
+    if (!h) return;
+    this.held.delete(key);
+    clearTimeout(h.stop);
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    h.g.gain.cancelScheduledValues(t);
+    h.g.gain.setTargetAtTime(0, t, fade / 3);
+    h.src.stop(t + fade + 0.1);
   }
 
   // ---------- the land's ambience ----------
@@ -291,14 +547,18 @@ export class Audio {
     const src = c.createBufferSource();
     src.buffer = this.buffers.ambience;
     src.loop = true;
-    src.loopStart = region.start + 0.05;
-    src.loopEnd = region.start + region.duration - 0.05;
+    const pts = src.buffer.loops?.get(region) || {
+      start: region.start + 0.05,
+      end: region.start + region.duration - 0.05,
+    };
+    src.loopStart = pts.start;
+    src.loopEnd = pts.end;
     src.playbackRate.value = rate;
     const g = c.createGain();
     g.gain.value = 0;
     g.gain.setTargetAtTime(gain, c.currentTime, fade / 3);
-    src.connect(g).connect(this.amb);
-    src.start(c.currentTime, region.start + 0.05);
+    src.connect(g).connect(this.ambPause);
+    src.start(c.currentTime, pts.start);
     this.loops.set(key, { src, g });
   }
   loopGain(key, gain, t = 0.6) {
@@ -340,9 +600,9 @@ export class Audio {
       const next = () => {
         this._accent = setTimeout(
           () => {
-            if (this.ctx?.state === "running")
+            if (this.ctx?.state === "running" && !this.paused)
               this.clip("ambience", accent, {
-                dest: this.amb,
+                dest: this.ambPause,
                 gain: 0.18 + Math.random() * 0.1,
                 pan: -0.7 + Math.random() * 1.4,
                 rate: 0.9 + Math.random() * 0.2,
