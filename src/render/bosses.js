@@ -12,7 +12,8 @@ const C_GOLD = new THREE.Color(GOLD),
   C_VIOLET = new THREE.Color(VIOLET),
   HERON_EYE = [new THREE.Color("#ffd36a"), new THREE.Color("#b277ff")],
   OWL_EYE = [new THREE.Color("#ffb21f"), new THREE.Color("#c58aff")];
-const ease3 = (u) => 1 - (1 - u) * (1 - u) * (1 - u);
+// lift-off: starts gently (no jump in speed) and eases out into a hover
+const liftOff = (u) => u * u * (3 - 2 * u);
 
 // a rubber-band neck: N card segments laid along a curve from base to head
 function makeNeck(mat, n, width, colA, colB) {
@@ -782,9 +783,9 @@ export function createBossView(stage, fx) {
       dmRing.material.opacity = 0.45 + k * 0.4 + pulse * 0.1;
       dmSpot.material.opacity = 0.14 + k * 0.2 + pulse * 0.06;
     }
-    // freed: lifts off the page, slowing to a gentle hover (ease-out), wings still moving
+    // freed: lifts off the page and eases out into a gentle hover, wings still moving
     if (b.dead && st.drain > 0.6) {
-      const u = ease3(clamp((st.drain - 0.6) / 0.4, 0, 1));
+      const u = liftOff(clamp((st.drain - 0.6) / 0.4, 0, 1));
       R.root.position.y += u * (kind === "heron" ? 3.2 : 3.6) + Math.sin(t * 1.6) * 0.08 * u;
     }
   }
