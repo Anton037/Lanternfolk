@@ -3,10 +3,16 @@
 // dodges), each parry folds a visible crease into them, and when beaten the ink drains and they turn back to paper.
 import * as THREE from "three";
 import { part, creatureMat, damp, clamp } from "./origami.js";
-import { paperMat, glow, ellipsePts, card } from "./paper.js";
+import { paperMat, glow, ellipsePts, card, disposeTree } from "./paper.js";
 import { GOLD, VIOLET } from "./foes.js";
 
 const TAU = Math.PI * 2;
+// tell colours, parsed once (set per frame without re-parsing a CSS string)
+const C_GOLD = new THREE.Color(GOLD),
+  C_VIOLET = new THREE.Color(VIOLET),
+  HERON_EYE = [new THREE.Color("#ffd36a"), new THREE.Color("#b277ff")],
+  OWL_EYE = [new THREE.Color("#ffb21f"), new THREE.Color("#c58aff")];
+const ease3 = (u) => 1 - (1 - u) * (1 - u) * (1 - u);
 
 // a rubber-band neck: N card segments laid along a curve from base to head
 function makeNeck(mat, n, width, colA, colB) {
@@ -678,37 +684,33 @@ export function createBossView(stage, fx) {
     marks.push(m);
   }
 
-  // the owl's dive: a violet ring on the floor marks where the talons will land
+  // the owl's dive: a dark violet ring and spot on the floor mark where the talons will land (normal blending, so it
+  // reads on pale snow as well as on dusk ink; it pulses faster as the owl commits)
+  const DIVE_INK = "#5b2a9e";
   const diveMark = new THREE.Group();
   const dmRing = new THREE.Mesh(
     new THREE.RingGeometry(0.9, 1.15, 36),
-    new THREE.MeshBasicMaterial({
-      color: VIOLET,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
+    new THREE.MeshBasicMaterial({ color: DIVE_INK, transparent: true, opacity: 0, depthWrite: false }),
   );
   const dmSpot = new THREE.Mesh(
     new THREE.CircleGeometry(1.25, 36),
-    new THREE.MeshBasicMaterial({
-      color: VIOLET,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
+    new THREE.MeshBasicMaterial({ color: DIVE_INK, transparent: true, opacity: 0, depthWrite: false }),
   );
   dmRing.rotation.x = dmSpot.rotation.x = -Math.PI / 2;
   dmSpot.position.y = 0.01;
+  dmRing.renderOrder = dmSpot.renderOrder = 2;
   diveMark.add(dmRing, dmSpot);
   diveMark.visible = false;
   stage.scene.add(diveMark);
 
   function ensure(b) {
     if (kind === b.id) return;
-    if (R) (stage.scene.remove(R.root), R.wave && stage.scene.remove(R.wave));
+    if (R) {
+      // the other Guardian's puppet: off the stage and its own geometry and materials freed (shared caches stay)
+      stage.scene.remove(R.root);
+      disposeTree(R.root);
+      if (R.wave) (stage.scene.remove(R.wave), disposeTree(R.wave));
+    }
     R = b.id === "heron" ? buildHeron() : buildOwl();
     kind = b.id;
     stage.scene.add(R.root);
@@ -748,6 +750,7 @@ export function createBossView(stage, fx) {
     if (!b) {
       if (R) R.root.visible = false;
       marks.forEach((m) => (m.visible = false));
+      diveMark.visible = false;
       return;
     }
     ensure(b);
@@ -768,11 +771,34 @@ export function createBossView(stage, fx) {
     const intro = b.state === "intro" ? b.intro || 0 : 1;
     if (kind === "heron") heronPose(b, G, dt, t, intro);
     else owlPose(b, G, dt, t, intro);
+    // dive marker: tightens, darkens and pulses faster as the owl commits
+    const diving = b.id === "owl" && b.mode === "dive" && b.diveP && !b.landed && !b.dead;
+    diveMark.visible = !!diving;
+    if (diving) {
+      const k = clamp(b.mt / 0.75, 0, 1);
+      const pulse = 0.5 + 0.5 * Math.sin(t * (8 + k * 14));
+      diveMark.position.set(b.diveP.tx, G.def.arena.floor + 0.08, -0.1);
+      dmRing.scale.setScalar(1.8 - k * 0.8 + pulse * 0.06);
+      dmRing.material.opacity = 0.45 + k * 0.4 + pulse * 0.1;
+      dmSpot.material.opacity = 0.14 + k * 0.2 + pulse * 0.06;
+    }
+    // freed: lifts off the page, slowing to a gentle hover (ease-out), wings still moving
+    if (b.dead && st.drain > 0.6) {
+      const u = ease3(clamp((st.drain - 0.6) / 0.4, 0, 1));
+      R.root.position.y += u * (kind === "heron" ? 3.2 : 3.6) + Math.sin(t * 1.6) * 0.08 * u;
+    }
+  }
+
+  /** Build a Guardian's puppet ahead of its fight (on the page's open, behind the page turn), hidden until it comes. */
+  function prepare(id) {
+    ensure({ id });
+    R.root.visible = false;
+    if (R.wave) R.wave.visible = false;
   }
 
   function heronPose(b, G, dt, t, intro) {
     const f = b.face;
-    R.root.position.set(b.x, b.y - (1 - intro) * 7, -0.6);
+    R.root.position.set(b.rx ?? b.x, (b.ry ?? b.y) - (1 - intro) * 7, -0.6);
     R.root.scale.set(f, 1, 1);
     const folded = b.mode === "folded";
     const lift = b.mode === "dive" ? (b.lift ?? 1) : 0;
@@ -851,11 +877,11 @@ export function createBossView(stage, fx) {
     R.billBot.rotation.z = damp(R.billBot.rotation.z, -open, 20, dt);
     R.billTop.rotation.z = damp(R.billTop.rotation.z, open * 0.3, 20, dt);
     // tells
-    const g = b.glint === "gold" ? GOLD : b.glint === "violet" ? VIOLET : null;
+    const g = b.glint === "gold" ? C_GOLD : b.glint === "violet" ? C_VIOLET : null;
     R.glint.material.opacity = damp(R.glint.material.opacity, g ? 0.95 : 0, 25, dt);
-    if (g) R.glint.material.color.set(g);
+    if (g) R.glint.material.color.copy(g);
     R.glint.scale.setScalar(2 + Math.sin(t * 28) * 0.35);
-    R.eyeM.emissive.set(b.phase === 2 ? "#b277ff" : "#ffd36a");
+    R.eyeM.emissive.copy(HERON_EYE[b.phase === 2 ? 1 : 0]);
     R.eyeM.emissiveIntensity = 0.5 + (b.phase === 2 ? 0.6 : 0) + (b.glint ? 0.6 : 0);
     // the sweep's wave runs along the floor
     if (b.sweep && b.sweep.wind >= 1 && b.sweep.k < 1) {
@@ -873,25 +899,11 @@ export function createBossView(stage, fx) {
         m.material.opacity = 0.12 + Math.sin(t * 20 + i) * 0.06 + clamp(b.mt / 0.9, 0, 1) * 0.15;
       }
     });
-    // dive marker: tightens and brightens as the owl commits
-    const diving = b.id === "owl" && b.mode === "dive" && b.diveP && !b.landed && !b.dead;
-    diveMark.visible = diving;
-    if (diving) {
-      const k = clamp(b.mt / 0.75, 0, 1);
-      diveMark.position.set(b.diveP.tx, G.def.arena.floor + 0.08, -0.1);
-      dmRing.scale.setScalar(1.8 - k * 0.8 + Math.sin(t * 18) * 0.04);
-      dmRing.material.opacity = 0.35 + k * 0.45;
-      dmSpot.material.opacity = 0.08 + k * 0.18;
-    }
-    // freed: lifts off the page
-    if (b.dead && st.drain > 0.6) {
-      R.root.position.y += (st.drain - 0.6) * 8;
-    }
   }
 
   function owlPose(b, G, dt, t, intro) {
     const f = b.face;
-    R.root.position.set(b.x, b.y + (1 - intro) * 9, -0.4);
+    R.root.position.set(b.rx ?? b.x, (b.ry ?? b.y) + (1 - intro) * 9, -0.4);
     R.root.rotation.y = damp(R.root.rotation.y, f > 0 ? 0.25 : -0.25, 8, dt);
     const folded = b.mode === "folded";
     const flying = b.flying || b.state === "intro";
@@ -928,21 +940,21 @@ export function createBossView(stage, fx) {
       const d = Math.hypot(dx, dy) || 1;
       e.pupil.position.set((dx / d) * 0.07, (dy / d) * 0.07, 0.005);
       e.iris.scale.setScalar(b.landed || folded ? 0.6 : 1);
-      e.iris.material.emissive.set(b.phase === 2 ? "#c58aff" : "#ffb21f");
+      e.iris.material.emissive.copy(OWL_EYE[b.phase === 2 ? 1 : 0]);
       e.iris.material.emissiveIntensity = 0.4 + (b.glint ? 0.9 : 0);
     }
-    const g = b.glint === "gold" ? GOLD : b.glint === "violet" ? VIOLET : null;
+    const g = b.glint === "gold" ? C_GOLD : b.glint === "violet" ? C_VIOLET : null;
     R.glint.material.opacity = damp(R.glint.material.opacity, g ? 0.95 : 0, 25, dt);
-    if (g) R.glint.material.color.set(g);
+    if (g) R.glint.material.color.copy(g);
     R.glint.scale.setScalar(2.4 + Math.sin(t * 28) * 0.35);
     R.feet.position.y = b.mode === "dive" && b.mt > 0.6 && !b.landed ? -0.3 : 0;
     R.feet.rotation.z = b.mode === "dive" && !b.landed ? 0.6 * f : 0;
     marks.forEach((m) => (m.visible = false));
-    if (b.dead && st.drain > 0.6) R.root.position.y += (st.drain - 0.6) * 9;
   }
 
   return {
     update,
+    prepare,
     get rig() {
       return R;
     },

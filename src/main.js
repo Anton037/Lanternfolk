@@ -106,7 +106,34 @@ async function boot() {
       menuTy = null;
     }
     audio.setLand(def.theme, { weather: def.theme === "snow" ? 0.05 : 0, dusk: !!def.dusk });
+    // a Guardian's page: its puppet is folded now, not on the frame it first appears
+    if (def.boss && !backdrop) views.boss.prepare(def.boss);
     return play;
+  }
+  /**
+   * Compile every shader the page can need while the page-turn sheet covers the screen: the pooled and hidden
+   * pieces (the hero's other forms, shots, effects, the Guardian, its tells) are shown for one compile and one
+   * draw, then hidden again, so no shader links and no model uploads mid-play. The frame loop holds meanwhile.
+   */
+  let warming = false;
+  async function warm() {
+    const hidden = [];
+    stage.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    warming = true;
+    try {
+      await Promise.race([stage.warm(), new Promise((r) => setTimeout(r, 2500))]);
+      stage.render(); // the shadow pass's depth shaders and the geometry uploads
+    } catch {
+      // no warm-up then: shaders compile on first use as before
+    } finally {
+      for (const o of hidden) o.visible = false;
+      warming = false;
+    }
   }
   function backdrop() {
     const newest = LEVELS.filter((l) => save.unlocked.includes(l.id) && !l.boss).pop() || LEVELS[0];
@@ -154,8 +181,8 @@ async function boot() {
     if (id === "2-B" && first("owlIntro")) await screens.story(STORY.owlIntro);
     writeSave(save);
     // the page turns over to the new one (straight in when the game opens on a page)
-    if (opened || !q.get("lv")) await screens.turn(() => open(def, { practice }));
-    else open(def, { practice });
+    if (opened || !q.get("lv")) await screens.turn(() => (open(def, { practice }), warm()));
+    else (open(def, { practice }), await warm());
     opened = true;
     music.play(def.theme === "snow" ? "snow" : "pond");
     music.setPhase(1);
@@ -321,6 +348,11 @@ async function boot() {
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    if (warming) {
+      // shaders are compiling behind the page turn: the page holds (and nothing shown for the warm-up moves)
+      requestAnimationFrame(frame);
+      return;
+    }
     t += dt;
     if (play) {
       if (mode === "play" && !window.__hold) {
