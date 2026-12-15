@@ -84,7 +84,7 @@ export class Audio {
     this.loops = new Map();
     this.held = new Map();
     this.voices = 0;
-    this.scope = null; // set by the sfx while one recipe plays: { gain, pan, dry, tune }
+    this.scope = null; // set by the sfx while one recipe plays: { name, gain, pan, pitch, dry, tune }
     this.keyShift = 0; // jingles follow the song: semitones and the scale to snap to (see setKey)
     this.keyScale = null;
     this.toneHz = 18000;

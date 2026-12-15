@@ -622,7 +622,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           dir: h.vx > 0 ? 0 : Math.PI, // sprayed on the way it was skidding
           spread: 0.9,
         });
-        sfx.step(snow || h.ground === "I" ? "snow" : h.ground);
+        sfx.step(snow || h.ground === "I" ? "snow" : h.ground, panAt(h.x));
       }
       lastFace = h.face;
     }
@@ -632,7 +632,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       if (k !== stepPhase) {
         stepPhase = k;
         const wet = inShallows(h.x, h.y);
-        sfx.step(wet ? "water" : h.ground === "I" || snow ? "snow" : h.ground);
+        sfx.step(wet ? "water" : h.ground === "I" || snow ? "snow" : h.ground, panAt(h.x));
         if (wet) level.splashRing(h.x, 0.1);
         if (Math.random() < 0.5)
           fx.scraps(h.x - h.face * 0.2, h.y + 0.05, {

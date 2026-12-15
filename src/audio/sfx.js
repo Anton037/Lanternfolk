@@ -514,7 +514,7 @@ export function createSfx(A) {
     recent.set(name, times);
     // a little life in every repeat: about +-0.8 dB and +-4% in pitch (tuned notes keep their pitch)
     k *= dB(MIX[name] ?? 0) * r(0.91, 0.18);
-    A.scope = { gain: k, pan: data.pan || 0, pitch: r(0.96, 0.08), dry: DRY.has(name), tune: true };
+    A.scope = { name, gain: k, pan: data.pan || 0, pitch: r(0.96, 0.08), dry: DRY.has(name), tune: true };
     try {
       f(data);
     } finally {
@@ -592,7 +592,7 @@ export function createSfx(A) {
 
   return {
     play,
-    step: (kind) => A.ctx && A.ctx.state === "running" && run("step", () => S.step(kind), {}),
+    step: (kind, pan = 0) => A.ctx && A.ctx.state === "running" && run("step", () => S.step(kind), { pan }),
     watch,
   };
 }
