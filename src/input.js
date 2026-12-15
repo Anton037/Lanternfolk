@@ -25,7 +25,6 @@ export function createInput(target = window) {
   const holders = new Map(); // action -> the set of keys, buttons and fingers holding it
   const pressed = new Set(); // actions pressed since the last read
   const touch = { x: 0, down: false };
-  let lastDevice = "keys";
   const listeners = new Set();
   const actionsOf = (code) => Object.keys(KEYS).filter((a) => KEYS[a].includes(code));
   const isHeld = (a) => (holders.get(a)?.size || 0) > 0;
@@ -47,7 +46,6 @@ export function createInput(target = window) {
     if (e.repeat) return;
     const acts = actionsOf(e.code);
     if (!acts.length) return;
-    lastDevice = "keys";
     if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
     acts.forEach((a) => press(a, e.code));
   });
@@ -58,7 +56,6 @@ export function createInput(target = window) {
   // mouse: left button acts, right button parries
   target.addEventListener("mousedown", (e) => {
     if (e.target.closest && e.target.closest("button, .ui")) return;
-    lastDevice = "keys";
     if (e.button === 0) press("act", "mouse0");
     else if (e.button === 2) press("parry", "mouse2");
   });
@@ -91,13 +88,6 @@ export function createInput(target = window) {
     release,
     touch,
     onPress: (f) => listeners.add(f),
-    offPress: (f) => listeners.delete(f),
-    get device() {
-      return lastDevice;
-    },
-    set device(d) {
-      lastDevice = d;
-    },
     clear() {
       holders.clear();
       pressed.clear();

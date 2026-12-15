@@ -32,7 +32,6 @@ function baseBoss(G, o) {
     const mult = b.fold > 0 ? 2 : 1;
     b.hp -= n * mult;
     b.flash = G.t;
-    G.stats.bossDmg = (G.stats.bossDmg || 0) + n * mult;
     G.hitstop = Math.max(
       G.hitstop,
       how === "counter" ? 0.1 : how === "reflect" || how === "stomp" || how === "parry" ? 0.07 : 0.04,

@@ -23,10 +23,7 @@ export class Music {
   }
 
   play(id) {
-    if (!this.audio.ctx) {
-      this.pending = id;
-      return;
-    }
+    if (!this.audio.ctx) return; // no sound yet: the title replays its song once the first tap unlocks it
     if (this.current?.id === id) return;
     const song = SONGS[id];
     const a = this.audio;
