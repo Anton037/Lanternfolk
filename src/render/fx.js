@@ -61,7 +61,13 @@ export function createFx(stage, layer) {
   const B = [];
   for (let i = 0; i < MAX_BITS; i++) B.push({ on: false });
   bits.setColorAt(0, new THREE.Color());
-  const col = new THREE.Color();
+  // colours are parsed once per distinct CSS string, not per particle per frame
+  const colCache = new Map();
+  const colorOf = (c) => {
+    let v = colCache.get(c);
+    if (!v) colCache.set(c, (v = new THREE.Color(c)));
+    return v;
+  };
   const m4 = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
     e = new THREE.Euler(),
@@ -89,8 +95,22 @@ export function createFx(stage, layer) {
     } = {},
   ) {
     for (let i = 0; i < n; i++) {
-      const b = B[next];
-      next = (next + 1) % MAX_BITS;
+      // take a free slot near the cursor; only when all are busy, recycle the one closest to the end of its life
+      let b = null,
+        old = null;
+      for (let j = 0; j < 32; j++) {
+        const c = B[(next + j) % MAX_BITS];
+        if (!c.on) {
+          b = c;
+          next = (next + j + 1) % MAX_BITS;
+          break;
+        }
+        if (!old || c.age / c.life > old.age / old.life) old = c;
+      }
+      if (!b) {
+        b = old;
+        next = (next + 32) % MAX_BITS;
+      }
       const a = dir + (Math.random() - 0.5) * spread;
       const s = speed * (0.4 + Math.random() * 0.8);
       Object.assign(b, {
@@ -113,7 +133,7 @@ export function createFx(stage, layer) {
         grav,
         drag,
         flutter,
-        color: colors[Math.floor(Math.random() * colors.length)],
+        color: colorOf(colors[Math.floor(Math.random() * colors.length)]),
       });
     }
   }
@@ -135,19 +155,57 @@ export function createFx(stage, layer) {
     );
     m.visible = false;
     scene.add(m);
-    rings.push({ m, t: 0, life: 1, r0: 0, r1: 1 });
+    rings.push({ m, t: 0, life: 1, r0: 0, r1: 1, squash: 1 });
   }
   let ringI = 0;
+  const blendOf = (b) => (b === "normal" ? THREE.NormalBlending : THREE.AdditiveBlending);
+  /**
+   * An expanding ring. `flat` lays it on the ground as an ellipse that stays on the walkable strip (centred in its
+   * depth, never reaching past the front face). `blend: "normal"` keeps it readable on bright paper, and `outline`
+   * adds a thin dark ink rim behind it, for cues that must read anywhere (parry, hurt).
+   */
   function ring(
     x,
     y,
-    { color = "#ffe9a8", r0 = 0.2, r1 = 2.2, life = 0.35, flat = false, opacity = 0.9, z = 0.4 } = {},
+    {
+      color = "#ffe9a8",
+      r0 = 0.2,
+      r1 = 2.2,
+      life = 0.35,
+      flat = false,
+      opacity = 0.9,
+      z = 0.4,
+      blend = flat ? "normal" : "add",
+      outline = false,
+    } = {},
   ) {
+    if (outline)
+      ring(x, y, {
+        color: "#2b2140",
+        r0: r0 * 1.06,
+        r1: r1 * 1.06,
+        life,
+        flat,
+        opacity: opacity * 0.4,
+        z: z - 0.01,
+        blend: "normal",
+      });
     const r = rings[ringI++ % rings.length];
-    Object.assign(r, { t: 0, life, r0, r1, opacity });
-    r.m.material.color.set(color);
-    r.m.position.set(x, y, z);
+    // the ground strip runs from z=-2.2 to 1.1: a flat ring is squashed in depth to stay on it
+    const squash = flat ? Math.min(1, 1.45 / Math.max(r1, 0.01)) : 1;
+    Object.assign(r, { t: 0, life, r0, r1, opacity, squash });
+    const mat = r.m.material;
+    mat.color.set(color);
+    if (mat.blending !== blendOf(blend)) {
+      mat.blending = blendOf(blend);
+      mat.needsUpdate = true;
+    }
+    mat.polygonOffset = flat;
+    mat.polygonOffsetFactor = flat ? -2 : 0;
+    mat.polygonOffsetUnits = flat ? -4 : 0;
+    r.m.position.set(x, flat ? y + 0.12 : y, flat ? -0.55 : z);
     r.m.rotation.set(flat ? -Math.PI / 2 : 0, 0, 0);
+    r.m.renderOrder = flat ? 3 : 0;
     r.m.visible = true;
   }
   const bursts = [];
@@ -166,10 +224,16 @@ export function createFx(stage, layer) {
     bursts.push({ s, t: 0, life: 1, size: 1 });
   }
   let burstI = 0;
-  function burst(x, y, { color = "#ffd76a", size = 3, life = 0.3, opacity = 1, z = 0.5 } = {}) {
+  /** A soft glow. Additive by default (a light); `blend: "normal"` lays it on as coloured ink that reads on bright paper. */
+  function burst(x, y, { color = "#ffd76a", size = 3, life = 0.3, opacity = 1, z = 0.5, blend = "add" } = {}) {
     const b = bursts[burstI++ % bursts.length];
     Object.assign(b, { t: 0, life, size, opacity });
-    b.s.material.color.set(color);
+    const mat = b.s.material;
+    if (mat.blending !== blendOf(blend)) {
+      mat.blending = blendOf(blend);
+      mat.needsUpdate = true;
+    }
+    mat.color.set(color);
     b.s.position.set(x, y, z);
     b.s.visible = true;
   }
@@ -217,13 +281,61 @@ export function createFx(stage, layer) {
   }
 
   // ---------- words that pop off the page (DOM, so they stay crisp) ----------
-  const words = [];
+  // a small pool of elements: a burst of words reuses the oldest instead of growing the page
+  const MAX_WORDS = 12;
+  const words = [],
+    freeWords = [];
   function word(x, y, text, cls = "") {
-    const el = document.createElement("div");
-    el.className = "pop " + cls;
-    el.textContent = text;
-    layer.appendChild(el);
-    words.push({ el, x, y, t: 0 });
+    let w = freeWords.pop();
+    if (!w && words.length >= MAX_WORDS) w = words.shift();
+    if (!w) {
+      const el = document.createElement("div");
+      layer.appendChild(el);
+      w = { el };
+    }
+    w.el.className = "pop " + cls;
+    w.el.textContent = text;
+    w.el.style.display = "";
+    Object.assign(w, { x, y, t: 0, half: undefined });
+    words.push(w);
+  }
+
+  // ---------- a picked-up thing pops: a copy swells, spins, rises and shrinks away ----------
+  const pops = [];
+  for (let i = 0; i < 3; i++) {
+    const g = new THREE.Group();
+    g.visible = false;
+    scene.add(g);
+    pops.push({ g, src: null, t: 0, life: 0.22, mats: [] });
+  }
+  let popI = 0;
+  /** Pop a copy of `obj` (a mesh or group) at its place: 1 → 1.6 → 0 over `life`, with a fast spin and a rise. */
+  function pop(obj, { life = 0.22 } = {}) {
+    const p = pops[popI++ % pops.length];
+    if (p.src !== obj) {
+      p.g.clear();
+      for (const q of p.mats) q.m.dispose();
+      p.mats = [];
+      const c = obj.clone(true);
+      c.position.set(0, 0, 0);
+      c.visible = true;
+      c.traverse((n) => {
+        n.visible = true;
+        if (n.material) {
+          n.material = n.material.clone();
+          n.material.transparent = true;
+          p.mats.push({ m: n.material, o: n.material.opacity });
+        }
+      });
+      p.g.add(c);
+      p.src = obj;
+    }
+    obj.getWorldPosition(p.g.position);
+    p.y0 = p.g.position.y;
+    p.g.rotation.set(0, 0, 0);
+    p.t = 0;
+    p.life = life;
+    p.g.visible = true;
   }
 
   function update(dt) {
@@ -246,14 +358,15 @@ export function createFx(stage, layer) {
       b.rx += b.sx * dt;
       b.ry += b.sy * dt;
       b.rz += b.sz * dt;
-      const k = 1 - Math.max(0, (b.age - b.life * 0.7) / (b.life * 0.3));
+      // grow in over a few frames, then shrink away at the end of life
+      const k = Math.min(1, b.age / 0.06) * (1 - Math.max(0, (b.age - b.life * 0.7) / (b.life * 0.3)));
       e.set(b.rx, b.ry, b.rz);
       q.setFromEuler(e);
       v.set(b.x, b.y, b.z);
       sc.setScalar(b.size * k);
       m4.compose(v, q, sc);
       bits.setMatrixAt(n, m4);
-      bits.setColorAt(n, col.set(b.color));
+      bits.setColorAt(n, b.color);
       n++;
     }
     bits.count = n;
@@ -269,7 +382,8 @@ export function createFx(stage, layer) {
         continue;
       }
       const e2 = 1 - Math.pow(1 - k, 3);
-      r.m.scale.setScalar(r.r0 + (r.r1 - r.r0) * e2);
+      const rr = r.r0 + (r.r1 - r.r0) * e2;
+      r.m.scale.set(rr, rr * r.squash, 1);
       r.m.material.opacity = r.opacity * (1 - k);
     }
     for (const b of bursts) {
@@ -296,12 +410,28 @@ export function createFx(stage, layer) {
       const g = 1 + k * 0.12;
       s.m.scale.set(Math.sign(s.m.scale.x) * Math.abs(g * (s.base || 1)), g * (s.base || 1), 1);
     }
+    for (const p of pops) {
+      if (!p.g.visible) continue;
+      p.t += dt;
+      const k = p.t / p.life;
+      if (k >= 1) {
+        p.g.visible = false;
+        continue;
+      }
+      // swell to 1.6 in the first third, then shrink to nothing
+      const s = k < 0.3 ? 1 + (k / 0.3) * 0.6 : 1.6 * (1 - (k - 0.3) / 0.7);
+      p.g.scale.setScalar(Math.max(0.001, s));
+      p.g.rotation.y += 30 * dt;
+      p.g.position.y = p.y0 + 0.4 * (1 - (1 - k) * (1 - k));
+      for (const q of p.mats) q.m.opacity = q.o * (k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5);
+    }
     for (let i = words.length - 1; i >= 0; i--) {
       const w = words[i];
       w.t += dt;
       if (w.t > 0.9) {
-        w.el.remove();
+        w.el.style.display = "none";
         words.splice(i, 1);
+        freeWords.push(w);
         continue;
       }
       const p = stage.project(w.x, w.y + w.t * 1.2);
@@ -314,11 +444,15 @@ export function createFx(stage, layer) {
   }
   function clear() {
     for (const b of B) b.on = false;
-    for (const w of words) w.el.remove();
+    for (const w of words) {
+      w.el.style.display = "none";
+      freeWords.push(w);
+    }
     words.length = 0;
+    for (const p of pops) p.g.visible = false;
     for (const r of rings) r.m.visible = false;
     for (const b of bursts) b.s.visible = false;
     for (const s of slashes) s.m.visible = false;
   }
-  return { scraps, ring, burst, slash, word, update, clear };
+  return { scraps, ring, burst, slash, word, pop, update, clear };
 }
