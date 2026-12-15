@@ -27,9 +27,12 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   const snow = def.theme === "snow";
   stage.view.bounds = { x0: 0, x1: G.L.w, y0: -1.4, y1: G.L.h + 5 };
   stage.view.zoom = 1;
-  stage.view.x = stage.view.tx = G.hero.x + 2;
+  const LOOK_VX = 0.28,
+    LOOK_MAX = 2.4,
+    LOOK_FACE = 0.6;
+  stage.view.x = stage.view.tx = G.hero.x + G.hero.face * LOOK_FACE;
   stage.view.y = stage.view.ty = G.hero.y + 1.8;
-  const cam = { look: 2, ty: G.hero.y + 1.8, zoom: 1 };
+  const cam = { look: G.hero.face * LOOK_FACE, ty: G.hero.y + 1.8, zoom: 1 };
 
   // On a touch screen the buttons, the stick and the HUD cover parts of the page. An ink creature only starts an attack where
   // the player can see it (see the foes), so nothing ever strikes from under a button or from off screen.
@@ -124,7 +127,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           scale: e.n === 3 ? 1.25 : 1.05,
           color: e.n === 3 ? "#ffe6a0" : "#fff4d4",
         });
-        kick(h.face * 0.04, 0);
+        kick(h.face * 0.08, 0);
         break;
       case "dash":
         fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#ffd98a" });
@@ -237,7 +240,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         fadeOut = 0.5;
         snapCam = true;
         cam.ty = G.hero.y + 1.8;
-        cam.look = G.hero.face * 2.1;
+        cam.look = G.hero.face * LOOK_FACE;
         fx.ring(e.x, e.y + 0.5, { color: "#fff2d0", r1: 2, life: 0.4 });
         fx.scraps(e.x, e.y + 0.5, { n: 12, colors: FORM_COLORS[G.hero.form], speed: 3, up: 3, size: 0.13, life: 0.7 });
         hud.hearts(G);
@@ -245,6 +248,13 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         app.onRespawn?.(G);
         break;
       case "pit":
+        // the hero is put straight back on firm ground: cut to it (behind a quick ink blink) rather than pan
+        if (G.state === "play") {
+          fadeOut = 0.25;
+          snapCam = true;
+          cam.ty = G.hero.y + 1.8;
+          cam.look = G.hero.face * LOOK_FACE;
+        }
         fx.scraps(e.x, e.y + 0.3, {
           n: 16,
           colors: INK_BITS,
@@ -462,7 +472,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     const touch = touchPlay();
     const lift = touch ? 1.0 : 0;
     v.bounds = { x0: 0, x1: G.L.w + (touch ? 5 : 0), y0: -1.4, y1: G.L.h + 5 };
-    cam.look = damp(cam.look, h.face * 2.1 + clamp(h.vx * 0.1, -1, 1), 2.2, dt);
+    // look ahead the way the hero is moving (a standing turn only nudges the frame), eased in
+    cam.look = damp(cam.look, clamp(h.vx * LOOK_VX, -LOOK_MAX, LOOK_MAX) + h.face * LOOK_FACE, 2.2, dt);
     v.tx = h.x + cam.look;
     // vertical: settle on the ground, follow quickly when falling far or climbing out of frame
     if (h.ground) cam.ty = h.y + 1.8 - lift;

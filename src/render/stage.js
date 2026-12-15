@@ -170,8 +170,10 @@ export function createStage(canvas) {
     let sx = 0,
       sy = 0;
     if (view.shake > 0.01) {
-      sx = (Math.random() - 0.5) * view.shake * 0.06;
-      sy = (Math.random() - 0.5) * view.shake * 0.06;
+      // smooth noise on the clock, so a shake looks the same at 60 Hz and 144 Hz
+      const t = (view.shakeT = (view.shakeT || 0) + dt);
+      sx = (Math.sin(t * 97) + Math.sin(t * 139 + 1.3)) * view.shake * 0.015;
+      sy = (Math.sin(t * 107 + 0.7) + Math.sin(t * 131 + 2.1)) * view.shake * 0.015;
       view.shake *= Math.pow(0.0015, dt);
     }
     view.kick.x *= Math.pow(0.0001, dt);
