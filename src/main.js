@@ -460,6 +460,7 @@ async function boot() {
   if (q.get("lv")) {
     audio.unlock();
     await start(q.get("lv"));
+    if (swUpdate) newVersionReady();
     return;
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
@@ -468,6 +469,7 @@ async function boot() {
     save.version = __PT_VERSION__;
     writeSave(save);
   }
+  if (swUpdate) newVersionReady();
   const how = await screens.title();
   touchUI = touchUI || how === "touch";
   audio.unlock();
@@ -479,21 +481,30 @@ async function boot() {
   }
   await menu();
 }
+// set when a newer release installed before the game had booted (shown once it has)
+let swUpdate = false;
 // The offline copy is installed on https only, so a local build always shows the latest files; on a local server,
 // ?offline turns it on to try offline play (the browser test does this).
 const offline = location.protocol === "https:" || new URLSearchParams(location.search).has("offline");
 if ("serviceWorker" in navigator && offline) {
+  // a newer release finished installing: tell the player (now, or as soon as the game has booted) and let it take over
+  const ready = (w) => {
+    if (!navigator.serviceWorker.controller) return;
+    if (window.__papertale) window.__papertale.newVersionReady();
+    else swUpdate = true;
+    w.postMessage("skipWaiting");
+  };
   navigator.serviceWorker
     .register("./sw.js", { scope: "./", updateViaCache: "none" })
     .then((reg) => {
+      if (reg.waiting) ready(reg.waiting); // installed during an earlier visit, never taken over
       reg.addEventListener("updatefound", () => {
         const w = reg.installing;
-        w?.addEventListener("statechange", () => {
-          if (w.state === "installed" && navigator.serviceWorker.controller) {
-            window.__papertale?.newVersionReady();
-            w.postMessage("skipWaiting");
-          }
-        });
+        w?.addEventListener("statechange", () => w.state === "installed" && ready(w));
+      });
+      // an installed app comes back from the background without a navigation: look for a newer release then
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) reg.update().catch(() => {});
       });
     })
     .catch(() => {});

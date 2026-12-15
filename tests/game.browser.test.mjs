@@ -322,14 +322,18 @@ test("the game installs for offline play and opens without a network", async () 
     const c = await caches.open(keys.find((k) => k.startsWith("papertale:")));
     return (await c.keys()).map((r) => new URL(r.url).pathname);
   });
-  for (const f of [
-    "audio/foley.wav",
-    "audio/instruments.mp3",
-    "audio/ambience.mp3",
-    "fonts/fredoka-latin-600-normal.woff2",
-    "index.html",
-  ])
+  for (const f of ["fonts/fredoka-latin-600-normal.woff2", "index.html"])
     assert.ok(cached.includes(BASE + f), `${f} is cached (${cached.join(", ")})`);
+  // the sound banks carry their content hash, so a page always gets the banks it was built with
+  for (const f of [
+    /audio\/foley-[0-9a-f]{16}\.wav$/,
+    /audio\/instruments-[0-9a-f]{16}\.mp3$/,
+    /audio\/ambience-[0-9a-f]{16}\.mp3$/,
+  ])
+    assert.ok(
+      cached.some((p) => p.startsWith(BASE) && f.test(p)),
+      `${f} is cached (${cached.join(", ")})`,
+    );
   await context.setOffline(true);
   await page.reload();
   await page.locator(".title h1").waitFor({ timeout: 60000 });
