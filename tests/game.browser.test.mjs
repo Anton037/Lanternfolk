@@ -121,6 +121,31 @@ test("Enter on the title opens the story at its first card, not the second", asy
   await context.close();
 });
 
+test("Settings work from the keyboard: Tab between controls, arrows move a slider, Space ticks a box, Esc closes", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?skip");
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Enter");
+  await press(page, "settings");
+  await page.locator("#sMusic").waitFor();
+  await page.waitForTimeout(400);
+  const focused = () => game(page, () => document.activeElement.id || document.activeElement.dataset.v);
+  await page.keyboard.press("Tab");
+  assert.equal(await focused(), "sMusic");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await game(page, () => window.__papertale.save.settings.music), 0.05);
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await focused(), "sSfx");
+  await page.locator("#sPerf").focus();
+  await page.keyboard.press("Space");
+  assert.equal(await page.locator("#sPerf").isChecked(), true);
+  await page.keyboard.press("Escape");
+  await page.locator("#sMusic").waitFor({ state: "detached" });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a card closed before its keys are armed leaves no keyboard handler behind", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-1&skip");
