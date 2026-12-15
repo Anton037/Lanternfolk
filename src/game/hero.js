@@ -1,5 +1,5 @@
 // The paper hero: three forms it refolds between mid-move, the fan parry, the slip into the page, and every attack.
-import { move, touching, overlap, isSolid } from "./world.js";
+import { move, touching, overlap, isSolid, cellAt } from "./world.js";
 
 const FORMS = {
   fox: { name: "Fox", w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70 },
@@ -11,6 +11,11 @@ export const C = {
   G: 52,
   fallMax: 27,
   shortHop: 2.1, // gravity multiplier while rising without jump held
+  apexHang: 3, // |vy| under this with jump held: half gravity, a moment of hang at the top
+  fallMul: 1.3, // falling is a little heavier than rising
+  airMul: 0.7, // air control while a direction is held (0.55 drift when let go)
+  turnMul: 1.6, // ground turnaround only: a faster turn in the air breaks the levels' reach
+  stepUp: 0.2, // feet this close under a ledge's lip step up onto it
   coyote: 0.1,
   buffer: 0.13,
   glideFall: 2.2,
@@ -149,6 +154,17 @@ export function refold(G, to) {
   G.emit("refold", { x: h.x, y: h.y + h.h / 2, form: to });
 }
 
+/** Is there floor (solid or one-way) under the feet within d? */
+function floorWithin(G, h, d) {
+  const x0 = Math.floor(h.x - h.w / 2 + 0.001),
+    x1 = Math.floor(h.x + h.w / 2 - 0.001);
+  for (let cy = Math.floor(h.y - 0.001); cy >= Math.floor(h.y - d); cy--)
+    for (let cx = x0; cx <= x1; cx++) {
+      const c = cellAt(G.L, cx, cy);
+      if (isSolid(G.L, cx, cy, G.extraSolid) || c === "=") return true;
+    }
+  return false;
+}
 /** Does a box (centre x, feet y, w, h) overlap anything solid? */
 function boxSolid(G, x, y, w, h) {
   for (let cy = Math.floor(y + 0.001); cy <= Math.floor(y + h - 0.001); cy++)
@@ -167,11 +183,11 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   h.atk = h.dive = h.dash = null;
   h.stomp = false;
   if (!pit) {
-    h.vx = (from && from.x > h.x ? -1 : 1) * 7;
+    h.vx = (from && from.x > h.x ? -1 : 1) * 9;
     h.vy = 10;
   }
   // the page catches its breath for a moment so the hit reads (presses made meanwhile are kept)
-  if (!pit) G.hitstop = Math.max(G.hitstop, 0.06);
+  if (!pit) G.hitstop = Math.max(G.hitstop, 0.1);
   G.stats.hits++;
   G.stats.chain = 0;
   if (h.counter > 0) {
@@ -200,11 +216,12 @@ export function updateHero(G, dt, inp) {
   h.landT = Math.max(0, h.landT - dt);
   h.drop = Math.max(0, h.drop - dt);
   const want = h.want;
-  want.act = inp.act ? C.bufAct : Math.max(0, want.act - dt);
-  want.parry = inp.parry ? C.bufParry : Math.max(0, want.parry - dt);
-  want.dodge = inp.dodge ? C.bufDodge : Math.max(0, want.dodge - dt);
-  // a jump pressed mid-slip or mid-dash is kept, like every other press, and comes out as soon as it can
-  h.buffer = inp.jump ? C.buffer : Math.max(0, h.buffer - dt);
+  // a press made mid-slip or mid-dash is kept (its buffer waits) and comes out on the first free step
+  const bdt = h.dodge || h.dash ? 0 : dt;
+  want.act = inp.act ? C.bufAct : Math.max(0, want.act - bdt);
+  want.parry = inp.parry ? C.bufParry : Math.max(0, want.parry - bdt);
+  want.dodge = inp.dodge ? C.bufDodge : Math.max(0, want.dodge - bdt);
+  h.buffer = inp.jump ? C.buffer : Math.max(0, h.buffer - bdt);
 
   // refold
   if (inp.form) {
@@ -323,13 +340,15 @@ export function updateHero(G, dt, inp) {
   if (!h.dodge && !h.dash) {
     const crouch = h.form === "hare" && h.ground && inp.down;
     const busy = h.ground && h.atk && h.atk.kind !== "flap";
-    let target = crouch ? 0 : inp.x * f.run * (h.parry && h.parry.t > C.parryWin ? 0.55 : 1);
+    const stun = h.hurtT > 0.23; // the first moment of a hit carries you back; steering returns after it
+    let target = crouch || stun ? (stun ? h.vx : 0) : inp.x * f.run * (h.parry && h.parry.t > C.parryWin ? 0.55 : 1);
     if (busy) target *= 0.3;
     // wind: the hare is heavy and digs in (crouching, it barely moves); the crane's spread wings catch it
     const heft = h.form === "hare" ? (crouch ? 0.04 : 0.33) : h.form === "crane" ? 1.2 : 1;
     if (G.wind) target += G.wind * heft * (h.gliding ? 0.42 : 0.3);
     if (h.dive) target = h.vx;
-    const accel = h.ground ? (h.onIce ? 9 : f.accel) : f.accel * 0.55;
+    let accel = h.ground ? (h.onIce ? 9 : f.accel) : f.accel * (inp.x ? C.airMul : 0.55);
+    if (h.ground && h.vx * target < 0 && !h.onIce) accel *= C.turnMul;
     const dv = target - h.vx;
     h.vx += Math.sign(dv) * Math.min(Math.abs(dv), accel * dt);
     if (inp.x && !h.dive && !(h.atk && h.ground)) h.face = inp.x;
@@ -356,9 +375,13 @@ export function updateHero(G, dt, inp) {
       h.jumpT = G.t;
     }
     let g = C.G;
-    h.gliding = h.form === "crane" && inp.jumpHeld && h.vy < 0 && !h.dive;
+    // the crane's wings don't open for a jump that is buffered for the landing just below (the glide would delay it)
+    const landing = h.buffer > 0 && h.vy < 0 && floorWithin(G, h, -h.vy * h.buffer + 0.05);
+    h.gliding = h.form === "crane" && inp.jumpHeld && h.vy < 0 && !h.dive && !landing;
     if (h.vy <= 0) h.big = false;
     if (!inp.jumpHeld && h.vy > 6 && !h.stomp && !h.big) g *= C.shortHop;
+    else if (inp.jumpHeld && Math.abs(h.vy) < C.apexHang && !h.stomp && !h.dive) g *= 0.5;
+    else if (h.vy < 0 && !h.gliding && !h.stomp && !h.dive) g *= C.fallMul;
     if (h.dive) {
       h.dive.t += dt;
       if (h.dive.t > 0.55) h.dive = null;
@@ -385,6 +408,21 @@ export function updateHero(G, dt, inp) {
   const wasGround = h.ground;
   const fallV = h.vy;
   const hit = move(L, h, dt, { dropping: h.drop > 0, extraSolid: G.extraSolid, platforms: G.platforms });
+  // a jump that meets a ledge with the feet just under its lip steps up onto it instead of sliding back down
+  const push = (hit.wallR && inp.x > 0) || (hit.wallL && inp.x < 0) ? inp.x : 0;
+  if (push && !hit.ground && h.vy <= 2 && !h.dodge && !h.dash && !h.stomp) {
+    const lip = Math.floor(h.y) + 1;
+    const wx = Math.floor(h.x + push * (h.w / 2 + 0.05));
+    if (
+      lip - h.y <= C.stepUp &&
+      isSolid(L, wx, lip - 1, G.extraSolid) &&
+      !boxSolid(G, h.x + push * 0.05, lip, h.w, h.h)
+    ) {
+      h.x += push * 0.05;
+      h.y = lip;
+      h.vy = 0;
+    }
+  }
   h.ground = hit.ground;
   h.groundCell = hit.groundCell;
   h.onIce = hit.ground === "I";
