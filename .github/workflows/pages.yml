@@ -19,8 +19,10 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # nothing is published that was not checked in full first: a direct push or a merge whose pull-request check was
+    # red or still running is checked here again (format, lint, the rules and the game played in a browser)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -30,8 +32,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Check the rules, pages and Guardians
-        run: npm run test:unit
+      # Ubuntu 24.04 runners include Chrome runtime libraries; avoid redundant apt/font downloads.
+      - run: npx playwright install --only-shell chromium
+      - name: Format, lint, the rules, pages and Guardians, and the browser test
+        run: npm run check
       - name: Build the deployment
         run: npm run build
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
