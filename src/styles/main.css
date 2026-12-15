@@ -292,6 +292,11 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
   .pause-card .btns.stack { flex-direction: row; }
   .set { margin: 6px 0; }
   .card.settings .keys { display: none; }
+  .screen { padding-top: calc(8px + var(--safe-t)); padding-bottom: calc(8px + var(--safe-b)); }
+  .card { max-height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); }
+  .chapter { padding-top: 12px; padding-bottom: 12px; }
+  .lv { margin-top: 6px; }
+  .book + .btns { margin-top: 8px; }
 }
 /* big screens (1440p and up): the HUD grows with them */
 @media (min-height: 1100px) and (pointer: fine) {
