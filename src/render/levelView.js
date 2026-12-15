@@ -622,7 +622,14 @@ export function createLevelView(stage, G, themeName = "pond") {
 
   // ---------- ground ----------
   const groundGroups = [
-    { test: (c) => c === "#", color: T.earth, side: T.earthSide, tex: "earth" },
+    // the page's card runs on under an ink pool too: the ink is a layer two rows deep lying in the cut, not a
+    // column of ink standing on nothing
+    {
+      test: (c, x, y) => c === "#" || (c === "w" && padCell(L, x, y + 1) === "w" && padCell(L, x, y + 2) === "w"),
+      color: T.earth,
+      side: T.earthSide,
+      tex: "earth",
+    },
     { test: (c) => c === "R", color: T.rock, side: "#7a8090", tex: "rock" },
     { test: (c) => c === "I", color: T.ice, side: "#8ec8e2", tex: "ice" },
   ];
@@ -742,8 +749,9 @@ export function createLevelView(stage, G, themeName = "pond") {
     const w = x1 - x + 0.2,
       d = Z.front - Z.back - 0.1,
       ty = top - 0.25;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, ty + 3, d), inkMat);
-    body.position.set((x + x1) / 2, (ty - 3) / 2, (Z.front + Z.back) / 2);
+    const floor = top - 2; // the card's top under the ink (see the ground)
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, ty - floor + 0.05, d), inkMat);
+    body.position.set((x + x1) / 2, (ty + floor - 0.05) / 2, (Z.front + Z.back) / 2);
     root.add(body);
     // the surface: marbled swirls that drift slowly, with a soft sheen from the sky
     const tex = inkTex.clone();

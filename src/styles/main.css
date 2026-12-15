@@ -73,6 +73,13 @@ button { font: inherit; color: inherit; }
 #pageTitle.show .pt-nm::after { animation: ptRule 1.1s .35s ease-out forwards; }
 @keyframes ptFade { 0% { opacity: 0; transform: translate(-50%, 8px); filter: blur(3px); } 14% { opacity: 1; transform: translate(-50%, 0); filter: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -4px); } }
 @keyframes ptRule { to { width: 70%; } }
+/* phones held sideways: the view is zoomed in and the first sign sits high, so the name goes up between the hearts and the glimmers */
+@media (max-height: 520px) {
+  #pageTitle { top: calc(4px + var(--safe-t)); }
+  #pageTitle .pt-ch { font-size: 13px; }
+  #pageTitle .pt-nm { font-size: 34px; }
+  #pageTitle .pt-nm::after { margin-top: 3px; }
+}
 #toast { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: var(--paper); padding: 10px 20px; border-radius: 12px; font-weight: 600; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; text-align: center; max-width: 80vw; }
 /* a note over the book and the title: the version just installed, or a newer one ready to open */
 #note { position: fixed; left: 50%; top: calc(12px + var(--safe-t)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; background: var(--paper); padding: 8px 10px 8px 18px; border-radius: 12px; font-weight: 600; font-size: 15px; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; max-width: 90vw; pointer-events: auto; }
