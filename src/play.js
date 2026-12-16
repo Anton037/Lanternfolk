@@ -23,6 +23,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   const level = createLevelView(stage, G, def.theme || "pond");
   stage.scene.add(level.root);
   const life = createLife(level.root, def);
+  // running into grass, flowers or reeds: a soft rustle (frosted blades in the snow sound crisper)
+  if (!backdrop) level.onBrush = (x, k) => sfx.play("rustle", { k, snow: def.theme === "snow", pan: panAt(x) });
   const T = level.theme;
   const snow = def.theme === "snow";
   // ground dust: one light and one dark tone, so a puff always reads against the cap it was kicked from
@@ -74,7 +76,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   // the Heron's arena floor is pond shallows (see the level view)
   const inShallows = (x, y) =>
     !snow && def.arena && x > def.arena.x0 - 1 && x < def.arena.x1 + 1 && Math.abs(y - def.arena.floor) < 0.3;
-  let lastGlance = -9;
+  let lastGlance = -9,
+    lastSlipWord = -9;
   // sounds sit a little left or right by where they happen on screen (never further than 0.6 of the way out)
   const panAt = (x) => (Number.isFinite(x) ? clamp((x - stage.view.x) / stage.halfW(), -1, 1) * 0.6 : 0);
   function onEvent(e) {
@@ -103,6 +106,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           life: 0.7,
         });
         fx.ring(e.x, e.y + 0.05, { color: SHOCK, r1: 1.8, flat: true, life: 0.35, opacity: 0.6 });
+        level.nudge(e.x, e.y, 1.8, 0.7);
         break;
       case "land":
         if (inShallows(e.x, e.y)) (level.splashRing(e.x, 0.1), level.splashRing(e.x - 0.3, -0.4));
@@ -119,6 +123,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
             dir: Math.PI / 2,
           });
         if (e.v > 24) shake(0.25);
+        if (e.v > 14) level.nudge(e.x, e.y, 1.6, Math.min(1.2, e.v / 25));
         break;
       case "refold":
         fx.scraps(e.x, e.y, { n: 16, colors: FORM_COLORS[e.form], speed: 6, up: 2, size: 0.16, life: 0.8 });
@@ -135,6 +140,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           color: e.n === 3 ? "#ffe6a0" : "#fff4d4",
         });
         kick(h.face * 0.08, 0);
+        // the swing's wind bends the grass in front of the blade
+        level.nudge(h.x - h.face * 0.6, h.y, 2.2, e.n === 3 ? 0.9 : 0.5);
         break;
       case "dash":
         fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#ffd98a" });
@@ -162,6 +169,61 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           spread: 2,
         });
         break;
+      case "dive":
+        // the crane tips into its dive: a few feathers torn loose behind it and a thin streak of air
+        fx.scraps(e.x, e.y + 0.5, {
+          n: 7,
+          colors: FORM_COLORS.crane,
+          speed: 3,
+          up: 1.5,
+          size: 0.1,
+          life: 0.6,
+          grav: 3,
+          dir: h.face > 0 ? Math.PI * 0.8 : Math.PI * 0.2,
+          spread: 0.9,
+          flutter: 1.4,
+        });
+        fx.slash("dash", e.x, e.y + 0.5, h.face, { follow: h, scale: 1.6, life: 0.18, color: "#e9fbff" });
+        break;
+      case "slip":
+        // flattening into the page: a puff of paper dust where the hero was, thrown back behind the slide
+        fx.scraps(e.x, e.y + 0.1, {
+          n: 7,
+          colors: DUST,
+          speed: 3,
+          up: 0.8,
+          size: 0.1,
+          life: 0.45,
+          grav: 6,
+          dir: h.face > 0 ? Math.PI : 0,
+          spread: 0.7,
+        });
+        fx.ring(e.x, e.y + 0.05, { color: SHOCK, r0: 0.2, r1: 1.2, flat: true, life: 0.22, opacity: 0.5 });
+        break;
+      case "slipPast":
+        // ink went straight through the slip: a violet shimmer, and a word now and then so the read feels earned
+        fx.ring(e.x, e.y, { color: "#9b6bff", r1: 1.6, life: 0.3, opacity: 0.75, blend: "normal", outline: true });
+        fx.scraps(e.x, e.y, {
+          n: 8,
+          colors: ["#b48cff", "#e6dcff", "#7a3cff"],
+          speed: 4,
+          up: 1,
+          size: 0.09,
+          life: 0.5,
+        });
+        if (G.t - lastSlipWord > 3) {
+          lastSlipWord = G.t;
+          fx.word(e.x, e.y + 1.1, "Slipped past!", "violet");
+        }
+        break;
+      case "stompStart":
+        // the hare tucks and drops: a tight ring where it gathers itself
+        fx.ring(e.x, e.y + 0.4, { color: "#f4e8ff", r0: 1, r1: 0.2, life: 0.16, opacity: 0.8 });
+        break;
+      case "fan":
+        // the fan flicks open: a pale fold of paper flashes in front of the hero
+        fx.burst(h.x + h.face * 0.45, h.y + 0.6, { color: "#fff6dc", size: 1.1, life: 0.1, opacity: 0.55 });
+        break;
       case "kick":
         fx.slash("kick", h.x + h.face * 0.2, h.y + 0.35, h.face, { scale: 1.0, color: "#f4e8ff" });
         break;
@@ -183,6 +245,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         shake(0.6);
         kick(0, -0.12);
         vibrate(30);
+        level.nudge(e.x, e.y, 3.6, 1.5);
         break;
       case "crack":
         for (let x = e.x0; x < e.x1; x += 0.5)
@@ -194,6 +257,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
             size: 0.22,
             life: 1.2,
           });
+        level.nudge((e.x0 + e.x1) / 2, e.y + 1, 3, 1.2);
         shake(0.5);
         break;
       case "parry": {
@@ -265,6 +329,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           cam.ty = G.hero.y + 1.8;
           cam.look = G.hero.face * LOOK_FACE;
         }
+        // the next few strides leave inky paw prints
+        if (G.state === "play") life.inked();
         // a splash where the hero went under (the hero view sinks an ink copy of the puppet there)
         fx.scraps(e.x, e.y + 0.3, {
           n: 16,
@@ -359,6 +425,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       case "foeDown":
         fx.scraps(e.x, e.y, { n: 18, colors: INK_BITS, speed: 7, up: 3, size: 0.15, life: 0.9 });
         fx.ring(e.x, e.y, { color: "#b277ff", r1: 1.8, life: 0.3, opacity: 0.6 });
+        level.nudge(e.x, e.y - 0.6, 1.6, 0.8);
         break;
       case "splat":
         if (Math.abs(e.x - stage.view.x) < stage.halfW() + 2)
@@ -434,6 +501,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         break;
       case "bossLand":
         shake(0.7);
+        level.nudge(e.x, e.y, 6, 1.6);
         if (inShallows(e.x, e.y))
           (level.splashRing(e.x, -0.3), level.splashRing(e.x + 0.6, 0.2), level.splashRing(e.x - 0.6, -0.6));
         fx.ring(e.x, e.y + 0.05, {
@@ -635,6 +703,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   }
 
   const actBtn = document.getElementById("tAct");
+  let tension = 0;
   let wasCharged = false;
   function update(dt, t, read) {
     acc += dt;
@@ -715,6 +784,22 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     const was = h.idleT || 0;
     h.idleT = still && Math.abs(h.x - stage.view.x) < stage.halfW() ? was + dt : 0; // (not the book's backdrop)
     if (was < 4 && h.idleT >= 4) sfx.play("settle");
+    // the music follows the play: ink creatures close by, a charged fan, a dozing hero
+    if (!backdrop) {
+      let near = 0;
+      if (G.state === "play")
+        for (const f of G.foes) {
+          if (f.dead) continue;
+          const d = Math.hypot(f.x - h.x, f.y - h.y);
+          if (d < 9) near = Math.max(near, 1 - Math.max(0, d - 3) / 6);
+        }
+      tension = damp(tension, near, near > tension ? 3 : 0.6, dt);
+      app.music.setMood({
+        tension,
+        charged: h.counter > 0 && G.state === "play",
+        rest: clamp((h.idleT - 10) / 4, 0, 1),
+      });
+    }
     if (h.idleT > 12 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
       fx.word(h.x + h.face * 0.3, h.y + 1.3, "z", "zz");
     camera(dt);
@@ -738,6 +823,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
 
   function dispose() {
     sfx.watch(null);
+    if (!backdrop) app.music.setMood({ tension: 0, charged: false, rest: 0 });
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged");

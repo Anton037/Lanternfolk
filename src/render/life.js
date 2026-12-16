@@ -1,5 +1,6 @@
 // The small life of a page, on top of the diorama: fireflies over the pond at dusk, frost motes twinkling in the
-// Owl's night air, the hero's breath in the cold, and paw prints that stay a while in the snow.
+// Owl's night air, the hero's breath in the cold, paw prints that stay a while in the snow, and inky prints for a
+// few strides after the hero climbs out of an ink pool.
 // Everything is pooled and lives in the level's root, so it goes when the page goes.
 import * as THREE from "three";
 import { glowTexture } from "./paper.js";
@@ -48,11 +49,11 @@ export function createLife(root, def) {
   let puffI = 0,
     breathT = 1.5;
 
-  // paw prints pressed into the snow cap; they soften away after a while
+  // paw prints pressed into the snow cap (or, on any page, in ink after a dip); they soften away after a while
   const printGeo = new THREE.CircleGeometry(0.075, 10);
   printGeo.scale(1.35, 1, 1);
   const prints = [];
-  for (let i = 0; snow && i < PRINTS; i++) {
+  for (let i = 0; i < (snow ? PRINTS : 12); i++) {
     const m = new THREE.Mesh(
       printGeo,
       new THREE.MeshBasicMaterial({ color: "#8ea6c4", transparent: true, opacity: 0, depthWrite: false }),
@@ -64,11 +65,15 @@ export function createLife(root, def) {
   }
   let printI = 0,
     foot = 0,
-    lastX = null;
+    lastX = null,
+    inky = 0; // strides left that print in ink
 
   /** Press a paw print at (x, y), alternating near and far paw. */
   function press(x, y, face) {
     const p = prints[printI++ % prints.length];
+    p.ink = inky > 0;
+    p.m.material.color.set(p.ink ? "#2b2140" : "#8ea6c4");
+    if (inky > 0) inky--;
     foot ^= 1;
     p.m.position.set(x - face * 0.1, y + 0.112, foot ? 0.16 : -0.12); // the snow cap's top is 0.1 above the cell
     p.m.rotation.z = face > 0 ? 0 : Math.PI;
@@ -129,7 +134,7 @@ export function createLife(root, def) {
     }
 
     // a print every short stride on soft snow (not ice, ledges or cracked paper)
-    if (prints.length) {
+    if (snow || inky > 0) {
       if (G.state === "play" && h.ground === "#" && !h.dodge) {
         if (lastX === null || Math.abs(h.x - lastX) > 1) lastX = h.x;
         else if (Math.abs(h.x - lastX) > 0.42) {
@@ -142,11 +147,19 @@ export function createLife(root, def) {
     for (const p of prints) {
       if (!p.m.visible) continue;
       p.t += dt;
-      const o = p.t < 6 ? 0.55 : 0.55 * (1 - (p.t - 6) / 3);
+      // ink prints start darker and fade a little sooner than prints in the snow
+      const o = p.ink ? (p.t < 3 ? 0.7 : 0.7 * (1 - (p.t - 3) / 2.5)) : p.t < 6 ? 0.55 : 0.55 * (1 - (p.t - 6) / 3);
       if (o <= 0) p.m.visible = false;
       else p.m.material.opacity = o;
     }
   }
 
-  return { update };
+  return {
+    update,
+    /** The hero climbed out of an ink pool: the next strides leave inky prints, fading as the ink wears off. */
+    inked() {
+      inky = 7;
+      lastX = null;
+    },
+  };
 }

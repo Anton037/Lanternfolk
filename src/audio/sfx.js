@@ -5,6 +5,17 @@
 import { C as HERO } from "../game/hero.js";
 
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+/**
+ * The n-th step (from 0) up a ladder of the chord that is sounding now, from about `from`: a parry chain or a run of
+ * glimmers climbs the music's own chord. With no song playing, it climbs the pentatonic scale instead.
+ */
+function ladder(A, from, n) {
+  const pcs = A.chordAt?.(A.now);
+  if (!pcs || !pcs.length) return from + PENTA[Math.min(PENTA.length - 1, n)];
+  const out = [];
+  for (let m = from; out.length <= n; m++) if (pcs.includes(m % 12)) out.push(m);
+  return out[n];
+}
 const FORM_NOTE = { fox: 72, crane: 76, hare: 79 };
 
 // The mix: each recipe's level in dB, set from offline renders through the master chain (BS.1770 short-term max):
@@ -33,6 +44,8 @@ const MIX = {
   counterLost: 1,
   settle: 0,
   slip: 0,
+  slipPast: 0,
+  rustle: -2,
   hurt: 1,
   die: 3,
   respawn: -2,
@@ -85,6 +98,7 @@ const DRY = new Set([
   "flap",
   "fan",
   "slip",
+  "rustle",
   "settle",
   "kick",
   "refoldBlocked",
@@ -190,9 +204,10 @@ export function createSfx(A) {
       A.foley("stylus_tap_001", { gain: 0.15, rate: r(1.6, 0.2) });
     },
     parry: ({ chain = 1 }) => {
-      const k = Math.min(PENTA.length - 1, chain - 1);
-      A.note("celesta", 84 + PENTA[k], { dur: 0.8, gain: 0.22 });
-      A.note("harp", 72 + PENTA[k], { dur: 0.6, gain: 0.14 });
+      const k = Math.min(9, chain - 1);
+      const m = ladder(A, 84, k);
+      A.note("celesta", m, { dur: 0.8, gain: 0.22 });
+      A.note("harp", m - 12, { dur: 0.6, gain: 0.14 });
       A.foley("brass_plate", { gain: 0.32, rate: r(1.1, 0.1) });
       A.drum("triangle", { gain: 0.14 });
       A.duck(3, 0.6);
@@ -224,6 +239,25 @@ export function createSfx(A) {
       A.noise({ dur: 0.26, freq: 1400, sweep: 0.35, q: 0.8, gain: 0.24, type: "bandpass" });
       A.noise({ dur: 0.18, freq: 5000, sweep: 0.5, q: 1, gain: 0.08 });
     },
+    // brushing through grass, flowers or reeds: a quick soft swish of blades (crisper for frosted ones)
+    rustle: ({ k = 0.6, snow = false }) => {
+      A.noise({
+        dur: 0.16,
+        freq: (snow ? 4200 : 2600) * r(),
+        sweep: 0.7,
+        q: 0.9,
+        gain: 0.06 + 0.06 * k,
+        type: "bandpass",
+        attack: 0.03,
+      });
+      A.noise({ when: A.now + 0.05, dur: 0.1, freq: (snow ? 5600 : 3400) * r(), q: 1.4, gain: 0.03 + 0.03 * k });
+    },
+    // violet ink went straight through a slip: a hushed rush and two soft high notes, a quiet "well read"
+    slipPast: () => {
+      A.noise({ dur: 0.3, freq: 2200, sweep: 0.5, q: 0.9, gain: 0.1, type: "bandpass", attack: 0.06 });
+      A.note("harp", 88, { dur: 0.5, gain: 0.08 });
+      A.note("celesta", 95, { when: A.now + 0.07, dur: 0.6, gain: 0.06 });
+    },
     hurt: () => {
       for (let i = 0; i < 6; i++)
         A.noise({ when: A.now + i * 0.018, dur: 0.05, freq: 900 + Math.random() * 2200, q: 1.8, gain: 0.12 });
@@ -250,7 +284,7 @@ export function createSfx(A) {
       A.tone({ freq: 320, glide: 0.35, dur: 0.3, gain: 0.12, type: "sine" });
       A.noise({ dur: 0.4, freq: 500, q: 0.8, gain: 0.15, type: "lowpass" });
     },
-    glimmer: ({ n = 1 }) => A.note("celesta", 84 + PENTA[(n - 1) % 8], { dur: 0.5, gain: 0.14 }),
+    glimmer: ({ n = 1 }) => A.note("celesta", ladder(A, 84, (n - 1) % 7), { dur: 0.5, gain: 0.14 }),
     // the last glimmer on the page: a bright little run up the scale
     allGlimmers: () => {
       [84, 86, 88, 91, 93, 96].forEach((m, i) =>

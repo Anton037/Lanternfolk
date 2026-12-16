@@ -19,6 +19,7 @@ import {
   disposeTree,
 } from "./paper.js";
 import { cellAt } from "../game/world.js";
+import { clamp } from "./origami.js";
 
 const THEMES = {
   pond: {
@@ -69,6 +70,8 @@ const RIBBON_ON = new THREE.Color("#e0a93a"),
   RIBBON_OFF = new THREE.Color("#b04a4a");
 /** A per-frame easing factor tuned at 60 fps (x += (target - x) * f), made the same at any frame rate. */
 const ease = (f, dt) => 1 - Math.pow(1 - f, 60 * dt);
+// how freely each kind of prop sways when the hero brushes past or a blow lands near it (0: it stands firm)
+const FLEX = { tuft: 1, flowers: 0.9, reeds: 0.7, cattails: 0.6, bush: 0.3, lantern: 0.25, tree: 0.08, pine: 0.08 };
 // small props cast no shadow (it would be a smudge under them anyway): fewer draws in the shadow pass
 const NO_SHADOW = new Set(["flowers", "tuft", "reeds", "cattails"]);
 
@@ -1293,7 +1296,7 @@ export function createLevelView(stage, G, themeName = "pond") {
     if (NO_SHADOW.has(kind) || s < 0.8) p.traverse((o) => (o.castShadow = false));
     p.position.set(x, y, z);
     root.add(p);
-    pops.push({ obj: p, x, p: 0, v: 0, s });
+    pops.push({ obj: p, x, y, p: 0, v: 0, s, flex: (FLEX[kind] ?? 0) / Math.max(0.6, s), sw: 0, swv: 0 });
     return p;
   }
   for (const t of tops) {
@@ -1332,7 +1335,7 @@ export function createLevelView(stage, G, themeName = "pond") {
     g.add(face);
     g.position.set(s.x, s.y, Z.back + 1.05);
     root.add(g);
-    pops.push({ obj: g, x: s.x, p: 0, v: 0, s: 1 });
+    pops.push({ obj: g, x: s.x, y: s.y, p: 0, v: 0, s: 1, flex: 0.12, sw: 0, swv: 0 });
   }
 
   // ---------- pickups, page marks, the finish lantern, lily pads ----------
@@ -1572,6 +1575,41 @@ export function createLevelView(stage, G, themeName = "pond") {
 
   // every pop-up starts folded flat; update() raises the ones in view
   for (const p of pops) p.obj.visible = false;
+  // Props answer the hero: grass, flowers and reeds part and spring back as it runs through them, and a blow or a
+  // heavy landing nearby rocks them (see nudge). A spring per prop, tipping it on its base like a pop-up piece.
+  let lastHx = null;
+  function brush(p, dt) {
+    const h = G.hero;
+    if (p.flex > 0 && G.state === "play") {
+      const dx = p.x - h.x,
+        dy = p.y - h.y;
+      const touching = Math.abs(dx) < 0.55 && dy > -0.4 && dy < 0.6 && lastHx !== null;
+      if (touching) {
+        // pushed the way the hero is moving, harder the faster it goes
+        const vx = (h.x - lastHx) / Math.max(dt, 1e-3);
+        p.swv -= clamp(vx, -14, 14) * p.flex * 4.8 * dt;
+        // a soft rustle as it first runs into grass, flowers or reeds
+        if (!p.touch && p.flex >= 0.6 && Math.abs(vx) > 3) view.onBrush?.(p.x, Math.min(1, Math.abs(vx) / 10));
+      }
+      p.touch = touching;
+      // wind leans the light props over with every gust
+      if (Math.abs(G.wind || 0) > 3) p.swv -= G.wind * p.flex * 0.5 * dt;
+    }
+    if (p.sw === 0 && p.swv === 0) return;
+    p.swv += (-p.sw * 90 - p.swv * 7) * dt;
+    p.sw = clamp(p.sw + p.swv * dt, -0.7, 0.7);
+    if (Math.abs(p.sw) < 0.0005 && Math.abs(p.swv) < 0.005) p.sw = p.swv = 0;
+    p.obj.rotation.z = p.sw;
+  }
+  /** A blow, a stomp or a heavy landing at (x, y): props within `r` rock away from it, by `k` (1 is a good shove). */
+  function nudge(x, y, r = 2, k = 1) {
+    for (const p of pops) {
+      if (!p.flex || Math.abs(p.x - x) > r || Math.abs(p.y - y) > 1.6) continue;
+      const d = p.x - x;
+      p.swv += Math.sign(d || 1) * -k * p.flex * 4 * (1 - Math.abs(d) / r);
+    }
+  }
+
   function update(dt, t) {
     const cx = stage.view.x,
       hw = stage.halfW() + 3;
@@ -1590,7 +1628,9 @@ export function createLevelView(stage, G, themeName = "pond") {
       }
       p.obj.visible = p.p > 0.01;
       p.obj.rotation.x = -(1 - Math.min(1.15, p.p)) * Math.PI * 0.5;
+      if (inView) brush(p, dt);
     }
+    lastHx = G.state === "play" ? G.hero.x : null;
     for (const a of anims) a(t, dt);
     for (const c of cracks) c.g.visible = !L.broken.has(c.y * L.w + c.x0);
     syncBossPlats(dt);
@@ -1600,11 +1640,13 @@ export function createLevelView(stage, G, themeName = "pond") {
     // the page's own geometries, materials and textures (signs, ink surfaces); the shared caches stay
     disposeTree(root);
   }
-  return {
+  const view = {
     root,
     update,
     dispose,
     splashRing,
+    nudge,
+    onBrush: null,
     cracks,
     pools,
     drafts,
@@ -1616,4 +1658,5 @@ export function createLevelView(stage, G, themeName = "pond") {
     theme: T,
     pads,
   };
+  return view;
 }

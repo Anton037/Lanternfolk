@@ -430,3 +430,40 @@ test("a save with a null or mistyped field loads with defaults for just those fi
   record(s, "1-1", { time: 10, glimmers: 1, total: 2 });
   assert.equal(s.best["1-1"].time, 5);
 });
+
+test("coming down on an ink creature bounces off its head, in any fold, and squashes it", () => {
+  for (const form of ["fox", "crane", "hare"]) {
+    const G = createGame(CHAPTER1.levels[1], { forms: ["fox", "crane", "hare"] });
+    const blot = G.foes.find((f) => f.kind === "blot");
+    G.foes = [blot];
+    G.hero.form = form;
+    run(G, 0.3);
+    blot.speed = 0;
+    blot.x = G.hero.x + 0.1;
+    blot.y = G.hero.y;
+    G.hero.y += 2.2;
+    G.hero.vy = -6;
+    let bounced = false;
+    run(G, 0.6, (G) => {
+      if (G.hero.vy > 8) bounced = true;
+      return {};
+    });
+    assert.ok(bounced, `the ${form} bounced`);
+    assert.equal(G.hero.hp, 5, `the ${form} took no hit`);
+    assert.ok(blot.dead, `the ${form} squashed the blot`);
+  }
+});
+
+test("a hit near a ledge over ink only shoves the hero a step, not into the ink", () => {
+  const G = createGame(CHAPTER1.levels[1], { forms: ["fox", "crane"] });
+  G.foes = [];
+  // the first stone over the ink pond: two cells of ink on each side
+  G.hero.x = 48.4;
+  G.hero.y = 4;
+  run(G, 0.3);
+  assert.ok(G.hero.ground, "standing on the stone");
+  hurtHero(G, 1, { x: G.hero.x + 1 });
+  assert.ok(Math.abs(G.hero.vx) <= 3, "a short shove");
+  run(G, 0.6);
+  assert.ok(G.hero.x > 47 && G.hero.x < 51, "still on the stone");
+});

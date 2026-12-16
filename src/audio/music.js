@@ -1,6 +1,9 @@
 // Plays the songs of songs.js live from the instrument bank: a look-ahead scheduler that writes notes a
 // fraction of a second ahead, layers that enter bar by bar, the form A B A' C, a boss's second-phase layers, and
-// crossfades between songs (each song has its own gain node).
+// crossfades between songs (each song has its own gain node). The music also follows the play (see setMood): a soft
+// pulse joins in while ink creatures are close, a bright shimmer rides over the bar while the Counter-fold is
+// charged, and the song settles down and darkens while Kit dozes. The chord under each moment is kept (chordAt), so
+// a parry or a glimmer rings a note of the chord that is sounding.
 import { SONGS } from "./songs.js";
 
 const LOOKAHEAD = 0.25;
@@ -22,6 +25,34 @@ export class Music {
     this.current = null;
     this.phase = 1;
     this.timer = null;
+    this.mood = { tension: 0, charged: false, rest: 0 };
+    this.restK = 0;
+    // the pitch classes of the chord sounding at a time (the effects' jingles read this through the audio engine)
+    audio.chordAt = (t) => this.chordAt(t);
+  }
+
+  /**
+   * How the play stands, every frame: `tension` 0..1 (ink creatures close by), `charged` (the Counter-fold is
+   * ready), `rest` 0..1 (Kit is dozing). The layers that follow it are scheduled beat by beat, so they answer
+   * within a beat instead of waiting for the bar.
+   */
+  setMood(m) {
+    Object.assign(this.mood, m);
+    const cur = this.current,
+      c = this.audio.ctx;
+    if (!cur || !c) return;
+    const restK = Math.round((this.mood.rest || 0) * 10) / 10;
+    if (restK !== this.restK) {
+      this.restK = restK;
+      cur.out.gain.setTargetAtTime(level(cur.id) * (1 - 0.4 * restK), c.currentTime, 1.2);
+    }
+  }
+  chordAt(t) {
+    const cur = this.current;
+    if (!cur) return null;
+    let best = null;
+    for (const b of cur.chords) if (b.t0 <= t + 0.02 && (!best || b.t0 > best.t0)) best = b;
+    return best ? best.pcs : null;
   }
 
   play(id) {
@@ -44,7 +75,17 @@ export class Music {
     out.gain.value = 0;
     out.gain.setTargetAtTime(level(id), c.currentTime, 0.8);
     out.connect(a.musicIn);
-    this.current = { id, song, out, bar: 0, next: c.currentTime + 0.15 };
+    this.restK = 0;
+    this.current = {
+      id,
+      song,
+      out,
+      bar: 0,
+      next: c.currentTime + 0.15,
+      beat: 0,
+      nextBeat: c.currentTime + 0.15,
+      chords: [],
+    };
     if (!this.timer) this.timer = setInterval(() => this.tick(), 60);
     this.tick();
   }
@@ -62,11 +103,54 @@ export class Music {
     if (!cur || !a.ctx || !a.buffers.inst || a.ctx.state !== "running") return;
     const c = a.ctx;
     if (cur.next < c.currentTime - 0.5) cur.next = c.currentTime + 0.05; // tab was asleep
+    if (cur.nextBeat < c.currentTime - 0.5) cur.nextBeat = cur.next;
     while (cur.next < c.currentTime + LOOKAHEAD) {
       this.scheduleBar(cur, cur.next);
       cur.next += (cur.song.beats * 60) / cur.song.bpm;
       cur.bar++;
     }
+    // the reactive layers, a beat at a time (never ahead of the bars, whose chords they follow)
+    while (cur.nextBeat < c.currentTime + LOOKAHEAD && cur.nextBeat < cur.next - 0.001) {
+      this.scheduleBeat(cur, cur.nextBeat);
+      cur.nextBeat += 60 / cur.song.bpm;
+      cur.beat++;
+    }
+  }
+
+  scheduleBeat(cur, t0) {
+    const { song, out } = cur;
+    const a = this.audio;
+    const beat = 60 / song.bpm;
+    const m = this.mood;
+    const boss = cur.id.startsWith("boss");
+    const chord = this.chordMidis(cur, t0);
+    if (!chord) return;
+    const i = cur.beat % song.beats;
+    // ink close by: a soft shaker on the off-beats and a low tumba on the bar's strong beats (the Guardians'
+    // songs already drive, so they keep their own)
+    const ten = boss ? 0 : Math.min(1, m.tension || 0);
+    if (ten > 0.05) {
+      a.drum("shaker", { when: t0 + beat / 2, gain: 0.1 * ten, dest: out });
+      if (i % 2 === 0) a.drum("tumba", { when: t0, gain: 0.14 * ten * (i === 0 ? 1.1 : 0.85), dest: out });
+    }
+    // the fan is charged: a high shimmer up the chord, two notes a beat
+    if (m.charged && !(m.rest > 0)) {
+      const up = [chord[0] + 24, chord[1] + 24, chord[2] + 24, chord[0] + 36];
+      for (let k = 0; k < 2; k++)
+        a.note("celesta", up[(i * 2 + k) % up.length], {
+          when: t0 + (k * beat) / 2,
+          dur: beat * 0.8,
+          gain: 0.05,
+          pan: k ? 0.3 : -0.3,
+          dest: out,
+        });
+    }
+  }
+  /** The chord sounding at `t`, as MIDI notes (root position, around the song's tonic). */
+  chordMidis(cur, t) {
+    let best = null;
+    for (const b of cur.chords) if (b.t0 <= t + 0.001 && (!best || b.t0 > best.t0)) best = b;
+    return best ? best.midis : null;
   }
 
   scheduleBar(cur, t0) {
@@ -83,6 +167,10 @@ export class Music {
     const root = (Array.isArray(chordDef) ? chordDef[0] : chordDef) + shift;
     const sus = Array.isArray(chordDef) && chordDef[1] === "sus";
     const chord = [root, root + (sus ? 3 : 2), root + 4, root + 7];
+    // keep this bar's chord for the beat layers and the jingles (only the last few bars are needed)
+    const midis = chord.slice(0, 3).map((d) => degMidi(song, d));
+    cur.chords.push({ t0, midis, pcs: midis.map((m) => ((m % 12) + 12) % 12) });
+    if (cur.chords.length > 4) cur.chords.shift();
     const melody = (part === "A" ? song.melodyA : song.melodyB) || song.melodyA;
     let mbar = (melody[bar % melody.length] || []).map(([at, d, len]) => [at, d + shift, len]);
     if (pass % 4 === 2 && inBar === prog.length - 1) {

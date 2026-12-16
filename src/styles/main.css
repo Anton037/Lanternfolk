@@ -69,6 +69,7 @@ button { font: inherit; color: inherit; }
 #pageTitle .pt-ch { font-family: "IM Fell English", serif; font-style: italic; font-size: clamp(14px, 2.2vw, 20px); letter-spacing: .04em; opacity: .9; }
 #pageTitle .pt-nm { font-family: "IM Fell English", serif; font-size: clamp(30px, 5.4vw, 54px); line-height: 1.05; }
 #pageTitle .pt-nm::after { content: ""; display: block; margin: 6px auto 0; width: 0; height: 2px; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+#pageTitle.guardian .pt-nm::after { background: #b48cff; box-shadow: 0 0 8px #7a3cff; }
 #pageTitle.show { animation: ptFade 3.6s ease both; }
 #pageTitle.show .pt-nm::after { animation: ptRule 1.1s .35s ease-out forwards; }
 @keyframes ptFade { 0% { opacity: 0; transform: translate(-50%, 8px); filter: blur(3px); } 14% { opacity: 1; transform: translate(-50%, 0); filter: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -4px); } }
@@ -80,6 +81,8 @@ button { font: inherit; color: inherit; }
   #pageTitle .pt-nm { font-size: 34px; }
   #pageTitle .pt-nm::after { margin-top: 3px; }
 }
+/* a Guardian's name on touch sits under its ribbon, which runs along the top there */
+body.touch-play #pageTitle.guardian { top: calc(58px + var(--safe-t)); }
 #toast { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: var(--paper); padding: 10px 20px; border-radius: 12px; font-weight: 600; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; text-align: center; max-width: 80vw; }
 /* a note over the book and the title: the version just installed, or a newer one ready to open */
 #note { position: fixed; left: 50%; top: calc(12px + var(--safe-t)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; background: var(--paper); padding: 8px 10px 8px 18px; border-radius: 12px; font-weight: 600; font-size: 15px; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; max-width: 90vw; pointer-events: auto; }
@@ -122,37 +125,42 @@ button { font: inherit; color: inherit; }
 #touch { pointer-events: none; }
 #stickZone { position: absolute; left: 0; bottom: 0; width: 42%; height: 70%; pointer-events: auto; }
 /* with folds to tap, the stick's zone ends short of the fold chips, so a thumb landing for the stick never refolds */
-body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 390px - var(--safe-r))); }
+body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 440px - var(--safe-r))); }
 #stickBase { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: rgba(247,236,214,.16); border: 2px solid rgba(247,236,214,.35); left: calc(40px + var(--safe-l)); bottom: calc(34px + var(--safe-b)); transition: opacity .2s; }
 #stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(247,236,214,.45); box-shadow: 0 3px 6px rgba(0,0,0,.18); transition: background-color .12s; }
 /* at rest the stick is only a faint mark; under a thumb it firms up */
 #stickBase.on { background: rgba(247,236,214,.22); border-color: rgba(247,236,214,.6); }
 #stickBase.on #stickKnob { background: rgba(247,236,214,.88); box-shadow: 0 3px 6px rgba(0,0,0,.3); }
 /* the buttons sit low in the corner and let the page show through them: the play line stays above them */
-#tbtns { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(12px + var(--safe-b)); width: 172px; height: 160px; }
+/* the buttons' shared touch area: a press anywhere in it goes to the nearest button (see touch.js) */
+#tbtns { position: absolute; right: calc(6px + var(--safe-r)); bottom: calc(4px + var(--safe-b)); width: 206px; height: 200px; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .tb { position: absolute; pointer-events: auto; border: 2px solid rgba(255,248,232,.8); border-radius: 50%; width: 64px; height: 64px; padding: 0; background: rgba(247,236,214,.4); box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 5px 10px rgba(0,0,0,.18); font-weight: 600; font-size: 13px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,248,232,.85); display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .06s, background-color .06s; }
-/* a generous invisible rim: a thumb that lands a little off the button still presses it */
-.tb::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
+/* every press shows (there is no buzz on Firefox or an iPhone): the button dips and brightens, and a ring flicks out */
+.tb::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid rgba(255,248,232,.95); opacity: 0; pointer-events: none; }
+.tb.hit::after { animation: tbHit .26s ease-out; }
+@keyframes tbHit { from { opacity: .9; transform: scale(.9); } to { opacity: 0; transform: scale(1.35); } }
 .tb.down { transform: translateY(2px) scale(.93); background: rgba(255,246,223,.88); box-shadow: 0 1px 0 rgba(120,90,60,.45); }
-.tb.big { width: 88px; height: 88px; right: 0; bottom: 0; font-size: 16px; }
-#tAct { right: 98px; bottom: 2px; width: 66px; height: 66px; }
+/* spaced out so a thumb meant for one button is never closer to another: at least 18px between any two */
+.tb.big { width: 92px; height: 92px; right: 8px; bottom: 8px; font-size: 16px; }
+#tAct { right: 118px; bottom: 6px; width: 74px; height: 74px; }
 #tAct.charged { background: rgba(255,214,110,.8); border-color: #fff0b8; animation: charged .5s ease-in-out infinite alternate; }
 @keyframes charged { from { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 6px 2px rgba(255,200,90,.55); } to { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 18px 6px rgba(255,200,90,.9); } }
-#tParry { right: 26px; bottom: 98px; width: 62px; height: 62px; background: rgba(255,214,110,.5); border-color: rgba(255,226,150,.9); }
+#tParry { right: 21px; bottom: 120px; width: 66px; height: 66px; background: rgba(255,214,110,.5); border-color: rgba(255,226,150,.9); }
 #tParry.down { background: rgba(255,214,110,.92); }
-#tSlip { right: 108px; bottom: 82px; width: 58px; height: 58px; background: rgba(206,180,255,.5); border-color: rgba(226,208,255,.9); }
+#tSlip { right: 124px; bottom: 102px; width: 62px; height: 62px; background: rgba(206,180,255,.5); border-color: rgba(226,208,255,.9); }
 #tSlip.down { background: rgba(206,180,255,.92); }
-#tforms { position: absolute; right: calc(212px + var(--safe-r)); bottom: calc(14px + var(--safe-b)); display: flex; gap: 8px; }
+/* the folds sit well apart from Act, so a strike never refolds by accident (and a fold chip is pressed only on it) */
+#tforms { position: absolute; right: calc(250px + var(--safe-r)); bottom: calc(14px + var(--safe-b)); display: flex; gap: 12px; }
 #tforms .form-chip { pointer-events: auto; width: 50px; height: 50px; touch-action: none; }
-#tforms .form-chip::after { content: ""; position: absolute; inset: -5px -4px; }
-#tforms .form-chip.tap { transform: scale(.9); }
+#tforms .form-chip::after { content: ""; position: absolute; inset: -4px -3px; }
+#tforms .form-chip.tap { transform: scale(.9); box-shadow: 0 0 0 4px #fff8e8, 0 2px 0 var(--paper-d); }
 /* touch: the folds are tapped at the bottom, so the HUD's numbered chips would only repeat them */
 body.touch-play #hud .hud-left #forms { display: none; }
 /* tablets: thumbs rest higher and further in, so the buttons grow and lift off the corner */
 @media (pointer: coarse) and (min-height: 700px) {
   #tbtns { transform: scale(1.3); transform-origin: 100% 100%; bottom: calc(40px + var(--safe-b)); }
-  #tforms { transform: scale(1.2); transform-origin: 100% 100%; right: calc(282px + var(--safe-r)); bottom: calc(42px + var(--safe-b)); }
-  body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 500px - var(--safe-r))); }
+  #tforms { transform: scale(1.2); transform-origin: 100% 100%; right: calc(320px + var(--safe-r)); bottom: calc(42px + var(--safe-b)); }
+  body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 540px - var(--safe-r))); }
 }
 /* touch: the Guardian's ribbon goes to the top, clear of the buttons */
 body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }

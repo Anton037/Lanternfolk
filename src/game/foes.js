@@ -285,9 +285,20 @@ export function updateFoes(G, dt) {
     e.box = boxOf(e);
     // hero attacks
     heroHits(G, e, (dmg, how) => hurtFoe(G, e, dmg, how));
-    // touching an ink creature hurts (a slip passes under it)
+    // touching an ink creature hurts (a slip passes under it), but coming down on top of one, in any fold, bounces
+    // off its head and squashes it: a jump that only just reaches a creature is never punished for it
     if (!e.dead && e.kind !== "crow" && overlap(hb, e.box)) {
-      if (h.stomp || (h.vy < -4 && h.y > e.y + e.h * 0.5 && h.form === "hare")) continue;
+      if (h.stomp) continue;
+      if (e.kind !== "icicle" && h.vy < -0.5 && h.y > e.y + e.h * 0.45 && h.hurtT <= 0) {
+        hurtFoe(G, e, 2, "bounce");
+        h.vy = C.headBounce;
+        h.airDodge = true;
+        h.dashUsed = false;
+        h.dive = null;
+        h.inv = Math.max(h.inv, 0.12);
+        G.emit("pogo", { x: h.x, y: h.y });
+        continue;
+      }
       hurtHero(G, 1, e);
     }
   }

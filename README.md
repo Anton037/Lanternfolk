@@ -15,7 +15,8 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Three folds.** The **Fox** runs fast and strikes a three-hit slash combo (after the Heron, it also dashes in the
   air, and a dash that hits can dash again). The **Crane** is light: hold Jump to glide, ride the warm air over the
   pond, and dive in the air to bounce off whatever it hits. The **Hare** crouches to charge a high leap and stomps
-  through cracked paper. You can refold at any moment, mid-jump included, and you keep your speed.
+  through cracked paper. You can refold at any moment, mid-jump included, and you keep your speed. In any fold,
+  coming down on an ink creature's head bounces off it and squashes it.
 - **Gold and violet.** Gold ink glints before it strikes: open the fan just in time and it flies back at whoever sent
   it, and a parry in time resets the fan at once, so parries chain. Every third perfect parry in a row charges the
   fan: the next Act throws a **Counter-fold**, a gold paper dart that strikes hard and creases a Guardian (a hit, or

@@ -56,9 +56,11 @@ function inkPond() {
   const p = page(212, 20);
   p.ground(0, 20, 3).at(3, 3, "P").at(7, 3, "1");
   p.ink(20, 28).arc(20, 5, 27, 5, 4, 0.8);
-  p.ground(28, 44, 3).at(35, 3, "b").at(40, 3, "2").at(42, 9, "r");
+  // the dive is taught on firm ground first (the sign comes before the ink creature), then over the ink on stones
+  // wide enough to land on; a creature that is only just reached can be bounced off its head
+  p.ground(28, 44, 3).at(31, 3, "2").at(36, 3, "b").at(42, 9, "r");
   p.ink(44, 60);
-  p.ground(48, 50, 4).at(49, 4, "b").ground(54, 56, 4).at(55, 4, "b").arc(46, 7, 58, 7, 4, 1.5);
+  p.ground(47, 51, 4).at(49, 4, "b").ground(54, 57, 4).at(55, 4, "b").arc(46, 7, 58, 7, 4, 1.5);
   p.ground(60, 76, 3).at(62, 3, "K").at(70, 3, "3").at(66, 3, "b");
   p.ink(76, 96).draft(78, 80, 2, 13).ledge(84, 90, 11).arc(84, 12, 89, 12, 3, 0.5);
   p.ground(96, 120, 5).at(98, 5, "K").at(105, 5, "s").at(113, 10, "r").at(116, 5, "b").arc(100, 8, 104, 8, 3, 1);
