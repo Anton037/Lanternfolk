@@ -38,6 +38,43 @@ function fromOldGame(storage) {
   return settings;
 }
 
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+/** Keep only the entries of an object whose values pass `ok` (a mistyped field is dropped, never thrown on). */
+const only = (v, ok) => Object.fromEntries(Object.entries(isObj(v) ? v : {}).filter(([, x]) => ok(x)));
+const bool = (v, d) => (typeof v === "boolean" ? v : d);
+/**
+ * A saved game, checked field by field against the defaults: an edited, truncated or older save with a null, a list
+ * where a map belongs, or a word where a number belongs keeps everything that is right and loses only what is not.
+ */
+function sanitize(raw) {
+  const base = structuredClone(DEFAULT); // never share the defaults' lists with a save
+  const set = isObj(raw.settings) ? raw.settings : {};
+  const s = {
+    ...base,
+    ...raw,
+    unlocked: Array.isArray(raw.unlocked) ? raw.unlocked.filter((x) => typeof x === "string") : base.unlocked,
+    seen: only(raw.seen, (x) => typeof x === "boolean"),
+    best: only(raw.best, isObj),
+    dash: raw.dash === true,
+    feats: Object.fromEntries(
+      Object.entries(only(raw.feats, Array.isArray)).map(([k, l]) => [k, l.filter((x) => typeof x === "string")]),
+    ),
+    lows: only(raw.lows, Number.isFinite),
+    settings: {
+      ...base.settings,
+      ...set,
+      music: unit(set.music, base.settings.music),
+      sfx: unit(set.sfx, base.settings.sfx),
+      vibrate: bool(set.vibrate, base.settings.vibrate),
+      perf: bool(set.perf, base.settings.perf),
+      fullscreen: bool(set.fullscreen, base.settings.fullscreen),
+    },
+  };
+  if (!s.unlocked.includes("1-1")) s.unlocked.unshift("1-1");
+  if (raw.version !== undefined && typeof raw.version !== "string") delete s.version;
+  return s;
+}
+
 export function loadSave(storage) {
   try {
     storage ??= globalThis.localStorage; // reading it can throw where storage is blocked
@@ -47,10 +84,9 @@ export function loadSave(storage) {
       storage.removeItem(RENAMED_KEY);
     }
     const raw = JSON.parse(storage.getItem(KEY) || "null");
-    if (raw && typeof raw === "object") {
+    if (isObj(raw)) {
       for (const key of OLD_KEYS) storage.removeItem(key);
-      const base = structuredClone(DEFAULT); // never share the defaults' lists with a save
-      return { ...base, ...raw, settings: { ...base.settings, ...(raw.settings || {}) } };
+      return sanitize(raw);
     }
     const fresh = structuredClone(DEFAULT);
     const carried = fromOldGame(storage);

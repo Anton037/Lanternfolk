@@ -98,6 +98,82 @@ test("a jump pressed mid-slip comes out as the slip ends, and Act turns the hero
   assert.equal(G2.hero.face, -1, "the next slash goes the way the stick points");
 });
 
+/** A flat test page: open air over a three-row floor, the hero standing at x = 10. */
+const flatPage = (form = "fox") => {
+  const rows = [];
+  for (let i = 0; i < 17; i++) rows.push(" ".repeat(60));
+  rows[16] = " ".repeat(10) + "P" + " ".repeat(49);
+  for (let i = 0; i < 3; i++) rows.push("#".repeat(60));
+  const G = createGame({ id: "t", map: rows, forms: ["fox", "crane", "hare"] }, { unlocks: { dash: true } });
+  if (form !== "fox") G.step(STEP, { ...idle, form });
+  run(G, 0.5);
+  return G;
+};
+
+test("presses made early in a slip or an air dash are kept until it ends", () => {
+  // a jump and an Act pressed in the first moment of a slip both come out once it's over
+  for (const key of ["jump", "act"]) {
+    const G = flatPage();
+    run(G, STEP, () => ({ dodge: true, x: 1 }));
+    assert.ok(G.hero.dodge, "slipping");
+    const slipT = G.t;
+    run(G, STEP, () => ({ [key]: true }));
+    run(G, 0.45);
+    if (key === "jump") assert.ok(G.hero.jumpT > slipT, "the jump pressed at the slip's start happened");
+    else assert.ok(G.hero.lastAct > slipT, "the Act pressed at the slip's start happened");
+  }
+  // an Act pressed straight after an air dash starts is kept for when it ends
+  const G = flatPage();
+  run(G, STEP, () => ({ jump: true, jumpHeld: true }));
+  run(G, 0.15, () => ({ jumpHeld: true }));
+  run(G, STEP, () => ({ act: true }));
+  assert.ok(G.hero.dash, "dashing");
+  const dashT = G.t;
+  run(G, STEP, () => ({ act: true }));
+  run(G, 0.4);
+  assert.ok(G.hero.lastAct > dashT, "the second Act came out after the dash");
+});
+
+test("a crane's jump pressed just before landing isn't swallowed by its own glide", () => {
+  const drop = (pressAt, hold) => {
+    const G = flatPage("crane"),
+      h = G.hero;
+    assert.equal(h.form, "crane");
+    h.y += 5;
+    h.ground = null;
+    h.vy = -12;
+    for (let n = 0; n < 300; n++) {
+      G.step(STEP, { ...idle, jump: n === pressAt, jumpHeld: n >= pressAt && n < pressAt + hold });
+      if (pressAt < 0 && h.ground) return n;
+      if (pressAt >= 0 && h.vy > 5) return true;
+    }
+    return false;
+  };
+  const land = drop(-1, 0);
+  // pressed (and held, as a player does) about 0.08 s before the feet touch down
+  for (const hold of [1, 12, 24]) assert.ok(drop(land - 10, hold), `buffered jump held ${hold} steps`);
+  // a press high in the air still opens the wings
+  const G = flatPage("crane");
+  G.hero.y += 8;
+  G.hero.ground = null;
+  G.hero.vy = 0;
+  run(G, 0.15); // past the coyote time
+  run(G, STEP, () => ({ jump: true, jumpHeld: true }));
+  run(G, 0.1, () => ({ jumpHeld: true }));
+  assert.ok(G.hero.gliding, "gliding");
+});
+
+test("a jump pressed as a fall ends is kept for the first step back, and the hero comes back briefly safe", () => {
+  const G = flatPage();
+  G.die();
+  run(G, 0.8);
+  run(G, STEP, () => ({ jump: true }));
+  run(G, 0.1);
+  assert.equal(G.state, "play");
+  assert.ok(G.hero.vy > 5, "the late press jumped");
+  assert.ok(G.hero.inv > 0.5, "a moment of grace after coming back");
+});
+
 test("a head that clips a ceiling's corner slides round it; a fold that won't fit under a ceiling is refused", () => {
   const map = [
     "##########",
@@ -325,4 +401,32 @@ test("a save from when the game was called Lanternfolk carries over whole, once"
   });
   assert.deepEqual(loadSave(both).unlocked, ["1-1"]);
   assert.deepEqual(Object.keys(both.items), ["papertale.save.v1"]);
+});
+
+test("a save with a null or mistyped field loads with defaults for just those fields", () => {
+  const load = (v) => loadSave(store({ "papertale.save.v1": JSON.stringify(v) }));
+  assert.deepEqual(load({ unlocked: null }).unlocked, ["1-1"]);
+  assert.deepEqual(load({ unlocked: ["1-2", 3] }).unlocked, ["1-1", "1-2"]);
+  for (const k of ["seen", "best", "feats", "lows"]) {
+    assert.deepEqual(load({ [k]: null })[k], {});
+    assert.deepEqual(load({ [k]: [] })[k], {});
+  }
+  const s = load({
+    best: { "1-1": { time: 5 }, "1-2": null },
+    feats: { "1-1": ["a", 2], "1-2": "x" },
+    lows: { "1-B": 0.3, "2-B": "a" },
+    seen: { prologue: true, ch1: "yes" },
+    dash: "true",
+    settings: { music: "0.5", sfx: 0.4, vibrate: null, perf: true },
+  });
+  assert.deepEqual(s.best, { "1-1": { time: 5 } });
+  assert.deepEqual(s.feats, { "1-1": ["a"] });
+  assert.deepEqual(s.lows, { "1-B": 0.3 });
+  assert.deepEqual(s.seen, { prologue: true });
+  assert.equal(s.dash, false);
+  assert.deepEqual(s.settings, { music: 0.7, sfx: 0.4, vibrate: true, perf: true, fullscreen: true });
+  assert.deepEqual(load([1, 2]).unlocked, ["1-1"]);
+  // what boot and the results card do with a save must not throw
+  record(s, "1-1", { time: 10, glimmers: 1, total: 2 });
+  assert.equal(s.best["1-1"].time, 5);
 });

@@ -107,6 +107,79 @@ test("a fresh start reaches the first page, runs and jumps, and finishes it into
   await context.close();
 });
 
+test("Enter on the title opens the story at its first card, not the second", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context);
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Enter");
+  // the Enter that left the title must not also turn the first story card
+  await page.locator('#screens button[data-v="next"]').waitFor({ timeout: 30000 });
+  await page.waitForTimeout(500);
+  assert.match(await page.locator("#screens .card").last().textContent(), /Every night the Lanternfolk/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Settings work from the keyboard: Tab between controls, arrows move a slider, Space ticks a box, Esc closes", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?skip");
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Enter");
+  await press(page, "settings");
+  await page.locator("#sMusic").waitFor();
+  await page.waitForTimeout(400);
+  const focused = () => game(page, () => document.activeElement.id || document.activeElement.dataset.v);
+  await page.keyboard.press("Tab");
+  assert.equal(await focused(), "sMusic");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await game(page, () => window.__papertale.save.settings.music), 0.05);
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await focused(), "sSfx");
+  await page.locator("#sPerf").focus();
+  await page.keyboard.press("Space");
+  assert.equal(await page.locator("#sPerf").isChecked(), true);
+  await page.keyboard.press("Escape");
+  await page.locator("#sMusic").waitFor({ state: "detached" });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a card closed before its keys are armed leaves no keyboard handler behind", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=1-1&skip");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const cdp = await context.newCDPSession(page);
+  const keydowns = async () => {
+    const { result } = await cdp.send("Runtime.evaluate", { expression: "window" });
+    const { listeners } = await cdp.send("DOMDebugger.getEventListeners", { objectId: result.objectId });
+    return listeners.filter((l) => l.type === "keydown").length;
+  };
+  const before = await keydowns();
+  for (let i = 0; i < 3; i++) {
+    // pause, and press Resume in the same task the card mounts: well inside its 120 ms arming time
+    await game(page, () => {
+      const screens = document.getElementById("screens");
+      const mo = new MutationObserver(() => {
+        const b = screens.querySelector('button[data-v="resume"]');
+        if (b) {
+          mo.disconnect();
+          b.click();
+        }
+      });
+      mo.observe(screens, { childList: true, subtree: true });
+      window.__papertale.app.input.press("pause");
+      window.__papertale.app.input.release("pause");
+    });
+    await page.waitForFunction(() => window.__papertale.mode === "play", null, { timeout: 5000 });
+    await page.waitForTimeout(400);
+  }
+  assert.equal(await keydowns(), before, "every card's key handler was taken off again");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a Guardian wakes when the hero walks into its arena", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=2-B&skip&unlock=all");
@@ -147,7 +220,8 @@ test("an ink creature beaten before the hero falls comes back whole and visible,
     G.die();
     P.advance(1.5, idle); // the hero comes back at the page mark, and so do the creatures
     const back = G.foes.find((f) => f.kind === "blot");
-    const v = root.children.find((c) => Math.abs(c.position.x - back.x) < 0.01 && c.visible);
+    // (the puppet is drawn at the interpolated position between the last two steps)
+    const v = root.children.find((c) => Math.abs(c.position.x - (back.rx ?? back.x)) < 0.01 && c.visible);
     return v && { alive: !back.dead, sx: Math.abs(v.scale.x), sy: v.scale.y };
   });
   assert.deepEqual(puppet, { alive: true, sx: 1, sy: 1 });
@@ -322,14 +396,18 @@ test("the game installs for offline play and opens without a network", async () 
     const c = await caches.open(keys.find((k) => k.startsWith("papertale:")));
     return (await c.keys()).map((r) => new URL(r.url).pathname);
   });
-  for (const f of [
-    "audio/foley.wav",
-    "audio/instruments.mp3",
-    "audio/ambience.mp3",
-    "fonts/fredoka-latin-600-normal.woff2",
-    "index.html",
-  ])
+  for (const f of ["fonts/fredoka-latin-600-normal.woff2", "index.html"])
     assert.ok(cached.includes(BASE + f), `${f} is cached (${cached.join(", ")})`);
+  // the sound banks carry their content hash, so a page always gets the banks it was built with
+  for (const f of [
+    /audio\/foley-[0-9a-f]{16}\.wav$/,
+    /audio\/instruments-[0-9a-f]{16}\.mp3$/,
+    /audio\/ambience-[0-9a-f]{16}\.mp3$/,
+  ])
+    assert.ok(
+      cached.some((p) => p.startsWith(BASE) && f.test(p)),
+      `${f} is cached (${cached.join(", ")})`,
+    );
   await context.setOffline(true);
   await page.reload();
   await page.locator(".title h1").waitFor({ timeout: 60000 });

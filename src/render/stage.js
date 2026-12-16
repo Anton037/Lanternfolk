@@ -47,17 +47,19 @@ const MOODS = {
 
 export function createStage(canvas) {
   const mobile = matchMedia("(pointer: coarse)").matches;
+  const dpr = window.devicePixelRatio || 1;
+  // phones: a dense screen hides jaggies, so no MSAA there, and the browser picks the GPU (battery first)
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
-    powerPreference: "high-performance",
+    antialias: !mobile || dpr < 1.5,
+    powerPreference: mobile ? "default" : "high-performance",
     preserveDrawingBuffer: false,
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const maxRatio = Math.min(window.devicePixelRatio || 1, mobile ? 1.75 : 2);
+  const maxRatio = Math.min(dpr, mobile ? 1.5 : 2);
   let ratio = maxRatio;
   renderer.setPixelRatio(ratio);
 
@@ -141,9 +143,10 @@ export function createStage(canvas) {
 
   let W = 1,
     H = 1;
+  const size = { W, H };
   function resize() {
-    W = canvas.clientWidth || window.innerWidth;
-    H = canvas.clientHeight || window.innerHeight;
+    W = size.W = canvas.clientWidth || window.innerWidth;
+    H = size.H = canvas.clientHeight || window.innerHeight;
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     camera.updateProjectionMatrix();
@@ -170,8 +173,10 @@ export function createStage(canvas) {
     let sx = 0,
       sy = 0;
     if (view.shake > 0.01) {
-      sx = (Math.random() - 0.5) * view.shake * 0.06;
-      sy = (Math.random() - 0.5) * view.shake * 0.06;
+      // smooth noise on the clock, so a shake looks the same at 60 Hz and 144 Hz
+      const t = (view.shakeT = (view.shakeT || 0) + dt);
+      sx = (Math.sin(t * 97) + Math.sin(t * 139 + 1.3)) * view.shake * 0.015;
+      sy = (Math.sin(t * 107 + 0.7) + Math.sin(t * 131 + 2.1)) * view.shake * 0.015;
       view.shake *= Math.pow(0.0015, dt);
     }
     view.kick.x *= Math.pow(0.0001, dt);
@@ -189,32 +194,94 @@ export function createStage(canvas) {
   /** Half the width of the visible play plane, for culling and pop-ups. */
   const halfW = () => ((VIEW_H / 2) * camera.aspect) / view.zoom;
 
-  // adaptive quality: watch the frame time and lower the pixel ratio (then shadows) if the device struggles
-  let acc = 0,
-    frames = 0,
-    low = 0;
-  function adapt(dt) {
-    acc += dt;
-    frames++;
-    if (acc < 2) return;
-    const avg = acc / frames;
-    acc = 0;
-    frames = 0;
-    if (avg > 1 / 45 && ratio > 1) {
-      ratio = Math.max(1, ratio - 0.25);
-      renderer.setPixelRatio(ratio);
-      resize();
-    } else if (avg > 1 / 40 && ratio <= 1 && low === 0) {
-      low = 1;
-      sun.shadow.mapSize.set(1024, 1024);
-      sun.shadow.map?.dispose();
-      sun.shadow.map = null;
-    } else if (avg < 1 / 57 && ratio < maxRatio) {
-      ratio = Math.min(maxRatio, ratio + 0.25);
-      renderer.setPixelRatio(ratio);
-      resize();
+  // Adaptive quality: watch the frame interval of play frames (never the menu's or a paused page's) and lower the
+  // pixel ratio, then the shadows, when the device falls behind its own refresh rate.
+  //  - each 2 s window is judged by its median interval (one hitch doesn't count);
+  //  - a drop that doesn't help means the screen itself runs slowly (a 30 Hz cap: iOS Low Power Mode, battery
+  //    savers): the picture goes back as it was, and from then on that rate counts as smooth;
+  //  - the picture only gets sharper again after three smooth windows in a row, at least 10 s after the last drop,
+  //    and a step up that fails at once waits twice as long before the next try (no flip-flopping on a 60 Hz screen).
+  const WIN = 2;
+  const ivals = new Float32Array(1024);
+  let n = 0,
+    acc = 0,
+    clock = 0,
+    best = Infinity, // the shortest typical interval seen: the screen's refresh period
+    capped = false,
+    good = 0,
+    lastDrop = -Infinity,
+    lastRaise = -Infinity,
+    backoff = 10,
+    probe = null, // { from, median }: a drop whose effect the next window shows
+    shadowTier = 0;
+  function adapt(dt, active = true) {
+    if (!active) {
+      n = 0;
+      acc = 0;
+      return;
     }
+    clock += dt;
+    acc += dt;
+    if (n < ivals.length) ivals[n++] = dt;
+    if (acc < WIN) return;
+    const win = ivals.subarray(0, n).sort();
+    const median = win[n >> 1],
+      fast = win[Math.floor(n * 0.1)];
+    n = 0;
+    acc = 0;
+    if (capped && fast < best * 0.75) capped = false; // the cap is gone (Low Power Mode off): judge afresh
+    best = Math.min(best, Math.max(1 / 250, fast));
+    if (probe) {
+      const p = probe;
+      probe = null;
+      if (median > p.median * 0.9 && p.median > 1 / 40) {
+        // the drop changed nothing: the screen is capped near this rate; put the picture back and live with it
+        capped = true;
+        best = Math.max(best, p.median);
+        setRatio(p.from);
+        return;
+      }
+    }
+    // behind: under 45 fps, or well under a fast screen's own rate (a capped screen: well under its cap)
+    const slow = capped ? median > best * 1.3 : median > Math.min(1 / 45, best * 1.5);
+    const floor = capped ? Math.min(maxRatio, 1.25) : 1;
+    if (slow) {
+      good = 0;
+      if (clock - lastRaise < WIN * 3) backoff = Math.min(120, backoff * 2); // the last step up was too much
+      if (ratio > floor) {
+        // at a slow rate, see whether the drop helps at all: a screen capped mid-session (Low Power Mode) doesn't
+        if (!capped && median > 1 / 40) probe = { from: ratio, median };
+        setRatio(Math.max(floor, ratio - 0.25));
+        lastDrop = clock;
+      } else if (shadowTier === 0 && sun.shadow.mapSize.x > 1024) {
+        shadowTier = 1;
+        sun.shadow.mapSize.set(1024, 1024);
+        sun.shadow.map?.dispose();
+        sun.shadow.map = null;
+        lastDrop = clock;
+      } else if (shadowTier < 2 && !capped) {
+        // the last step: no shadows at all (one recompile, then a much cheaper frame)
+        shadowTier = 2;
+        sun.castShadow = false;
+        lastDrop = clock;
+      }
+    } else if (median <= best * 1.12 && ratio < maxRatio) {
+      if (++good >= 3 && clock - lastDrop >= backoff) {
+        good = 0;
+        lastRaise = clock;
+        setRatio(Math.min(maxRatio, ratio + 0.25));
+      }
+    } else good = 0;
   }
+  function setRatio(r) {
+    if (r === ratio) return;
+    ratio = r;
+    renderer.setPixelRatio(ratio);
+    resize();
+  }
+
+  const pv = new THREE.Vector3(),
+    pOut = { x: 0, y: 0 };
 
   return {
     renderer,
@@ -236,15 +303,23 @@ export function createStage(canvas) {
     get mood() {
       return mood;
     },
+    /** The canvas size in CSS pixels (one shared object: read it, don't keep it). */
     get size() {
-      return { W, H };
+      return size;
     },
     get ratio() {
       return ratio;
     },
-    project(x, y, z = 0) {
-      const v = new THREE.Vector3(x, y, z).project(camera);
-      return { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H };
+    /** Where a point of the page is on screen, in CSS pixels. Writes into `out` (by default one shared object). */
+    project(x, y, z = 0, out = pOut) {
+      const v = pv.set(x, y, z).project(camera);
+      out.x = (v.x * 0.5 + 0.5) * W;
+      out.y = (-v.y * 0.5 + 0.5) * H;
+      return out;
+    },
+    /** Compile every material in the scene ahead of use (behind the page turn), so nothing compiles mid-play. */
+    warm() {
+      return renderer.compileAsync(scene, camera);
     },
     render() {
       renderer.render(scene, camera);

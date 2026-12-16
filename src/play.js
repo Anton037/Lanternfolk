@@ -25,11 +25,18 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   const life = createLife(level.root, def);
   const T = level.theme;
   const snow = def.theme === "snow";
+  // ground dust: one light and one dark tone, so a puff always reads against the cap it was kicked from
+  const DUST = [snow ? "#8c9bb3" : "#f3e3c4", T.capDark];
+  // flat shock rings on the ground: pale on the pond's grass, slate on snow
+  const SHOCK = snow ? "#7d8eab" : "#fff4dc";
   stage.view.bounds = { x0: 0, x1: G.L.w, y0: -1.4, y1: G.L.h + 5 };
   stage.view.zoom = 1;
-  stage.view.x = stage.view.tx = G.hero.x + 2;
+  const LOOK_VX = 0.28,
+    LOOK_MAX = 2.4,
+    LOOK_FACE = 0.6;
+  stage.view.x = stage.view.tx = G.hero.x + G.hero.face * LOOK_FACE;
   stage.view.y = stage.view.ty = G.hero.y + 1.8;
-  const cam = { look: 2, ty: G.hero.y + 1.8, zoom: 1 };
+  const cam = { look: G.hero.face * LOOK_FACE, ty: G.hero.y + 1.8, zoom: 1 };
 
   // On a touch screen the buttons, the stick and the HUD cover parts of the page. An ink creature only starts an attack where
   // the player can see it (see the foes), so nothing ever strikes from under a button or from off screen.
@@ -68,15 +75,17 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   const inShallows = (x, y) =>
     !snow && def.arena && x > def.arena.x0 - 1 && x < def.arena.x1 + 1 && Math.abs(y - def.arena.floor) < 0.3;
   let lastGlance = -9;
+  // sounds sit a little left or right by where they happen on screen (never further than 0.6 of the way out)
+  const panAt = (x) => (Number.isFinite(x) ? clamp((x - stage.view.x) / stage.halfW(), -1, 1) * 0.6 : 0);
   function onEvent(e) {
     const h = G.hero;
     views.hero.onEvent(e);
-    sfx.play(e.type, e);
+    sfx.play(e.type, { ...e, pan: panAt(e.x ?? (e.x0 + e.x1) / 2) });
     switch (e.type) {
       case "jump":
         fx.scraps(e.x, e.y + 0.05, {
           n: 5,
-          colors: [T.cap, T.capDark],
+          colors: DUST,
           speed: 2.5,
           up: 1,
           size: 0.1,
@@ -87,20 +96,21 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       case "bigJump":
         fx.scraps(e.x, e.y + 0.05, {
           n: 14,
-          colors: [T.cap, T.capDark, "#ffffff"],
+          colors: [...DUST, snow ? "#5f6f8c" : "#ffffff"],
           speed: 5,
           up: 2,
           size: 0.13,
           life: 0.7,
         });
-        fx.ring(e.x, e.y + 0.05, { color: "#ffffff", r1: 1.8, flat: true, life: 0.35, opacity: 0.6 });
+        fx.ring(e.x, e.y + 0.05, { color: SHOCK, r1: 1.8, flat: true, life: 0.35, opacity: 0.6 });
         break;
       case "land":
         if (inShallows(e.x, e.y)) (level.splashRing(e.x, 0.1), level.splashRing(e.x - 0.3, -0.4));
-        if (e.v > 12)
+        // every landing gets a puff; a hard one throws more
+        if (e.v > 4)
           fx.scraps(e.x, e.y + 0.05, {
-            n: Math.min(14, Math.round(e.v / 3)),
-            colors: [T.cap, T.capDark],
+            n: Math.min(14, Math.max(4, Math.round(e.v / 3))),
+            colors: DUST,
             speed: 3.5,
             up: 1.5,
             size: 0.11,
@@ -124,7 +134,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           scale: e.n === 3 ? 1.25 : 1.05,
           color: e.n === 3 ? "#ffe6a0" : "#fff4d4",
         });
-        kick(h.face * 0.04, 0);
+        kick(h.face * 0.08, 0);
         break;
       case "dash":
         fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#ffd98a" });
@@ -159,10 +169,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         fx.ring(e.x, e.y, { color: "#e9fbff", r1: 1.4, life: 0.25 });
         break;
       case "stomp":
-        fx.ring(e.x, e.y + 0.05, { color: "#ffffff", r0: 0.4, r1: 3.2, flat: true, life: 0.4, opacity: 0.8 });
+        fx.ring(e.x, e.y + 0.05, { color: SHOCK, r0: 0.4, r1: 3.2, flat: true, life: 0.4, opacity: 0.8 });
         fx.scraps(e.x, e.y + 0.1, {
           n: 22,
-          colors: [T.cap, T.capDark, T.earth],
+          colors: [...DUST, T.earth],
           speed: 7,
           up: 3,
           size: 0.15,
@@ -188,7 +198,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         break;
       case "parry": {
         fx.burst(e.x, e.y, { color: "#ffd76a", size: 4.5, life: 0.35 });
-        fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 2.6, life: 0.3 });
+        // the ring is laid on as gold ink with a dark rim, so it stays gold on grass and readable on snow
+        fx.ring(e.x, e.y, { color: "#f2b33d", r1: 2.6, life: 0.3, blend: "normal", outline: true });
         fx.scraps(e.x, e.y, {
           n: 14,
           colors: ["#ffd25e", "#fff3d8", "#f6c96a"],
@@ -220,7 +231,9 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         hud.hitFrom(
           e.pit ? "below" : e.fromX === undefined ? (h.face > 0 ? "right" : "left") : e.fromX < e.x ? "left" : "right",
         );
-        fx.burst(e.x, e.y, { color: "#ff8a7a", size: 2.6, life: 0.25 });
+        // a red ink splat with a dark-rimmed ring: an additive pink glow vanished on the bright pages
+        fx.burst(e.x, e.y, { color: "#e0453a", size: 3.2, life: 0.25, opacity: 0.75, blend: "normal" });
+        fx.ring(e.x, e.y, { color: "#e0453a", r1: 1.8, life: 0.28, blend: "normal", outline: true, opacity: 0.85 });
         fx.scraps(e.x, e.y, { n: 10, colors: FORM_COLORS[h.form], speed: 6, up: 2, size: 0.13, life: 0.7 });
         shake(0.7);
         vibrate(60);
@@ -237,7 +250,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         fadeOut = 0.5;
         snapCam = true;
         cam.ty = G.hero.y + 1.8;
-        cam.look = G.hero.face * 2.1;
+        cam.look = G.hero.face * LOOK_FACE;
         fx.ring(e.x, e.y + 0.5, { color: "#fff2d0", r1: 2, life: 0.4 });
         fx.scraps(e.x, e.y + 0.5, { n: 12, colors: FORM_COLORS[G.hero.form], speed: 3, up: 3, size: 0.13, life: 0.7 });
         hud.hearts(G);
@@ -245,6 +258,14 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         app.onRespawn?.(G);
         break;
       case "pit":
+        // the hero is put straight back on firm ground: cut to it (behind a quick ink blink) rather than pan
+        if (G.state === "play") {
+          fadeOut = 0.25;
+          snapCam = true;
+          cam.ty = G.hero.y + 1.8;
+          cam.look = G.hero.face * LOOK_FACE;
+        }
+        // a splash where the hero went under (the hero view sinks an ink copy of the puppet there)
         fx.scraps(e.x, e.y + 0.3, {
           n: 16,
           colors: INK_BITS,
@@ -255,8 +276,26 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           dir: Math.PI / 2,
           spread: 1.4,
         });
+        fx.ring(e.x, e.y + 0.2, { color: "#2b2140", r0: 0.3, r1: 1.4, life: 0.35, opacity: 0.7, blend: "normal" });
+        // and a paper poof on the safe spot where it unfolds again (unless that fall was the last heart)
+        if (G.state === "play") {
+          const sy = h.y + h.h / 2;
+          fx.ring(h.x, sy, { color: "#fff2d0", r0: 0.3, r1: 1.6, life: 0.3, opacity: 0.8 });
+          fx.scraps(h.x, sy, {
+            n: 10,
+            colors: FORM_COLORS[h.form],
+            speed: 3,
+            up: 1.5,
+            size: 0.11,
+            life: 0.55,
+            grav: 5,
+          });
+        }
         break;
-      case "glimmer":
+      case "glimmer": {
+        // the star itself swells, spins and shrinks away instead of vanishing on the spot
+        const gi = G.glimmers.findIndex((g) => g.x === e.x && g.y === e.y);
+        if (level.glimmers?.[gi]) fx.pop(level.glimmers[gi]);
         fx.burst(e.x, e.y, { color: "#ffd76a", size: 1.6, life: 0.25 });
         fx.scraps(e.x, e.y, { n: 6, colors: ["#ffd25e", "#fff3d8"], speed: 3, up: 1, size: 0.08, life: 0.5, grav: 2 });
         hud.glimmers(G, true);
@@ -267,6 +306,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           vibrate(40);
         }
         break;
+      }
       case "lostPage":
         fx.burst(e.x, e.y, { color: "#fff6dc", size: 5, life: 0.6 });
         fx.scraps(e.x, e.y, { n: 24, colors: ["#fff6dc", "#ffd25e"], speed: 5, up: 3, size: 0.14, life: 1.4, grav: 4 });
@@ -397,7 +437,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         if (inShallows(e.x, e.y))
           (level.splashRing(e.x, -0.3), level.splashRing(e.x + 0.6, 0.2), level.splashRing(e.x - 0.6, -0.6));
         fx.ring(e.x, e.y + 0.05, {
-          color: e.snow ? "#ffffff" : "#b9a6e0",
+          color: e.snow ? SHOCK : "#b9a6e0",
           r0: 0.6,
           r1: 4.5,
           flat: true,
@@ -429,9 +469,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     if (b && G.def.arena) {
       // a boss fight: frame the hero and the whole boss (a perched owl too) with a margin, zooming out as needed
       const A = G.def.arena;
-      const top = b.y + (b.id === "owl" ? 3.4 : 5.8);
-      const x0 = Math.min(h.x, b.x) - 4.5,
-        x1 = Math.max(h.x, b.x) + 4.5;
+      const bx = b.rx ?? b.x; // drawn (interpolated) positions, as the hero's
+      const top = (b.ry ?? b.y) + (b.id === "owl" ? 3.4 : 5.8);
+      const x0 = Math.min(h.x, bx) - 4.5,
+        x1 = Math.max(h.x, bx) + 4.5;
       const y1 = Math.max(top, h.y + 2.4) + 1.3;
       const VH = stage.viewH,
         aspect = stage.camera.aspect;
@@ -462,7 +503,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     const touch = touchPlay();
     const lift = touch ? 1.0 : 0;
     v.bounds = { x0: 0, x1: G.L.w + (touch ? 5 : 0), y0: -1.4, y1: G.L.h + 5 };
-    cam.look = damp(cam.look, h.face * 2.1 + clamp(h.vx * 0.1, -1, 1), 2.2, dt);
+    // look ahead the way the hero is moving (a standing turn only nudges the frame), eased in
+    cam.look = damp(cam.look, clamp(h.vx * LOOK_VX, -LOOK_MAX, LOOK_MAX) + h.face * LOOK_FACE, 2.2, dt);
     v.tx = h.x + cam.look;
     // vertical: settle on the ground, follow quickly when falling far or climbing out of frame
     if (h.ground) cam.ty = h.y + 1.8 - lift;
@@ -483,7 +525,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       if (s.owner !== "foe" || G.state !== "play") continue;
       const toward = (hc.x - s.x) * s.vx + (hc.y - s.y) * s.vy;
       if (toward <= 0) continue;
-      const p = stage.project(s.x, s.y);
+      const p = stage.project(s.rx ?? s.x, s.ry ?? s.y);
       const seen = p.x > m && p.x < W - m && p.y > m && p.y < H - m && G.canSee(s.x, s.y);
       if (seen) continue;
       // only ink that will arrive soon
@@ -582,35 +624,50 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     inkFade.style.opacity = (k * k * (3 - 2 * k)).toFixed(3);
   }
 
+  // render interpolation: px/py = the position before the last step, rx/ry = the position drawn this frame
+  function snap(o) {
+    o.px = o.x;
+    o.py = o.y;
+  }
+  function lerpBody(o, k) {
+    if (o.px === undefined || Math.abs(o.x - o.px) + Math.abs(o.y - o.py) > 1.5) ((o.rx = o.x), (o.ry = o.y));
+    else ((o.rx = o.px + (o.x - o.px) * k), (o.ry = o.py + (o.y - o.py) * k));
+  }
+
   const actBtn = document.getElementById("tAct");
   let wasCharged = false;
   function update(dt, t, read) {
     acc += dt;
     let steps = 0;
-    let h = G.hero;
     while (acc >= STEP && steps < 12) {
       acc -= STEP;
       steps++;
-      h = G.hero;
-      h.px = h.x;
-      h.py = h.y;
+      // every moving body remembers where it was before the step (a shot born in the step has no past: it snaps)
+      snap(G.hero);
+      for (const e of G.foes) snap(e);
+      for (const s of G.shots) snap(s);
+      if (G.boss) snap(G.boss);
       G.step(STEP, read());
     }
     if (steps >= 12) acc = 0;
     // the picture sits between the last two steps (by how far the clock is into the next one), so motion is
-    // smooth on any refresh rate instead of stepping 0, 1 or 2 times a frame; a jump (respawn, a pit) snaps
-    h = G.hero;
+    // smooth on any refresh rate instead of stepping 0, 1 or 2 times a frame; a jump (respawn, a pit) snaps.
+    // The hero, the foes, the ink in flight and the Guardian all share it, so nothing judders against the rest.
     const k = acc / STEP;
-    if (h.px === undefined || Math.abs(h.x - h.px) + Math.abs(h.y - h.py) > 1.5) ((h.rx = h.x), (h.ry = h.y));
-    else ((h.rx = h.px + (h.x - h.px) * k), (h.ry = h.py + (h.y - h.py) * k));
+    const h = G.hero;
+    lerpBody(h, k);
+    for (const e of G.foes) lerpBody(e, k);
+    for (const s of G.shots) lerpBody(s, k);
+    if (G.boss) lerpBody(G.boss, k);
     for (const e of G.events) onEvent(e);
     G.events.length = 0;
+    sfx.watch(G, dt, panAt);
     // turning round at a run kicks up a little puff of paper dust behind the heels
     if (h.face !== lastFace) {
       if (h.ground && Math.abs(h.vx) > 4 && G.state === "play" && !h.dodge) {
         fx.scraps(h.x + Math.sign(h.vx) * 0.25, h.y + 0.05, {
           n: 4,
-          colors: [T.cap, T.capDark],
+          colors: DUST,
           speed: 2.2,
           up: 1,
           size: 0.09,
@@ -619,7 +676,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           dir: h.vx > 0 ? 0 : Math.PI, // sprayed on the way it was skidding
           spread: 0.9,
         });
-        sfx.step(snow || h.ground === "I" ? "snow" : h.ground);
+        sfx.step(snow || h.ground === "I" ? "snow" : h.ground, panAt(h.x));
       }
       lastFace = h.face;
     }
@@ -629,12 +686,12 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       if (k !== stepPhase) {
         stepPhase = k;
         const wet = inShallows(h.x, h.y);
-        sfx.step(wet ? "water" : h.ground === "I" || snow ? "snow" : h.ground);
+        sfx.step(wet ? "water" : h.ground === "I" || snow ? "snow" : h.ground, panAt(h.x));
         if (wet) level.splashRing(h.x, 0.1);
         if (Math.random() < 0.5)
           fx.scraps(h.x - h.face * 0.2, h.y + 0.05, {
             n: 1,
-            colors: [T.cap, T.capDark],
+            colors: DUST,
             speed: 1.2,
             up: 0.8,
             size: 0.07,
@@ -680,6 +737,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   }
 
   function dispose() {
+    sfx.watch(null);
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged");

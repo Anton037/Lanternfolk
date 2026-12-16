@@ -49,8 +49,11 @@ export function hurtFoe(G, e, n, how) {
   if (e.dead) return;
   e.hp -= n;
   e.flash = G.t;
-  e.vx = (e.x > G.hero.x ? 1 : -1) * 4;
-  G.hitstop = Math.max(G.hitstop, 0.045);
+  // a finishing blow (the combo's third slash, or the kill) lands harder: a longer freeze and a bigger shove
+  const heavy = e.hp <= 0 || G.hero.atk?.n === 3;
+  e.vx = (e.x > G.hero.x ? 1 : -1) * (heavy ? 6 : 4.5);
+  e.stagger = 0.28; // walkers reel back instead of walking straight into the next swing
+  G.hitstop = Math.max(G.hitstop, heavy ? 0.075 : 0.045);
   G.emit("hitFoe", { x: e.x, y: e.y + e.h / 2, kind: e.kind, how });
   if (e.hp <= 0) {
     e.dead = true;
@@ -101,7 +104,10 @@ export function updateFoes(G, dt) {
     switch (e.kind) {
       case "blot":
       case "frostblot": {
-        if (Math.abs(e.vx) > e.speed + 0.1) e.vx *= Math.pow(0.02, dt);
+        if (e.stagger > 0) {
+          e.stagger -= dt;
+          e.vx *= Math.pow(0.004, dt);
+        } else if (Math.abs(e.vx) > e.speed + 0.1) e.vx *= Math.pow(0.02, dt);
         else {
           const ahead = e.x + e.face * (e.w / 2 + 0.1);
           const wall = isSolid(L, Math.floor(ahead), Math.floor(e.y + 0.3));

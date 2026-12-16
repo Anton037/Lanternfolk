@@ -6,6 +6,8 @@ import { makeFoe, foeChars, updateFoes, updateShots, hurtFoe } from "./foes.js";
 import { BOSSES } from "./bosses.js";
 
 export const STEP = 1 / 120;
+const DEAD_LEN = 0.85; // a fall: this long in the ink before the page resets
+const RESPAWN_INV = 1;
 
 export function createGame(def, { unlocks = {}, forms = null, practice = false } = {}) {
   const L = parseLevel(def);
@@ -90,6 +92,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     const cp = G.checkpoint;
     const form = G.hero.form;
     G.hero = makeHero(cp.x, cp.y, G.forms.includes(form) ? form : G.forms[0]);
+    // a moment's grace so an ink creature back at the mark can't catch you before you've moved
+    G.hero.inv = RESPAWN_INV;
     G.shots = [];
     spawnFoes();
     // a Guardian's second-half platforms go with it: the next try starts the fight as it first was
@@ -147,7 +151,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
   };
 
   // presses made while the page is frozen for a moment (hit-stop) are kept for the first step after it
-  let held = null;
+  let held = null,
+    late = null;
   const ONCE = ["jump", "act", "parry", "dodge", "form"];
   G.step = (dt, inp) => {
     G.events.length = G.events.length > 200 ? 0 : G.events.length;
@@ -165,7 +170,18 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     G.t += dt;
     G.stateT += dt;
     if (G.state === "dead") {
-      if (G.stateT > 0.85) G.respawn();
+      // presses made in the last moment of a fall are kept for the first step back on the page
+      if (G.stateT > DEAD_LEN - 0.15)
+        for (const k of ONCE)
+          if (inp[k]) {
+            late = late || {};
+            late[k] = inp[k];
+          }
+      if (G.stateT > DEAD_LEN) {
+        G.respawn();
+        held = late;
+        late = null;
+      }
       return;
     }
     if (G.state === "done" || G.state === "won") {

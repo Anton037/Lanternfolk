@@ -32,7 +32,8 @@ export function createLife(root, def) {
   const nFly = def.dusk ? (snow ? MOTES : FIREFLIES) : 0;
   for (let i = 0; i < nFly; i++)
     flies.push({
-      s: sprite(snow ? "#d8ecff" : "#f2ff6e"),
+      // in a Guardian's arena the fireflies are pale green, so they are never mistaken for its gold ink
+      s: sprite(snow ? "#d8ecff" : def.arena ? "#d8ffb0" : "#f2ff6e"),
       hx: 0,
       hy: 0,
       ph: Math.random() * 100,
@@ -92,7 +93,8 @@ export function createLife(root, def) {
       const on = snow
         ? 0.35 + Math.sin(t * 3 + f.ph * 7) * 0.35
         : Math.max(0, Math.sin(((f.blink % 4.5) / 4.5) * Math.PI * 2)) * 1;
-      f.s.material.opacity = on;
+      // and they dim while a Guardian fights, so the shots stand out
+      f.s.material.opacity = on * (G.boss && !G.boss.dead ? 0.6 : 1);
       f.s.scale.setScalar(snow ? 0.2 + on * 0.12 : 0.5 + on * 0.35);
     }
 

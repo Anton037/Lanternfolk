@@ -25,7 +25,6 @@ export function createInput(target = window) {
   const holders = new Map(); // action -> the set of keys, buttons and fingers holding it
   const pressed = new Set(); // actions pressed since the last read
   const touch = { x: 0, down: false };
-  let lastDevice = "keys";
   const listeners = new Set();
   const actionsOf = (code) => Object.keys(KEYS).filter((a) => KEYS[a].includes(code));
   const isHeld = (a) => (holders.get(a)?.size || 0) > 0;
@@ -43,30 +42,51 @@ export function createInput(target = window) {
     set.delete(by);
   }
 
+  // the keys physically down now, kept through clear(): a key held through a pause still counts after resuming
+  const physDown = new Set();
+  const HELD_ONLY = ["left", "right", "up", "down"]; // re-held after a clear; presses (jump, pause…) never repeat
   addEventListener("keydown", (e) => {
     if (e.repeat) return;
     const acts = actionsOf(e.code);
     if (!acts.length) return;
-    lastDevice = "keys";
-    if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
+    physDown.add(e.code);
+    // no page scroll from Space or the arrows; but a focused slider or box in Settings keeps its own keys
+    const field = e.target instanceof Element && e.target.matches("input");
+    if (!field && (e.code === "Space" || e.code.startsWith("Arrow"))) e.preventDefault();
     acts.forEach((a) => press(a, e.code));
   });
-  addEventListener("keyup", (e) => actionsOf(e.code).forEach((a) => release(a, e.code)));
-  const letGo = () => holders.clear();
+  addEventListener("keyup", (e) => {
+    physDown.delete(e.code);
+    actionsOf(e.code).forEach((a) => release(a, e.code));
+  });
+  // away from the window no key-up is heard: let go of everything
+  const letGo = () => {
+    holders.clear();
+    physDown.clear();
+  };
   addEventListener("blur", letGo);
   document.addEventListener("visibilitychange", () => document.hidden && letGo());
-  // mouse: left button acts, right button parries
-  target.addEventListener("mousedown", (e) => {
-    if (e.target.closest && e.target.closest("button, .ui")) return;
-    lastDevice = "keys";
-    if (e.button === 0) press("act", "mouse0");
-    else if (e.button === 2) press("parry", "mouse2");
+  // the mouse: left button acts, right button parries. Pointer events, and only a real mouse: the mouse events a
+  // browser makes up after a finger's tap on the page must not strike.
+  const MOUSE = { 0: ["act", "mouse0", 1], 2: ["parry", "mouse2", 2] };
+  const onPage = (e) => !(e.target.closest && e.target.closest("button, .ui, .screen"));
+  target.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || !MOUSE[e.button] || !onPage(e)) return;
+    press(MOUSE[e.button][0], MOUSE[e.button][1]);
   });
-  addEventListener("mouseup", (e) => {
-    if (e.button === 0) release("act", "mouse0");
-    else if (e.button === 2) release("parry", "mouse2");
+  // a second button pressed or let go while another is held comes as a pointermove
+  addEventListener("pointermove", (e) => {
+    const m = e.pointerType === "mouse" && MOUSE[e.button];
+    if (!m) return;
+    if (e.buttons & m[2]) {
+      if (e.target === target) press(m[0], m[1]);
+    } else release(m[0], m[1]);
   });
-  target.addEventListener("contextmenu", (e) => e.preventDefault());
+  addEventListener("pointerup", (e) => {
+    if (e.pointerType === "mouse" && MOUSE[e.button]) release(MOUSE[e.button][0], MOUSE[e.button][1]);
+  });
+  // no browser menu over the game: the right button parries
+  addEventListener("contextmenu", (e) => e.preventDefault());
 
   /** Read the input for one game step. */
   function read() {
@@ -91,18 +111,15 @@ export function createInput(target = window) {
     release,
     touch,
     onPress: (f) => listeners.add(f),
-    offPress: (f) => listeners.delete(f),
-    get device() {
-      return lastDevice;
-    },
-    set device(d) {
-      lastDevice = d;
-    },
     clear() {
       holders.clear();
       pressed.clear();
       touch.x = 0;
       touch.down = false;
+      // held again, not pressed again
+      for (const c of physDown)
+        for (const a of actionsOf(c))
+          if (HELD_ONLY.includes(a)) (holders.get(a) || holders.set(a, new Set()).get(a)).add(c);
     },
   };
 }

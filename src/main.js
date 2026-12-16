@@ -53,11 +53,11 @@ async function boot() {
   const sfx = createSfx(audio);
   const music = new Music(audio);
   const fx = createFx(stage, document.getElementById("fxLayer"));
-  const views = { hero: createHeroView(stage), foes: createFoesView(stage), boss: createBossView(stage, fx) };
+  const views = { hero: createHeroView(stage), foes: createFoesView(stage, fx), boss: createBossView(stage, fx) };
   const app = { stage, input, audio, sfx, music, fx, views, save, hud: null };
   app.hud = createHud(app);
   const screens = createScreens(sfx);
-  const touch = createTouch(input);
+  const touch = createTouch(input, save.settings);
   let touchUI = matchMedia("(pointer: coarse)").matches;
 
   // full screen, landscape lock, a screen that stays awake and the install offer (phones)
@@ -106,7 +106,34 @@ async function boot() {
       menuTy = null;
     }
     audio.setLand(def.theme, { weather: def.theme === "snow" ? 0.05 : 0, dusk: !!def.dusk });
+    // a Guardian's page: its puppet is folded now, not on the frame it first appears
+    if (def.boss && !backdrop) views.boss.prepare(def.boss);
     return play;
+  }
+  /**
+   * Compile every shader the page can need while the page-turn sheet covers the screen: the pooled and hidden
+   * pieces (the hero's other forms, shots, effects, the Guardian, its tells) are shown for one compile and one
+   * draw, then hidden again, so no shader links and no model uploads mid-play. The frame loop holds meanwhile.
+   */
+  let warming = false;
+  async function warm() {
+    const hidden = [];
+    stage.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    warming = true;
+    try {
+      await Promise.race([stage.warm(), new Promise((r) => setTimeout(r, 2500))]);
+      stage.render(); // the shadow pass's depth shaders and the geometry uploads
+    } catch {
+      // no warm-up then: shaders compile on first use as before
+    } finally {
+      for (const o of hidden) o.visible = false;
+      warming = false;
+    }
   }
   function backdrop() {
     const newest = LEVELS.filter((l) => save.unlocked.includes(l.id) && !l.boss).pop() || LEVELS[0];
@@ -154,8 +181,8 @@ async function boot() {
     if (id === "2-B" && first("owlIntro")) await screens.story(STORY.owlIntro);
     writeSave(save);
     // the page turns over to the new one (straight in when the game opens on a page)
-    if (opened || !q.get("lv")) await screens.turn(() => open(def, { practice }));
-    else open(def, { practice });
+    if (opened || !q.get("lv")) await screens.turn(() => (open(def, { practice }), warm()));
+    else (open(def, { practice }), await warm());
     opened = true;
     music.play(def.theme === "snow" ? "snow" : "pond");
     music.setPhase(1);
@@ -238,6 +265,8 @@ async function boot() {
   input.onPress((a) => a === "pause" && pause());
   document.getElementById("pauseBtn").addEventListener("click", () => pause());
   addEventListener("visibilitychange", () => document.hidden && pause());
+  // the window loses focus (alt-tab, a click on another screen): nobody is at the keys, so the page waits
+  addEventListener("blur", () => pause());
 
   async function finish() {
     busy = true;
@@ -246,21 +275,6 @@ async function boot() {
       def = play.def;
     const s = G.stats;
     const practice = G.practice;
-    if (def.boss) {
-      // the freed boss drains back to paper, then the page comes back to life
-      await wait(practice ? 1.6 : 2.4);
-      sfx.play("restore");
-      const from = moodFor(def),
-        to = def.theme === "snow" ? "snowDay" : "pondDay";
-      await tween(3, (k) => stage.blendMood(from, to, k));
-      music.play(def.theme === "snow" ? "snow" : "pond");
-      if (!practice) {
-        if (def.boss === "heron") {
-          await screens.story(STORY.heronFreed);
-          save.dash = true;
-        } else await screens.story(STORY.owlFreed);
-      }
-    } else await wait(1.2);
     const r = {
       time: s.time,
       glimmers: s.glimmers,
@@ -277,12 +291,24 @@ async function boot() {
     const next = LEVELS[i + 1];
     let fresh = {},
       feats = [];
+    // the win is kept at once, before any cinematic: closing the game while a Guardian is freed loses nothing
     if (!practice) {
       fresh = record(save, def.id, r);
       feats = earnFeats(save, def, r);
       if (next && !save.unlocked.includes(next.id)) save.unlocked.push(next.id);
+      if (def.boss === "heron") save.dash = true;
       writeSave(save);
     }
+    if (def.boss) {
+      // the freed boss drains back to paper, then the page comes back to life
+      await wait(practice ? 1.6 : 2.4);
+      sfx.play("restore");
+      const from = moodFor(def),
+        to = def.theme === "snow" ? "snowDay" : "pondDay";
+      await tween(3, (k) => stage.blendMood(from, to, k));
+      music.play(def.theme === "snow" ? "snow" : "pond");
+      if (!practice) await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed);
+    } else await wait(1.2);
     app.hud.show(false);
     touch.show(false);
     busy = false;
@@ -321,6 +347,11 @@ async function boot() {
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    if (warming) {
+      // shaders are compiling behind the page turn: the page holds (and nothing shown for the warm-up moves)
+      requestAnimationFrame(frame);
+      return;
+    }
     t += dt;
     if (play) {
       if (mode === "play" && !window.__hold) {
@@ -370,11 +401,14 @@ async function boot() {
     fx.update(mode === "paused" ? 0 : dt);
     stage.place(dt);
     stage.render();
-    stage.adapt(dt);
-    app.hud.perf(save.settings.perf, dt, `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.render.calls} draws`);
+    // only play frames judge the device: the menu and a paused page say nothing about how the game runs
+    stage.adapt(dt, mode === "play" && !busy);
+    const perfOn = !!save.settings.perf;
+    app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.render.calls} draws` : "");
     requestAnimationFrame(frame);
   }
-  backdrop();
+  // the book's drifting backdrop page (not built when the game opens straight on a page: it would be thrown away)
+  if (!LEVELS.some((l) => l.id === q.get("lv"))) backdrop();
   requestAnimationFrame(frame);
 
   // a note over the title and the book (the HUD's toasts only show on a page)
@@ -429,6 +463,7 @@ async function boot() {
   if (q.get("lv")) {
     audio.unlock();
     await start(q.get("lv"));
+    if (swUpdate) newVersionReady();
     return;
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
@@ -437,6 +472,7 @@ async function boot() {
     save.version = __PT_VERSION__;
     writeSave(save);
   }
+  if (swUpdate) newVersionReady();
   const how = await screens.title();
   touchUI = touchUI || how === "touch";
   audio.unlock();
@@ -448,21 +484,30 @@ async function boot() {
   }
   await menu();
 }
+// set when a newer release installed before the game had booted (shown once it has)
+let swUpdate = false;
 // The offline copy is installed on https only, so a local build always shows the latest files; on a local server,
 // ?offline turns it on to try offline play (the browser test does this).
 const offline = location.protocol === "https:" || new URLSearchParams(location.search).has("offline");
 if ("serviceWorker" in navigator && offline) {
+  // a newer release finished installing: tell the player (now, or as soon as the game has booted) and let it take over
+  const ready = (w) => {
+    if (!navigator.serviceWorker.controller) return;
+    if (window.__papertale) window.__papertale.newVersionReady();
+    else swUpdate = true;
+    w.postMessage("skipWaiting");
+  };
   navigator.serviceWorker
     .register("./sw.js", { scope: "./", updateViaCache: "none" })
     .then((reg) => {
+      if (reg.waiting) ready(reg.waiting); // installed during an earlier visit, never taken over
       reg.addEventListener("updatefound", () => {
         const w = reg.installing;
-        w?.addEventListener("statechange", () => {
-          if (w.state === "installed" && navigator.serviceWorker.controller) {
-            window.__papertale?.newVersionReady();
-            w.postMessage("skipWaiting");
-          }
-        });
+        w?.addEventListener("statechange", () => w.state === "installed" && ready(w));
+      });
+      // an installed app comes back from the background without a navigation: look for a newer release then
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) reg.update().catch(() => {});
       });
     })
     .catch(() => {});
