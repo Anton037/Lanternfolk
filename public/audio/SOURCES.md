@@ -7,9 +7,13 @@ from the instrument bank (score data in `src/audio/songs.js`), and most sound ef
 
 ## 1. Foley (`public/audio/foley.wav`)
 
-11 mono 22,050 Hz transients for landings, blows, parries, cracked paper, ice, the Hare's stomp, the arena gate and
-the menu buttons. Built with `python3 tools/build-foley.py` from the trimmed, normalized recordings in
-`tools/audio-sources/` (the script also writes `src/audio/foley-bank.js`).
+39 mono 44,100 Hz transients. Ten are recordings (landings, blows, parries, cracked paper, ice, the Hare's stomp
+and the arena gate), kept at their 22,050 Hz source rate and upsampled when the bank is built. The other 29 are
+takes made for Papertale by `tools/synth-foley.py` from shaped noise and damped resonances (footsteps on paper,
+grass, snow, rock and card planks, the menu's pencil ticks, the blade's snip and the slap of a blow), several of
+each so repeats vary; they are original and dedicated to the public domain under CC0 like the rest of the bank.
+Built with `python3 tools/build-foley.py` from `tools/audio-sources/` (the script also writes
+`src/audio/foley-bank.js`).
 
 - **Kenney Impact Sounds** (https://kenney.nl/assets/impact-sounds): plate, glass/ceramic, soft and heavy impacts.
 - **Kenney RPG Audio** (https://kenney.nl/assets/rpg-audio): clicks, latches and wooden knocks.

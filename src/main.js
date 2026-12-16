@@ -359,7 +359,8 @@ async function boot() {
   // ---------- the frame loop ----------
   let last = performance.now(),
     t = 0,
-    holdR = 0;
+    holdR = 0,
+    pausedFrames = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -415,9 +416,13 @@ async function boot() {
       }
     }
     if (mode !== "paused") tickTimers(dt);
-    fx.update(mode === "paused" ? 0 : dt);
-    stage.place(dt);
-    stage.render();
+    fx.update(mode === "paused" ? 0 : dt, mode === "play" && play?.G?.hitstop > 0 ? 0.15 : 1);
+    // a paused page only breathes, so it is drawn every other frame (half the battery on a phone left paused)
+    pausedFrames = mode === "paused" ? pausedFrames + 1 : 0;
+    if (pausedFrames % 2 === 0) {
+      stage.place(dt);
+      stage.render();
+    }
     // only play frames judge the device: the menu and a paused page say nothing about how the game runs
     stage.adapt(dt, mode === "play" && !busy);
     const perfOn = !!save.settings.perf;

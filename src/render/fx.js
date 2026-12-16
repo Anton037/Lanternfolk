@@ -338,7 +338,9 @@ export function createFx(stage, layer) {
     p.g.visible = true;
   }
 
-  function update(dt) {
+  /** `held` slows what follows the hero (the slash crescents) while a hit-stop freezes the game, so a strike's arc
+   *  hangs with the hit instead of finishing during the freeze. */
+  function update(dt, held = 1) {
     let n = 0;
     for (const b of B) {
       if (!b.on) continue;
@@ -399,7 +401,7 @@ export function createFx(stage, layer) {
     }
     for (const s of slashes) {
       if (!s.m.visible) continue;
-      s.t += dt;
+      s.t += dt * held;
       const k = s.t / s.life;
       if (k >= 1) {
         s.m.visible = false;

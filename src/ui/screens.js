@@ -40,7 +40,7 @@ function choose(el, sfx, { arm = 120 } = {}) {
       clearTimeout(armT);
       removeEventListener("keydown", key);
       if (el.contains(document.activeElement)) document.activeElement.blur();
-      sfx?.play("ui");
+      sfx?.play("ui", { press: true });
       close(el);
       resolve(v);
     };
