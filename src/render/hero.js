@@ -1124,9 +1124,37 @@ export function createHeroView(stage) {
       R.tail.rotation.z = Math.sin(t * 6) * 0.1;
     }
 
+    // curiosity: near a glimmer it hasn't taken (or the page's lost page, from a little further off) Kit tips its
+    // head towards it, and the chest spark warms, a quiet hint that something is hidden close by
+    let cur = 0,
+      lookA = 0;
+    if (G.state === "play" && !dead) {
+      const hy = h.y + 0.6;
+      const near = (o, range, w) => {
+        if (!o || o.taken) return;
+        const dx = o.x - h.x,
+          dy = o.y - hy,
+          d = Math.hypot(dx, dy);
+        const k = d < range ? (1 - d / range) * w : 0;
+        if (k <= cur) return;
+        cur = k;
+        // only a thing ahead of the hero turns its head; one behind just warms the spark
+        lookA = dx * h.face > -0.3 ? clamp(Math.atan2(dy, Math.abs(dx) + 0.6), -0.3, 0.45) : 0;
+      };
+      for (const g of G.glimmers) near(g, 4.5, 0.8);
+      near(G.page, 7, 1);
+    }
+    st.curious = damp(st.curious || 0, Math.min(1, cur * 1.6), 4, dt);
+    st.lookA = damp(st.lookA || 0, lookA, 6, dt);
+    if (st.shown === "hare") R.head.rotation.z = 0;
+    if (!atk && !h.dive && !h.gliding) R.head.rotation.z += st.curious * st.lookA;
+
     // the spark glows brighter as hearts run low
     const low = h.hp <= 1 ? 1 : h.hp <= 2 ? 0.5 : 0;
-    sparkGlow.material.opacity = 0.45 + Math.sin(t * (low ? 9 : 3)) * (0.15 + low * 0.2);
+    sparkGlow.material.opacity = Math.min(
+      1,
+      0.45 + Math.sin(t * (low ? 9 : 3)) * (0.15 + low * 0.2) + st.curious * (0.25 + Math.sin(t * 5) * 0.1),
+    );
     spark.rotation.y = t * 2;
 
     // the fan: snaps open in the perfect window, then folds away. Charged by three perfect parries in a row, it
@@ -1170,14 +1198,15 @@ export function createHeroView(stage) {
     }
     // the chest spark burns gold while the fan is charged
     sparkMat.color.set(charged ? "#fff0a8" : "#ffe28a");
-    sparkGlow.scale.setScalar(charged ? 0.95 + Math.sin(t * 6) * 0.12 : 0.55);
+    sparkGlow.scale.setScalar(charged ? 0.95 + Math.sin(t * 6) * 0.12 : 0.55 + st.curious * 0.22);
 
     // afterimages
     ghostT -= dt;
-    if ((h.dodge || h.dash) && ghostT <= 0) {
-      ghostT = 0.04;
-      // the slip's pale blue would vanish on snow
-      ghost(root.position.x, root.position.y, -0.08, h.dash ? "#ffd98a" : st.snow ? "#7fa3d6" : "#dcecff");
+    if ((h.dodge || h.dash || (h.dive && h.dive.t < 0.3)) && ghostT <= 0) {
+      ghostT = h.dive && !h.dodge && !h.dash ? 0.06 : 0.04;
+      // the slip's pale blue would vanish on snow; the crane's dive leaves a short teal streak
+      const col = h.dash ? "#ffd98a" : h.dodge ? (st.snow ? "#7fa3d6" : "#dcecff") : "#64b3ae";
+      ghost(root.position.x, root.position.y, -0.08, col);
     }
     for (const g of ghosts) {
       if (!g.g.visible) continue;

@@ -31,6 +31,7 @@ export const C = {
   stomp: 36,
   diveVx: 12,
   diveVy: 19,
+  headBounce: 13, // coming down on an ink creature's head bounces the hero this high
   dashSpeed: 21,
   dashLen: 0.17,
   invHurt: 1.0,
@@ -176,6 +177,11 @@ function boxSolid(G, x, y, w, h) {
 export function hurtHero(G, n, from, { pit = false } = {}) {
   const h = G.hero;
   if (G.state !== "play") return false;
+  if (!pit && h.dodge && h.inv <= 0 && !h.dodge.passed) {
+    // the blow passed straight through a slip: a little reward for the read (it changes nothing in play)
+    h.dodge.passed = true;
+    G.emit("slipPast", { x: h.x, y: h.y + h.h / 2, fromX: from?.x });
+  }
   if (!pit && (h.inv > 0 || h.dodge)) return false;
   h.hp -= n;
   h.inv = C.invHurt;
@@ -183,7 +189,12 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   h.atk = h.dive = h.dash = null;
   h.stomp = false;
   if (!pit) {
-    h.vx = (from && from.x > h.x ? -1 : 1) * 9;
+    const dir = from && from.x > h.x ? -1 : 1;
+    // knocked back, but not off a ledge into ink: on the ground near an edge, the shove only takes a step
+    let floor = !h.ground;
+    for (let cy = Math.floor(h.y - 0.5); !floor && cy >= Math.floor(h.y) - 3; cy--)
+      if (isSolid(G.L, Math.floor(h.x + dir * 1.8), cy, G.extraSolid)) floor = true;
+    h.vx = dir * (floor ? 9 : 3);
     h.vy = 10;
   }
   // the page catches its breath for a moment so the hit reads (presses made meanwhile are kept)

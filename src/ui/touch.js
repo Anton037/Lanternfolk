@@ -29,7 +29,8 @@ export function createTouch(input, settings = {}) {
     }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
     input.touch.x = dx > 14 ? 1 : dx < -14 ? -1 : 0;
-    input.touch.down = dy > 26 && Math.abs(dy) > Math.abs(dx) * 0.8;
+    // crouching takes a clear pull downward, so a thumb that sags a little while running never crouches by mistake
+    input.touch.down = dy > 32 && dy > Math.abs(dx) * 1.2;
   }
   // the browser can refuse a capture when the pointer has already ended
   const capture = (el, e) => {
@@ -68,51 +69,73 @@ export function createTouch(input, settings = {}) {
   zone.addEventListener("pointercancel", end);
   zone.addEventListener("lostpointercapture", end);
 
-  // a finger on a button holds its action until that finger lifts (or the browser takes the touch away); a thumb
-  // that rolls from one button onto another without lifting (Jump into Act, say) hands over to the new one
-  const btns = [...document.querySelectorAll(".tb")];
+  // The buttons share one touch area: a thumb that lands anywhere in the cluster presses the button whose edge is
+  // nearest (so a press between two buttons, or a little off one, still goes to the button the thumb is closest to,
+  // and no gap or overlapping rim swallows it). A finger holds its button until it lifts; a thumb that rolls onto
+  // another button hands over only once it is well inside the new one, so resting between two never flickers.
+  const pad = document.getElementById("tbtns");
+  const btns = [...pad.querySelectorAll(".tb")];
   const holding = new Map(); // pointer id -> the button that finger holds now
-  // a light tick under the thumb where the phone can (Android; iPhones have no vibration for web pages)
+  const REACH = 30; // px past a button's edge that still counts as pressing it
+  function geo(b) {
+    const r = b.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 };
+  }
+  function nearest(x, y) {
+    let best = null,
+      bd = Infinity;
+    for (const b of btns) {
+      const g = geo(b);
+      const d = Math.hypot(x - g.x, y - g.y) - g.r;
+      if (d < bd) ((bd = d), (best = b));
+    }
+    return bd <= REACH ? best : null;
+  }
+  // a light tick under the thumb where the phone can (Android Chrome; Firefox and iPhones have no vibration for
+  // web pages), so every press also shows: the button dips and a ring flicks out from it
   const tick = () => settings.vibrate && typeof navigator.vibrate === "function" && navigator.vibrate(6);
   const hold = (b, id) => {
     holding.set(id, b);
     tick();
     input.press(b.dataset.a, `p${id}`);
     b.classList.add("down");
+    b.classList.remove("hit");
+    void b.offsetWidth;
+    b.classList.add("hit");
   };
   const letGo = (b, id) => {
     input.release(b.dataset.a, `p${id}`);
     if (![...holding.values()].includes(b)) b.classList.remove("down");
   };
-  for (const b of btns) {
-    b.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      capture(b, e);
-      hold(b, e.pointerId);
-    });
-    b.addEventListener("pointermove", (e) => {
-      const cur = holding.get(e.pointerId);
-      if (!cur) return;
-      const to = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".tb");
-      if (!to || to === cur) return;
-      // only once the thumb is well onto the new button (not its wider tap margin), so a thumb resting between
-      // two buttons doesn't flicker between them and press each again
-      const r = to.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+  pad.addEventListener("pointerdown", (e) => {
+    const b = nearest(e.clientX, e.clientY);
+    if (!b) return;
+    e.preventDefault();
+    capture(pad, e);
+    hold(b, e.pointerId);
+  });
+  pad.addEventListener("pointermove", (e) => {
+    const cur = holding.get(e.pointerId);
+    if (!cur) return;
+    for (const to of btns) {
+      if (to === cur) continue;
+      const g = geo(to);
+      if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > g.r * 0.85) continue;
       holding.delete(e.pointerId);
       letGo(cur, e.pointerId);
       hold(to, e.pointerId);
-    });
-    const up = (e) => {
-      const cur = holding.get(e.pointerId);
-      if (!cur) return;
-      holding.delete(e.pointerId);
-      letGo(cur, e.pointerId);
-    };
-    b.addEventListener("pointerup", up);
-    b.addEventListener("pointercancel", up);
-    b.addEventListener("lostpointercapture", up);
-  }
+      return;
+    }
+  });
+  const up = (e) => {
+    const cur = holding.get(e.pointerId);
+    if (!cur) return;
+    holding.delete(e.pointerId);
+    letGo(cur, e.pointerId);
+  };
+  pad.addEventListener("pointerup", up);
+  pad.addEventListener("pointercancel", up);
+  pad.addEventListener("lostpointercapture", up);
   const tforms = document.getElementById("tforms");
   tforms.addEventListener("pointerdown", (e) => {
     const chip = e.target.closest(".form-chip");
@@ -121,8 +144,10 @@ export function createTouch(input, settings = {}) {
     input.press(chip.dataset.form, `p${e.pointerId}`);
     input.release(chip.dataset.form, `p${e.pointerId}`); // a fold is a single tap: the press is latched
     tick();
+    chip.classList.remove("tap");
+    void chip.offsetWidth;
     chip.classList.add("tap");
-    setTimeout(() => chip.classList.remove("tap"), 160);
+    setTimeout(() => chip.classList.remove("tap"), 220);
   });
 
   // let go of every finger: hidden controls can't hear one lift

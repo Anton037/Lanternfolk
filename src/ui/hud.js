@@ -104,8 +104,9 @@ export function createHud(app) {
     st.toastT = sec;
   }
   /** The page's name, inked in over the opening view for a moment ("Chapter 1 · Lantern Pond", "The Reed Path"). */
-  function pageTitle(chapter, name) {
+  function pageTitle(chapter, name, kind = "") {
     const el = $("pageTitle");
+    el.classList.toggle("guardian", kind === "guardian");
     el.querySelector(".pt-ch").textContent = chapter;
     el.querySelector(".pt-nm").textContent = name;
     el.classList.remove("hidden", "show");

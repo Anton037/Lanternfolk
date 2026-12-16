@@ -800,7 +800,11 @@ export function createBossView(stage, fx) {
   function heronPose(b, G, dt, t, intro) {
     const f = b.face;
     R.root.position.set(b.rx ?? b.x, (b.ry ?? b.y) - (1 - intro) * 7, -0.6);
-    R.root.scale.set(f, 1, 1);
+    // turning round, the Heron flips like a card on its hinge (as the hero and the ink creatures do)
+    const want = f > 0 ? 0 : Math.PI;
+    st.turn = intro < 1 || st.turn === undefined ? want : damp(st.turn, want, 12, dt);
+    const cx = Math.cos(st.turn);
+    R.root.scale.set(Math.sign(cx || 1) * Math.max(0.04, Math.abs(cx)), 1, 1);
     const folded = b.mode === "folded";
     const lift = b.mode === "dive" ? (b.lift ?? 1) : 0;
     // body: bobs, leans into jabs, folds over when creased five times

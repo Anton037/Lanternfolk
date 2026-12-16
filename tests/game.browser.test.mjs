@@ -351,6 +351,18 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
   await touch("touchEnd");
   await page.waitForTimeout(50);
   assert.equal(await got(), "jump", "a near miss");
+  // a thumb that lands in the gap between two buttons presses the one it is nearer; one that lands just past Act,
+  // toward the folds, still strikes (and never refolds)
+  const j = await at("#tJump"),
+    k = await at("#tAct");
+  await touch("touchStart", [{ x: j.x + (k.x - j.x) * 0.4, y: j.y + (k.y - j.y) * 0.4, id: 6 }]);
+  await touch("touchEnd");
+  await page.waitForTimeout(50);
+  assert.equal(await got(), "jump", "between Jump and Act, nearer Jump");
+  await touch("touchStart", [{ ...(await at("#tAct", -0.62)), id: 7 }]);
+  await touch("touchEnd");
+  await page.waitForTimeout(50);
+  assert.equal(await got(), "act", "just past Act");
   // a thumb that rolls from Jump onto Act without lifting strikes, and Jump is let go
   await touch("touchStart", [{ ...(await at("#tJump")), id: 5 }]);
   await page.waitForTimeout(30);

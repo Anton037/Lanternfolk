@@ -147,6 +147,12 @@ async function boot() {
 
   app.onBossStart = (G) => {
     music.play(BOSS_SONG[G.def.boss]);
+    // the Guardian is named as it rises, once a visit (a retry after a fall goes straight back in)
+    if (play && !play.named && G.boss) {
+      play.named = true;
+      const ch = CHAPTERS.find((c) => c.levels.includes(G.def));
+      app.hud.pageTitle(`Guardian of ${ch.name}`, G.boss.name, "guardian");
+    }
   };
   // a fall in a Guardian fight keeps the best try: how little of the Guardian's ink was left (practice doesn't count)
   app.onFall = (G) => {
@@ -327,18 +333,28 @@ async function boot() {
     }
   }
 
-  const wait = (sec) => new Promise((r) => setTimeout(r, sec * 1000));
+  // The freed-Guardian beats run on the frame clock, the same one that drains the Guardian's ink, so a hitch or a
+  // tab in the background can't let the story card or the returning light run ahead of the drain.
+  const timers = new Set();
+  const wait = (sec) => new Promise((r) => timers.add({ left: sec, len: sec, f: null, r }));
   const tween = (sec, f) =>
-    new Promise((res) => {
-      const t0 = performance.now();
-      const step = () => {
-        const k = Math.min(1, (performance.now() - t0) / (sec * 1000));
-        f(k * k * (3 - 2 * k));
-        if (k < 1) requestAnimationFrame(step);
-        else res();
-      };
-      step();
+    new Promise((r) => {
+      f(0);
+      timers.add({ left: sec, len: sec, f, r });
     });
+  function tickTimers(dt) {
+    for (const tm of timers) {
+      tm.left -= dt;
+      if (tm.f) {
+        const k = Math.min(1, 1 - tm.left / tm.len);
+        tm.f(k * k * (3 - 2 * k));
+      }
+      if (tm.left <= 0) {
+        timers.delete(tm);
+        tm.r();
+      }
+    }
+  }
 
   // ---------- the frame loop ----------
   let last = performance.now(),
@@ -398,6 +414,7 @@ async function boot() {
         play.level.update(0, t);
       }
     }
+    if (mode !== "paused") tickTimers(dt);
     fx.update(mode === "paused" ? 0 : dt);
     stage.place(dt);
     stage.render();
@@ -454,6 +471,7 @@ async function boot() {
       for (let k = 0; k < Math.round(sec * 60); k++) {
         t += 1 / 60;
         play.update(1 / 60, t, read);
+        tickTimers(1 / 60);
         fx.update(1 / 60);
         stage.place(1 / 60);
       }
