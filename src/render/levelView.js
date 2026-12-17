@@ -1291,6 +1291,10 @@ export function createLevelView(stage, G, themeName = "pond") {
   const blocked = (x, y) => L.ents.some((e) => Math.abs(e.x - x) < 1.2 && Math.abs(e.y - y) < 1);
   const inArena = (x) => A && x > A.x0 - 2 && x < A.x1 + 2; // the fight's floor stays open: the boss needs the room
   const nearSign = (x, y, d) => G.signs.some((s) => Math.abs(s.x - x) < d && Math.abs(s.y - y) < 2);
+  // the finish lantern and the page marks must always read: no tree, pine or bush stands in front of or behind them,
+  // and no roadside lantern stands near the finish to be mistaken for it
+  const keys = [G.finish, ...G.marks].filter(Boolean);
+  const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
   function placeProp(kind, x, y, z, s) {
     const p = bake(makeProp(kind, T, r, s));
     if (NO_SHADOW.has(kind) || s < 0.8) p.traverse((o) => (o.castShadow = false));
@@ -1305,13 +1309,19 @@ export function createLevelView(stage, G, themeName = "pond") {
       const k = kindsBack[Math.floor(r() * kindsBack.length)];
       if ((k === "tree" || k === "pine") && (t.x1 - t.x0 < 4 || r() < 0.4 || nearSign(x, t.y, 4) || inArena(x)))
         continue;
+      if ((k === "tree" || k === "pine") && nearKey(x, t.y, 4)) continue;
+      if (k === "bush" && nearKey(x, t.y, 2)) continue;
       placeProp(k, x, t.y, Z.back + 0.3 + r() * 0.5, k === "tree" || k === "pine" ? 1 : 0.9 + r() * 0.3);
     }
     for (let x = t.x0 + 0.5; x < t.x1 - 0.5; x += 2.5 + r() * 4) {
       if (blocked(x, t.y)) continue;
       placeProp(kindsFront[Math.floor(r() * kindsFront.length)], x, t.y, Z.front - 0.15, 0.55 + r() * 0.2);
     }
-    if (t.x1 - t.x0 > 10 && r() < 0.6) placeProp("lantern", t.x0 + 2 + r() * (t.x1 - t.x0 - 4), t.y, Z.back + 0.5, 1);
+    if (t.x1 - t.x0 > 10 && r() < 0.6) {
+      const lx = t.x0 + 2 + r() * (t.x1 - t.x0 - 4);
+      if (!(G.finish && Math.abs(G.finish.x - lx) < 8 && Math.abs(G.finish.y - t.y) < 3) && !nearKey(lx, t.y, 1.5))
+        placeProp("lantern", lx, t.y, Z.back + 0.5, 1);
+    }
   }
   // ---------- signs ----------
   const touchUI = matchMedia("(pointer: coarse)").matches;
@@ -1437,7 +1447,7 @@ export function createLevelView(stage, G, themeName = "pond") {
       ribbon.rotation.y = Math.sin(t * 2 + mk.x) * (mk.on ? 0.5 : 0.2);
       gl.material.opacity += ((mk.on ? 0.55 : 0) - gl.material.opacity) * ease(0.1, dt);
     });
-    pops.push({ obj: g, x: mk.x, p: 0, v: 0, s: 1 });
+    pops.push({ obj: g, x: mk.x, y: mk.y, p: 0, v: 0, s: 1, flex: 0, sw: 0, swv: 0 });
     return g;
   });
   // each mark owns its ribbon colour
@@ -1476,7 +1486,7 @@ export function createLevelView(stage, G, themeName = "pond") {
       gl.material.opacity = 0.25 + finishObj.lit * 0.6;
       gl.scale.setScalar(3.5 + finishObj.lit * 2);
     });
-    pops.push({ obj: g, x: G.finish.x, p: 0, v: 0, s: 1 });
+    pops.push({ obj: g, x: G.finish.x, y: G.finish.y, p: 0, v: 0, s: 1, flex: 0, sw: 0, swv: 0 });
   }
   const pads = G.platforms
     .filter((p) => p.lily)
@@ -1490,11 +1500,15 @@ export function createLevelView(stage, G, themeName = "pond") {
       pts.push([0, 0]);
       const geo = new THREE.ExtrudeGeometry(shapeOf(pts), { depth: 0.08, bevelEnabled: false });
       planarUV(geo);
-      const m = new THREE.Mesh(geo, [paperMat("#6fa354"), paperMat("#4f8040")]);
+      // a lily pad on the pond; up on the ridge the same sinking platform is a little pan of ice
+      const m = new THREE.Mesh(
+        geo,
+        snow ? [paperMat("#dcebf5"), paperMat("#a8c3da")] : [paperMat("#6fa354"), paperMat("#4f8040")],
+      );
       m.rotation.x = -Math.PI / 2;
       m.castShadow = m.receiveShadow = true;
       g.add(m);
-      if (i % 2 === 0) {
+      if (i % 2 === 0 && !snow) {
         const fl = makeProp("flowers", T, r, 0.7);
         fl.position.set(0.25, 0.05, 0);
         g.add(fl);
@@ -1595,7 +1609,7 @@ export function createLevelView(stage, G, themeName = "pond") {
       // wind leans the light props over with every gust
       if (Math.abs(G.wind || 0) > 3) p.swv -= G.wind * p.flex * 0.5 * dt;
     }
-    if (p.sw === 0 && p.swv === 0) return;
+    if (!p.sw && !p.swv) return; // still, or a pop-up with no spring (the finish lantern, the page marks)
     p.swv += (-p.sw * 90 - p.swv * 7) * dt;
     p.sw = clamp(p.sw + p.swv * dt, -0.7, 0.7);
     if (Math.abs(p.sw) < 0.0005 && Math.abs(p.swv) < 0.005) p.sw = p.swv = 0;

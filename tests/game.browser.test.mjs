@@ -229,6 +229,51 @@ test("an ink creature beaten before the hero falls comes back whole and visible,
   await context.close();
 });
 
+test("every page's finish lantern and page marks stand up and draw once the hero walks past them", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const ids = await game(page, () => window.__papertale.LEVELS.filter((l) => !l.boss).map((l) => l.id));
+  for (const id of ids) {
+    if (id !== "1-1") {
+      await game(page, (id) => window.__papertale.start(id), id);
+      await page.waitForFunction((id) => window.__papertale?.play?.def?.id === id, id, { timeout: 30000 });
+    }
+    const bad = await game(page, () => {
+      window.__hold = true;
+      const P = window.__papertale,
+        G = P.play.G,
+        L = P.play.level;
+      // stroll past each mark and on to the lantern, brushing through the props on the way
+      const ok = (o) => {
+        if (!o.visible) return false;
+        o.updateMatrixWorld(true);
+        let fine = true;
+        o.traverse((c) => (fine = fine && c.matrixWorld.elements.every(Number.isFinite)));
+        return fine;
+      };
+      const out = [];
+      const stops = [...G.marks.map((m, i) => [m, L.marks[i], "mark"]), [G.finish, L.finish.g, "finish"]];
+      for (const [at, obj, what] of stops) {
+        for (const dx of [-5, -4, -3, -2]) {
+          G.hero.x = at.x + dx;
+          G.hero.y = at.y;
+          G.hero.vx = 6;
+          P.advance(0.1, () => ({ x: 1 }));
+        }
+        G.hero.x = at.x - 2;
+        G.hero.y = at.y;
+        P.advance(0.6, () => ({ x: 0 }));
+        if (G.state === "play" && !ok(obj)) out.push(`${what} at ${at.x}`);
+      }
+      return out;
+    });
+    assert.deepEqual(bad, [], `page ${id}`);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("held upright, the game asks to be turned sideways", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
   const { page, errors } = await open(context);
