@@ -10,6 +10,12 @@ const AUDIO = typeof __PT_AUDIO__ === "object" ? __PT_AUDIO__ : {};
 const bank = (f) => AUDIO[f] || `audio/${f}`;
 const BANKS = { foley: bank("foley.wav"), inst: bank("instruments.mp3"), ambience: bank("ambience.mp3") };
 const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
+// a sound recorded in several takes (`step_paper_0`, `step_paper_1`, ...) plays as one name, `step_paper`
+const FOLEY_TAKES = {};
+for (const k of Object.keys(FOLEY_CLIPS)) {
+  const m = /^(.*)_\d$/.exec(k); // (one digit: `stylus_tap_000` is a single recording)
+  if (m) (FOLEY_TAKES[m[1]] ||= []).push(FOLEY_CLIPS[k]);
+}
 const LAND_AMBIENCE = { pond: "lanternPond", snow: "snowRidge" };
 const LAND_ACCENT = { pond: "bird", snow: "gust" };
 // at most this many effect voices at once (a pile of hits, a long tear): past it, new effect voices are skipped
@@ -188,8 +194,30 @@ export class Audio {
             .catch(() => null),
         ),
       );
-    }
+    } else this.retryBanks();
     if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+  }
+  /** A bank whose download failed (a dropped connection on a phone) is fetched again on a later tap, once at a time,
+   *  so a lost instrument bank doesn't leave the whole visit without music. */
+  retryBanks() {
+    if (this._retrying) return;
+    const missing = Object.keys(BANKS).filter((k) => this.buffers[k] === null);
+    if (!missing.length) return;
+    this._retrying = true;
+    Promise.all(
+      missing.map((k) =>
+        fetch(BANKS[k])
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((b) => (b ? this.ctx.decodeAudioData(b) : null))
+          .then((buf) => {
+            if (!buf) return;
+            this.prepare(k, buf);
+            this.buffers[k] = buf;
+            if (k === "ambience" && this._landArgs) this.setLand(...this._landArgs);
+          })
+          .catch(() => null),
+      ),
+    ).finally(() => (this._retrying = false));
   }
   /** Measure where each sample really starts in its decoded bank (see measureOnset). */
   prepare(bank, buf) {
@@ -356,8 +384,21 @@ export class Audio {
     if (!dest) rate *= this._pitch();
     this.clip("inst", PERCUSSION_CLIPS[name], { when, gain, pan, rate, dest });
   }
+  /** A foley clip by name. A name with several takes picks one at random, never the one it played last, so a run of
+   *  footsteps or a flurry of blows never repeats the same sample twice in a row. The clips are trimmed to their
+   *  first transient, so they start at once (no fade-in to soften the click). */
   foley(name, opts = {}) {
-    this.clip("foley", FOLEY_CLIPS[name], { ...opts, rate: (opts.rate ?? 1) * this._pitch() });
+    let region = FOLEY_CLIPS[name];
+    const takes = !region && FOLEY_TAKES[name];
+    if (takes) {
+      this._lastTake ||= {};
+      let i = Math.floor(Math.random() * takes.length);
+      if (takes.length > 1 && i === this._lastTake[name])
+        i = (i + 1 + Math.floor(Math.random() * (takes.length - 1))) % takes.length;
+      this._lastTake[name] = i;
+      region = takes[i];
+    }
+    this.clip("foley", region, { attack: 0.0006, ...opts, rate: (opts.rate ?? 1) * this._pitch() });
   }
   noise({
     when,
@@ -579,6 +620,7 @@ export class Audio {
    *  the pond's birds go quiet and a cricket sings instead. */
   setLand(theme, { weather = 0, dusk = false } = {}) {
     if (!this.ctx) return;
+    this._landArgs = [theme, { weather, dusk }];
     const go = () => {
       const out = AMBIENCE[LAND_AMBIENCE[theme]];
       if (!out) {

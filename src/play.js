@@ -83,7 +83,11 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   function onEvent(e) {
     const h = G.hero;
     views.hero.onEvent(e);
-    sfx.play(e.type, { ...e, pan: panAt(e.x ?? (e.x0 + e.x1) / 2) });
+    sfx.play(e.type, {
+      ...e,
+      pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
+      ...(e.type === "land" && snow && e.kind === "#" ? { kind: "snow" } : null),
+    });
     switch (e.type) {
       case "jump":
         fx.scraps(e.x, e.y + 0.05, {

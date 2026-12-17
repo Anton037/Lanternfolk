@@ -1,21 +1,25 @@
-"""Build Papertale's foley bank (public/audio/foley.wav, 22,050 Hz mono) and src/audio/foley-bank.js.
+"""Build Papertale's foley bank (public/audio/foley.wav, 44,100 Hz mono) and src/audio/foley-bank.js.
 
-Every clip is a trimmed, normalized CC0 recording in tools/audio-sources/ (Kenney Impact Sounds, Kenney RPG Audio
-and Versilian Studios VSCO-2-CE Percussion; see public/audio/SOURCES.md). The list below is exactly what
-src/audio/sfx.js plays: add a clip here (and its .wav, prepared with tools/prep-audio.py) before using it.
+Every clip is a trimmed, normalized CC0 sound in tools/audio-sources/: recordings (Kenney Impact Sounds, Kenney RPG
+Audio and Versilian Studios VSCO-2-CE Percussion, kept at 22,050 Hz and upsampled here; see public/audio/SOURCES.md)
+and the crisp takes made by tools/synth-foley.py at 44,100 Hz. The list below is exactly what src/audio/sfx.js plays:
+add a clip here (and its .wav, prepared with tools/prep-audio.py or made by synth-foley.py) before using it.
+A name with several takes (`step_paper_0` ... `step_paper_3`) is played as one sound that picks a different take
+each time (see Audio.foley).
 
-    python3 tools/build-foley.py
+    python3 tools/synth-foley.py && python3 tools/build-foley.py
 """
 from pathlib import Path
 import struct
 import wave
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parent.parent
-RATE = 22050
+RATE = 44100
 
 CLIP_NAMES = (
-    "stylus_tap_000",  # menu buttons (two takes, alternated)
-    "stylus_tap_001",
+    "stylus_tap_001",  # the parry fan's pencil tick
     "ceramic_knock_000",  # an icicle shattering
     "brass_plate",  # a perfect parry's ring
     "clay_thump",  # blows landing on ink creatures and Guardians
@@ -25,7 +29,30 @@ CLIP_NAMES = (
     "reed_release",  # the arena's gate of reeds springing shut
     "spindle_strike",  # cracked paper giving way
     "foley_heavy",  # the Hare's stomp
+    # crisp synthesized takes (tools/synth-foley.py), several of each so repeats vary
+    *(f"step_paper_{i}" for i in range(4)),  # footsteps on paper and cracked card
+    *(f"step_grass_{i}" for i in range(4)),  # footsteps through grass
+    *(f"step_snow_{i}" for i in range(4)),  # footsteps in snow and on ice
+    *(f"step_stone_{i}" for i in range(3)),  # footsteps on bare rock
+    *(f"step_card_{i}" for i in range(3)),  # footsteps on card planks
+    *(f"tick_{i}" for i in range(3)),  # menu: a button pressed
+    *(f"tick_low_{i}" for i in range(2)),  # menu: focus moving, tallies counting
+    *(f"snip_{i}" for i in range(3)),  # the paper blade's edge
+    *(f"slap_{i}" for i in range(3)),  # a blow landing on a paper body
 )
+
+
+def upsample(samples, rate):
+    """Band-limited resampling to RATE (exact for 22,050 -> 44,100: zero-padding the spectrum adds nothing above the
+    source's Nyquist, so no imaging and no dulling beyond what the recording had)."""
+    if rate == RATE:
+        return list(samples)
+    x = np.asarray(samples, dtype=np.float64)
+    n = len(x)
+    m = round(n * RATE / rate)
+    spec = np.fft.rfft(x)
+    out = np.fft.irfft(np.concatenate([spec, np.zeros(m // 2 + 1 - len(spec))]), m) * (m / n)
+    return out.tolist()
 
 
 def append_clip(clips, bank, name, clip):
@@ -39,10 +66,11 @@ def main():
     bank = []
     for name in CLIP_NAMES:
         with wave.open(str(ROOT / "tools/audio-sources" / f"{name}.wav"), "rb") as wav:
-            if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != (1, 2, RATE):
-                raise ValueError(f"{name} must be mono 16-bit PCM at {RATE} Hz")
+            rate = wav.getframerate()
+            if (wav.getnchannels(), wav.getsampwidth()) != (1, 2) or rate not in (22050, RATE):
+                raise ValueError(f"{name} must be mono 16-bit PCM at 22,050 or {RATE} Hz")
             frames = wav.getnframes()
-            samples = struct.unpack(f"<{frames}h", wav.readframes(frames))
+            samples = upsample(struct.unpack(f"<{frames}h", wav.readframes(frames)), rate)
             peak = max(map(abs, samples)) or 1
             gain = (0.74 * 32767) / peak
             append_clip(clips, bank, name, [round(sample * gain) for sample in samples])

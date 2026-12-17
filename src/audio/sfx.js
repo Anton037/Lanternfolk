@@ -17,6 +17,17 @@ function ladder(A, from, n) {
   return out[n];
 }
 const FORM_NOTE = { fox: 72, crane: 76, hare: 79 };
+// footsteps by the ground underfoot (the cell under the hero, or "snow" anywhere in the snow lands)
+// footsteps by the ground underfoot (the cell under the hero, or "snow" anywhere in the snow lands), each level set
+// so every ground sits at about the same loudness, just under the old body-heavy step (the new takes are brighter)
+const STEP_TAKES = {
+  "#": ["step_grass", 0.17],
+  snow: ["step_snow", 0.21],
+  I: ["step_snow", 0.21],
+  R: ["step_stone", 0.3],
+  "=": ["step_card", 0.18],
+};
+const PAPER_STEP = ["step_paper", 0.24];
 
 // The mix: each recipe's level in dB, set from offline renders through the master chain (BS.1770 short-term max):
 // footsteps about -25 LUFS, movement and attacks -24 to -20, hits -19 to -15, rewards and the Guardians' big moments
@@ -116,16 +127,17 @@ export function createSfx(A) {
       const t = A.now;
       if (t - lastStep < 0.08) return;
       lastStep = t;
-      if (kind === "I" || kind === "snow") A.foley("frost_step", { gain: 0.15, rate: r(1.1, 0.3) });
-      else if (kind === "water") {
-        // a soft splash in the shallows: a wet low swish and a tiny bright droplet
-        A.noise({ dur: 0.12, freq: 900 * r(), sweep: 0.5, q: 0.9, gain: 0.3, type: "bandpass" });
-        A.tone({ freq: 1400 * r(), glide: 1.6, dur: 0.05, gain: 0.06, type: "sine" });
-      } else {
-        // a paper sole on the page: a dry scuff with a soft felt body under it
-        A.noise({ dur: 0.05, freq: 2400 * r(), q: 1.2, gain: 0.22, type: "bandpass" });
-        A.foley("felt_tap", { gain: 0.1, rate: r(1.5, 0.3) });
+      if (kind === "water") {
+        // a soft splash in the shallows: a wet low swish and a tiny bright droplet, on a soft heel
+        A.noise({ dur: 0.12, freq: 900 * r(), sweep: 0.5, q: 0.9, gain: 0.3, type: "bandpass", attack: 0.003 });
+        A.tone({ freq: 1400 * r(), glide: 1.6, dur: 0.05, gain: 0.06, type: "sine", attack: 0.002 });
+        A.foley("step_paper", { gain: 0.08, rate: r(0.7, 0.1) });
+        return;
       }
+      // one of several takes for the ground underfoot (paper, grass, snow, rock or a card plank), never the same
+      // take twice running, and a touch slower or quicker each time
+      const [take, g] = STEP_TAKES[kind] || PAPER_STEP;
+      A.foley(take, { gain: g, rate: r(0.92, 0.16) });
     },
     jump: () => {
       A.noise({ dur: 0.14, freq: 900 * r(), sweep: 2.6, q: 1.5, gain: 0.3 });
@@ -140,6 +152,9 @@ export function createSfx(A) {
     land: ({ v = 10, kind }) => {
       const g = Math.min(1, v / 25);
       A.foley(kind === "I" ? "frost_step" : "felt_tap", { gain: 0.08 + g * 0.4, rate: r(0.85, 0.2) });
+      // both feet meet the ground: a crisp take of whatever is underfoot over the soft body
+      const [take, tg] = STEP_TAKES[kind] || PAPER_STEP;
+      A.foley(take, { gain: tg * (0.7 + g * 0.6), rate: r(0.8, 0.14) });
       if (v > 18) A.noise({ dur: 0.18, freq: 300, q: 0.7, gain: 0.16 * g, type: "lowpass" });
     },
     refold: ({ form }) => {
@@ -152,10 +167,10 @@ export function createSfx(A) {
       A.noise({ dur: 0.08, freq: 900, q: 1.2, gain: 0.13, type: "bandpass" });
       A.foley("felt_tap", { gain: 0.2, rate: 0.7 });
     },
-    // a paper blade: a bright cut that opens up a little with each swing of the chain, on a light stylus flick
+    // a paper blade: a bright cut that opens up a little with each swing of the chain, on a crisp snip of its edge
     slash: ({ n = 1 }) => {
       A.noise({ dur: 0.12 + n * 0.02, freq: (5200 + n * 600) * r(0.9, 0.2), sweep: 0.3, q: 1.4, gain: 0.2 + n * 0.04 });
-      A.foley("stylus_tap_001", { gain: 0.08 + n * 0.02, rate: r(1.3, 0.3) });
+      A.foley("snip", { gain: 0.16 + n * 0.04, rate: r(0.9, 0.2) });
       if (n === 3) A.note("celesta", 88, { dur: 0.3, gain: 0.08 });
     },
     dash: () => {
@@ -177,6 +192,7 @@ export function createSfx(A) {
     kick: () => {
       A.noise({ dur: 0.1, freq: 2600, sweep: 0.4, q: 1, gain: 0.1 });
       A.foley("clay_thump", { gain: 0.25, rate: r(1.2, 0.2) });
+      A.foley("slap", { gain: 0.14, rate: r(1.1, 0.2) });
     },
     stompStart: () => A.tone({ freq: 500, glide: 2.2, dur: 0.18, gain: 0.12, type: "triangle" }),
     stomp: () => {
@@ -419,6 +435,8 @@ export function createSfx(A) {
           A.noise({ dur: 0.12, freq: 800, q: 0.8, gain: 0.12, type: "lowpass" });
           A.note("marimba", m, { dur: 0.25, gain: 0.1 });
       }
+      // the blow's own crack on top, a different take each time so a flurry of hits never sounds stamped
+      A.foley("slap", { gain: kind === "icicle" ? 0.1 : 0.2, rate: r(kind === "puff" ? 0.8 : 1, 0.2) });
       if (how === "counter") {
         A.drum("taikoHand", { gain: 0.4 });
         A.note("celesta", 91, { dur: 0.4, gain: 0.12 });
@@ -461,6 +479,7 @@ export function createSfx(A) {
       }
       A.drum(folded ? "anvil" : "taikoHand", { gain: folded ? 0.2 : 0.35 });
       A.foley("clay_thump", { gain: 0.35, rate: r(0.75, 0.15) });
+      A.foley("slap", { gain: 0.2, rate: r(0.8, 0.15) });
       if (how === "reflect") A.note("brass", 62, { dur: 0.4, gain: 0.12 });
     },
     crease: ({ n = 1 }) => {
@@ -522,8 +541,11 @@ export function createSfx(A) {
         wobble: 0.05,
         wobbleHz: 30,
       }),
-    // a menu button: a light pencil-on-paper tap, alternating between two takes so repeats don't sound stamped
-    ui: () => A.foley(Math.random() < 0.5 ? "stylus_tap_000" : "stylus_tap_001", { gain: 0.22, rate: r(1, 0.15) }),
+    // the menu: a crisp pencil tap on card for a press, a softer, lower tick as focus moves or a tally counts
+    ui: ({ press = false }) =>
+      press
+        ? A.foley("tick", { gain: 0.36, rate: r(0.97, 0.06) })
+        : A.foley("tick_low", { gain: 0.22, rate: r(0.95, 0.1) }),
     page: () => {
       A.noise({ dur: 0.5, freq: 1200, sweep: 2.5, q: 0.7, gain: 0.12 });
       A.noise({ when: A.now + 0.25, dur: 0.15, freq: 600, q: 0.7, gain: 0.08, type: "lowpass" });

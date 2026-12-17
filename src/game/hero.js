@@ -11,6 +11,7 @@ export const C = {
   G: 52,
   fallMax: 27,
   shortHop: 2.1, // gravity multiplier while rising without jump held
+  shortHopVy: 3, // ...down to this rise speed, so a let-go jump tops out quickly instead of drifting on up
   apexHang: 3, // |vy| under this with jump held: half gravity, a moment of hang at the top
   fallMul: 1.3, // falling is a little heavier than rising
   airMul: 0.7, // air control while a direction is held (0.55 drift when let go)
@@ -390,7 +391,7 @@ export function updateHero(G, dt, inp) {
     const landing = h.buffer > 0 && h.vy < 0 && floorWithin(G, h, -h.vy * h.buffer + 0.05);
     h.gliding = h.form === "crane" && inp.jumpHeld && h.vy < 0 && !h.dive && !landing;
     if (h.vy <= 0) h.big = false;
-    if (!inp.jumpHeld && h.vy > 6 && !h.stomp && !h.big) g *= C.shortHop;
+    if (!inp.jumpHeld && h.vy > C.shortHopVy && !h.stomp && !h.big) g *= C.shortHop;
     else if (inp.jumpHeld && Math.abs(h.vy) < C.apexHang && !h.stomp && !h.dive) g *= 0.5;
     else if (h.vy < 0 && !h.gliding && !h.stomp && !h.dive) g *= C.fallMul;
     if (h.dive) {

@@ -3,7 +3,7 @@
 
 Converts any ffmpeg-readable input (.wav, .mp3, .ogg, .flac, .m4a) into the
 exact sample rate, channel layout, loudness, and loop structure expected by:
-  - tools/build-foley.py   (--mode foley: 22,050 Hz mono 16-bit PCM WAV for the foley bank)
+  - tools/build-foley.py   (--mode foley: 44,100 Hz mono 16-bit PCM WAV for the foley bank)
   - tools/pack-audio.mjs   (--mode loop: 44,100 Hz mono seamless crossfaded loop for the ambience pack, e.g. a land's
                             ambience; --mode instrument: 44,100 Hz mono note + pitch estimate for the
                             instrument pack)
@@ -106,12 +106,12 @@ def estimate_pitch_hz(samples: np.ndarray, rate: int, fmin: float = 45.0, fmax: 
 
 
 def prep_foley(args: argparse.Namespace) -> None:
-    rate = 22050
+    rate = 44100
     samples = decode_mono_f32(args.input, rate, args.filter)
     samples = trim_silence(samples, threshold_db=args.trim_db, pad_samples=round(rate * 0.005))
     if args.max_dur and len(samples) > round(args.max_dur * rate):
         samples = samples[: round(args.max_dur * rate)]
-    samples = apply_edge_fades(samples, rate, fade_in_ms=2.0, fade_out_ms=15.0)
+    samples = apply_edge_fades(samples, rate, fade_in_ms=0.3, fade_out_ms=15.0)
     peak = float(np.max(np.abs(samples))) or 1.0
     samples = samples * (args.peak / peak)
     write_wav_pcm16(args.out, samples, rate)
