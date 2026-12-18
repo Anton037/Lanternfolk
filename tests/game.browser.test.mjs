@@ -286,7 +286,7 @@ test("Copy bug report in the settings writes up the version, the page and where 
   await page.locator("#sReport", { hasText: "Copied" }).waitFor();
   const text = await game(page, () => navigator.clipboard.readText());
   const version = await game(page, () => window.__papertale.version);
-  assert.match(text, new RegExp(`^Papertale ${version.replace(/\./g, "\\.")} \\(build `));
+  assert.ok(text.startsWith(`Papertale ${version} (build `), text.split("\n")[0]);
   assert.match(text, /Page: 2-1 Windy Steps, play/);
   assert.match(text, /Hero: fox at x \d/);
   assert.match(text, /Screen showing: paused/);
