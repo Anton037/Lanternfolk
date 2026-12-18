@@ -2,6 +2,7 @@
 // settings. Each screen returns a promise that settles with the player's choice.
 import { FORM_ICON } from "./hud.js";
 import { featsOf, featTally } from "../feats.js";
+import { copyText } from "../report.js";
 
 const root = () => document.getElementById("screens");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -349,7 +350,8 @@ export function createScreens(sfx) {
       return choose(el, sfx);
     },
 
-    settings(save, apply, device) {
+    /** `bugReport`: makes the text that "Copy bug report" puts on the clipboard (left out: no such button). */
+    settings(save, apply, device, bugReport = null) {
       const s = save.settings;
       // phones follow the setting on every tap; elsewhere the box just shows and switches full screen now
       const coarse = matchMedia("(pointer: coarse)").matches;
@@ -371,7 +373,31 @@ export function createScreens(sfx) {
             ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div></div>'
             : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Act</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Refold</b> 1 2 3 / ${k("KeyQ", "Q")} ${k("KeyE", "E")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
         }
-        <div class="btns"><button class="btn primary" data-v="back" data-esc>Done</button></div></div>`);
+        <div class="btns">${bugReport ? '<button class="btn" id="sReport">Copy bug report</button>' : ""}<button class="btn primary" data-v="back" data-esc>Done</button></div>
+        ${bugReport ? '<div class="bugmsg" role="status"></div>' : ""}</div>`);
+      // the report goes to the clipboard; where the browser won't allow that, it shows in a box to copy by hand
+      el.querySelector("#sReport")?.addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        const text = bugReport();
+        const msg = el.querySelector(".bugmsg");
+        sfx?.play("ui", { press: true });
+        if (await copyText(text)) {
+          // on the button itself, so a short phone screen shows it without scrolling
+          btn.textContent = "Copied: paste it in a message";
+          return;
+        }
+        msg.textContent = "Copy this text and paste it in a message:";
+        let box = el.querySelector(".bugtext");
+        if (!box) {
+          box = document.createElement("textarea");
+          box.className = "bugtext";
+          box.readOnly = true;
+          msg.after(box);
+        }
+        box.value = text;
+        box.focus();
+        box.select();
+      });
       // the keys are read by where they sit, so show the letters this keyboard prints there (AZERTY: Q for A)
       navigator.keyboard
         ?.getLayoutMap?.()

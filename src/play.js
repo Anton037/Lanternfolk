@@ -44,16 +44,18 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   // the player can see it (see the foes), so nothing ever strikes from under a button or from off screen.
   const touchPlay = () => document.body.classList.contains("touch-play");
   const COVERS = "#tbtns .tb, #tforms .form-chip, #stickKnob, #hud .hud-left, #hud .hud-right";
+  // The covers are measured once every 0.4 s of the frame clock, outside the game's step, so what the step sees
+  // depends only on the frame it runs in, never on when the layout happened to be read.
   let covers = [],
     coversT = -1;
+  function measureCovers(t) {
+    if (coversT >= 0 && t - coversT < 0.4 && t >= coversT) return;
+    coversT = t;
+    covers = [...document.querySelectorAll(COVERS)]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
+  }
   G.canSee = (x, y) => {
-    const now = performance.now();
-    if (now - coversT > 400) {
-      coversT = now;
-      covers = [...document.querySelectorAll(COVERS)]
-        .map((el) => el.getBoundingClientRect())
-        .filter((r) => r.width > 0 && r.height > 0);
-    }
     const { W, H } = stage.size;
     const p = stage.project(x, y);
     const m = Math.min(W, H) * 0.06;
@@ -710,6 +712,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   let tension = 0;
   let wasCharged = false;
   function update(dt, t, read) {
+    measureCovers(t);
     acc += dt;
     let steps = 0;
     while (acc >= STEP && steps < 12) {

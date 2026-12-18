@@ -4,9 +4,11 @@
 | ------------------- | ---------------------------------------------------------------------------------- | ----------------- |
 | `npm run check`     | Formatting, lint, the production build, then `npm test`                            | as below          |
 | `npm test`          | The unit tests and the browser test (builds `work/test-dist` first)                | build 30 s; 420 s |
-| `npm run test:unit` | `tests/rules.test.mjs`, `tests/levels.test.mjs`, `tests/bosses.test.mjs`           | 150 s             |
+| `npm run test:unit` | `tests/rules.test.mjs`, `levels`, `bosses` and `sweep.test.mjs`                    | 150 s             |
 | `npm run e2e`       | `tests/game.browser.test.mjs` in Chromium                                          | build 30 s; 420 s |
 | `npm run reach`     | Not a test: the reachability search for every page (`-- 2-1` for one page)         | none              |
+| `npm run sweep`     | Not a test: the bug sweep at a bigger budget (`-- 1-B --runs 200 --sec 40 --seed 2`) | none              |
+| `npm run shots`     | Not a test: the phone screenshot sweep (builds first; pictures in `work/shots/`)    | none              |
 | `npm run bossbot`   | Not a test: a skilled bot fights a Guardian (`-- owl 20 0.9`: boss, fights, skill) | none              |
 
 `tools/test.js` is the one entry point; pass `--unit`, `--browser` or `--no-build` (reuse the last test build).
@@ -32,6 +34,13 @@ It stops the whole process tree on timeout.
   some form, found by `tools/reach.mjs` (a search over standing spots that tries walks, jumps, glides, charged leaps,
   stomps, dashes and refolds in the air through the real physics); every page has one start, one finish lantern or
   an arena with its gate, and an even grid.
+- **Bug sweep** (`tests/sweep.test.mjs`, `tools/sweep.mjs`): four bots (a masher, a refolder that refolds every few
+  frames, a runner that plays towards the finish, and a chaos bot that presses everything every step, turns every step
+  or holds everything at once) play every page for 40 runs of 25 s from spots all along it, and every Guardian from the
+  start and from its second half, restarting now and then mid-move or mid-fall. After every step nothing may be NaN, the
+  hero may not be inside the ground or out of the page, no move or fall may last for ever, the hero may not hang still in
+  the air, shots may not run away and no creature may fall out of the page. Bot dice and the game's own Math.random are
+  seeded, so a failure replays exactly with `node tools/sweep.mjs <page> --seed <n>`.
 - **Guardians** (`tests/bosses.test.mjs`): a skilled bot (`tools/bossbot.mjs` at skill 0.9: parries gold, slips
   violet, jumps the wave, finds a dry spot in the rain, escapes the stamp and the dive) beats each Guardian without
   dying in at least half of 16 fights and parries several times per fight, and the same bot with parry and slip taken
@@ -62,6 +71,15 @@ Any page error or console error fails the test. Chromium draws for real (the sce
 the test also catches shader and WebGL errors. `PT_RENDERER=swiftshader` forces software drawing where no GPU is
 available; software drawing is slow (the tests step the game with `window.__papertale.advance` rather than wait for
 frames), and says nothing about real frame rates.
+
+## The phone screenshot sweep
+
+`npm run shots` (`tools/shots.mjs`) builds the test build and photographs every page at a phone's size (844 × 390,
+landscape, touch controls showing) every 10 columns, and every Guardian fight from across its arena over time. Each
+picture is checked for the hero, a glimmer, the lost page, the finish, a creature, ink in flight or the Guardian under
+a touch button, the stick or the HUD, and for a sign the hero stands by that runs off the screen or under a button.
+Pictures go to `work/shots/<page>/` and the findings to `work/shots/report.json` and the console. Options:
+`-- 1-B 2-B`, `--every 6`, `--size 740x360`, `--scale 2`, `--no-pictures`. It reports only; it is not a test yet.
 
 ## Looking at the game
 

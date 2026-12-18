@@ -15,6 +15,7 @@ import { createScreens, fmtTime } from "./ui/screens.js";
 import { createDevice } from "./ui/device.js";
 import { makePostcard } from "./ui/postcard.js";
 import { createPlay } from "./play.js";
+import { createReport } from "./report.js";
 import { isSolid } from "./game/world.js";
 import { loadSave, writeSave, record, grade } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
@@ -27,6 +28,9 @@ const LEVELS = CHAPTERS.flatMap((c) => c.levels);
 const BOSS_PAR = { heron: 75, owl: 90 };
 const BOSS_SONG = { heron: "boss_heron", owl: "boss_owl" };
 const q = new URLSearchParams(location.search);
+
+// started first, so errors while the game boots are kept for a bug report too
+const report = createReport();
 
 async function boot() {
   const canvas = document.getElementById("view");
@@ -211,7 +215,7 @@ async function boot() {
     if (updateReady) newVersionReady();
     for (;;) {
       const v = await screens.book(CHAPTERS, save, device);
-      if (v === "settings") await screens.settings(save, applySettings, device);
+      if (v === "settings") await screens.settings(save, applySettings, device, bugReport);
       else if (v === "install") await device.install();
       else if (v === "story") await screens.story(STORY.prologue);
       else if (v === "feats") await screens.feats(CHAPTERS, save);
@@ -255,7 +259,7 @@ async function boot() {
     for (;;) {
       const v = await screens.pause(pauseInfo());
       if (v === "settings") {
-        await screens.settings(save, applySettings, device);
+        await screens.settings(save, applySettings, device, bugReport);
         continue;
       }
       audio.muffle(false);
@@ -356,13 +360,17 @@ async function boot() {
     }
   }
 
+  // what "Copy bug report" in the settings writes up
+  const bugReport = () => report.text({ mode, play, stage, save });
+
   // ---------- the frame loop ----------
   let last = performance.now(),
     t = 0,
     holdR = 0,
     pausedFrames = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const raw = (now - last) / 1000;
+    const dt = Math.min(0.05, raw);
     last = now;
     if (warming) {
       // shaders are compiling behind the page turn: the page holds (and nothing shown for the warm-up moves)
@@ -386,6 +394,7 @@ async function boot() {
           app.hud.restartHold(0);
         }
         play.update(dt, t, window.__inp ? () => window.__inp(play.G) : input.read);
+        report.frame(raw); // the real frame time, not the clamped step
         const G = play.G;
         if ((G.state === "done" && G.stateT > 0.2) || G.state === "won") {
           if (!busy) finish();
@@ -457,6 +466,7 @@ async function boot() {
   // test and debug hooks (used by the browser test and headless play-tests)
   window.__papertale = {
     newVersionReady,
+    bugReport,
     version: __PT_VERSION__,
     build: __PT_BUILD__,
     app,

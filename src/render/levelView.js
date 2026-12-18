@@ -1325,6 +1325,8 @@ export function createLevelView(stage, G, themeName = "pond") {
   }
   // ---------- signs ----------
   const touchUI = matchMedia("(pointer: coarse)").matches;
+  // each board's extent on the page (x, y at the post's foot; the board's size and depth), for the screenshot sweep
+  const signBoards = [];
   for (const s of G.signs) {
     const g = new THREE.Group();
     const lines = (touchUI && s.touch) || s.text;
@@ -1345,6 +1347,7 @@ export function createLevelView(stage, G, themeName = "pond") {
     g.add(face);
     g.position.set(s.x, s.y, Z.back + 1.05);
     root.add(g);
+    signBoards.push({ x: s.x, y0: s.y + 1.9, y1: s.y + 1.9 + h, w, z: Z.back + 1.05 });
     pops.push({ obj: g, x: s.x, y: s.y, p: 0, v: 0, s: 1, flex: 0.12, sw: 0, swv: 0 });
   }
 
@@ -1671,6 +1674,7 @@ export function createLevelView(stage, G, themeName = "pond") {
     page: pageObj,
     theme: T,
     pads,
+    signBoards,
   };
   return view;
 }

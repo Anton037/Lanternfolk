@@ -68,7 +68,7 @@ Every press counts: a jump, strike, parry or slip pressed a moment early (in the
 a hit's freeze) is kept and comes out as soon as it can. A jump that clips a ceiling's corner slides round it.
 On a phone, a thumb rolled from one button onto another (Jump into Act) presses the new one without lifting.
 
-Settings has music and sound volume, vibration (Android), full screen and the performance overlay. The version and
+Settings has music and sound volume, vibration (Android), full screen and the performance overlay, and **Copy bug report**: a short note of the version, the device, the page, where Kit is, the frame times and the last errors, put on the clipboard to paste into a message (nothing is sent anywhere). The version and
 build are shown on the title, in the book's corner and in Settings. After an update the game says once which version
 it now runs, and when a newer version arrives while the book is open it offers to open it at a tap.
 
