@@ -701,15 +701,14 @@ export function createHeroView(stage) {
   const root = new THREE.Group();
   stage.scene.add(root);
   const mats = { fox: creatureMat(), crane: creatureMat({ rough: 0.8 }), hare: creatureMat() };
-  const rigs = { fox: buildFox(mats.fox), crane: buildCrane(mats.crane), hare: buildHare(mats.hare) };
+  // The three puppets are built when first needed (the Fox at once, the others a moment after the page opens,
+  // while the browser is idle), so opening the game doesn't wait for forms the first pages never use.
+  const BUILD = { fox: buildFox, crane: buildCrane, hare: buildHare };
+  const rigs = {};
   const flip = new THREE.Group(); // turns to face left or right like a card turning
   const lean = new THREE.Group(); // tilts the whole puppet (dives, slips)
   root.add(flip);
   flip.add(lean);
-  for (const k in rigs) {
-    lean.add(rigs[k].root);
-    rigs[k].root.visible = false;
-  }
   // the lantern spark every form carries on its chest
   const sparkMat = new THREE.MeshBasicMaterial({ color: "#ffe28a" });
   const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), sparkMat);
@@ -736,7 +735,6 @@ export function createHeroView(stage) {
     return a;
   };
   const liveNodes = {};
-  for (const k in rigs) liveNodes[k] = nodesOf(rigs[k].root);
   for (let i = 0; i < 4; i++) {
     const g = new THREE.Group(),
       gf = new THREE.Group(),
@@ -744,23 +742,34 @@ export function createHeroView(stage) {
     g.add(gf);
     gf.add(gl);
     const mat = new THREE.MeshBasicMaterial({ color: "#fff4dc", transparent: true, opacity: 0.35, depthWrite: false });
-    const forms = {};
-    for (const k in rigs) {
-      const c = rigs[k].root.clone(true);
+    g.visible = false;
+    stage.scene.add(g);
+    ghosts.push({ g, gf, gl, mat, forms: {}, t: 0, life: 0.24, op: 0.4, sink: false, sy: 1 });
+  }
+  /** The puppet for a form, built (with its afterimage copies) the first time it is asked for. */
+  function rig(k) {
+    if (rigs[k]) return rigs[k];
+    const r = (rigs[k] = BUILD[k](mats[k]));
+    r.root.visible = false;
+    lean.add(r.root);
+    liveNodes[k] = nodesOf(r.root);
+    for (const gh of ghosts) {
+      const c = r.root.clone(true);
       c.traverse((n) => {
         if (n.isMesh) {
-          n.material = mat;
+          n.material = gh.mat;
           n.castShadow = false;
         }
       });
       c.visible = false;
-      gl.add(c);
-      forms[k] = { root: c, nodes: nodesOf(c) };
+      gh.gl.add(c);
+      gh.forms[k] = { root: c, nodes: nodesOf(c) };
     }
-    g.visible = false;
-    stage.scene.add(g);
-    ghosts.push({ g, gf, gl, mat, forms, t: 0, life: 0.24, op: 0.4, sink: false, sy: 1 });
+    return r;
   }
+  rig("fox");
+  const later = globalThis.requestIdleCallback || ((f) => setTimeout(f, 200));
+  for (const k of ["crane", "hare"]) later(() => rig(k));
   let ghostT = 0,
     ghostI = 0;
   /** Leave a copy of the puppet, in its current pose, at (x, y, z). A sinking one drops and flattens into the ink. */
@@ -825,9 +834,9 @@ export function createHeroView(stage) {
 
   function show(form) {
     if (st.shown === form) return;
+    const r = rig(form);
     for (const k in rigs) rigs[k].root.visible = k === form;
     st.shown = form;
-    const r = rigs[form];
     spark.position.set(r.spark[0], r.spark[1], 0.09);
   }
 

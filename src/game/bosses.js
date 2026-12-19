@@ -131,8 +131,9 @@ export function heron(G) {
   });
   const h = () => G.hero;
   // its body sits high on long legs: jump to strike it, or catch it staggered or folded over, when it comes low
+  // (a dive's height is chosen on its first step: until then the Heron is still standing where it was)
   b.hitBox = () =>
-    b.mode === "dive"
+    b.mode === "dive" && b.diveP
       ? { x0: b.x - 2, x1: b.x + 2, y0: b.diveY - 1.5, y1: b.diveY + 1.2 }
       : b.mode === "folded"
         ? { x0: b.x - 1.8, x1: b.x + 1.8, y0: b.y, y1: b.y + 3 }

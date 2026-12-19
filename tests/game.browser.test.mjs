@@ -229,6 +229,71 @@ test("an ink creature beaten before the hero falls comes back whole and visible,
   await context.close();
 });
 
+test("pausing, refolding and restarting in the middle of a fall leaves a page that plays on", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=1-2&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const fall = () =>
+    game(page, () => {
+      const G = window.__papertale.play.G;
+      G.die();
+      return G.state;
+    });
+  // pause and resume while the hero is in the ink, twice
+  for (let i = 0; i < 2; i++) {
+    assert.equal(await fall(), "dead");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => window.__papertale.mode === "paused");
+    await press(page, "resume");
+    await page.waitForFunction(() => window.__papertale.mode === "play");
+  }
+  // refold and strike through a fall, then hold R to restart the page before the hero is back
+  assert.equal(await fall(), "dead");
+  for (const k of ["2", "j", "1", "k", "l"]) await page.keyboard.press(k);
+  await page.keyboard.down("r");
+  await page.waitForFunction(
+    () => window.__papertale.play.G.stats.deaths === 0 && window.__papertale.play.G.t > 0,
+    null,
+    {
+      timeout: 30000,
+    },
+  );
+  await page.keyboard.up("r");
+  await page.waitForFunction(() => window.__papertale.mode === "play");
+  const after = await game(page, () => {
+    const P = window.__papertale,
+      G = P.play.G;
+    P.advance(1, () => ({ x: 1 }));
+    return { state: G.state, moved: G.hero.x > G.start.x + 1 };
+  });
+  assert.deepEqual(after, { state: "play", moved: true });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Copy bug report in the settings writes up the version, the page and where the hero is", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const { page, errors } = await open(context, "?lv=2-1&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  await game(page, () => {
+    window.__hold = true;
+    window.__papertale.advance(0.5);
+  });
+  await page.keyboard.press("Escape");
+  await press(page, "settings");
+  await page.locator("#sReport").click();
+  await page.locator("#sReport", { hasText: "Copied" }).waitFor();
+  const text = await game(page, () => navigator.clipboard.readText());
+  const version = await game(page, () => window.__papertale.version);
+  assert.ok(text.startsWith(`Papertale ${version} (build `), text.split("\n")[0]);
+  assert.match(text, /Page: 2-1 Windy Steps, play/);
+  assert.match(text, /Hero: fox at x \d/);
+  assert.match(text, /Screen showing: paused/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("every page's finish lantern and page marks stand up and draw once the hero walks past them", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
